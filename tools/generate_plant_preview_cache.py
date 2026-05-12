@@ -11,6 +11,7 @@ from generate_packet_plant_cache import (
     SEED_COUNT,
     load_json,
     render_plant_cache,
+    style_for,
 )
 
 
@@ -38,18 +39,28 @@ def render_seed(seed_id: int) -> Image.Image:
         return cell
 
     animation_json = load_json(animation_path)
-    cache, offset_x, offset_y = render_plant_cache(seed_id, animation_json, {"timeRatio": 0.0})
+    cache, offset_x, offset_y = render_plant_cache(seed_id, animation_json, style_for(seed_id))
     cell.alpha_composite(cache, (offset_x - COMMON_OFFSET_X, offset_y - COMMON_OFFSET_Y))
     return cell
 
 
 def write_meta() -> None:
+    width = ATLAS_COLUMNS * CELL_WIDTH
+    height = math.ceil(SEED_COUNT / ATLAS_COLUMNS) * CELL_HEIGHT
     if OUTPUT_META_PATH.exists():
+        meta = json.loads(OUTPUT_META_PATH.read_text(encoding="utf-8"))
+        texture_data = meta.get("subMetas", {}).get("6c48a", {}).get("userData", {})
+        texture_data["minfilter"] = "linear"
+        texture_data["magfilter"] = "linear"
+        sprite_data = meta.get("subMetas", {}).get("f9941", {}).get("userData", {})
+        sprite_data["width"] = width
+        sprite_data["height"] = height
+        sprite_data["rawWidth"] = width
+        sprite_data["rawHeight"] = height
+        OUTPUT_META_PATH.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         return
 
     image_uuid = str(uuid.uuid4())
-    width = ATLAS_COLUMNS * CELL_WIDTH
-    height = math.ceil(SEED_COUNT / ATLAS_COLUMNS) * CELL_HEIGHT
     meta = {
         "ver": "1.0.27",
         "importer": "image",
