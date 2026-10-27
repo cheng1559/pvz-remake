@@ -4,5 +4,11 @@
     "sunCost": 75,
     "cooldownTicks": 750,
     "placement": "ground"
+  },
+  "example:beacon": {
+    "plant": "example:beacon",
+    "sunCost": 100,
+    "cooldownTicks": 750,
+    "placement": "ground"
   }
 }
