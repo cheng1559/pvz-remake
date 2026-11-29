@@ -29,11 +29,12 @@ export function damagePlant(
     const plant = plantInPlay(world, entity)
     if (!plant || plant.health <= 0) return
     if (chillTicks !== undefined) chillPlant(world, definitions, plant, chillTicks)
-    if (getDebugRules(world).plantInvincible) return
     const events = world.resources.get(EventQueueResource)
-    if (eater !== undefined) plant.recentlyEatenCounter = RECENTLY_EATEN_TICKS
-    plant.health = Math.max(0, plant.health - damage)
+    // `/plantinvincible` keeps the damage off, not the flash or a nut's slowing as it is chewed.
     if (eater === undefined) emitServerEvent(events, 'plantHit', { plantId: entity })
+    else plant.recentlyEatenCounter = RECENTLY_EATEN_TICKS
+    if (getDebugRules(world).plantInvincible) return
+    plant.health = Math.max(0, plant.health - damage)
     if (plant.health > 0) return
     if (eater !== undefined) emitServerEvent(events, 'plantEaten', { zombieId: eater, plantId: entity })
     destroyEatenPlant(world, definitions, entity, remover)
