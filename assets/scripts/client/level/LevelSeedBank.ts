@@ -1,10 +1,13 @@
 import { Color, Node } from 'cc'
 import { uiNode } from '@/client/view/uiNode'
 import { SeedPacketView } from '@/client/hud/SeedPacketView'
+import { SEED_PACKET_WIDTH } from '@/client/hud/SeedPacketRenderer'
 import { packetSubject } from '@/client/plants/definitions'
 import { UIButton } from '@/client/ui/UIButton'
+import type { UIFont } from '@/client/ui/UIAssets'
 import type { UITooltip } from '@/client/ui/UITooltip'
-import type { UILabel } from '@/client/ui/UILabel'
+import type { UILabel, UILabelOptions } from '@/client/ui/UILabel'
+import { TICKS_PER_SECOND } from '@/shared/content/animation'
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import { levelStandsStill, type GameCommand, type SeedPacketSnapshot, type ServerEvent, type WorldSnapshot } from '@/shared/protocol'
 import type { LevelHudOptions } from './LevelHudPresenter'
@@ -21,8 +24,20 @@ interface Packet {
     view: SeedPacketView
     tooltip: UITooltip
     hotkey?: UILabel
+    /** `/cooldowntime`: the seconds its recharge has left. */
+    cooldownTime?: UILabel
     button?: UIButton
 }
+
+type PacketLabelLook = Omit<UILabelOptions, 'text'> & { font: UIFont }
+
+/** A packet's number key, in its top left. */
+const HOTKEY_LABEL: PacketLabelLook = { font: 'hotkey', fontSize: 16, color: new Color(213, 159, 43), x: 1, y: -10 }
+/** The seconds a packet's recharge has left, in DwarvenTodcraft15 across the middle of the packet, its baseline 40 down. */
+const COOLDOWN_LABEL: PacketLabelLook = { font: 'body', color: Color.WHITE, align: 'center', baseline: true, pixelAlign: true, x: SEED_PACKET_WIDTH / 2, y: 40 }
+
+/** Ticks of recharge left as seconds to a tenth, rounded up: 0.1 its last tick, never 0.0. */
+const cooldownSeconds = (ticks: number): string => (Math.ceil(ticks * 10 / TICKS_PER_SECOND) / 10).toFixed(1)
 
 export interface LevelSeedPacket extends SeedPacketSnapshot {
     command: GameCommand
@@ -165,7 +180,8 @@ export class LevelSeedBank {
                 const seed = this.options.content.definitions.seeds[packet.seedId]
                 const look = packetSubject(this.options.content.presentation, seed)
                 entry.seedId = packet.seedId
-                entry.hotkey = undefined
+                // The new seed's drawing clears the packet's labels.
+                entry.hotkey = entry.cooldownTime = undefined
                 entry.tooltip.hide()
                 entry.view.setSeed(look.plant, seed.sunCost, look.zombie, look.gridItem)
                 entry.tooltip.text = this.options.ui.text(look.nameKey)
@@ -217,19 +233,12 @@ export class LevelSeedBank {
                 mobile: GameDebugSettings.isMobileMode(),
                 conveyor: !!this.options.level.conveyor,
             })
-            if (GameDebugSettings.hotkeysEnabled && index < 10) {
-                entry.hotkey ??= this.options.ui.label(entry.view.labels, {
-                    text: String((index + 1) % 10),
-                    font: 'hotkey',
-                    fontSize: 16,
-                    color: new Color(213, 159, 43),
-                    x: 1,
-                    y: -10,
-                })
-                entry.hotkey.node.active = true
-                const text = String((index + 1) % 10)
-                if (entry.hotkey.text !== text) entry.hotkey.text = text
-            } else if (entry.hotkey) entry.hotkey.node.active = false
+            entry.hotkey = this.packetLabel(entry, entry.hotkey, HOTKEY_LABEL,
+                GameDebugSettings.hotkeysEnabled && index < 10 ? String((index + 1) % 10) : undefined)
+            // Only while its dark shows: not in the intro, when an initial recharge is not drawn yet.
+            entry.cooldownTime = this.packetLabel(entry, entry.cooldownTime, COOLDOWN_LABEL,
+                GameDebugSettings.cooldownTimeVisible && introComplete && packet.cooldownRemaining > 0
+                    ? cooldownSeconds(packet.cooldownRemaining) : undefined)
             // The server decides when a packet is ready (FlashIfReady); a debug-cleared recharge does not flash.
             // Duplicate seeds recharge separately, so the event names the slot.
             const flashRequested = events.some(
@@ -237,6 +246,22 @@ export class LevelSeedBank {
             )
             if (effects && available && flashRequested) this.flash(entry.view.node)
         }
+    }
+
+    /**
+     * A label on the packet, over every packet's picture (SeedPacketView.labels): made the first time it shows, hidden
+     * while there is no `text`.
+     */
+    private packetLabel(entry: Packet, label: UILabel | undefined, look: PacketLabelLook, text: string | undefined): UILabel | undefined {
+        if (text === undefined) {
+            if (label) label.node.active = false
+            return label
+        }
+        label ??= this.options.ui.label(entry.view.labels, { ...look, text })
+        label.node.active = true
+        // Set again, a label is laid out again.
+        if (label.text !== text) label.text = text
+        return label
     }
 
     private syncConveyorOrder(snapshot: WorldSnapshot): void {

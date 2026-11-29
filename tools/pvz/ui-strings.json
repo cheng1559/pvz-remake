@@ -69,6 +69,7 @@
   "DEBUG_SWITCH_HITBOXES": "Hitboxes",
   "DEBUG_SWITCH_HP": "HP",
   "DEBUG_SWITCH_ID": "Slot numbers",
+  "DEBUG_SWITCH_COOLDOWNTIME": "Recharge time",
   "DEBUG_SWITCH_BACKGROUND": "Background play",
   "DEBUG_SWITCH_MOBILE": "Mobile controls",
   "DEBUG_SWITCH_FULLSCREEN": "Full screen",

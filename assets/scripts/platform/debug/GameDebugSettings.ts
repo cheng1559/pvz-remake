@@ -22,6 +22,8 @@ type DebugSettings = {
     idVisible: boolean
     /** `/tilted`: a seed packet's picture half as large again (a zombie's twice) and leaning out of its packet. */
     tiltedSeedPackets: boolean
+    /** `/cooldowntime`: the seconds a recharging seed packet has left, on it (LevelSeedBank). */
+    cooldownTimeVisible: boolean
     mobileEnabled: boolean
     autoPauseEnabled: boolean
     hotkeysEnabled: boolean
@@ -59,6 +61,7 @@ const DEFAULT_DEBUG_SETTINGS: DebugSettings = {
     hpVisible: false,
     idVisible: false,
     tiltedSeedPackets: false,
+    cooldownTimeVisible: false,
     mobileEnabled: sys.isMobile,
     autoPauseEnabled: true,
     hotkeysEnabled: false,
@@ -82,7 +85,7 @@ const isBoolean = (value: unknown): value is boolean => typeof value === 'boolea
  */
 const KEPT: { readonly [Key in keyof DebugSettings]?: (value: unknown) => value is DebugSettings[Key] } = {
     rechargingEnabled: isBoolean, sunCostEnabled: isBoolean, plantInvincible: isBoolean, plantAnywhere: isBoolean, cheatSeedsEnabled: isBoolean,
-    fpsVisible: isBoolean, hitboxesVisible: isBoolean, hpVisible: isBoolean, idVisible: isBoolean, tiltedSeedPackets: isBoolean, hotkeysEnabled: isBoolean,
+    fpsVisible: isBoolean, hitboxesVisible: isBoolean, hpVisible: isBoolean, idVisible: isBoolean, tiltedSeedPackets: isBoolean, cooldownTimeVisible: isBoolean, hotkeysEnabled: isBoolean,
     autoPauseEnabled: isBoolean, hapticsEnabled: isBoolean, originalCursorsEnabled: isBoolean, highResolutionEnabled: isBoolean,
     windowResizable: isBoolean,
     collectMode: (value): value is DebugCollectMode => value === 'auto' || value === 'click' || value === 'move',

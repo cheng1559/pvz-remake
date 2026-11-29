@@ -5,10 +5,12 @@ import * as plantDefinitions from '@/client/plants/definitions'
 import { loadScript } from '../loadScript'
 import * as protocol from '@/shared/protocol'
 import * as debugCli from '@/shared/debug/DebugCli'
+import * as animation from '@/shared/content/animation'
 
 // The protocol's own helpers run as they are: what is loaded asks them whether the level stands still, or whether a
 // repick could start.
-const shared: Record<string, unknown> = { '@/shared/protocol': protocol, '@/shared/protocol/index': protocol, '@/shared/debug/DebugCli': debugCli }
+const shared: Record<string, unknown> = { '@/shared/protocol': protocol, '@/shared/protocol/index': protocol, '@/shared/debug/DebugCli': debugCli,
+    '@/shared/content/animation': animation }
 
 // Exercise the real button/hover code with ordered capture/target events, without rendering Cocos.
 function setup() {
@@ -82,7 +84,7 @@ function setup() {
         }
     }
     let mobile = false, cursor = 'default'
-    const settings = { isMobileMode: () => mobile, hotkeysEnabled: false, cheatSeedsEnabled: false }
+    const settings = { isMobileMode: () => mobile, hotkeysEnabled: false, cheatSeedsEnabled: false, cooldownTimeVisible: false }
     const cursorHistory: string[] = [], haptics: string[] = []
     const modules: Record<string, any> = {
         cc: {
@@ -106,11 +108,11 @@ function setup() {
     modules['@/shared/content/gameplay'] = load('assets/scripts/shared/content/levelHelpers.ts')
     modules['@/client/plants/definitions'] = plantDefinitions
     modules['@/client/hud/SeedPacketView'] = { SeedPacketView: class {
-        node: FakeNode; options: unknown
+        node: FakeNode; labels: FakeNode; options: unknown
         replacement?: { plant: string, cost: number }
         /** The picture loads later than the packet, as SeedPacketView's does. */
         ready: Promise<void> = Promise.resolve()
-        constructor(options: any) { this.node = new FakeNode(options.x); options.parent.addChild(this.node) }
+        constructor(options: any) { this.node = this.labels = new FakeNode(options.x); options.parent.addChild(this.node) }
         setSeed(plant: string, cost: number) { this.replacement = { plant, cost } }
         setMirrored() {}
         sync(options: unknown) { this.options = options }
@@ -368,6 +370,43 @@ test('a repick leaves the bank slots to the chooser cards', () => {
         const node = (bank.packets as any[])[0].view.node
         bank.sync(snapshot, [], true, null, false)
         assert.equal(node.active, false)
+    } finally { bank.destroy?.(); ui.cleanup() }
+})
+
+test('/cooldowntime shows a recharging packet its seconds left, to a tenth rounded up, while its dark shows', () => {
+    const ui = setup()
+    const { LevelSeedBank } = ui.load('assets/scripts/client/level/LevelSeedBank.ts')
+    const definitions = { seeds: { pea: { kind: 'plant', id: 'pvz:peashooter', sunCost: 100 } }, items: {} }
+    const labels: { parent: unknown, text: string, node: { active: boolean } }[] = []
+    const bank = new LevelSeedBank({
+        level: {}, initialSeeds: ['pea'], content: { definitions, presentation: presentationFixture }, seedPacketSlot: ui.root, presentation: {},
+        ui: { text: (key: string) => key, tooltip: () => ({ show() {}, hide() {} }),
+            label(parent: unknown, options: { text: string }) {
+                const label = { parent, text: options.text, node: { active: true } }
+                labels.push(label)
+                return label
+            } },
+    })
+    try {
+        const packet = { seedId: 'pea', ready: false, selected: false, cooldownRemaining: 749, cooldownTotal: 750, availability: {} }
+        const snapshot = { phase: 'gameplay', result: 'playing', paused: false, sun: 0, cursor: { mode: 'none' }, extensions: {}, items: [],
+            seedPackets: [packet] }
+        const shown = () => labels.filter(label => label.node.active).map(label => label.text)
+        bank.sync(snapshot, [], true, null, false)
+        assert.deepEqual(shown(), [], 'off by default')
+        ui.settings.cooldownTimeVisible = true
+        bank.sync(snapshot, [], false, null, false)
+        assert.deepEqual(shown(), [], 'not in the intro, where an initial recharge is not drawn')
+        bank.sync(snapshot, [], true, null, false)
+        assert.deepEqual(shown(), ['7.5'])
+        packet.cooldownRemaining = 1
+        bank.sync(snapshot, [], true, null, false)
+        assert.deepEqual(shown(), ['0.1'], 'its last tick shows 0.1, never 0.0')
+        assert.equal(labels.length, 1, 'on the packet, its one label')
+        assert.equal(labels[0].parent, (bank.packets as any[])[0].view.labels)
+        Object.assign(packet, { cooldownRemaining: 0, ready: true })
+        bank.sync(snapshot, [], true, null, false)
+        assert.deepEqual(shown(), [], 'gone once recharged')
     } finally { bank.destroy?.(); ui.cleanup() }
 })
 

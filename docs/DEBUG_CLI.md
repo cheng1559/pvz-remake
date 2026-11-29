@@ -301,6 +301,7 @@ The switch is off by default and persists locally. It turns in any state of a le
 | `/highresolution` | Draws the game at the window's own pixels instead of the original's |
 | `/sharpness {0-1}` | Sets how crisp an enlarged pixel is; 0.5 by default |
 | `/tilted` | Enlarges and tilts the pictures in seed packets |
+| `/cooldowntime` | Shows or hides the seconds left on recharging seed packets |
 | `/cursor` | Switches between the original mouse cursors and the system's |
 | `/hotkeys` | Turns the keyboard hotkeys on or off; see [Hotkeys](#hotkeys) |
 | `/autopause` | Turns pausing on focus loss on or off |
@@ -326,6 +327,12 @@ The switch is off by default and persists locally. It turns in any state of a le
 - `/tilted` enlarges and tilts the picture: a plant's to 1.5 times its size, turned 12° clockwise, and a zombie's to twice its size. Plants are clipped only at the image area's inner left and bottom borders, and may overflow at the top and right.
 - Packet backgrounds, costs and hit areas keep their original size, and the loaded picture is reused when the switch turns. The pictures held in hand and previewed on the lawn are never tilted.
 - A seed whose plant no view draws yet shows the original's cached art.
+- It is off by default and saved locally.
+
+#### Recharge time
+
+- `/cooldowntime` shows on each recharging seed packet, across the middle of its picture, the seconds of game time its recharge has left, to a tenth and rounded up: 0.1 in its last tick, never 0.0.
+- It shows only while the packet's dark does: not in the level's intro, and never on the conveyor belt, whose packets do not recharge.
 - It is off by default and saved locally.
 
 #### Mouse cursors
@@ -393,7 +400,7 @@ Hotkeys work only in a level, while no dialog covers the board. `F` works whenev
 
 ## Switches and saved settings
 
-The switches take no argument: each run turns its switch over and shows where it now stands, such as "Recharge: off". They are the rule switches, `/autopause`, `/hotkeys`, `/haptics`, `/cursor`, `/highresolution`, `/tilted`, `/fps`, `/hitboxes`, `/hp`, `/id`, `/mobile`, `/fullscreen`, `/resize` and `/perf {category}`.
+The switches take no argument: each run turns its switch over and shows where it now stands, such as "Recharge: off". They are the rule switches, `/autopause`, `/hotkeys`, `/haptics`, `/cursor`, `/highresolution`, `/tilted`, `/fps`, `/hitboxes`, `/hp`, `/id`, `/cooldowntime`, `/mobile`, `/fullscreen`, `/resize` and `/perf {category}`.
 
 | Setting | Command | Default | Kept |
 | --- | --- | --- | --- |
@@ -407,6 +414,7 @@ The switches take no argument: each run turns its switch over and shows where it
 | Hitboxes | `/hitboxes` | Off | On this device |
 | HP | `/hp` | Off | On this device |
 | Slot numbers | `/id` | Off | On this device |
+| Recharge time | `/cooldowntime` | Off | On this device |
 | High resolution | `/highresolution` | Off | On this device |
 | Sharpness | `/sharpness` | 0.5 | On this device |
 | Tilted seed packets | `/tilted` | Off | On this device |

@@ -100,6 +100,7 @@ async function executeCommand(
             return debugSwitched(name, GameDebugSettings.highResolutionEnabled)
         }
         case 'tilted': return debugSwitched(name, GameDebugSettings.set('tiltedSeedPackets', !GameDebugSettings.tiltedSeedPackets))
+        case 'cooldowntime': return debugSwitched(name, GameDebugSettings.set('cooldownTimeVisible', !GameDebugSettings.cooldownTimeVisible))
         case 'cheatseed': {
             // A preference for the levels to come; in a level its chooser takes it up from the next one it opens.
             if (!running) return debugSwitched(name, GameDebugSettings.set('cheatSeedsEnabled', !GameDebugSettings.cheatSeedsEnabled))
