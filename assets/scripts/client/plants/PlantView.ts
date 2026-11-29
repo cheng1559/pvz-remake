@@ -3,6 +3,7 @@ import { loadedReanim, prepareReanims } from '@/client/reanim/ReanimAssets'
 import { Color, type Node, Sprite } from 'cc'
 import type { ClientAnimationClip } from '@/client/content/ClientAnimationRegistry'
 import type { AttachedShadow } from '@/client/level/BoardShadows'
+import { cellFloat, waterFloat } from '@/client/level/boards/BoardWater'
 import { boardToLayer, type Content, type EntityView, type LevelStage, plantShadow, type StageEvent } from '@/client/level/LevelStage'
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { entityTint } from '@/client/view/tints'
@@ -95,6 +96,9 @@ export class PlantView implements EntityView<PlantSnapshot> {
     private particlesPaused = false
     /** It was drawn waking (stretchWaking), so its layers are put back on their base once it is not. */
     private stretched = false
+    /** Off the board, the ticks it has floated (floatOffBoard) and where its node was before it did. */
+    private offBoardTicks = 0
+    private offBoardY?: number
 
     constructor(protected readonly context: PlantViewContext) {
         const animation = context.content.definitions.plants[context.plant.typeId].animation
@@ -270,6 +274,20 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const own = plant.own?.phase, phase = typeof own === 'string' ? own : undefined
         for (let tick = 0; tick < ticks; tick++) stepPlantAnimation(this.animation, plant, offBoardRandom, { phase })
         this.pose(plant)
+        this.floatOffBoard(ticks)
+    }
+
+    /**
+     * PlantDrawHeightOffset off the board: an aquatic plant (one its seed plants in water only, the almanac's lily pad)
+     * floats as its own ticks go, where the original's go by LawnApp::mAppCounter.
+     */
+    private floatOffBoard(ticks: number): void {
+        const { node, content, plant } = this.context
+        const seed = content.definitions.seeds[plant.typeId]
+        if (seed?.kind !== 'plant' || seed.placement !== 'water' || !node.isValid) return
+        this.offBoardTicks += ticks
+        this.offBoardY ??= node.position.y
+        node.setPosition(node.position.x, this.offBoardY - waterFloat(0, 0, this.offBoardTicks))
     }
 
     /**
@@ -283,9 +301,12 @@ export class PlantView implements EntityView<PlantSnapshot> {
         this.syncFrozen(plant)
         // A mowed plant stays as it stood.
         if (plant.state === 'mowered') { this.squash(plant); return }
-        // A plant on the zombies' side faces left, mirrored across its width.
+        // A plant on the zombies' side faces left, mirrored across its width. In water it floats, its shadow with it
+        // (PlantDrawHeightOffset, which Plant::DrawShadow is drawn by too).
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
-        node.setPosition(at.x, at.y)
+        const { stage, content } = this.context
+        const float = stage ? cellFloat(content.definitions.boards[stage.level.board], plant.row, plant.column, world.gameplayTick) : 0
+        node.setPosition(at.x, at.y - float)
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)
         // A plant mind-controlled draws purple, one chilled by a hostile snow pea or frozen by a hostile ice-shroom blue

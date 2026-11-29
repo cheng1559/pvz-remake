@@ -499,6 +499,7 @@
 
 - 弹坑（`pvz:crater`；`shared/content/craters.ts`、`server/gridItems/craters.ts`）是一种格子物件。任何阵营的植物都不能种在其格子里（`cell-has-crater`，`ADVICE_PLANT_NOT_ON_CRATER`），也不能放墓碑；僵尸卡可以。
 - 它在对局中倒数其 `ticks`，低于 9000 时显示为磨损的样子，最后 25 逻辑步逐渐淡出（`CraterView`，分白天和黑夜两种图案），到 0 时消失。
+- 在泳池水格上它画成水上弹坑，分白天和黑夜两张图，各有新旧两种样子（`IMAGE_CRATER_WATER_DAY`、`_NIGHT`），并和水里的植物一样浮动。往这里种植物会以 `ADVICE_CANT_PLANT_THERE` 拒绝。
 - 其 `team` 只影响图案是否翻转。
 - 弹坑卡的卡片按僵尸迷阵中弹坑按钮的方式绘制（缩放 0.46，位于 (4, 17)，`SEED_BEGHOULED_BUTTON_CRATER` 在 `IMAGE_SEEDS` 中的格子）。在图鉴中（`/cheatseed` 下），弹坑卡片把弹坑画在白天地面上，相对植物站立处的位置与关卡中相同（其表现定义中的 `cell`）。
 
@@ -510,7 +511,8 @@
 - 不管槽位先后，莲叶上的植物都在上层：僵尸先啃它，子弹先打它，铁铲也先铲它。它被吃掉或铲掉后莲叶留下；它在时，莲叶不会被啃，也不会被铲。
 - 种下后的前 100 逻辑步里，僵尸啃它不掉血（`inedibleTicks`，`STATE_LILYPAD_INVULNERABLE`）。
 - 种在水格里的植物（包括种在莲叶上的）会溅起水花（`plantingpool`，`plant_water`）；莲叶的水花低 15 像素（`plantingEffectY`）。
-- 它的图鉴条目使用泳池背景。
+- 它比植物的位置低 25 像素（`PlantDrawHeightOffset`），没有影子。水里的东西会浮动，它上面的植物和植物的影子也一起浮动：每 200 个对局逻辑步上下起伏最多 2 像素，相邻两行方向相反，每列错开八分之一圈。水格上的种植预览也同样浮动，手上拿着的卡片不浮动。
+- 它的图鉴条目使用泳池背景，在图鉴里按自己的时间浮动。
 
 ### 保龄球坚果
 

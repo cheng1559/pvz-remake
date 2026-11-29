@@ -12,6 +12,7 @@ import type { GridItemSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { cellOutOfPlay, type LevelPlantingRule, plantingRefusal, snapshotLawn } from '@/shared/content/planting'
 import { boardCell, plantingCell } from './LevelGeometry'
 import type { Content } from './LevelStage'
+import { cellFloat } from './boards/BoardWater'
 
 /** The pointer's place in the held preview, which sits this far left of and above it. */
 const CURSOR_PREVIEW_POINTER_X = 35
@@ -122,8 +123,9 @@ export class LevelPlantingPreview {
         if (plantId || zombieId !== undefined || gridItem !== undefined) {
             cursorPreview.setPosition(pointer.x - CURSOR_PREVIEW_POINTER_X, -pointer.y + CURSOR_PREVIEW_POINTER_Y)
             gridPreview.active = valid && !mobile
-            const cell = cellPosition(board, row, column)
-            if (valid && !mobile) gridPreview.setPosition(cell.x, -(cell.y + (presentation?.drawHeightOffset ?? 0)))
+            // CursorObject's preview: PlantDrawHeightOffset for its cell, floating in water.
+            const cell = cellPosition(board, row, column), float = cellFloat(board, row, column, snapshot.gameplayTick)
+            if (valid && !mobile) gridPreview.setPosition(cell.x, -(cell.y + (presentation?.drawHeightOffset ?? 0) + float))
         } else gridPreview.active = false
         if (valid && mobile) {
             mobileGridGuide.active = true
