@@ -9,12 +9,6 @@ constexpr double RADIANS = 3.14159265358979323846 / 180.0;
 // Math.round for the non-negative values used here.
 inline double roundHalfUp(double value) { return std::floor(value + 0.5); }
 
-double nearAngle(double angle, double target) {
-    while (angle > target + 180) angle -= 360;
-    while (angle < target - 180) angle += 360;
-    return angle;
-}
-
 // A local position in the world: through a placement, the x, y and z of its x axis, of its y axis and of its origin.
 inline void place(const double *placement, double x, double y, float *position) {
     position[0] = static_cast<float>(placement[0] * x + placement[3] * y + placement[6]);
@@ -106,9 +100,11 @@ int32_t pvz_sample(const double *keys, int32_t count, double time, double *pose)
     return sampleAt(keys, count, time, 0, pose);
 }
 
+// BlendTransform: from the pose it had into the one it has. A skew more than 180 degrees from its new one is not
+// blended: the new one is drawn at once.
 void pvz_blend(const double *from, double ratio, double *pose) {
     for (int i = 0; i < 7; ++i) {
-        const double start = i == 4 || i == 5 ? nearAngle(from[i], pose[i]) : from[i];
+        const double start = (i == 4 || i == 5) && std::fabs(from[i] - pose[i]) > 180 ? pose[i] : from[i];
         pose[i] = start + (pose[i] - start) * ratio;
     }
 }

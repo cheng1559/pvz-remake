@@ -933,6 +933,16 @@ test('a stopped player driven by seek takes its blend on by itself, staying wher
     assert.throws(() => player.advanceBlend(-1), /finite and non-negative/)
 })
 
+test('BlendTransform: a skew more than 180 degrees from its new one is drawn new at once, the rest blended', () => {
+    const drawing = kernelModule.kernel()
+    // x, y, scaleX, scaleY, skewX, skewY, alpha: the hypno-shroom's eye from its idle into its sleep.
+    const from = drawing.f64(7), pose = drawing.f64(7)
+    from.set([0, 0, 0.618, 0.618, 0, 0, 1])
+    pose.set([10, 0, 0.493, 0.521, -200.1, -170, 1])
+    drawing.blend(from, 0.25, pose)
+    assert.deepEqual([...pose].map(value => Math.round(value * 1000) / 1000), [2.5, 0, 0.587, 0.594, -200.1, -42.5, 1])
+})
+
 test('an animation loads once for every player with the pictures its packs have for it, and a failed load can retry', async () => {
     let reads = 0, parses = 0
     const sprites: string[] = []
