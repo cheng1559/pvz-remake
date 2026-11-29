@@ -114,6 +114,10 @@ export class LevelPlantingPreview {
                 preview.setPlant(plantId)
                 preview.setMirrored(mirrored)
             }
+            // CursorObject::Draw: in hand it is drawn its PlantDrawHeightOffset lower, off any cell (so not floating), and
+            // `heldOffsetY` more (the grave buster's 30).
+            const held = (presentation?.drawHeightOffset ?? 0) + (presentation?.heldOffsetY ?? 0)
+            cursorPlant.node.setPosition(cursorPlant.node.position.x, -held)
         }
         // Board::CanPlantAt, as the server decides it; a mobile tool lights any cell in play.
         const lawn = snapshotLawn(this.content.definitions, this.level, snapshot, this.rule?.())

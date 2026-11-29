@@ -329,6 +329,7 @@ The plant presentation requires `scale` and `visual`.
 - `packet.phase` gives the phase the plant is in in the picture (a small Sun-shroom, a lit Potato Mine). When absent, it is the same as off the board (the gameplay animation's `offBoard`).
 - The particle that follows a plant's shot is written in the plant presentation's `fireParticle: { id, x, y, delayTicks }` (the Fume-shroom's smoke).
 - `plantingEffectY` puts the dirt or splash of the plant being put down that much lower (the Lily Pad's 15, `Board::DoPlantingEffects`).
+- `drawHeightOffset` is the plant's `PlantDrawHeightOffset`: its planting preview and the plant in hand are drawn that much lower. `heldOffsetY` draws the plant in hand that much lower again (the Grave Buster's 30, `CursorObject::Draw`).
 
 ### Zombies
 

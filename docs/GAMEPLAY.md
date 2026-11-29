@@ -511,7 +511,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - The plant on it is on top whatever their slots: zombies eat it first, projectiles hit it first and the shovel digs it up first. Eaten or dug up, it leaves the Lily Pad, which is eaten or dug up only once it is gone.
 - For its first 100 ticks in play, zombies chew it without hurting it (`inedibleTicks`, `STATE_LILYPAD_INVULNERABLE`).
 - A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
-- It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the packet in hand does not.
+- It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the plant in hand does not. **Differs from the original**: a sleeping mushroom's Zs float with it, where the original's are an animation of their own that stays still.
 - Its almanac entry uses the pool background, where it floats by its own time.
 
 ### Bowling nuts
