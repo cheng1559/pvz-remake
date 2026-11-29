@@ -198,16 +198,17 @@ export class SeedPacketView {
     }) {
         const cooling = options.cooldownRemaining > 0
         const inactiveWithoutCooldown = !options.active && !cooling && !options.selected
-        const color = !options.gameStarted ? new Color(128, 128, 128, 255) :
-            options.tutorialColor ?? (
-                cooling ? new Color(128, 128, 128, 255) :
-                    options.canAfford && !inactiveWithoutCooldown ? Color.WHITE : new Color(128, 128, 128, 255)
-            )
-        this.applyColor(color)
-
+        // SeedPacket::Draw: one picked up is dark whole (Deactivate), one recharging dark down to its share.
         const percentDark = options.selected
             ? 1
             : options.cooldownTotal > 0 ? options.cooldownRemaining / options.cooldownTotal : 0
+        // DrawSeedPacket: grey under the dark wherever there is any (a packet picked up too, which shows through the dark's
+        // soft edges), as it is too dear or not usable.
+        const color = !options.gameStarted ? new Color(128, 128, 128, 255) :
+            options.tutorialColor ?? (
+                percentDark > 0 || !options.canAfford || inactiveWithoutCooldown ? new Color(128, 128, 128, 255) : Color.WHITE
+            )
+        this.applyColor(color)
         this.syncCooldown(options.gameStarted ? percentDark : 0)
         if (this.selectedHighlight) this.selectedHighlight.active = options.mobile &&
             !isImitaterSeed(this.plant) &&
