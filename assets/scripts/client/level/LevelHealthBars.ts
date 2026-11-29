@@ -5,6 +5,7 @@ import type { UILabel } from '@/client/ui/UILabel'
 import { uiNode } from '@/client/view/uiNode'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import type { GameplayDefinitions } from '@/shared/content/gameplay'
+import { plantLayer, type PlantLayer } from '@/shared/content/planting'
 import { DEBUG_OVERLAY_ORDER } from '@/shared/content/renderOrder'
 import type { WorldSnapshot } from '@/shared/protocol/index'
 import { PlantView } from '@/client/plants/PlantView'
@@ -22,6 +23,10 @@ const PLANT = new Color(60, 220, 60, 255)
 const ZOMBIE = new Color(230, 50, 50, 255)
 const HELM = new Color(240, 200, 40, 255)
 const SHIELD = new Color(80, 160, 255, 255)
+/** How much lower than a zombie's a plant's bar is over its body. */
+const PLANT_BAR_DOWN = 5
+/** How much lower again the bar of a plant of each layer is: a lily pad's under its plant's, a pixel clear of it. */
+const LAYER_BAR_DOWN: Record<PlantLayer, number> = { normal: 0, under: 6 }
 
 type Rect = { x: number, y: number, width: number, height: number }
 type Part = { health: number, color: Color }
@@ -31,8 +36,9 @@ type Part = { health: number, color: Color }
  * health, as wide for any in a black frame, centred over its body the way it faces (the hitbox `/hitboxes` outlines; of
  * a rising zombie, what is up out of the ground), and with `/id` its slot of its list (EntityList) in its body's bottom
  * right. A zombie's bar is its body's health, then its helm's, then its shield's, out of all three at their full: the
- * armor, which goes first, empties it from the right. Both in the screen's pixels (overlayPixels), at their own size
- * however the lawn is scaled, as the seed bank keeps its own: only where they go follows the lawn.
+ * armor, which goes first, empties it from the right. A plant's bar is PLANT_BAR_DOWN lower, and a lily pad's (its
+ * layer's LAYER_BAR_DOWN) lower again, under the bar of the plant on it. Both in the screen's pixels (overlayPixels),
+ * at their own size however the lawn is scaled, as the seed bank keeps its own: only where they go follows the lawn.
  */
 export class LevelHealthBars {
     private node: Node | null = null
@@ -54,10 +60,11 @@ export class LevelHealthBars {
         graphics.clear()
         const pixels = overlayPixels(node, this.stage.lawnScale())
         const shown = new Set<number>()
-        // Over `body`, the entity's body on the board. The board's y runs down from its top, the layer's up from its middle.
-        const show = (entity: { entityId: number, slot: number }, body: Rect, parts: Part[], full: number) => {
+        // Over `body`, the entity's body on the board, its bar `down` lower. The board's y runs down from its top, the
+        // layer's up from its middle.
+        const show = (entity: { entityId: number, slot: number }, body: Rect, parts: Part[], full: number, down = 0) => {
             const left = pixels.x(body.x + body.width / 2) - BAR_WIDTH / 2
-            const bottom = pixels.y(body.y) + BAR_GAP + BORDER
+            const bottom = pixels.y(body.y) + BAR_GAP + BORDER - down
             if (bars) {
                 graphics.fillColor = FRAME
                 graphics.rect(left - BORDER, bottom - BORDER, BAR_WIDTH + 2 * BORDER, BORDER)
@@ -92,7 +99,8 @@ export class LevelHealthBars {
         // made.
         for (const plant of snapshot.plants) {
             const body = this.stage.view(plant.entityId, PlantView)?.hitRects(plant).body
-            if (body) show(plant, body, [{ health: plant.health, color: PLANT }], plant.maxHealth)
+            if (body) show(plant, body, [{ health: plant.health, color: PLANT }], plant.maxHealth,
+                PLANT_BAR_DOWN + LAYER_BAR_DOWN[plantLayer(this.definitions.plants[plant.typeId])])
         }
         for (const zombie of snapshot.zombies) {
             const { helm, shield } = this.definitions.zombies[zombie.typeId]
