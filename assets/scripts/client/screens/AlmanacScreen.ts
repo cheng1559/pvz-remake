@@ -13,7 +13,8 @@ import { loadGameplayContent } from '@/client/game/loadIntegratedGameContent'
 import { packetSubject, plantPacket } from '@/client/plants/definitions'
 import { zombieDefinition } from '@/client/zombies/definitions'
 import type { AlmanacCard, AlmanacZombieView } from '@/shared/menu'
-import { ALMANAC_GROUNDS, almanacGround, gridItemCell } from '@/shared/content/presentation'
+import { ALMANAC_GROUNDS, type AlmanacGround, almanacGround, gridItemCell } from '@/shared/content/presentation'
+import { PoolEffect } from '@/client/level/boards/PoolEffect'
 import { drawAlmanacText, drawMiddleAlmanacText } from './AlmanacText'
 import type { MenuAction } from './MenuPages'
 import { AlmanacEntityView } from './AlmanacEntityView'
@@ -30,6 +31,11 @@ type PlantCard = AlmanacCard & { grid?: true }
 
 /** AlmanacDialog's ALMANAC_PLANT_POSITION: where the plants' page shows a plant (the corner of its cell). */
 const ALMANAC_PLANT = { x: 578, y: 140 }
+/**
+ * AlmanacDialog::DrawPlants' water over the pool's ground: the day pool's (its board's time), drawn `offsetY` up and
+ * clear outside `clip` (SetClipRect(475, 0, 397, 500)).
+ */
+const ALMANAC_POOL = { board: 'pvz:pool', time: 'day', offsetY: -145, clip: { x: 475, y: 0, width: 397, height: 500 } }
 /** How much lower than one put down in that cell the plants' page shows a zombie. */
 const ALMANAC_ZOMBIE_DROP = 10
 /** The plants' page's card grid (AlmanacDialog's 8 columns from 26, 92, 52 x 78 apart), as `uiNode` places it. */
@@ -67,6 +73,12 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
             return details = uiNode({ name: `${name}Details`, parent: detailsLayer, anchor: { x: 0, y: 1 } }).node
         }
         const plantPosition = (id: number) => ({ x: id % 8 * 52 + 26, y: Math.floor(id / 8) * 78 + 92 })
+        // AlmanacDialog::DrawPlants: over the pool's ground, the pool's water as the day pool has it, 145 up, clear
+        // outside its clip; the card's frame covers what stands out.
+        const poolWater = (node: Node, ground: AlmanacGround) => {
+            const water = ground === 'pool' ? ui.assets.presentation.boards?.[ALMANAC_POOL.board]?.times[ALMANAC_POOL.time]?.water : undefined
+            if (water?.animated) PoolEffect.attach(node, water, { night: false, clip: ALMANAC_POOL.clip, offsetY: ALMANAC_POOL.offsetY })
+        }
         const describe = (node: Node, headerKey: string, bodyKey: string) => {
             const header = drawAlmanacText(node, ui, ui.text(headerKey), { x: 485, y: 309, width: 258 })
             drawAlmanacText(node, ui, ui.text(bodyKey), {
@@ -77,7 +89,9 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
             const node = newDetails(card.seed)
             if (card.grid) {
                 const { nameKey } = plantPacket(ui.assets.presentation, card.seed)
-                ui.image(node, sprites[`almanac_ground${almanacGround(ui.assets.presentation, card.seed)}`], { x: 521, y: 107 })
+                const ground = almanacGround(ui.assets.presentation, card.seed)
+                ui.image(node, sprites[`almanac_ground${ground}`], { x: 521, y: 107 })
+                poolWater(node, ground)
                 AlmanacEntityView.create(node, 'plants', card.seed, ALMANAC_PLANT.x, ALMANAC_PLANT.y)
                 ui.image(node, sprites.almanac_plantcard, { x: 459, y: 86 })
                 ui.label(node, { text: ui.text(nameKey), font: 'yellow', x: 617, y: 288, baseline: true, align: 'center' })
@@ -90,6 +104,7 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
                 const seed = seeds![card.seed], subject = packetSubject(ui.assets.presentation, seed)
                 const { x, y } = ALMANAC_PLANT, ground = seed.kind === 'grave' || seed.kind === 'crater' ? 'day' : almanacGround(ui.assets.presentation, seed.id)
                 ui.image(node, sprites[`almanac_ground${ground}`], { x: 521, y: 107 })
+                poolWater(node, ground)
                 if (seed.kind === 'plant') AlmanacEntityView.create(node, 'plants', seed.id, x, y)
                 else if (seed.kind === 'zombie') AlmanacEntityView.create(node, 'zombies', seed.id, x - 30, y - 30 + ALMANAC_ZOMBIE_DROP)
                 else {

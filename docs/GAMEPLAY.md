@@ -308,7 +308,7 @@ These presentation settings are `pvz:whack-a-zombie` in `presentation/definition
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`waterRows`), every column of them (`Board::IsPoolSquare`). So far only the pool sandbox plays it: it has a lawn mower in every row, and zombies do not swim yet.
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`waterRows`), every column of them (`Board::IsPoolSquare`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it: it has a lawn mower in every row, and zombies do not swim yet.
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
@@ -512,7 +512,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - For its first 100 ticks in play, zombies chew it without hurting it (`inedibleTicks`, `STATE_LILYPAD_INVULNERABLE`).
 - A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
 - It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the plant in hand does not. **Differs from the original**: a sleeping mushroom's Zs float with it, where the original's are an animation of their own that stays still.
-- Its almanac entry uses the pool background, where it floats by its own time.
+- Its almanac entry uses the pool background with the pool's water over it, 145 px up (`AlmanacDialog::DrawPlants`), where it floats by its own time.
 
 ### Bowling nuts
 

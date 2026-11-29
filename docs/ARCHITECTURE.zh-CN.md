@@ -590,7 +590,7 @@ flowchart LR
 
 - `LevelPresentation`（`getLevelPresentation`）按关卡 ID（表现定义的 `levels`）选择开场，以及教程文字和引导配置。
 - 冒险模式的开场（草皮铺开、预览僵尸、小推车驶入的时机）位于 `level/adventure/AdventureIntro`。共享场景中不包含任何开场时间参数。
-- 场景背景、音乐和失败演出的几何参数位于表现定义的 `boards`（`boards.json`），按时段区分。泳池的水面画在背景上（`level/boards/BoardWater`）。
+- 场景背景、音乐和失败演出的几何参数位于表现定义的 `boards`（`boards.json`），按时段区分。泳池的水面画在背景上（`level/boards/BoardWater`）；动态水面是 `level/boards/PoolEffect`，由三个 kernel 批次组成，图鉴也用它。
 - `/time`（`server/level/time.ts`）开始一次时段切换，即 `LevelState.timeChange`，快照中为 `timeChange`。服务端每个逻辑步推进一格，走到一半（`TIME_SWITCH_TICKS`）时把关卡换到新时段（`LevelState.time`）。
 - 客户端由 `TimeBlends`（`client/level/TimeBlends.ts`）绘制切换。每个 `TimeBlend` 开始时保留旧样子（`begin`），显示新时段的样子（`show`），按切换进度混合两者（`blend`），结束时去掉旧的（`end`）。本体提供草坪、阴影（`BoardShadows`）、音乐（`LevelAudioPresenter.timeBlend`）和房门（`LevelGameOverPresenter.timeBlend`）；模组用 `LevelView.addTimeBlend` 加入自己的。
 - 弹坑从 `LevelStage.timeBlend()` 读取切换进度。`SpriteBlend` 在一个精灵的位置画新旧两张图：影子各按比例绘制，遮挡类的图（弹坑、房门）新图在下完整绘制、旧图在上淡出。

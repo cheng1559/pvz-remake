@@ -43,7 +43,11 @@
         "background": "pvz:background3", "backgroundX": 80,
         "music": {"choosing": "choose_seeds", "gameplay": "pool_waterygraves"},
         "door": {"interior": "pvz:background3_gameover_interior_overlay", "doorway": "pvz:background3_gameover_mask"},
-        "water": {"image": "pvz:pool", "x": 34, "y": 278, "sparkle": {"particle": "pvz:poolsparkly", "x": 450, "y": 295, "row": 2}}
+        "water": {
+          "image": "pvz:pool", "x": 34, "y": 278,
+          "animated": {"base": "pvz:pool_base", "shading": "pvz:pool_shading", "caustics": "pvz:pool_caustic_effect"},
+          "sparkle": {"particle": "pvz:poolsparkly", "x": 450, "y": 295, "row": 2}
+        }
       }
     }
   }

@@ -1033,6 +1033,9 @@ function parseBoardTime(value: unknown, name: string): BoardTimePresentation {
         door: (value, name) => allFields<BoardTimePresentation['door']>(value, name, { interior: nonEmptyString, doorway: nonEmptyString }),
         water: (value, name) => fields<BoardWaterPresentation>(value, name, ['image', 'x', 'y'], {
             image: nonEmptyString, x: finite, y: finite,
+            animated: (value, name) => allFields<NonNullable<BoardWaterPresentation['animated']>>(value, name, {
+                base: nonEmptyString, shading: nonEmptyString, caustics: nonEmptyString,
+            }),
             sparkle: (value, name) => allFields<NonNullable<BoardWaterPresentation['sparkle']>>(value, name, {
                 particle: nonEmptyString, x: finite, y: finite, row: nonNegativeInteger,
             }),
@@ -1335,13 +1338,16 @@ export interface BoardTimePresentation {
 
 /**
  * A pool's water (Board::DrawBackdrop's PoolEffect::PoolEffectDraw): the picture `image` with its top left at board
- * (`x`, `y`), the original's water without 3D acceleration. `sparkle` plays over it from the start at board (`x`, `y`)
- * on the ground layer of row `row` (Board::Update's PARTICLE_POOL_SPARKLY), standing still while an ice-shroom's freeze
- * is on.
+ * (`x`, `y`), the original's water without 3D acceleration. With `animated`, the water as it is with 3D acceleration
+ * in its place: its `base` and `shading` pictures swaying on a mesh over the picture's place, and caustics made of the
+ * grayscale `caustics` (client/level/boards/PoolEffect). `sparkle` plays over it from the start at board (`x`, `y`) on
+ * the ground layer of row `row` (Board::Update's PARTICLE_POOL_SPARKLY), standing still while an ice-shroom's freeze is
+ * on.
  */
 export interface BoardWaterPresentation {
     readonly image: string
     readonly x: number
     readonly y: number
+    readonly animated?: { readonly base: string; readonly shading: string; readonly caustics: string }
     readonly sparkle?: { readonly particle: string; readonly x: number; readonly y: number; readonly row: number }
 }

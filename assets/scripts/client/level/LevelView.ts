@@ -371,12 +371,15 @@ export class LevelView {
         const ownSod = [slots.sodClip, board.getChildByName('ExistingSod')]
         const wantedLawn = () => {
             const shown = view.lawnTime, look = boardTimeLook(content.presentation, level.board, shown)
-            return { x: look.backgroundX, water: look.water, ...shownLawn(look, shown === level.time, intro.laidSod?.()) }
+            return {
+                x: look.backgroundX, water: look.water, night: !!boardDefinition.times[shown].night,
+                ...shownLawn(look, shown === level.time, intro.laidSod?.()),
+            }
         }
         view.syncLawn = async () => {
             const wanted = wantedLawn()
             // The time's pool water, on the background.
-            const water = view.water.show(wanted.water, wanted.x)
+            const water = view.water.show(wanted.water, wanted.x, wanted.night)
             const frame = wanted.image === view.lawnImage ? undefined : await modResources.sprite(wanted.image)
             // A later change shows its own.
             const now = wantedLawn()

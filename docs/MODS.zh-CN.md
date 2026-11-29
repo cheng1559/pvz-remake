@@ -256,7 +256,7 @@ my-mod/
 关卡还要写明所在场景（`board`）和进行的时段（`time`），时段必须是该场景 `times` 中的一个。
 
 - 玩法场景写一次布局（`rows`、`columns`、`origin`、`cell`、`bounds`、`riseFromGrave`，以及水行 `waterRows`，这些行整行是水），在 `times.<名称>` 下写随时段变化的部分：`night`、`graveZombies`、`skySun`。
-- 表现场景写一次失败演出（`gameOver`：标题图 `title`、门内 `interior` 和门框 `doorway` 的位置、`clipX`、`winnerY`、`panX`），在 `times.<名称>` 下写各时段的 `background`、`backgroundX`、`lawn`、`plantShadow`、`music`、`door`（门内、门框两张图），泳池还有 `water`（图片 `image`，左上角在场地坐标 `x`、`y`；可选的 `sparkle`：粒子 `particle`，位于场地坐标 `x`、`y`，画在第 `row` 行的地面层）。
+- 表现场景写一次失败演出（`gameOver`：标题图 `title`、门内 `interior` 和门框 `doorway` 的位置、`clipX`、`winnerY`、`panX`），在 `times.<名称>` 下写各时段的 `background`、`backgroundX`、`lawn`、`plantShadow`、`music`、`door`（门内、门框两张图），泳池还有 `water`（图片 `image`，左上角在场地坐标 `x`、`y`；可选的 `animated`：底色 `base`、阴影 `shading` 和焦散 `caustics` 三张图，在图片的位置上按开启 3D 加速时的样子绘制水面；可选的 `sparkle`：粒子 `particle`，位于场地坐标 `x`、`y`，画在第 `row` 行的地面层）。
 - 同一场景各时段的门图大小必须相同，每个像素要么完整绘制，要么不绘制。模组自带的前院门图可用 `python3 -m tools.pvz.doors` 处理。
 - 要给其他命名空间的场景加时段，写在那个场景的 `times` 下。
 

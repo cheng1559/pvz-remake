@@ -279,6 +279,19 @@ export class ModResources {
         return this.spriteFrom(pack, baseQualified(id))
     }
 
+    /**
+     * A sprite's pixels for an effect that reads them itself (the pool's caustics): its PNG as the kernel decodes it,
+     * RGBA row by row from the top, premultiplied (an opaque picture's as they are).
+     */
+    async spritePixels(id: string): Promise<{ width: number, height: number, rgba: Uint8Array }> {
+        await this.ready()
+        const pack = this.find('sprites', id)
+        if (!pack) throw new Error(`Sprite is not installed: ${id}`)
+        try {
+            return decodePremultipliedPng(await archiveFile(pack.files, pack.manifest.sprites[baseQualified(id)].file), await loadKernel())
+        } catch (error) { throw this.resourceError(pack, error) }
+    }
+
     /** A sprite's image file for the platform to read itself (mouse cursors): a file path on native, a Blob URL on the web. */
     async spriteUrl(id: string): Promise<{ url: string, scale: number } | undefined> {
         await this.ready()
