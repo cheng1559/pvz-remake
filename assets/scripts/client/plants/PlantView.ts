@@ -21,6 +21,7 @@ import { type ReanimKeyframe, sampleReanimTrack } from '@/shared/content/reanim'
 export type { LayerShown } from '@/client/view/layerPlayback'
 import { isAboveRows, renderOrder } from '@/shared/content/renderOrder'
 import { type AnimatedPlant, stepPlantAnimation } from '@/shared/content/plantAnimation'
+import type { LayerState } from '@/shared/content/animation'
 import { offBoardRandom } from '@/client/view/offBoard'
 import { PLANT_WIDTH, plantTeam } from '@/shared/content/teams'
 import { type PlantSnapshot, type WorldSnapshot } from '@/shared/protocol/index'
@@ -49,6 +50,11 @@ export interface PlantViewContext {
     /** The board it is on; none off the board (offBoard.ts). */
     stage?: LevelStage
     draw?: PlantDraw
+    /**
+     * Put down in play, on a frame after the level's first (not shown as the level opens or loads): put down asleep, it
+     * blends into its sleep from its own clips' start (startingPose).
+     */
+    putDown?: boolean
 }
 
 /** Reanimation::StartBlend(20): a layer that changes its clip blends from the pose it had, unless the clip says how long. */
@@ -124,6 +130,9 @@ export class PlantView implements EntityView<PlantSnapshot> {
         // Tracks a clip of the plant draws alone (the potato mine's light) are left to it by the others.
         const alone = Object.keys(this.animation.clips).flatMap(name => this.clips[name]?.onlyTracks ?? [])
         this.layers = new LayerPlayers(this.root, [...Object.keys(this.animation.layers), ...(this.animation.blink ? [PLANT_BLINK_LAYER] : [])], alone)
+        // Plant::PlantInitialize starts its body on its own clip, and SetSleeping, for one put down asleep, blends it from
+        // there into its sleep (StartBlend(20)): its layers show their own clips' start first, and blend from it.
+        if (this.context.putDown && plant.asleep) this.pose({ ...plant, animations: this.startingPose() })
         this.pose(plant)
         if (!stage) return
         const look = content.presentation.iceTrap
@@ -132,6 +141,12 @@ export class PlantView implements EntityView<PlantSnapshot> {
     }
 
     protected get presentation() { return plantDefinition(this.context.content.presentation, this.context.plant.typeId) }
+
+    /** Its layers as Plant::PlantInitialize starts them, each on its own clip (`layers`) at its start, held there. */
+    private startingPose(): Record<string, LayerState> {
+        const layers = Object.entries(this.animation.layers).flatMap(([layer, clip]) => clip === null ? [] : [[layer, { clip, time: 0, rate: 0 }] as const])
+        return Object.fromEntries(layers)
+    }
 
     /** The first layer's player: the others are on its parts. */
     protected get body(): ReanimPlayer { return this.layers.player(Object.keys(this.animation.layers)[0]) }
