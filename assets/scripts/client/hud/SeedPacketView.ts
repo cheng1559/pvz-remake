@@ -229,7 +229,9 @@ export class SeedPacketView {
             return
         }
 
-        const height = Math.min(SEED_PACKET_HEIGHT, Math.round(68 * percentDark) + 2)
+        // DrawSeedPacket rounds the dark's height to a whole pixel of its 800 by 600; the remake's stays fractional, so it
+        // goes down smoothly wherever the packet is drawn larger than that.
+        const height = Math.min(SEED_PACKET_HEIGHT, 68 * percentDark + 2)
         // A tilted picture stands out on either side (a plant to the right, a zombie to the left) and above; the shade
         // over it reaches as far, the packet's own background half no further than the packet. Without its own layer
         // the shade holds the dark background too, so it only reaches 25 to the right, as before.
