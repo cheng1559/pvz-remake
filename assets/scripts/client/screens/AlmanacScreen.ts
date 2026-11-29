@@ -15,6 +15,7 @@ import { zombieDefinition } from '@/client/zombies/definitions'
 import type { AlmanacCard, AlmanacZombieView } from '@/shared/menu'
 import { ALMANAC_GROUNDS, type AlmanacGround, almanacGround, gridItemCell } from '@/shared/content/presentation'
 import { PoolEffect } from '@/client/level/boards/PoolEffect'
+import { boardTimeLook } from '@/client/level/boards/definitions'
 import { drawAlmanacText, drawMiddleAlmanacText } from './AlmanacText'
 import type { MenuAction } from './MenuPages'
 import { AlmanacEntityView } from './AlmanacEntityView'
@@ -76,8 +77,9 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
         // AlmanacDialog::DrawPlants: over the pool's ground, the pool's water as the day pool has it, 145 up, clear
         // outside its clip; the card's frame covers what stands out.
         const poolWater = (node: Node, ground: AlmanacGround) => {
-            const water = ground === 'pool' ? ui.assets.presentation.boards?.[ALMANAC_POOL.board]?.times[ALMANAC_POOL.time]?.water : undefined
-            if (water?.animated) PoolEffect.attach(node, water, { night: false, clip: ALMANAC_POOL.clip, offsetY: ALMANAC_POOL.offsetY })
+            if (ground !== 'pool') return
+            const water = boardTimeLook(ui.assets.presentation, ALMANAC_POOL.board, ALMANAC_POOL.time).water
+            if (water?.animated) PoolEffect.attach(node, { ...water, animated: water.animated }, { night: false, clip: ALMANAC_POOL.clip, offsetY: ALMANAC_POOL.offsetY })
         }
         const describe = (node: Node, headerKey: string, bodyKey: string) => {
             const header = drawAlmanacText(node, ui, ui.text(headerKey), { x: 485, y: 309, width: 258 })

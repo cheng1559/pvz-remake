@@ -6,13 +6,12 @@ import { packetSubject, plantDefinition } from '@/client/plants/definitions'
 import { gridItemCell } from '@/shared/content/presentation'
 import { uiNode } from '@/client/view/uiNode'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
-import { cellPosition, type LevelDefinition } from '@/shared/content/gameplay'
+import { cellFloat, cellPosition, type LevelDefinition } from '@/shared/content/gameplay'
 import { seedTeam } from '@/shared/content/teams'
 import type { GridItemSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { cellOutOfPlay, type LevelPlantingRule, plantingRefusal, snapshotLawn } from '@/shared/content/planting'
 import { boardCell, plantingCell } from './LevelGeometry'
 import type { Content } from './LevelStage'
-import { cellFloat } from './boards/BoardWater'
 
 /** The pointer's place in the held preview, which sits this far left of and above it. */
 const CURSOR_PREVIEW_POINTER_X = 35
@@ -115,8 +114,8 @@ export class LevelPlantingPreview {
                 preview.setMirrored(mirrored)
             }
             // CursorObject::Draw: in hand it is drawn its PlantDrawHeightOffset lower, off any cell (so not floating), and
-            // `heldOffsetY` more (the grave buster's 30).
-            const held = (presentation?.drawHeightOffset ?? 0) + (presentation?.heldOffsetY ?? 0)
+            // its `held` more (the grave buster's 30).
+            const held = (presentation?.drawHeightOffset ?? 0) + (presentation?.held?.y ?? 0)
             cursorPlant.node.setPosition(cursorPlant.node.position.x, -held)
         }
         // Board::CanPlantAt, as the server decides it; a mobile tool lights any cell in play.

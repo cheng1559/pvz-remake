@@ -331,7 +331,7 @@ my-mod/
 - `packet.phase` 指定图像中植物所处的阶段（小的阳光菇、已亮灯的土豆地雷）。缺省时与场外一致（玩法动画的 `offBoard`）。
 - 植物射击时伴随的粒子写在植物表现的 `fireParticle: { id, x, y, delayTicks }` 中（大喷菇的烟雾）。
 - `plantingEffectY` 让种下这株植物时的泥土或水花往下移这么多（莲叶为 15，`Board::DoPlantingEffects`）。
-- `drawHeightOffset` 是这株植物的 `PlantDrawHeightOffset`：格子上的种植预览和手上的植物都往下画这么多。`heldOffsetY` 让手上的植物再往下画这么多（墓碑吞噬者为 30，`CursorObject::Draw`）。
+- `drawHeightOffset` 是这株植物的 `PlantDrawHeightOffset`：格子上的种植预览和手上的植物都往下画这么多。`held: { y }` 让手上的植物再往下画 `y`（墓碑吞噬者为 30，`CursorObject::Draw`）。
 
 ### 僵尸
 

@@ -168,10 +168,9 @@ test("a crater blends its day picture into its night one as the time of day does
         '@/client/view/uiNode': { uiNode },
         '@/shared/content/animation': { animateCurve: () => 255 },
         '@/shared/content/craters': { CRATER_FADE_TICKS: 25, CRATER_WORN_TICKS: 9000 },
-        '@/shared/content/gameplay': { cellPosition: () => ({ x: 0, y: 0 }), isWaterCell: () => false },
+        '@/shared/content/gameplay': { cellPosition: () => ({ x: 0, y: 0 }), isWaterCell: () => false, waterFloat: () => 0 },
         '@/shared/content/presentation': { gridItemCell: () => [0, 0] },
         '@/client/level/LevelStage': { worldTime: (_content: unknown, world: { time?: string }) => world.time ?? 'day' },
-        '@/client/level/boards/BoardWater': { cellFloat: () => 0 },
     })
     let blending: { from: string, to: string, weight: number } | undefined
     const content = { definitions: { boards: { 'pvz:frontyard': { times: { day: {}, night: { night: true } } } } },

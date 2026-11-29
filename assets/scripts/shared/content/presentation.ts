@@ -106,8 +106,8 @@ export interface PlantPresentationDefinition {
     readonly scale: number
     /** PlantDrawHeightOffset, in original Y-down pixels: the grid preview draws its cached image this far down. */
     readonly drawHeightOffset?: number
-    /** CursorObject::Draw: in hand it is drawn this much lower again (the grave buster's and a flying plant's 30). */
-    readonly heldOffsetY?: number
+    /** CursorObject::Draw: in hand it is drawn `y` lower again (the grave buster's and a flying plant's 30). */
+    readonly held?: { readonly y: number }
     /** Board::OffsetYForPlanting: the planted cell is picked this far below the pointer. */
     readonly pointerOffsetY?: number
     /** Board::DoPlantingEffects: its dirt or splash, as it is put down, this far lower than a plant's (the lily pad's 15). */
@@ -1146,7 +1146,7 @@ function parsePlant(value: unknown, name: string): PlantPresentationDefinition {
         }),
         scale: positiveFinite,
         drawHeightOffset: finite,
-        heldOffsetY: finite,
+        held: (value, name) => allFields<NonNullable<PlantPresentationDefinition['held']>>(value, name, { y: finite }),
         pointerOffsetY: finite,
         plantingEffectY: finite,
         visual: (value, name) => fields<PlantVisual>(value, name, ['nameKey'], {

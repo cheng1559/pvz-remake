@@ -3,7 +3,7 @@ import { loadedReanim, prepareReanims } from '@/client/reanim/ReanimAssets'
 import { Color, type Node, Sprite } from 'cc'
 import type { ClientAnimationClip } from '@/client/content/ClientAnimationRegistry'
 import type { AttachedShadow } from '@/client/level/BoardShadows'
-import { cellFloat, waterFloat } from '@/client/level/boards/BoardWater'
+import { cellFloat, waterFloat } from '@/shared/content/levelHelpers'
 import { boardToLayer, type Content, type EntityView, type LevelStage, plantShadow, type StageEvent } from '@/client/level/LevelStage'
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { entityTint } from '@/client/view/tints'
@@ -13,7 +13,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
 import { type LayerClips, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import { uiNode } from '@/client/view/uiNode'
-import { PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect } from '@/shared/content/gameplay'
+import { type BoardDefinition, PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect } from '@/shared/content/gameplay'
 import { animateCurveFloat } from '@/shared/content/animation'
 import { PLANT_WAKE_TICKS } from '@/shared/content/plantKinds'
 import { plantAttack, plantRectAt } from '@/shared/content/hitRects'
@@ -50,11 +50,6 @@ export interface PlantViewContext {
     /** The board it is on; none off the board (offBoard.ts). */
     stage?: LevelStage
     draw?: PlantDraw
-    /**
-     * Put down in play, on a frame after the level's first (not shown as the level opens or loads): put down asleep, it
-     * blends into its sleep from its own clips' start (startingPose).
-     */
-    putDown?: boolean
 }
 
 /** Reanimation::StartBlend(20): a layer that changes its clip blends from the pose it had, unless the clip says how long. */
@@ -105,11 +100,19 @@ export class PlantView implements EntityView<PlantSnapshot> {
     /** Off the board, the ticks it has floated (floatOffBoard) and where its node was before it did. */
     private offBoardTicks = 0
     private offBoardY?: number
+    /**
+     * Put down in play, not one there as the board is shown quietly (LevelStage.quiet: as the level opens or loads):
+     * put down asleep, it blends into its sleep from its own clips' start (startingPose). Its view is made in the frame.
+     */
+    private readonly putDown: boolean
+    /** The board it is on, whose water it floats in, once it is drawn there (sync). */
+    private board?: BoardDefinition
 
     constructor(protected readonly context: PlantViewContext) {
         const animation = context.content.definitions.plants[context.plant.typeId].animation
         if (!animation) throw new Error(`Plant has no animation for its view: ${context.plant.typeId}`)
         this.animation = animation
+        this.putDown = !(context.stage?.quiet ?? true)
     }
 
     async initialize(): Promise<void> {
@@ -132,7 +135,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
         this.layers = new LayerPlayers(this.root, [...Object.keys(this.animation.layers), ...(this.animation.blink ? [PLANT_BLINK_LAYER] : [])], alone)
         // Plant::PlantInitialize starts its body on its own clip, and SetSleeping, for one put down asleep, blends it from
         // there into its sleep (StartBlend(20)): its layers show their own clips' start first, and blend from it.
-        if (this.context.putDown && plant.asleep) this.pose({ ...plant, animations: this.startingPose() })
+        if (this.putDown && plant.asleep) this.pose({ ...plant, animations: this.startingPose() })
         this.pose(plant)
         if (!stage) return
         const look = content.presentation.iceTrap
@@ -319,8 +322,8 @@ export class PlantView implements EntityView<PlantSnapshot> {
         // A plant on the zombies' side faces left, mirrored across its width. In water it floats, its shadow with it
         // (PlantDrawHeightOffset, which Plant::DrawShadow is drawn by too).
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
-        const { stage, content } = this.context
-        const float = stage ? cellFloat(content.definitions.boards[stage.level.board], plant.row, plant.column, world.gameplayTick) : 0
+        const board = this.board ??= this.context.content.definitions.boards[this.context.stage!.level.board]
+        const float = board.waterRows ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0
         node.setPosition(at.x, at.y - float)
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)

@@ -281,14 +281,15 @@ export class ModResources {
 
     /**
      * A sprite's pixels for an effect that reads them itself (the pool's caustics): its PNG as the kernel decodes it,
-     * RGBA row by row from the top, premultiplied (an opaque picture's as they are).
+     * RGBA row by row from the top, premultiplied (an opaque picture's as they are), and its density (`scale`).
      */
-    async spritePixels(id: string): Promise<{ width: number, height: number, rgba: Uint8Array }> {
+    async spritePixels(id: string): Promise<{ width: number, height: number, rgba: Uint8Array, scale: number }> {
         await this.ready()
         const pack = this.find('sprites', id)
         if (!pack) throw new Error(`Sprite is not installed: ${id}`)
+        const entry = pack.manifest.sprites[baseQualified(id)]
         try {
-            return decodePremultipliedPng(await archiveFile(pack.files, pack.manifest.sprites[baseQualified(id)].file), await loadKernel())
+            return { ...decodePremultipliedPng(await archiveFile(pack.files, entry.file), await loadKernel()), scale: entry.scale ?? 1 }
         } catch (error) { throw this.resourceError(pack, error) }
     }
 

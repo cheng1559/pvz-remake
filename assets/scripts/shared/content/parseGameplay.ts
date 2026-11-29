@@ -139,11 +139,7 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
     if (left >= right) throw new Error(`${name}.bounds must be ordered`)
     const cell = exact(source.cell, ['width', 'height'], `${name}.cell`)
     const rows = positiveInteger(source.rows, `${name}.rows`)
-    const waterRows = source.waterRows === undefined ? undefined : array(source.waterRows, `${name}.waterRows`).map((row, index) => {
-        const value = nonNegativeInteger(row, `${name}.waterRows[${index}]`)
-        if (value >= rows) throw new Error(`${name}.waterRows[${index}] must be a row of the board`)
-        return value
-    })
+    const waterRows = source.waterRows === undefined ? undefined : boardRows(source.waterRows, `${name}.waterRows`, rows)
     return {
         bounds: { left, right },
         rows,
@@ -157,6 +153,17 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
         riseFromGrave: zombieRise(source.riseFromGrave, `${name}.riseFromGrave`),
         times,
     }
+}
+
+/** Rows of a board of `rows` (a board's waterRows, a level's activeRows): each one of them, none twice. */
+function boardRows(value: unknown, name: string, rows: number): number[] {
+    const list = array(value, name).map((row, index) => {
+        const parsed = nonNegativeInteger(row, `${name}[${index}]`)
+        if (parsed >= rows) throw new Error(`${name}[${index}] is outside the board`)
+        return parsed
+    })
+    if (new Set(list).size !== list.length) throw new Error(`${name} must not contain duplicates`)
+    return list
 }
 
 function parseBoardTime(value: unknown, name: string, zombies: Record<string, ZombieDefinition>): BoardTime {
@@ -912,11 +919,7 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
     const board = reference(boardId, definitions.boards, `${name}.board`)
     if (typeof source.time !== 'string' || !Object.hasOwn(board.times, source.time)) throw new Error(`${name}.time must be one of its board's times`)
     const timeId = source.time
-    const activeRows = array(source.activeRows, `${name}.activeRows`).map((row, index) => {
-        const parsed = nonNegativeInteger(row, `${name}.activeRows[${index}]`)
-        if (parsed >= board.rows) throw new Error(`${name}.activeRows[${index}] is outside the board`)
-        return parsed
-    })
+    const activeRows = boardRows(source.activeRows, `${name}.activeRows`, board.rows)
     if (activeRows.length === 0) throw new Error(`${name}.activeRows must not be empty`)
     let plantingLine: LevelDefinition['plantingLine']
     if (source.plantingLine !== undefined) {
@@ -924,7 +927,6 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
         plantingLine = { column: nonNegativeInteger(line.column, `${name}.plantingLine.column`) }
         if (plantingLine.column >= board.columns) throw new Error(`${name}.plantingLine.column is outside the board`)
     }
-    if (new Set(activeRows).size !== activeRows.length) throw new Error(`${name}.activeRows must not contain duplicates`)
 
     // `null`: an empty slot.
     const seedPackets = source.seedPackets === undefined ? undefined : array(source.seedPackets, `${name}.seedPackets`).map((value, index) => {

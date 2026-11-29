@@ -84,6 +84,23 @@ export function isWaterCell(board: Pick<BoardDefinition, 'columns' | 'waterRows'
     return column >= 0 && column < board.columns && board.waterRows?.includes(row) === true
 }
 
+/** PlantDrawHeightOffset's floating: it goes round every 200 ticks. */
+const FLOAT_PERIOD = 200
+
+/**
+ * PlantDrawHeightOffset's floating and GridItem::DrawCrater's sway: what lies in water bobs up to 2 px down and up as
+ * `counter` goes (Board::mMainCounter on the board: the gameplay tick), each row against the one beside it and each
+ * column an eighth of a turn on from the last; in the original's Y-down pixels.
+ */
+export function waterFloat(row: number, column: number, counter: number): number {
+    return Math.sin(row * Math.PI + column * Math.PI / 4 + (counter % FLOAT_PERIOD) * (2 * Math.PI / FLOAT_PERIOD)) * 2
+}
+
+/** waterFloat in a cell of the board's water (Board::IsPoolSquare); nothing elsewhere. */
+export function cellFloat(board: Pick<BoardDefinition, 'columns' | 'waterRows'>, row: number, column: number, counter: number): number {
+    return isWaterCell(board, row, column) ? waterFloat(row, column, counter) : 0
+}
+
 /** Zombie::GetPosYBasedOnRow: where a zombie in a row stands, 30 above its cells. */
 export function zombieRowY(board: BoardDefinition, row: number): number {
     return cellPosition(board, row, 0).y - 30

@@ -5,12 +5,11 @@ import { SpriteBlend } from '@/client/view/SpriteBlend'
 import { uiNode } from '@/client/view/uiNode'
 import { animateCurve } from '@/shared/content/animation'
 import { CRATER_FADE_TICKS, CRATER_WORN_TICKS } from '@/shared/content/craters'
-import { cellPosition, isWaterCell } from '@/shared/content/gameplay'
+import { cellPosition, isWaterCell, waterFloat } from '@/shared/content/gameplay'
 import { gridItemCell } from '@/shared/content/presentation'
 import type { CraterSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import type { GridItemView, GridItemViewContext } from './GridItemView'
 import { worldTime } from '@/client/level/LevelStage'
-import { cellFloat } from '@/client/level/boards/BoardWater'
 
 /**
  * IMAGE_CRATER and IMAGE_CRATER_FADING: a day crater's picture and a night one's, side by side; IMAGE_CRATER_WATER_DAY
@@ -29,7 +28,8 @@ const COLUMNS = 2
 export class CraterView implements GridItemView {
     private picture?: { node: Node, sprite: Sprite, blend: SpriteBlend }
     private frames?: { fresh: SpriteFrame, worn: SpriteFrame, waterDay: SpriteFrame, waterNight: SpriteFrame }
-    private shown = ''
+    /** What it shows (show's key), none at first. */
+    private shown = -1
 
     constructor(private readonly context: GridItemViewContext) {}
 
@@ -49,8 +49,9 @@ export class CraterView implements GridItemView {
         const board = content.definitions.boards[content.levels.levels[world.levelId].board]
         const cell = cellPosition(board, crater.row, crater.column), [cornerX, cornerY] = gridItemCell(content.presentation, crater.typeId)
         const water = isWaterCell(board, crater.row, crater.column), mirrored = crater.team === 'zombies'
-        const width = this.frames ? this.atlas(false, false, water).originalSize.width / COLUMNS : 0
-        const float = cellFloat(board, crater.row, crater.column, world.gameplayTick)
+        // A cel's width: each picture's two are alike, the day's and the night's, or the fresh and the worn.
+        const width = this.frames ? (water ? this.frames.waterDay : this.frames.fresh).originalSize.width / COLUMNS : 0
+        const float = water ? waterFloat(crater.row, crater.column, world.gameplayTick) : 0
         node.setPosition(cell.x + cornerX - 400 + (mirrored ? width : 0), 300 - cell.y - cornerY - float)
         node.setScale(mirrored ? -1 : 1, 1, 1)
         const worn = crater.ticks < CRATER_WORN_TICKS, night = (time: string) => !!board.times[time].night
@@ -65,16 +66,10 @@ export class CraterView implements GridItemView {
     }
 
     private show(worn: boolean, night: boolean, water: boolean): void {
-        const key = `${worn}|${night}|${water}`
+        const key = +worn | +night << 1 | +water << 2
         if (!this.picture?.node.isValid || !this.frames || key === this.shown) return
         this.shown = key
         this.picture.sprite.spriteFrame = this.frame(worn, night, water)!
-    }
-
-    /** The picture its cel is of (frame), once they are loaded. */
-    private atlas(worn: boolean, night: boolean, water: boolean): SpriteFrame {
-        const frames = this.frames!
-        return water ? night ? frames.waterNight : frames.waterDay : worn ? frames.worn : frames.fresh
     }
 
     /**
@@ -82,9 +77,10 @@ export class CraterView implements GridItemView {
      * _NIGHT's fresh or worn cel; none before they are loaded.
      */
     private frame(worn: boolean, night: boolean, water: boolean): SpriteFrame | undefined {
-        if (!this.frames) return undefined
-        const atlas = this.atlas(worn, night, water), width = atlas.originalSize.width / COLUMNS
-        return getAtlasFrame(atlas, water ? worn ? 1 : 0 : night ? 1 : 0, width, atlas.originalSize.height, COLUMNS)
+        const frames = this.frames
+        if (!frames) return undefined
+        const [atlas, cel] = water ? [night ? frames.waterNight : frames.waterDay, worn] : [worn ? frames.worn : frames.fresh, night]
+        return getAtlasFrame(atlas, cel ? 1 : 0, atlas.originalSize.width / COLUMNS, atlas.originalSize.height, COLUMNS)
     }
 
     /** All it draws is in its node. */

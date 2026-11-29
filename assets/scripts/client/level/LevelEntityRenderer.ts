@@ -182,8 +182,7 @@ export class LevelEntityRenderer implements LevelStage {
         if (added.size) for (const kind of KINDS) for (const entity of LISTS[kind](snapshot)) {
             const id = entity.entityId
             if (!added.has(id) || this.entities.has(id)) continue
-            // One added after the level's first frame was put down in play (PlantViewContext.putDown).
-            const task = this.create(kind, entity, !this.firstFrame)
+            const task = this.create(kind, entity)
                 .finally(() => this.creationTasks.delete(id))
             this.creationTasks.set(id, task)
         }
@@ -252,7 +251,7 @@ export class LevelEntityRenderer implements LevelStage {
     }
 
     /** An entity's node, and its view from the registry of its kind, shown at once as it is now. */
-    private async create(kind: EntityKind, entity: { entityId: number, typeId: string }, putDown: boolean): Promise<void> {
+    private async create(kind: EntityKind, entity: { entityId: number, typeId: string }): Promise<void> {
         const id = entity.entityId, award = kind === 'item' && entity.typeId === LEVEL_AWARD
         const positioned = kind === 'plant' || kind === 'zombie' || kind === 'projectile' || kind === 'mower' ? entity as Positioned : undefined
         const node = uiNode({
@@ -265,7 +264,7 @@ export class LevelEntityRenderer implements LevelStage {
         this.entities.set(id, { kind, node })
         try {
             const { views } = this.content, context = { node, content: this.content, stage: this }
-            const view: EntityView = await (kind === 'plant' ? views.plants.create({ ...context, plant: entity as PlantSnapshot, putDown })
+            const view: EntityView = await (kind === 'plant' ? views.plants.create({ ...context, plant: entity as PlantSnapshot })
                 : kind === 'zombie' ? views.zombies.create({ ...context, zombie: entity as ZombieSnapshot })
                 : kind === 'projectile' ? views.projectiles.create({ ...context, projectile: entity as WorldSnapshot['projectiles'][number] })
                 // A row's mower waiting (MowerView); one set off is a projectile.

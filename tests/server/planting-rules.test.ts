@@ -12,7 +12,6 @@ import { canShovel, cellOutOfPlay, cellPlant, holdsCell, type LevelPlantingRule,
 import type { StartSessionPacket, WorldSnapshot } from '@/shared/protocol'
 import { adventureSeeds } from './adventure-seeds'
 import { runCommand } from './run-command'
-import { lawnPlants } from '@/server/level/lawn'
 
 const definitions = parseGameplayDefinitions(readGameplaySource('definitions'))
 const levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
@@ -20,10 +19,11 @@ const { plants, seeds } = definitions
 /** A day lawn playing rows 1-3, with a red line after column 4. */
 const level: LevelDefinition = { ...levels.levels['pvz:adventure-1-4'], activeRows: [1, 2, 3], plantingLine: { column: 4 } }
 
-/** A lawn of the given plants and graves, as a snapshot lists them. */
-function lawn(lawnPlants: WorldSnapshot['plants'] = [], graves: Array<{ row: number, column: number, team?: 'plants' }> = [], rule?: LevelPlantingRule): PlantingLawn {
+/** A lawn of `on` (the day lawn's level by default) with the given plants and graves, as a snapshot lists them. */
+function lawn(plantsOn: WorldSnapshot['plants'] = [], graves: Array<{ row: number, column: number, team?: 'plants' }> = [], rule?: LevelPlantingRule,
+    on: LevelDefinition = level): PlantingLawn {
     const gridItems = graves.map((grave, index) => ({ entityId: 100 + index, typeId: GRAVE as typeof GRAVE, variant: 0, riseDelay: 0, offsetX: 0, offsetY: 0, ...grave }))
-    return snapshotLawn(definitions, level, { plants: lawnPlants, gridItems }, rule)
+    return snapshotLawn(definitions, on, { plants: plantsOn, gridItems }, rule)
 }
 function plant(typeId: string, row: number, column: number, more: Partial<WorldSnapshot['plants'][number]> = {}): WorldSnapshot['plants'][number] {
     return { entityId: row * 10 + column, slot: 0, typeId, state: 'idle', x: 0, y: 0, row, column, health: 300, maxHealth: 300, ...more }
@@ -94,7 +94,7 @@ test('Board::CanPlantAt: where each kind of seed may go and why it may not', () 
 
 test('Board::CanPlantAt on the pool: an aquatic seed into water only, any other onto a lily pad, one that needs soil never', () => {
     const pool = levels.levels['pvz:sandbox-pool']
-    const poolLawn = (lawnPlants: WorldSnapshot['plants'] = []) => snapshotLawn(definitions, pool, { plants: lawnPlants, gridItems: [] })
+    const poolLawn = (plantsOn: WorldSnapshot['plants'] = []) => lawn(plantsOn, [], undefined, pool)
     const lily = seeds['pvz:lilypad'], peashooter = seeds['pvz:peashooter'], mine = seeds['pvz:potatomine'], buster = seeds['pvz:gravebuster']
     const empty = poolLawn()
     assert.equal(plantingRefusal(empty, lily, 'plants', 1, 4), 'cell-needs-water')
@@ -198,7 +198,7 @@ test('a plant on a lily pad lies over it in a lower slot too, and a new pad goes
     debug(server, '/removeplant 1 9')
     server.tick()
     const shooter = planting.createPlant(game, 'pvz:peashooter', 0, 6)
-    const order = lawnPlants(world).map(plant => plant.id)
+    const order = [...world.plants].map(plant => plant.id)
     assert.ok(order.indexOf(shooter) < order.indexOf(pad), 'the peashooter is in the lower slot')
     assert.equal(planting.findPlantAt(game, 0, 6), shooter, 'the shovel digs it up first')
     // Zombie::FindPlantTarget: a zombie in the cell eats the peashooter, then the pad.

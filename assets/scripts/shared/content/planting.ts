@@ -40,12 +40,12 @@ export function plantLayer(definition: Pick<PlantDefinition, 'layer'>): PlantLay
 }
 
 /**
- * Whether `above` lies over `below`, two plants of one cell, `above` the later of the two in slot order: the cell's own
- * plant lies over the one under it (Board::GetTopPlantAt, whose orders all put mNormalPlant over mUnderPlant), and of two
- * stacked alike (`/plantanywhere`, `/plant`) the later one over the other.
+ * Whether a plant of layer `layer` lies over one of layer `other` in the cell they share, `later` when it is the later
+ * of the two in slot order: the cell's own plant lies over the one under it (Board::GetTopPlantAt, whose orders all put
+ * mNormalPlant over mUnderPlant), and of two stacked alike (`/plantanywhere`, `/plant`) the later one over the other.
  */
-export function liesOver(plants: GameplayDefinitions['plants'], above: { readonly typeId: string }, below: { readonly typeId: string }): boolean {
-    return plantLayer(plants[above.typeId]) === 'normal' || plantLayer(plants[below.typeId]) === 'under'
+export function liesOver(layer: PlantLayer, other: PlantLayer, later: boolean): boolean {
+    return layer === other ? later : layer === 'normal'
 }
 
 /**
