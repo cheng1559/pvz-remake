@@ -335,7 +335,7 @@
     }
   },
   "pvz:lilypad": {
-    "low": true,
+    "low": true, "layer": "under", "inedibleTicks": 100,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "animation": {
       "clips": {"body": {"frames": 1, "fps": [10, 15]}, "blink": {"frames": 3, "fps": 15, "once": true}},

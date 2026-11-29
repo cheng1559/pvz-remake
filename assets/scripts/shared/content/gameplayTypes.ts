@@ -152,6 +152,8 @@ export interface BoardDefinition {
     columns: number
     origin: Point
     cell: { width: number; height: number }
+    /** Its rows that are water, every column of them (Board::mPlantRow's PLANTROW_POOL, IsPoolSquare): none when left out. */
+    waterRows?: number[]
     /** How a zombie comes up out of a grave on it (Zombie::UpdateZombieRiseFromGrave). */
     riseFromGrave: ZombieRise
     /** Its times of day by name (`day`, `night`): what of it changes with the time. */
@@ -198,6 +200,11 @@ export interface PlantSeedDefinition extends SeedCommon {
     id: string
     /** `grave`: only on a grave, like the Grave Buster (PLANTING_ONLY_ON_GRAVES). */
     placement: 'ground' | 'grave' | 'water'
+    /**
+     * Never over water, a lily pad's either (the potato mine: Board::CanPlantAt's PLANTING_ONLY_ON_GROUND on a lily pad,
+     * PLANTING_NOT_ON_WATER without one).
+     */
+    needsSoil?: true
 }
 
 /**
@@ -304,6 +311,16 @@ export interface PlantDefinition {
     unfreezable?: true
     /** Projectile::FindCollisionTargetPlant: so low that projectiles fly over it (the puff-shroom, the potato mine). */
     low?: boolean
+    /**
+     * Board::GetPlantsOnLawn: a plant under another one in its cell (the lily pad, mUnderPlant), which a plant of the cell's
+     * own (mNormalPlant) goes onto; any other plant is one of those. See shared/content/planting.ts.
+     */
+    layer?: 'under'
+    /**
+     * Zombie::EatPlant: zombies chew it without hurting it for its first ticks in play, awake (the lily pad's
+     * STATE_LILYPAD_INVULNERABLE, Plant::mStateCountdown 100).
+     */
+    inedibleTicks?: number
     maxHealth: number
     body: Rect
     /**

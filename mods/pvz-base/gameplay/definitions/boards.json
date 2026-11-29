@@ -15,7 +15,7 @@
     }
   },
   "pvz:pool": {
-    "bounds": {"left": 0, "right": 800}, "rows": 6, "columns": 9, "origin": {"x": 40, "y": 80}, "cell": {"width": 80, "height": 85},
+    "bounds": {"left": 0, "right": 800}, "rows": 6, "columns": 9, "origin": {"x": 40, "y": 80}, "cell": {"width": 80, "height": 85}, "waterRows": [2, 3],
     "riseFromGrave": {"depth": 200, "riseTicks": 50, "settleTicks": 40},
     "times": {
       "day": {"skySun": "pvz:sun"}

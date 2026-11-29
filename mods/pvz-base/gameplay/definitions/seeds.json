@@ -6,7 +6,7 @@
   "pvz:repeater": {"kind": "plant", "position": 7, "sunCost": 200, "cooldownTicks": 750, "placement": "ground"},
   "pvz:cherrybomb": {"kind": "plant", "position": 2, "sunCost": 150, "cooldownTicks": 5000, "initialCooldownTicks": 3500, "placement": "ground"},
   "pvz:wallnut": {"kind": "plant", "position": 3, "sunCost": 50, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground"},
-  "pvz:potatomine": {"kind": "plant", "position": 4, "sunCost": 25, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground"},
+  "pvz:potatomine": {"kind": "plant", "position": 4, "sunCost": 25, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground", "needsSoil": true},
   "pvz:snowpea": {"kind": "plant", "position": 5, "sunCost": 175, "cooldownTicks": 750, "placement": "ground"},
   "pvz:chomper": {"kind": "plant", "position": 6, "sunCost": 150, "cooldownTicks": 750, "placement": "ground"},
   "pvz:explodenut": {"kind": "plant", "position": 0, "hidden": true, "sunCost": 150, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground"},

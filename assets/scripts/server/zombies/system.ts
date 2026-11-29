@@ -17,13 +17,15 @@ import { isDeadOrDying } from '@/shared/content/zombieStates'
 import { mindControl } from './mindControl'
 import { meltIce } from '../combat/ice'
 import { plantsInPlay } from '../level/lawn'
+import { plantLayer } from '@/shared/content/planting'
 
 const CHILLED_BITE_CADENCE_FACTOR = 2
 /**
  * A plant's body span on its row; plants do not move during a run. `rolling`: a plant off the grid (a rolling nut),
- * which a pole vaulter vaults over (`vault.bowlingAttack`) but no zombie bites.
+ * which a pole vaulter vaults over (`vault.bowlingAttack`) but no zombie bites. `under`: a plant under the cell's own
+ * (a lily pad: plantLayer).
  */
-interface PlantTarget { plant: Plant, left: number, right: number, rolling: boolean }
+interface PlantTarget { plant: Plant, left: number, right: number, rolling: boolean, under: boolean }
 
 export function createZombieSystem(definitions: GameplayDefinitions): GameSystem { return new ZombieSystem(definitions) }
 
@@ -63,7 +65,9 @@ export class ZombieSystem implements GameSystem {
         this.hostileRows.clear()
         for (const plant of plantsInPlay(world)) {
             const { position } = plant, type = definitions.plants[plant.typeId], body = plantRect(definitions, plant)
-            ;(this.plantRows[position.row] ??= []).push({ plant, left: body.x, right: body.x + body.width, rolling: type.occupiesCell === false })
+            ;(this.plantRows[position.row] ??= []).push({
+                plant, left: body.x, right: body.x + body.width, rolling: type.occupiesCell === false, under: plantLayer(type) === 'under',
+            })
         }
 
         // Whether zombies of two sides are on the lawn.
@@ -272,8 +276,8 @@ function findZombieTarget(
 /**
  * Zombie::FindPlantTarget: the first of the row's plants, in slot order (EntityList), that `attack` overlaps by 20
  * from `x`, where the zombie stood as its tick began in whole pixels (Zombie::mX); a rolling nut by `rollingAttack`, and
- * none without it. Of plants stacked on one cell it takes the top one (Zombie::CanTargetPlant, Board::GetTopPlantAt),
- * the one in the highest slot (Board::GetPlantsOnLawn), while that one is reached too.
+ * none without it. Of plants stacked on one cell it takes the top one (Zombie::CanTargetPlant, Board::GetTopPlantAt:
+ * liesOver), while that one is reached too: a lily pad last.
  */
 function findPlantTarget(
     world: World,
@@ -291,9 +295,12 @@ function findPlantTarget(
         if (!candidate.rolling) {
             const { column } = candidate.plant
             let covered = false
-            for (let j = i + 1; j < plants.length && !covered; j++) {
+            for (let j = 0; j < plants.length && !covered; j++) {
                 const other = plants[j]
-                covered = !other.rolling && other.plant.column === column && reaches(world, other, left, right, rolls, rollingLeft, rollingRight)
+                if (j === i || other.rolling || other.plant.column !== column) continue
+                // liesOver, with the slots' order: the cell's own plant over the one under it, of two alike the later.
+                const over = j > i ? !other.under || candidate.under : !other.under && candidate.under
+                covered = over && reaches(world, other, left, right, rolls, rollingLeft, rollingRight)
             }
             if (covered) continue
         }

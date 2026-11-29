@@ -255,7 +255,7 @@ my-mod/
 
 关卡还要写明所在场景（`board`）和进行的时段（`time`），时段必须是该场景 `times` 中的一个。
 
-- 玩法场景写一次布局（`rows`、`columns`、`origin`、`cell`、`bounds`、`riseFromGrave`），在 `times.<名称>` 下写随时段变化的部分：`night`、`graveZombies`、`skySun`。
+- 玩法场景写一次布局（`rows`、`columns`、`origin`、`cell`、`bounds`、`riseFromGrave`，以及水行 `waterRows`，这些行整行是水），在 `times.<名称>` 下写随时段变化的部分：`night`、`graveZombies`、`skySun`。
 - 表现场景写一次失败演出（`gameOver`：标题图 `title`、门内 `interior` 和门框 `doorway` 的位置、`clipX`、`winnerY`、`panX`），在 `times.<名称>` 下写各时段的 `background`、`backgroundX`、`lawn`、`plantShadow`、`music`、`door`（门内、门框两张图），泳池还有 `water`（图片 `image`，左上角在场地坐标 `x`、`y`；可选的 `sparkle`：粒子 `particle`，位于场地坐标 `x`、`y`，画在第 `row` 行的地面层）。
 - 同一场景各时段的门图大小必须相同，每个像素要么完整绘制，要么不绘制。模组自带的前院门图可用 `python3 -m tools.pvz.doors` 处理。
 - 要给其他命名空间的场景加时段，写在那个场景的 `times` 下。
@@ -305,6 +305,7 @@ my-mod/
 | `sunCost`、`cooldownTicks` | 阳光花费与冷却。`initialCooldownTicks` 可选。 |
 | `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
 | `placement` | 仅 `plant` 种子：`ground`、`grave` 或 `water`。 |
+| `needsSoil` | 仅 `ground` 种子：`true` 表示不能种在水格上，莲叶上也不行（土豆地雷）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
 | `craterTicks` | 仅 `crater` 种子：其弹坑持续的时间。 |
 
@@ -329,6 +330,7 @@ my-mod/
 - 植物图像在种子包中的位置和大小写在 `packet.placement`（`{ scale, offsetX, offsetY }`，即原版 `SeedPacket::DrawSeedPacket` 的偏移）中，缺省时使用 `seedPackets.defaultPlacement`。`packet` 的其他字段是原版 `Plant::DrawSeedType` 的偏移和姿势。
 - `packet.phase` 指定图像中植物所处的阶段（小的阳光菇、已亮灯的土豆地雷）。缺省时与场外一致（玩法动画的 `offBoard`）。
 - 植物射击时伴随的粒子写在植物表现的 `fireParticle: { id, x, y, delayTicks }` 中（大喷菇的烟雾）。
+- `plantingEffectY` 让种下这株植物时的泥土或水花往下移这么多（莲叶为 15，`Board::DoPlantingEffects`）。
 
 ### 僵尸
 
@@ -340,6 +342,12 @@ my-mod/
 - 缺少 `wave` 的僵尸在加载时报错。
 
 ### 植物、僵尸与子弹的玩法设置
+
+#### 叠放和水格
+
+- `layer: "under"` 表示垫在格子自己的植物下面的植物（莲叶）。一格里每层各一株。不管槽位先后，上层那株先被啃、先被打中、先被铲。
+- 在水格上（场景的 `waterRows`），`water` 种子只能种进空格子，其他植物只能种在 `under` 植物上。
+- `inedibleTicks` 让植物种下后的前若干逻辑步里，只要醒着，僵尸啃它就不掉血（莲叶为 100）。
 
 #### 射手
 

@@ -256,6 +256,7 @@
       "blink": {"reanimId": "pvz:lilypad_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_idle", "fullLastFrame": true}
     },
     "drawHeightOffset": 25,
+    "plantingEffectY": 15,
     "scale": 1
   },
   "pvz:doomshroom": {

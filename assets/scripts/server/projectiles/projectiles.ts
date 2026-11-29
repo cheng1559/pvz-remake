@@ -5,6 +5,7 @@ import type { GameplayDefinitions } from '@/shared/content/gameplay'
 import { LevelStateResource } from '../state/resources'
 import { plantInPlay, plantsInPlay } from '../level/lawn'
 import { projectileTeam, teamDirection } from '@/shared/content/teams'
+import { liesOver } from '@/shared/content/planting'
 import { plantRect, zombieRect } from '../combat/targets'
 import { type MotionAim, ProjectileMotionsResource } from './motions'
 import { MowingProjectile } from './MowingProjectile'
@@ -124,17 +125,24 @@ export class ProjectileSystem implements GameSystem {
             if (definition.pierce) (all ??= []).push(target)
             else if (!nearest || nearer(target, nearest) < 0) nearest = target
         }
-        // Projectile::FindCollisionTargetPlant: of plants stacked on the cell of the one it meets, it hits the top one
-        // (Board::GetTopPlantAt), the one in the highest slot (Board::GetPlantsOnLawn) of those it can hit; a low one it
-        // flies over lies under the rest, as a lily pad does.
+        // Projectile::FindCollisionTargetPlant: of plants stacked on the cell of the one it meets, it hits the top one of
+        // those it can hit (Board::GetTopPlantAt: liesOver, the candidates being in slot order); a low one it flies over
+        // lies under the rest, as a lily pad does.
         const plants = this.definitions.plants
         if (nearest && 'plant' in nearest && plants[nearest.plant.typeId].occupiesCell !== false) {
             const { column } = nearest.plant
-            for (const other of candidates) {
-                if (!('plant' in other) || other.plant.column !== column || plants[other.plant.typeId].occupiesCell === false) continue
+            let top = nearest, topIndex = candidates.indexOf(nearest)
+            for (let i = 0; i < candidates.length; i++) {
+                const other = candidates[i]
+                if (i === topIndex || !('plant' in other) || other.plant.column !== column || plants[other.plant.typeId].occupiesCell === false) continue
                 const overlap = Math.min(right, other.right) - Math.max(left, other.left)
-                if (projectile.canHit(hit, other, overlap) && plantInPlay(world, other.plant.id) === other.plant) nearest = other
+                if (!projectile.canHit(hit, other, overlap) || plantInPlay(world, other.plant.id) !== other.plant) continue
+                if (i > topIndex ? liesOver(plants, other.plant, top.plant) : !liesOver(plants, top.plant, other.plant)) {
+                    top = other
+                    topIndex = i
+                }
             }
+            nearest = top
         }
         return all ? all.sort(nearer) : nearest ? [nearest] : NONE
     }

@@ -108,6 +108,8 @@ export interface PlantPresentationDefinition {
     readonly drawHeightOffset?: number
     /** Board::OffsetYForPlanting: the planted cell is picked this far below the pointer. */
     readonly pointerOffsetY?: number
+    /** Board::DoPlantingEffects: its dirt or splash, as it is put down, this far lower than a plant's (the lily pad's 15). */
+    readonly plantingEffectY?: number
     readonly visual: PlantVisual
     readonly parts?: PlantParts
     /** The view that draws it (PlantViewRegistry), where it has one of its own: every plant is drawn by its animation. */
@@ -1140,6 +1142,7 @@ function parsePlant(value: unknown, name: string): PlantPresentationDefinition {
         scale: positiveFinite,
         drawHeightOffset: finite,
         pointerOffsetY: finite,
+        plantingEffectY: finite,
         visual: (value, name) => fields<PlantVisual>(value, name, ['nameKey'], {
             packetPlant: nonEmptyString, nameKey: nonEmptyString, tooltipKey: nonEmptyString, tint: color,
         }),

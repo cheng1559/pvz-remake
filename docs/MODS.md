@@ -253,7 +253,7 @@ A new level must be registered in both the gameplay `levels` (rules and waves) a
 
 A level also names its board (`board`) and the time of day it is played at (`time`), one of the board's `times`.
 
-- A gameplay board gives its layout once (`rows`, `columns`, `origin`, `cell`, `bounds`, `riseFromGrave`) and, under `times.<name>`, what changes with the time: `night`, `graveZombies`, `skySun`.
+- A gameplay board gives its layout once (`rows`, `columns`, `origin`, `cell`, `bounds`, `riseFromGrave`, and its water rows `waterRows`, every column of them water) and, under `times.<name>`, what changes with the time: `night`, `graveZombies`, `skySun`.
 - A presentation board gives the game over once (`gameOver`: the `title` image, the places of the door's `interior` and `doorway`, `clipX`, `winnerY`, `panX`) and, under `times.<name>`, each time's `background`, `backgroundX`, `lawn`, `plantShadow`, `music`, `door` (its `interior` and `doorway` images) and a pool's `water` (its `image` with its top left at board `x`, `y`, and an optional `sparkle`: a `particle` at board `x`, `y` on the ground layer of row `row`).
 - A board's door images must be the same size at every time, each pixel drawn whole or not at all. `python3 -m tools.pvz.doors` makes a Mod's own front yard door images so.
 - To add a time to another namespace's board, write it under that board's `times`.
@@ -303,6 +303,7 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
 | `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
 | `placement` | `plant` seeds only: `ground`, `grave` or `water`. |
+| `needsSoil` | `ground` seeds only: `true` keeps the plant off water, a Lily Pad's too (the Potato Mine). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |
 
@@ -327,6 +328,7 @@ The plant presentation requires `scale` and `visual`.
 - The place and size of the plant picture in the packet are in `packet.placement` (`{ scale, offsetX, offsetY }`, the original's `SeedPacket::DrawSeedPacket` offsets), or `seedPackets.defaultPlacement` when it is absent. `packet`'s other fields are the original's `Plant::DrawSeedType` offsets and pose.
 - `packet.phase` gives the phase the plant is in in the picture (a small Sun-shroom, a lit Potato Mine). When absent, it is the same as off the board (the gameplay animation's `offBoard`).
 - The particle that follows a plant's shot is written in the plant presentation's `fireParticle: { id, x, y, delayTicks }` (the Fume-shroom's smoke).
+- `plantingEffectY` puts the dirt or splash of the plant being put down that much lower (the Lily Pad's 15, `Board::DoPlantingEffects`).
 
 ### Zombies
 
@@ -338,6 +340,12 @@ Every zombie definition must have `wave: { points, weight, firstWave? }`: the or
 - A zombie without `wave` is an error at load.
 
 ### Gameplay settings of plants, zombies and projectiles
+
+#### Stacking and water
+
+- `layer: "under"` makes a plant that lies under the cell's own plant (the Lily Pad). A cell holds one plant of each layer. The one over it is eaten, hit and dug up first, whatever their slots.
+- On a water cell (the board's `waterRows`), a `water` seed goes only into an empty cell, and any other plant only onto an `under` plant.
+- `inedibleTicks` lets zombies chew the plant without hurting it for its first ticks in play, while it is awake (the Lily Pad's 100).
 
 #### Shooters
 

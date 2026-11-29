@@ -79,6 +79,11 @@ export function cellPosition(board: BoardDefinition, row: number, column: number
     return { x: board.origin.x + column * board.cell.width, y: board.origin.y + row * board.cell.height }
 }
 
+/** Board::IsPoolSquare: a cell of one of the board's water rows (BoardDefinition.waterRows). */
+export function isWaterCell(board: Pick<BoardDefinition, 'columns' | 'waterRows'>, row: number, column: number): boolean {
+    return column >= 0 && column < board.columns && board.waterRows?.includes(row) === true
+}
+
 /** Zombie::GetPosYBasedOnRow: where a zombie in a row stands, 30 above its cells. */
 export function zombieRowY(board: BoardDefinition, row: number): number {
     return cellPosition(board, row, 0).y - 30

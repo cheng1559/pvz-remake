@@ -12,6 +12,7 @@ import { canShovel, cellOutOfPlay, cellPlant, holdsCell, type LevelPlantingRule,
 import type { StartSessionPacket, WorldSnapshot } from '@/shared/protocol'
 import { adventureSeeds } from './adventure-seeds'
 import { runCommand } from './run-command'
+import { lawnPlants } from '@/server/level/lawn'
 
 const definitions = parseGameplayDefinitions(readGameplaySource('definitions'))
 const levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
@@ -91,6 +92,30 @@ test('Board::CanPlantAt: where each kind of seed may go and why it may not', () 
     assert.equal(asked[0][0].plantAt(2, 2)?.typeId, 'pvz:wallnut')
 })
 
+test('Board::CanPlantAt on the pool: an aquatic seed into water only, any other onto a lily pad, one that needs soil never', () => {
+    const pool = levels.levels['pvz:sandbox-pool']
+    const poolLawn = (lawnPlants: WorldSnapshot['plants'] = []) => snapshotLawn(definitions, pool, { plants: lawnPlants, gridItems: [] })
+    const lily = seeds['pvz:lilypad'], peashooter = seeds['pvz:peashooter'], mine = seeds['pvz:potatomine'], buster = seeds['pvz:gravebuster']
+    const empty = poolLawn()
+    assert.equal(plantingRefusal(empty, lily, 'plants', 1, 4), 'cell-needs-water')
+    assert.equal(plantingRefusal(empty, lily, 'plants', 2, 4), undefined)
+    assert.equal(plantingRefusal(empty, peashooter, 'plants', 2, 4), 'cell-needs-lily-pad')
+    assert.equal(plantingRefusal(empty, peashooter, 'plants', 1, 4), undefined)
+    assert.equal(plantingRefusal(empty, mine, 'plants', 3, 0), 'cell-needs-soil')
+    const padded = poolLawn([plant('pvz:lilypad', 2, 4)])
+    assert.equal(plantingRefusal(padded, lily, 'plants', 2, 4), 'cell-occupied')
+    assert.equal(plantingRefusal(padded, peashooter, 'plants', 2, 4), undefined)
+    assert.equal(plantingRefusal(padded, mine, 'plants', 2, 4), 'cell-needs-soil', 'PLANTING_ONLY_ON_GROUND')
+    assert.equal(plantingRefusal(padded, buster, 'plants', 2, 4), 'cell-needs-grave')
+    // The plant on the pad lies over it, in a lower slot too (slots are reused).
+    const stacked = [plant('pvz:peashooter', 2, 4, { entityId: 1 }), plant('pvz:lilypad', 2, 4, { entityId: 2 })]
+    assert.equal(plantingRefusal(poolLawn(stacked), peashooter, 'plants', 2, 4), 'cell-occupied')
+    assert.equal(plantingRefusal(poolLawn(stacked), lily, 'plants', 2, 4), 'cell-occupied')
+    assert.equal(cellPlant(plants, stacked, 2, 4)?.typeId, 'pvz:peashooter')
+    assert.equal(cellPlant(plants, stacked, 2, 4, 'under')?.typeId, 'pvz:lilypad')
+    assert.equal(cellPlant(plants, stacked.slice(1), 2, 4, 'normal'), undefined)
+})
+
 const options: StartSessionPacket = { type: 'startSession', protocolVersion: 1, sequence: 1, levelId: 'pvz:adventure-1-4',
     randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [], ownedSeeds: adventureSeeds(levels, 'pvz:adventure-1-4') }
 const session = (server: IntegratedGameServer) => (server as unknown as { session: Session }).session
@@ -137,4 +162,59 @@ test('Whack-a-Zombie’s graves kill the plant holding their cell, and a rolling
     const graved = (row: number, column: number) => after.gridItems!.some(grave => grave.row === row && grave.column === column)
     assert.deepEqual(after.plants.map(plant => plant.entityId),
         before.filter(plant => plant.typeId === 'pvz:bowling-wallnut' || !graved(plant.row, plant.column)).map(plant => plant.entityId))
+})
+
+/** The pool sandbox in play, with every seed of the bank's first slots ready. */
+function poolSandbox(): IntegratedGameServer {
+    const server = new IntegratedGameServer(definitions, levels)
+    server.start({ ...options, levelId: 'pvz:sandbox-pool' })
+    assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
+    for (const command of ['/cooldown', '/seed 1 lilypad', '/seed 2 peashooter', '/seed 3 potatomine']) debug(server, command)
+    server.drainEvents()
+    return server
+}
+
+test('Board::MouseDownWithPlant on the pool: each refusal of the water with its advice, an aquatic seed’s only off the water', () => {
+    const server = poolSandbox()
+    const place = (seedId: string, row: number, column: number) => {
+        assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
+        const rejection = runCommand(server, { type: 'placePlant', row, column })
+        return [rejection, server.drainEvents().find(event => event.type === 'advice')?.data.key]
+    }
+    assert.deepEqual(place('pvz:peashooter', 2, 4), ['cell-needs-lily-pad', 'ADVICE_PLANT_NOT_ON_WATER'])
+    assert.deepEqual(place('pvz:lilypad', 1, 4), ['cell-needs-water', 'ADVICE_LILYPAD_ON_WATER'])
+    assert.deepEqual(place('pvz:potatomine', 3, 0), ['cell-needs-soil', 'ADVICE_POTATO_MINE_ON_LILY'])
+    assert.deepEqual(place('pvz:lilypad', 2, 4), [undefined, undefined])
+    assert.deepEqual(place('pvz:lilypad', 2, 4), ['cell-occupied', undefined], 'its branch has no advice of any other refusal')
+    assert.deepEqual(place('pvz:peashooter', 2, 4), [undefined, undefined])
+    assert.deepEqual(place('pvz:peashooter', 2, 4), ['cell-occupied', undefined])
+})
+
+test('a plant on a lily pad lies over it in a lower slot too, and a new pad goes unhurt by bites for its first 100 ticks', () => {
+    const server = poolSandbox(), game = session(server), world = game.world
+    // A plant made before the pad and gone leaves its slot, free from the next tick, to the peashooter that goes onto it.
+    planting.createPlant(game, 'pvz:sunflower', 0, 8)
+    const pad = planting.createPlant(game, 'pvz:lilypad', 0, 6)
+    debug(server, '/removeplant 1 9')
+    server.tick()
+    const shooter = planting.createPlant(game, 'pvz:peashooter', 0, 6)
+    const order = lawnPlants(world).map(plant => plant.id)
+    assert.ok(order.indexOf(shooter) < order.indexOf(pad), 'the peashooter is in the lower slot')
+    assert.equal(planting.findPlantAt(game, 0, 6), shooter, 'the shovel digs it up first')
+    // Zombie::FindPlantTarget: a zombie in the cell eats the peashooter, then the pad.
+    debug(server, '/zombie normal 1 7')
+    const health = (entity: number) => world.plants.get(entity)?.health ?? 0
+    for (let tick = 0; tick < 1000 && health(shooter) > 0; tick++) server.tick()
+    assert.deepEqual([health(shooter), health(pad)], [0, 300])
+    for (let tick = 0; tick < 100; tick++) server.tick()
+    assert.ok(health(pad) < 300, 'then the pad')
+
+    // STATE_LILYPAD_INVULNERABLE: chewed, a new pad loses nothing for its first 100 ticks.
+    const fresh = planting.createPlant(game, 'pvz:lilypad', 4, 6)
+    debug(server, '/zombie normal 5 7')
+    for (let tick = 0; tick < 96; tick++) server.tick()
+    assert.equal(health(fresh), 300)
+    assert.equal([...world.zombies].find(zombie => zombie.position.row === 4)?.state, 'eating')
+    for (let tick = 0; tick < 50; tick++) server.tick()
+    assert.ok(health(fresh) < 300)
 })

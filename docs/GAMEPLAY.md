@@ -290,7 +290,7 @@ These presentation settings are `pvz:whack-a-zombie` in `presentation/definition
 - Thirteen graves across columns 4 to 9.
 - The belt supplies Grave Buster 20, Ice-shroom 15, Doom-shroom 15, Hypno-shroom 10, Scaredy-shroom 15, Fume-shroom 15 and Puff-shroom 10. Before each draw it counts the Grave Busters in play and on the belt; when they cover the graves left, the draw leaves Grave Busters out.
 - No seed-slot pitch: the original makes none on level 20.
-- **Award: the Lily Pad** (25 sun, 750-tick recharge). Its almanac entry uses the pool background. A land cell refuses the aquatic packet with the original's water-only advice; the installed lawns have only land cells.
+- **Award: the Lily Pad** (25 sun, 750-tick recharge). Its almanac entry uses the pool background. A land cell refuses the aquatic packet with the original's water-only advice.
 - **End of the installed adventure.** On the last installed adventure level, both award-page buttons return to the main menu and show the completion dialog there. The level selector shows and opens the installed main-line level the profile's progress has reached; at the end of the chain it offers the last level for replay and keeps the next index in the profile for future levels.
 
 ### Conveyor belt
@@ -308,7 +308,7 @@ These presentation settings are `pvz:whack-a-zombie` in `presentation/definition
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Its water is drawn over rows 3 and 4. So far only the pool sandbox plays it: it has a lawn mower in every row, and zombies do not swim yet.
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`waterRows`), every column of them (`Board::IsPoolSquare`). So far only the pool sandbox plays it: it has a lawn mower in every row, and zombies do not swim yet.
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
@@ -505,7 +505,12 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 ### Lily Pad
 
 - 25 sun, 750-tick recharge, water only (`placement: "water"`). Awarded by 2-10.
-- The installed lawns have no water, so a land cell refuses it with the original's water-only advice. Its almanac entry uses the pool background.
+- Only the pool has water. A land cell refuses the Lily Pad with `ADVICE_LILYPAD_ON_WATER`. A water cell with a plant in it refuses it with no advice: `Board::MouseDownWithPlant` gives an aquatic seed advice only off the water. The seed chooser marks aquatic seeds not recommended on a board without water.
+- It lies under the cell's own plant (`layer: "under"`). Any land plant goes onto it, and on water only onto it (`ADVICE_PLANT_NOT_ON_WATER`). The Potato Mine goes onto no water, a Lily Pad's either (`needsSoil`, `ADVICE_POTATO_MINE_ON_LILY`). A crater on water refuses every plant with `ADVICE_CANT_PLANT_THERE`.
+- The plant on it is on top whatever their slots: zombies eat it first, projectiles hit it first and the shovel digs it up first. Eaten or dug up, it leaves the Lily Pad, which is eaten or dug up only once it is gone.
+- For its first 100 ticks in play, zombies chew it without hurting it (`inedibleTicks`, `STATE_LILYPAD_INVULNERABLE`).
+- A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
+- Its almanac entry uses the pool background.
 
 ### Bowling nuts
 
@@ -543,7 +548,7 @@ From `mods/pvz-base/gameplay/definitions/zombies.json`. Health is the body's; ar
 A zombie looks for something to eat on every 4th tick of its age, every 8th while chilled (`bite.cadenceTicks`, `Zombie::CheckIfPreyCaught`):
 
 - It looks only with its head on. A zombie without one goes on eating or walking as it was.
-- It looks for an enemy zombie first, then a plant. Its attack rect reaches from where it stood as the tick began, in whole pixels (`Zombie::mX`), and takes the first plant in slot order that it overlaps by 20. Of plants stacked on one cell it takes the one in the highest slot (`Board::GetTopPlantAt`).
+- It looks for an enemy zombie first, then a plant. Its attack rect reaches from where it stood as the tick began, in whole pixels (`Zombie::mX`), and takes the first plant in slot order that it overlaps by 20. Of plants stacked on one cell it takes the top one (`Board::GetTopPlantAt`): the cell's own plant over a Lily Pad under it, and of two alike the one in the higher slot.
 - Finding one, it starts eating in that tick and bites it at once, for 4 (`bite.damage`). An awake Hypno-shroom is bitten without harm.
 - Finding nothing while it eats, it stops and walks on from the next tick. Between the ticks it looks on, it goes on as it was.
 - At each chew of its eat clip it looks again for the plant it chews, which flashes (`Zombie::AnimateChewSound`).

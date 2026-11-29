@@ -41,12 +41,14 @@ export interface PlantFields {
      * Absent when it is not waking.
      */
     wakeTicks?: number
+    /** Ticks left of its first in play that zombies chew it without hurting it (its definition's `inedibleTicks`). */
+    inedibleTicks?: number
 }
 
 /** Every plant's fields by name, those a plant may be without last: what else its save has is its kind's own. */
 export const PLANT_FIELDS = [
     'typeId', 'state', 'seedId', 'column', 'health', 'maxHealth', 'recentlyEatenCounter', 'chilledTicks',
-    'mowered', 'team', 'mindControlled', 'frozenTicks', 'animations', 'blinkTicks', 'wakeTicks',
+    'mowered', 'team', 'mindControlled', 'frozenTicks', 'animations', 'blinkTicks', 'wakeTicks', 'inedibleTicks',
 ] as const satisfies readonly (keyof PlantFields)[]
 
 /** A plant as its save has it: every plant's fields, and its kind's own beside them (Plant.restore). */
@@ -118,8 +120,14 @@ export class Plant {
         if (unknown !== undefined) throw new TypeError(`${name}.${unknown} is not supported`)
     }
 
-    /** Plant::PlantInitialize, as it is put down at `tick`, before its animation starts: what its kind starts it on. */
-    start(_random: DeterministicRng, _tick: number): void {}
+    /**
+     * Plant::PlantInitialize, as it is put down at `tick`, before its animation starts: what its kind starts it on, and
+     * its first ticks zombies cannot hurt it (STATE_LILYPAD_INVULNERABLE).
+     */
+    start(_random: DeterministicRng, _tick: number): void {
+        const ticks = this.definition.inedibleTicks
+        if (ticks) this.inedibleTicks = ticks
+    }
 
     /** In play: what is on the lawn takes it for a plant, as it does not one mowed down (Plant::NotOnGround; lawn.plantsInPlay). */
     get inPlay(): boolean {
@@ -160,6 +168,11 @@ export class Plant {
         const { world } = context
         this.setSleeping(false, world.resources.get(RandomResource))
         emitServerEvent(world.resources.get(EventQueueResource), 'plantAwoke', { entityId: this.id, typeId: this.typeId })
+    }
+
+    /** Plant::UpdateAbilities' mStateCountdown, awake: its first ticks zombies cannot hurt it run out (Plant::UpdateLilypad). */
+    updateInedible(): void {
+        if (this.inedibleTicks !== undefined && --this.inedibleTicks <= 0) delete this.inedibleTicks
     }
 
     /** Its kind keeps it awake now, whatever the board (a lit fuse burns on): none of every plant's. */
@@ -208,9 +221,12 @@ export class Plant {
         plantPhaseAnimation(this, this.definition, phase, random)
     }
 
-    /** Zombie::EatPlant: zombies chew it without hurting it now (a lit cherry bomb, a risen potato mine). */
-    inedible(_world: World): boolean {
-        return false
+    /**
+     * Zombie::EatPlant: zombies chew it without hurting it now (a lit cherry bomb, a risen potato mine), as they do every
+     * plant awake in its first ticks in play (`inedibleTicks`).
+     */
+    inedible(world: World): boolean {
+        return this.inedibleTicks !== undefined && !this.asleep(world)
     }
 
     /** It mind-controls what eats it now (the hypno-shroom awake): its eater comes over to its side (mindControl). */

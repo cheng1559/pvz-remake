@@ -22,6 +22,7 @@ export function createPlantAbilitySystem(_definitions: GameplayDefinitions): Gam
                 if (plantSkipsTick(plant)) continue
                 plant.updateWaking(context)
                 if (plant.asleep(world)) continue
+                plant.updateInedible()
                 plant.act(context)
             }
         },

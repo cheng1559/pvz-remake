@@ -50,8 +50,8 @@ export class PotatoMine extends Plant {
         return this.phase
     }
 
-    inedible(_world: World): boolean {
-        return this.phase === 'rising' || this.phase === 'armed'
+    inedible(world: World): boolean {
+        return super.inedible(world) || this.phase === 'rising' || this.phase === 'armed'
     }
 
     /** Rising out of the ground, no ice holds it. */

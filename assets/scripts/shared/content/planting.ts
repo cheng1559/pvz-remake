@@ -1,5 +1,6 @@
 import type { WorldSnapshot } from '@/shared/protocol'
-import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantSeedDefinition, SeedDefinition } from './gameplay'
+import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantDefinition, PlantSeedDefinition, SeedDefinition } from './gameplay'
+import { isWaterCell } from './levelHelpers'
 import { graveAt } from './graves'
 import { craterAt } from './craters'
 import { graveTeam, isHostile, plantTeam, type Team } from './teams'
@@ -29,13 +30,38 @@ export function holdsCell(plants: GameplayDefinitions['plants'], plant: CellPlan
 }
 
 /**
- * The plant holding a cell (holdsCell), if any. Of plants stacked on the cell (`/plantanywhere`, `/plant`) the top one,
- * the last of `lawn` in slot order: the one zombies eat and projectiles hit first (Board::GetTopPlantAt) and the shovel
- * digs up.
+ * Board::GetPlantsOnLawn: the layer of its cell a plant takes, under the cell's own plant (`under`: the lily pad's
+ * mUnderPlant) or its own (`normal`: mNormalPlant). A cell holds one plant of each.
  */
-export function cellPlant<T extends CellPlant>(plants: GameplayDefinitions['plants'], lawn: readonly T[], row: number, column: number): T | undefined {
-    for (let i = lawn.length - 1; i >= 0; i--) if (holdsCell(plants, lawn[i], row, column)) return lawn[i]
-    return undefined
+export type PlantLayer = 'under' | 'normal'
+
+export function plantLayer(definition: Pick<PlantDefinition, 'layer'>): PlantLayer {
+    return definition.layer ?? 'normal'
+}
+
+/**
+ * Whether `above` lies over `below`, two plants of one cell, `above` the later of the two in slot order: the cell's own
+ * plant lies over the one under it (Board::GetTopPlantAt, whose orders all put mNormalPlant over mUnderPlant), and of two
+ * stacked alike (`/plantanywhere`, `/plant`) the later one over the other.
+ */
+export function liesOver(plants: GameplayDefinitions['plants'], above: { readonly typeId: string }, below: { readonly typeId: string }): boolean {
+    return plantLayer(plants[above.typeId]) === 'normal' || plantLayer(plants[below.typeId]) === 'under'
+}
+
+/**
+ * The plant holding a cell (holdsCell), if any: the top one (liesOver), the one zombies eat and projectiles hit first
+ * (Board::GetTopPlantAt) and the shovel digs up. With `layer`, the cell's plant of that layer.
+ */
+export function cellPlant<T extends CellPlant>(plants: GameplayDefinitions['plants'], lawn: readonly T[], row: number, column: number, layer?: PlantLayer): T | undefined {
+    let under: T | undefined
+    for (let i = lawn.length - 1; i >= 0; i--) {
+        const plant = lawn[i]
+        if (!holdsCell(plants, plant, row, column)) continue
+        const own = plantLayer(plants[plant.typeId])
+        if (own === (layer ?? 'normal')) return plant
+        under ??= plant
+    }
+    return layer === undefined ? under : undefined
 }
 
 /** Board::ToolHitTestHelper: the shovel digs up a cell's plant, but neither a grave buster nor a plant on the zombies' side. */
@@ -46,13 +72,13 @@ export function canShovel(plants: GameplayDefinitions['plants'], plant: { readon
 /** What a planting decision reads of a lawn: the server builds one over its World, the client over a WorldSnapshot (snapshotLawn). */
 export interface PlantingLawn {
     readonly level: LevelDefinition
-    readonly board: Pick<BoardDefinition, 'rows' | 'columns'>
+    readonly board: Pick<BoardDefinition, 'rows' | 'columns' | 'waterRows'>
     /** The level's rule, for its share of the decision. */
     readonly rule?: LevelPlantingRule
     /** `/plantanywhere` (DebugRules.plantAnywhere): any seed goes into any cell of the board. */
     readonly anywhere?: boolean
-    /** The plant holding a cell (cellPlant), if any. */
-    plantAt(row: number, column: number): { readonly typeId: string, readonly team?: Team } | undefined
+    /** The plant holding a cell (cellPlant), if any; with `layer`, its plant of that layer. */
+    plantAt(row: number, column: number, layer?: PlantLayer): { readonly typeId: string, readonly team?: Team } | undefined
     /** The grave in a cell (graveAt), if any. */
     graveAt(row: number, column: number): { readonly team?: Team } | undefined
     /** The crater in a cell (craterAt), if any. */
@@ -98,6 +124,10 @@ export type PlantingRefusal =
     | 'cell-needs-grave'
     /** An aquatic seed needs a pool square (PLANTING_ONLY_IN_POOL). */
     | 'cell-needs-water'
+    /** A land plant goes onto water only on a lily pad (PLANTING_NOT_ON_WATER). */
+    | 'cell-needs-lily-pad'
+    /** A plant that needs soil goes onto no water, a lily pad's either (SeedDefinition.needsSoil). */
+    | 'cell-needs-soil'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
 
@@ -126,15 +156,24 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     // The level's red line (Wall-nut Bowling's): nothing right of its column.
     const line = lawn.level.plantingLine
     if (line && column > line.column) return 'past-line'
-    if (seed.placement !== 'water' && lawn.plantAt(row, column)) return 'cell-occupied'
-    // Board::CanPlantAt: a crater keeps out every plant, of either side.
-    if (lawn.craterAt(row, column)) return 'not-on-crater'
-    // Graves block planting, except that a plant placed on graves (the Grave Buster) needs one, of the other side, to eat.
+    // Board::CanPlantAt from here, in its order. Graves block planting, except that a plant placed on graves (the Grave
+    // Buster) needs one, of the other side, to eat, with no plant of the cell's own there.
     const grave = lawn.graveAt(row, column)
-    if (seed.placement === 'grave') return !grave ? 'cell-needs-grave' : isHostile(graveTeam(grave), team) ? undefined : 'cell-has-own-grave'
+    if (seed.placement === 'grave') {
+        if (lawn.plantAt(row, column, 'normal')) return 'cell-occupied'
+        return !grave ? 'cell-needs-grave' : isHostile(graveTeam(grave), team) ? undefined : 'cell-has-own-grave'
+    }
     if (grave) return 'not-on-grave'
-    // The installed day and night lawns have only land cells.
-    return seed.placement === 'water' ? 'cell-needs-water' : undefined
+    // A crater keeps out every plant, of either side.
+    if (lawn.craterAt(row, column)) return 'not-on-crater'
+    // An aquatic plant goes into water only, into a cell with no plant in it.
+    const water = isWaterCell(lawn.board, row, column)
+    if (seed.placement === 'water') return !water ? 'cell-needs-water' : lawn.plantAt(row, column) ? 'cell-occupied' : undefined
+    // Any other goes onto water only on a lily pad, and one that needs soil not even there.
+    if (water && seed.needsSoil) return 'cell-needs-soil'
+    if (water && !lawn.plantAt(row, column, 'under')) return 'cell-needs-lily-pad'
+    // The cell's own plant holds it; one under it (a lily pad) takes one over it.
+    return lawn.plantAt(row, column, 'normal') ? 'cell-occupied' : undefined
 }
 
 /** The client's lawn: a snapshot's plants and things of the cells, on the level's board, with its rule's view. */
@@ -142,7 +181,7 @@ export function snapshotLawn(definitions: Pick<GameplayDefinitions, 'plants' | '
     snapshot: Pick<WorldSnapshot, 'plants' | 'gridItems' | 'debug'>, rule?: LevelPlantingRule): PlantingLawn {
     return {
         level, board: definitions.boards[level.board], rule, anywhere: snapshot.debug?.plantAnywhere === true,
-        plantAt: (row, column) => cellPlant(definitions.plants, snapshot.plants, row, column),
+        plantAt: (row, column, layer) => cellPlant(definitions.plants, snapshot.plants, row, column, layer),
         graveAt: (row, column) => graveAt(snapshot.gridItems, row, column),
         craterAt: (row, column) => craterAt(snapshot.gridItems, row, column),
     }

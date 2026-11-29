@@ -257,7 +257,7 @@ In a level these commands change the level's rules and also keep the new state a
 - A plant seed goes into a dirt row, onto a grave or a crater, and over another plant. The bowling red line, cells a level rule closes, and what the Grave Buster and aquatic plants need under them no longer hold either.
 - A zombie seed goes into a dirt row too.
 - A grave seed's grave replaces a grave already in the cell, and a crater seed's crater replaces a crater there, its time starting over. A grave and a crater can share a cell. Either still destroys the plants in its cell.
-- Of plants stacked on a cell, the one in the highest slot of the plant list, usually the last planted, is on top: zombies eat it first, projectiles hit it first, it is drawn over the rest and the shovel digs it up first.
+- Of plants stacked on a cell, the cell's own plant lies over a Lily Pad, and of two alike the one in the higher slot of the plant list, usually the last planted, is on top: zombies eat it first, projectiles hit it first and the shovel digs it up first. Of two alike it is drawn over the other too.
 - The planting preview follows the switch too.
 - It is off by default and persists locally across levels and restarts.
 

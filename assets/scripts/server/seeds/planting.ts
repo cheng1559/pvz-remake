@@ -1,6 +1,6 @@
 import type { SeedAvailability } from '@/shared/protocol/index'
 import { seedTeam, type Team } from '@/shared/content/teams'
-import { cellPosition, type SeedDefinition, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, isWaterCell, type SeedDefinition, zombieRowY } from '@/shared/content/gameplay'
 import { spawnZombie } from '../zombies/spawn'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
 import { getDebugRules } from '../debug/debugRules'
@@ -15,7 +15,7 @@ import { levelRule } from '../rules/registry'
 import { clearCursor } from './cursor'
 import { placeGrave } from '../gridItems/graves'
 import { graveAt } from '@/shared/content/graves'
-import { cellPlant, type PlantingLawn, type PlantingRefusal, plantingRefusal } from '@/shared/content/planting'
+import { cellPlant, type PlantingLawn, type PlantingRefusal, plantingRefusal, type PlantLayer } from '@/shared/content/planting'
 import { lawnPlants, plantInPlay } from '../level/lawn'
 import { gridItems } from '../gridItems/gridItems'
 import { placeCrater } from '../gridItems/craters'
@@ -29,14 +29,23 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
     'past-line': 'column-out-of-range', 'cell-occupied': 'cell-occupied', 'cell-has-grave': 'cell-has-grave',
     'not-on-grave': 'cell-has-grave', 'cell-needs-grave': 'cell-needs-grave', 'cell-has-own-grave': 'cell-has-own-grave',
     'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater',
-    'cell-needs-water': 'cell-needs-water',
+    'cell-needs-water': 'cell-needs-water', 'cell-needs-lily-pad': 'cell-needs-lily-pad', 'cell-needs-soil': 'cell-needs-soil',
 }
 
 /** Board::MouseDownWithPlant: advice for terrain that refuses the held seed. */
 const PLANTING_ADVICE: Partial<Record<PlantingRefusal, string>> = {
     'not-on-grave': 'ADVICE_PLANT_NOT_ON_GRAVE', 'cell-needs-grave': 'ADVICE_GRAVEBUSTERS_ON_GRAVES',
     'not-on-crater': 'ADVICE_PLANT_NOT_ON_CRATER',
-    'cell-needs-water': 'ADVICE_LILYPAD_ON_WATER',
+    'cell-needs-lily-pad': 'ADVICE_PLANT_NOT_ON_WATER', 'cell-needs-soil': 'ADVICE_POTATO_MINE_ON_LILY',
+}
+
+/**
+ * Board::MouseDownWithPlant's advice for a refused plant seed: an aquatic seed's only for a cell that is not water (its
+ * branch says nothing of any other), and a crater's on water ADVICE_CANT_PLANT_THERE.
+ */
+function plantingAdvice(seed: SeedDefinition, refusal: PlantingRefusal, water: boolean): string | undefined {
+    if (seed.kind === 'plant' && seed.placement === 'water') return refusal === 'cell-needs-water' ? 'ADVICE_LILYPAD_ON_WATER' : undefined
+    return refusal === 'not-on-crater' && water ? 'ADVICE_CANT_PLANT_THERE' : PLANTING_ADVICE[refusal]
 }
 
 /**
@@ -120,7 +129,7 @@ export const planting = {
             // Board::MouseDownWithPlant: the line's advice once a game; Board::DisplayAdvice remembers a grave's help
             // index for the rest of this game, and the next planting clears it.
             if (refusal === 'past-line') displayAdviceOnce(world, 'ADVICE_NOT_PASSED_LINE', 'hint')
-            const advice = PLANTING_ADVICE[refusal]
+            const advice = plantingAdvice(seed, refusal, isWaterCell(world.resources.get(LevelStateResource).board, row, column))
             if (advice && displayAdviceOnce(world, advice, 'hint')) session.plantingAdvice = advice
             return refuseCell(REJECTIONS[refusal])
         }
@@ -203,9 +212,9 @@ export const planting = {
         return entity
     },
 
-    /** The plant holding a cell (holdsCell), if any. */
-    findPlantAt(session: Session, row: number, column: number): number | undefined {
-        return cellPlant(session.definitions.plants, lawnPlants(session.world), row, column)?.id
+    /** The plant holding a cell (holdsCell), if any: its top one (cellPlant), or with `layer` its plant of that layer. */
+    findPlantAt(session: Session, row: number, column: number, layer?: PlantLayer): number | undefined {
+        return cellPlant(session.definitions.plants, lawnPlants(session.world), row, column, layer)?.id
     },
 }
 
@@ -215,8 +224,8 @@ function sessionLawn(session: Session): PlantingLawn {
     const { definition, board } = world.resources.get(LevelStateResource)
     return {
         level: definition, board, rule: levelRule(world), anywhere: getDebugRules(world).plantAnywhere,
-        plantAt: (row, column) => {
-            const entity = planting.findPlantAt(session, row, column)
+        plantAt: (row, column, layer) => {
+            const entity = planting.findPlantAt(session, row, column, layer)
             return entity === undefined ? undefined : plantInPlay(world, entity)
         },
         graveAt: (row, column) => graveAt(gridItems(world), row, column),

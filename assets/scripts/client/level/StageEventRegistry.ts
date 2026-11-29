@@ -18,6 +18,7 @@ import { DancerView } from '@/client/zombies/DancerView'
 import { NewspaperView } from '@/client/zombies/NewspaperView'
 import { PoleVaulterView } from '@/client/zombies/PoleVaulterView'
 import { renderOrder } from '@/shared/content/renderOrder'
+import { isWaterCell } from '@/shared/content/levelHelpers'
 import { mirrorX, PLANT_WIDTH, ZOMBIE_WIDTH } from '@/shared/content/teams'
 import { EntityFlashes } from './EntityFlashes'
 import { boardToLayer, type StageEvent } from './LevelStage'
@@ -39,16 +40,21 @@ const iceReleased: StageEvent = (stage, event) => {
 export type StageEventTime = 'before' | 'after'
 
 /**
- * Board::DoPlantingEffects: the dirt of a plant put down, over everything, and the sound of putting it down;
+ * Board::DoPlantingEffects: the dirt of a plant put down, over everything, and the sound of putting it down, a splash
+ * and FOLEY_PLANT_WATER in a pool's water (Board::IsPoolSquare), lower by the plant's `plantingEffectY` (the lily pad's);
  * Challenge::IZombieMouseDownWithZombie puts a zombie down with FOLEY_PLANT too, and a grave seed goes down alike.
  * Each is felt as it is heard.
  */
 const planted: StageEvent = (stage, event, world) => {
-    void SoundSystem.play(SoundEffect.Plant, { foley: true })
+    const water = event.type === 'plantPlaced'
+        && isWaterCell(stage.content.definitions.boards[stage.level.board], Number(event.data.row), Number(event.data.column))
+    void SoundSystem.play(water ? SoundEffect.PlantWater : SoundEffect.Plant, { foley: true })
     Haptics.play()
     if (event.type !== 'plantPlaced') return
     const plant = world.plants.find(candidate => candidate.entityId === event.data.entityId)
-    if (plant) stage.spawnParticle(renderOrder('top'), { id: 'pvz:planting', ...boardToLayer(plant.x + 41, plant.y + 74) })
+    if (!plant) return
+    const y = plant.y + 74 + (stage.content.presentation.plants[plant.typeId]?.plantingEffectY ?? 0)
+    stage.spawnParticle(renderOrder('top'), { id: water ? 'pvz:plantingpool' : 'pvz:planting', ...boardToLayer(plant.x + 41, y) })
 }
 
 /**

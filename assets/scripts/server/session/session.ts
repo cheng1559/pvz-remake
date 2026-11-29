@@ -50,6 +50,10 @@ export type CommandRejectionCode =
     | 'cell-has-crater'
     | 'cell-needs-grave'
     | 'cell-needs-water'
+    /** A land plant's water cell has no lily pad (PLANTING_NOT_ON_WATER). */
+    | 'cell-needs-lily-pad'
+    /** A water cell takes no plant that needs soil, a lily pad or not (the potato mine). */
+    | 'cell-needs-soil'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
     | 'item-not-found'

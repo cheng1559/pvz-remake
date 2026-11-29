@@ -111,6 +111,7 @@ export const SoundEffect = {
     Pause: 'pvz:pause',
     Plant: 'pvz:plant',
     Plant2: 'pvz:plant2',
+    PlantWater: 'pvz:plant_water',
     PlantGrow: 'pvz:plantgrow',
     Points: 'pvz:points',
     PoleVault: 'pvz:polevault',

@@ -130,7 +130,7 @@ export function parseGameplayLevels(
 const UNLOCKED_ENTRIES: readonly string[] = ['almanac', 'store', 'garden'] satisfies UnlockedEntry[]
 
 function parseBoard(value: unknown, name: string, zombies: Record<string, ZombieDefinition>): BoardDefinition {
-    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name)
+    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name, ['waterRows'])
     const times = Object.fromEntries(Object.entries(record(source.times, `${name}.times`))
         .map(([time, value]) => [time, parseBoardTime(value, `${name}.times.${time}`, zombies)]))
     if (!Object.keys(times).length) throw new Error(`${name}.times must not be empty`)
@@ -138,15 +138,22 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
     const left = finite(bounds.left, `${name}.bounds.left`), right = finite(bounds.right, `${name}.bounds.right`)
     if (left >= right) throw new Error(`${name}.bounds must be ordered`)
     const cell = exact(source.cell, ['width', 'height'], `${name}.cell`)
+    const rows = positiveInteger(source.rows, `${name}.rows`)
+    const waterRows = source.waterRows === undefined ? undefined : array(source.waterRows, `${name}.waterRows`).map((row, index) => {
+        const value = nonNegativeInteger(row, `${name}.waterRows[${index}]`)
+        if (value >= rows) throw new Error(`${name}.waterRows[${index}] must be a row of the board`)
+        return value
+    })
     return {
         bounds: { left, right },
-        rows: positiveInteger(source.rows, `${name}.rows`),
+        rows,
         columns: positiveInteger(source.columns, `${name}.columns`),
         origin: point(source.origin, `${name}.origin`),
         cell: {
             width: positiveFinite(cell.width, `${name}.cell.width`),
             height: positiveFinite(cell.height, `${name}.cell.height`),
         },
+        ...(waterRows ? { waterRows } : {}),
         riseFromGrave: zombieRise(source.riseFromGrave, `${name}.riseFromGrave`),
         times,
     }
@@ -176,7 +183,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
  * given. Only a plant seed has a `placement`, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
-    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'initialCooldownTicks', 'hidden', 'craterTicks'])
+    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'initialCooldownTicks', 'hidden', 'craterTicks'])
     const common = {
         position: nonNegativeInteger(source.position, `${name}.position`),
         ...(source.hidden === undefined ? {} : { hidden: trueFlag(source.hidden, `${name}.hidden`) }),
@@ -186,12 +193,16 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
     }
     if (source.kind !== 'plant' && source.kind !== 'zombie' && source.kind !== 'grave' && source.kind !== 'crater') throw new Error(`${name}.kind must be plant, zombie, grave or crater`)
     if (source.kind !== 'plant' && source.placement !== undefined) throw new Error(`${name}.placement is for plant seeds`)
+    if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
     if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
     switch (source.kind) {
         case 'plant':
             if (source.placement !== 'ground' && source.placement !== 'grave' && source.placement !== 'water') throw new Error(`${name}.placement must be ground, grave or water`)
-            return { ...common, kind: 'plant', id: id(), placement: source.placement }
+            return {
+                ...common, kind: 'plant', id: id(), placement: source.placement,
+                ...(source.needsSoil === undefined ? {} : { needsSoil: trueFlag(source.needsSoil, `${name}.needsSoil`) }),
+            }
         case 'zombie':
             return { ...common, kind: 'zombie', id: id() }
         case 'grave':
@@ -219,7 +230,7 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     const attacks = Object.keys(PLANT_ATTACKS) as PlantAttack[]
     const abilities = [...attacks, 'producer', 'fuse', 'mine', 'chomper', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
+    const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
         throw new Error(`${name} allows at most one of ${abilities.join(', ')}`)
     }
@@ -236,6 +247,8 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
         if (typeof source.low !== 'boolean') throw new Error(`${name}.low must be boolean`)
         result.low = source.low
     }
+    if (source.layer !== undefined) result.layer = oneOf(source.layer, ['under'] as const, `${name}.layer`)
+    if (source.inedibleTicks !== undefined) result.inedibleTicks = positiveInteger(source.inedibleTicks, `${name}.inedibleTicks`)
     if (source.nocturnal !== undefined) {
         if (typeof source.nocturnal !== 'boolean') throw new Error(`${name}.nocturnal must be boolean`)
         result.nocturnal = source.nocturnal
