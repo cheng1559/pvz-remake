@@ -85,6 +85,17 @@
     "seedPackets": [null, null, null, null, null, null, null, null, null, null],
     "award": { "kind": "seed", "id": "pvz:repeater" }
   },
+  "pvz:sandbox-pool": {
+    "persistent": false,
+    "achievements": false,
+    "board": "pvz:pool",
+    "time": "day",
+    "lawnMower": "pvz:lawnmower",
+    "activeRows": [0, 1, 2, 3, 4, 5],
+    "startingSun": 9990,
+    "seedPackets": [null, null, null, null, null, null, null, null, null, null],
+    "award": { "kind": "seed", "id": "pvz:repeater" }
+  },
   "pvz:adventure-1-2": {
     "adventureIndex": 2,
     "nextLevel": "pvz:adventure-1-3",

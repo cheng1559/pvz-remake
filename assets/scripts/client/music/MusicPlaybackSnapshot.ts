@@ -1,5 +1,5 @@
 import { boolean, exact, finiteInRange, nonNegativeFinite } from '@/shared/validate'
-import type { MusicStemName, MusicTuneId } from '@/shared/content/music'
+import { MUSIC_TUNE_IDS, type MusicStemName, type MusicTuneId } from '@/shared/content/music'
 
 export type { MusicTuneId } from '@/shared/content/music'
 export type MusicBurstState = 'off' | 'starting' | 'on' | 'finishing'
@@ -30,10 +30,7 @@ export interface MusicPlaybackSnapshot {
     burst?: MusicBurstSnapshot
 }
 
-const TUNES = new Set<MusicTuneId>([
-    'day_grasswalk', 'night_moongrains', 'choose_seeds', 'title_theme', 'zen_garden',
-    'puzzle', 'minigame', 'conveyer', 'final_boss',
-])
+const TUNES = new Set<MusicTuneId>(MUSIC_TUNE_IDS)
 const BURST_STATES = new Set<MusicBurstState>(['off', 'starting', 'on', 'finishing'])
 const DRUMS_STATES = new Set<MusicDrumsState>(['off', 'on-queued', 'on', 'off-queued', 'fading'])
 const STEMS = ['main', 'drums', 'hihats']

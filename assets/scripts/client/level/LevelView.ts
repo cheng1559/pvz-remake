@@ -44,6 +44,7 @@ import { uiAreaEdge, uiAreaInset } from '@/client/view/ClientViewport'
 import { boardPlantShadow, worldTime } from './LevelStage'
 import { type TimeBlend, TimeBlends } from './TimeBlends'
 import { boardLook, boardTimeLook, shownLawn } from './boards/definitions'
+import { BoardWater } from './boards/BoardWater'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -149,6 +150,8 @@ export class LevelView {
     get lawn(): string { return this.lawnImage }
     private lawnImage = ''
     private backgroundNode?: Node
+    /** The pool's water on the background, at the time whose lawn is drawn. */
+    private water!: BoardWater
     /** The background shows the lawn its time (`lawnTime`) and its sod call for now (shownLawn), once that picture is loaded. */
     private syncLawn: () => Promise<void> = async () => {}
     /** The time of day whose lawn is drawn: the level's, or one a change of time blends into (TimeBlends). */
@@ -363,19 +366,24 @@ export class LevelView {
         // The level's own sod (what its intro rolls, what it keeps from the last level) lies over its time's background
         // until it is the whole lawn laid; at another time that time's whole lawn shows (shownLawn).
         view.backgroundNode = slots.background
+        view.water = new BoardWater(slots.background, entityRenderer)
         const ownSod = [slots.sodClip, board.getChildByName('ExistingSod')]
         const wantedLawn = () => {
             const shown = view.lawnTime, look = boardTimeLook(content.presentation, level.board, shown)
-            return { x: look.backgroundX, ...shownLawn(look, shown === level.time, intro.laidSod?.()) }
+            return { x: look.backgroundX, water: look.water, ...shownLawn(look, shown === level.time, intro.laidSod?.()) }
         }
         view.syncLawn = async () => {
             const wanted = wantedLawn()
+            // The time's pool water, on the background.
+            const water = view.water.show(wanted.water, wanted.x)
             const frame = wanted.image === view.lawnImage ? undefined : await modResources.sprite(wanted.image)
             // A later change shows its own.
             const now = wantedLawn()
-            if (now.image !== wanted.image || !slots.background.isValid) return
-            for (const node of ownSod) if (node?.isValid) node.active = now.ownSod
-            if (frame) view.showLawn(now.image, frame, now.x)
+            if (now.image === wanted.image && slots.background.isValid) {
+                for (const node of ownSod) if (node?.isValid) node.active = now.ownSod
+                if (frame) view.showLawn(now.image, frame, now.x)
+            }
+            await water
         }
         view.lawnTime = time
         // The old lawn, copied over the lawn's own nodes and under what lies on it (the planting line's stripe, the
@@ -784,6 +792,7 @@ export class LevelView {
         this.boardHud?.sync(snapshot)
         this.seedChooser?.sync(snapshot)
         this.entityRenderer.sync(snapshot, changes, events)
+        this.water.sync(snapshot)
         this.syncSeedChooserIntro()
         if (this.haptic) Haptics.play(this.haptic)
         this.haptic = undefined

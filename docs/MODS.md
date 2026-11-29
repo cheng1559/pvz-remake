@@ -254,7 +254,7 @@ A new level must be registered in both the gameplay `levels` (rules and waves) a
 A level also names its board (`board`) and the time of day it is played at (`time`), one of the board's `times`.
 
 - A gameplay board gives its layout once (`rows`, `columns`, `origin`, `cell`, `bounds`, `riseFromGrave`) and, under `times.<name>`, what changes with the time: `night`, `graveZombies`, `skySun`.
-- A presentation board gives the game over once (`gameOver`: the `title` image, the places of the door's `interior` and `doorway`, `clipX`, `winnerY`, `panX`) and, under `times.<name>`, each time's `background`, `backgroundX`, `lawn`, `plantShadow`, `music` and `door` (its `interior` and `doorway` images).
+- A presentation board gives the game over once (`gameOver`: the `title` image, the places of the door's `interior` and `doorway`, `clipX`, `winnerY`, `panX`) and, under `times.<name>`, each time's `background`, `backgroundX`, `lawn`, `plantShadow`, `music`, `door` (its `interior` and `doorway` images) and a pool's `water` (its `image` with its top left at board `x`, `y`, and an optional `sparkle`: a `particle` at board `x`, `y` on the ground layer of row `row`).
 - A board's door images must be the same size at every time, each pixel drawn whole or not at all. `python3 -m tools.pvz.doors` makes a Mod's own front yard door images so.
 - To add a time to another namespace's board, write it under that board's `times`.
 
@@ -550,7 +550,7 @@ All text lives in a single text table merged by key, `pvz:strings`.
 
 ### Music
 
-Each background music track is one `music` resource with the ID `pvz:<track name>`. The base game's tracks are `day_grasswalk`, `night_moongrains`, `choose_seeds`, `title_theme`, `zen_garden`, `puzzle`, `minigame`, `conveyer` and `final_boss`.
+Each background music track is one `music` resource with the ID `pvz:<track name>`. The base game's tracks are `day_grasswalk`, `night_moongrains`, `pool_waterygraves`, `choose_seeds`, `title_theme`, `zen_garden`, `puzzle`, `minigame`, `conveyer` and `final_boss`.
 
 The format is in `shared/content/music.ts`. Every tune is schemaVersion 4, in one of two forms:
 

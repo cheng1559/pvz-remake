@@ -31,5 +31,20 @@
         "door": {"interior": "pvz:background1_gameover_interior_overlay", "doorway": "pvz:background1_gameover_mask"}
       }
     }
+  },
+  "pvz:pool": {
+    "gameOver": {
+      "title": "pvz:zombieswon",
+      "interior": {"x": -171, "y": 241}, "doorway": {"x": -172, "y": 234},
+      "clipX": -172, "winnerY": 290, "panX": 220
+    },
+    "times": {
+      "day": {
+        "background": "pvz:background3", "backgroundX": 80,
+        "music": {"choosing": "choose_seeds", "gameplay": "pool_waterygraves"},
+        "door": {"interior": "pvz:background3_gameover_interior_overlay", "doorway": "pvz:background3_gameover_mask"},
+        "water": {"image": "pvz:pool", "x": 34, "y": 278, "sparkle": {"particle": "pvz:poolsparkly", "x": 450, "y": 295, "row": 2}}
+      }
+    }
   }
 }

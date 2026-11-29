@@ -27,6 +27,11 @@
     "intro": {"sod": "pvz:background2", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": false, "pan": false, "entrance": false},
     "seedGuideSteps": [], "lawnGuideSteps": [], "advice": {}
   },
+  "pvz:sandbox-pool": {
+    "nameKey": "SANDBOX_POOL",
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": false, "pan": false, "entrance": false},
+    "seedGuideSteps": [], "lawnGuideSteps": [], "advice": {}
+  },
   "pvz:adventure-1-1": {
     "intro": {"sod": "pvz:sod1row", "x": 19, "y": 265, "width": 771, "rolls": [{"x": 0, "y": 0, "particleY": 348}], "readySetPlant": false},
     "guideSeed": "pvz:peashooter", "seedGuideSteps": ["pick-first-seed", "pick-second-seed"], "lawnGuideSteps": ["plant-first-seed", "plant-second-seed"],

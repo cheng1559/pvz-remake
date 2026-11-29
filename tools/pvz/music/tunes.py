@@ -19,14 +19,23 @@ def part(module: str, order: int, *channels: tuple[int, int]) -> dict:
     return entry
 
 
-# Music::PlayMusic's start orders. Music::SetupMusicFileForTune sets its 29 tracks only for the day, pool, fog and roof
-# tunes' three files, and otherwise leaves them all heard; track 29 is never set, and these tunes' orders have no notes in it.
+# Music::PlayMusic's start orders. Music::SetupMusicFileForTune (1096's FUN_004609a0) sets tracks 0-29 of the day, pool,
+# fog and roof tunes' three files, silencing those outside each file's ranges, and otherwise leaves them all heard.
 TUNES = {
     "day_grasswalk": {
         "parts": {
             "main": part("mainmusic", 0x00, (0, 23)),
             "drums": part("mainmusic", 0x00, (24, 26)),
             "hihats": part("mainmusic_hihats", 0x00, (27, 27)),
+        },
+        "burstScheme": "day",
+    },
+    # Its drums' tracks overlap its hi-hats' in the two modules, as 1096 sets them.
+    "pool_waterygraves": {
+        "parts": {
+            "main": part("mainmusic", 0x5E, (0, 17)),
+            "drums": part("mainmusic", 0x5E, (18, 28)),
+            "hihats": part("mainmusic_hihats", 0x5E, (18, 24), (29, 29)),
         },
         "burstScheme": "day",
     },

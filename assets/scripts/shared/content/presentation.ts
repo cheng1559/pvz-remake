@@ -1027,6 +1027,12 @@ function parseBoardTime(value: unknown, name: string): BoardTimePresentation {
     return fields<BoardTimePresentation>(value, name, ['background', 'backgroundX', 'music', 'door'], {
         background: nonEmptyString, backgroundX: finite, lawn: nonEmptyString, plantShadow: nonEmptyString, music,
         door: (value, name) => allFields<BoardTimePresentation['door']>(value, name, { interior: nonEmptyString, doorway: nonEmptyString }),
+        water: (value, name) => fields<BoardWaterPresentation>(value, name, ['image', 'x', 'y'], {
+            image: nonEmptyString, x: finite, y: finite,
+            sparkle: (value, name) => allFields<NonNullable<BoardWaterPresentation['sparkle']>>(value, name, {
+                particle: nonEmptyString, x: finite, y: finite, row: nonNegativeInteger,
+            }),
+        }),
     })
 }
 
@@ -1317,4 +1323,19 @@ export interface BoardTimePresentation {
     readonly music: { readonly choosing: MusicTuneId; readonly gameplay: MusicTuneId }
     /** Its house's door, open as the zombies win (BoardPresentation.gameOver): the interior's picture and the doorway's. */
     readonly door: { readonly interior: string; readonly doorway: string }
+    /** Its pool's water, over the background and under all else (BoardWaterPresentation). */
+    readonly water?: BoardWaterPresentation
+}
+
+/**
+ * A pool's water (Board::DrawBackdrop's PoolEffect::PoolEffectDraw): the picture `image` with its top left at board
+ * (`x`, `y`), the original's water without 3D acceleration. `sparkle` plays over it from the start at board (`x`, `y`)
+ * on the ground layer of row `row` (Board::Update's PARTICLE_POOL_SPARKLY), standing still while an ice-shroom's freeze
+ * is on.
+ */
+export interface BoardWaterPresentation {
+    readonly image: string
+    readonly x: number
+    readonly y: number
+    readonly sparkle?: { readonly particle: string; readonly x: number; readonly y: number; readonly row: number }
 }

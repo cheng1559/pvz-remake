@@ -50650,6 +50650,7 @@
     },
     "music": {
       "pvz:day_grasswalk": "assets/music/day_grasswalk.json",
+      "pvz:pool_waterygraves": "assets/music/pool_waterygraves.json",
       "pvz:night_moongrains": "assets/music/night_moongrains.json",
       "pvz:choose_seeds": "assets/music/choose_seeds.json",
       "pvz:title_theme": "assets/music/title_theme.json",

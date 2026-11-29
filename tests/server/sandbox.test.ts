@@ -13,9 +13,11 @@ const definitions = parseGameplayDefinitions(source('definitions'))
 const levels = parseGameplayLevels(source('levels'), definitions)
 const options = { randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] }
 
-for (const [levelId, time] of [['pvz:sandbox-day', 'day'], ['pvz:sandbox-night', 'night']] as const) {
+const SANDBOXES = [['pvz:sandbox-day', 'pvz:frontyard', 'day'], ['pvz:sandbox-night', 'pvz:frontyard', 'night'], ['pvz:sandbox-pool', 'pvz:pool', 'day']] as const
+
+for (const [levelId, board, time] of SANDBOXES) {
     test(`${levelId} has ten empty slots, no zombies but those put down, and never ends`, () => {
-        assert.deepEqual([levels.levels[levelId].board, levels.levels[levelId].time], ['pvz:frontyard', time])
+        assert.deepEqual([levels.levels[levelId].board, levels.levels[levelId].time], [board, time])
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ ...options, levelId })
         game.command({ type: 'completeIntro' })
@@ -39,7 +41,23 @@ for (const [levelId, time] of [['pvz:sandbox-day', 'day'], ['pvz:sandbox-night',
         assert.deepEqual(restored.render().seedPackets.map(packet => packet?.seedId ?? null),
             [null, null, 'pvz:peashooter', null, null, null, null, null, null, null])
     })
+}
 
+test('the pool sandbox plays all six rows of the pool, 85 pixels apart (Board::GridToPixelY)', () => {
+    const game = new LocalIntegratedGame(definitions, levels, undefined, true)
+    game.start({ ...options, levelId: 'pvz:sandbox-pool' })
+    game.command({ type: 'completeIntro' })
+    game.update(0)
+    assert.ok(game.debugCommand('/plant peashooter 6 1').ok)
+    assert.ok(game.debugCommand('/zombie normal 6 9').ok)
+    game.update(TICK_SECONDS)
+    const world = game.render(), plant = world.plants[0], zombie = world.zombies[0]
+    assert.deepEqual([plant.row, plant.x, plant.y], [5, 40, 505])
+    assert.deepEqual([zombie.row, zombie.y], [5, 475], 'Zombie::ZombieInitialize: the row less 30')
+    assert.deepEqual(world.mowers.map(mower => mower.row), [0, 1, 2, 3, 4, 5], 'Board::InitLawnMowers: a mower a row')
+})
+
+for (const [levelId, , time] of SANDBOXES.slice(0, 2)) {
     test(`${levelId}'s graves raise any of its time's grave zombies, as it names no zombies`, () => {
         assert.deepEqual(levels.levels[levelId].graveZombies, definitions.boards['pvz:frontyard'].times[time].graveZombies)
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
@@ -55,7 +73,7 @@ for (const [levelId, time] of [['pvz:sandbox-day', 'day'], ['pvz:sandbox-night',
 }
 
 test("the test levels are outside the Adventure, past the first adventure's checks of the level number", () => {
-    for (const levelId of ['pvz:sandbox-day', 'pvz:sandbox-night', 'pvz:teams-demo', 'pvz:stress-test']) {
+    for (const levelId of ['pvz:sandbox-day', 'pvz:sandbox-night', 'pvz:sandbox-pool', 'pvz:teams-demo', 'pvz:stress-test']) {
         assert.equal(levels.levels[levelId].adventureIndex, undefined, levelId)
     }
     const world = (levelId: string) => {

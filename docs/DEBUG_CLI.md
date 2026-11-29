@@ -89,7 +89,7 @@ Starting an ordinary level with `/level` or `/restart` replaces the current leve
 | --- | --- |
 | `pvz:teams-demo` | A temporary level that grants no achievements. Day lawn, 1000 sun and a fixed bank of 8 cards. On the left, every row has the plants' side's Sunflower and a shooter ready. Columns 7–9 on the right hold 9 zombies' side plants facing left (Peashooter, Repeater, Snow Pea, Wall-nut, Chomper, Potato Mine, Explode-o-nut). The two sides attack each other while 4 waves of zombies (Zombie, Conehead, Buckethead; the last is a flag wave) come from the right through the zombies' side plants. Put down a plants' side zombie there with `/zombie normal 3 1 plants`. See [Teams and the Hypno-shroom](TEAMS.md). |
 | `pvz:stress-test` | A temporary level that grants no achievements. Day lawn and 9990 sun, with 40 plants already placed (8 in each row) and 1023 zombies spawned as play begins. `/perf plants` and `/perf zombies` turn plant or zombie drawing off, and on again, to isolate rendering. |
-| `pvz:sandbox-day`, `pvz:sandbox-night` | Temporary sandboxes that grant no achievements, on the day and the night lawn: 9990 sun, ten empty seed slots for `/seed` to fill, and no zombies but those put down (no waves come and the level never ends). They start in play, with no intro: no camera pan, the bank and the mowers in place, and no Ready, Set, Plant. |
+| `pvz:sandbox-day`, `pvz:sandbox-night`, `pvz:sandbox-pool` | Temporary sandboxes that grant no achievements, on the day lawn, the night lawn and the day pool: 9990 sun, ten empty seed slots for `/seed` to fill, and no zombies but those put down (no waves come and the level never ends). They start in play, with no intro: no camera pan, the bank and the mowers in place, and no Ready, Set, Plant. |
 
 The test levels are outside the Adventure (they have no `adventureIndex`): each shows its name at the bottom right where an Adventure level shows its number, and on a first adventure it passes the checks of the level number as a replay does (coins drop, for one).
 
@@ -169,7 +169,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 
 #### `/time`
 
-- The name is one of the board's times of day (`day` or `night` on the front yard), in any case. A time the board does not have is refused ("Board has no time of day: …"); 1-1 to 1-4 have no night.
+- The name is one of the board's times of day (`day` or `night` on the front yard), in any case. A time the board does not have is refused ("Board has no time of day: …"); 1-1 to 1-4 and the pool have no night.
 - The change takes 100 ticks; the level is at the new time after 50.
 - While a change is in progress, `/time` is refused ("Time of day is changing").
 - The time the level is already at changes nothing.
@@ -429,7 +429,7 @@ The base package of this version installs:
 
 | Kind | Names |
 | --- | --- |
-| Levels | Adventure `1-1` to `1-10` and `2-1` to `2-10`; `pvz:teams-demo`, `pvz:stress-test`, `pvz:sandbox-day`, `pvz:sandbox-night` |
+| Levels | Adventure `1-1` to `1-10` and `2-1` to `2-10`; `pvz:teams-demo`, `pvz:stress-test`, `pvz:sandbox-day`, `pvz:sandbox-night`, `pvz:sandbox-pool` |
 | Plants | `peashooter`, `sunflower`, `cherrybomb`, `wallnut`, `potatomine`, `snowpea`, `chomper`, `repeater`, `puffshroom`, `sunshroom`, `fumeshroom`, `gravebuster`, `hypnoshroom`, `scaredyshroom`, `iceshroom`, `doomshroom`, `lilypad` |
 | Hidden plant seeds | `explodenut` (Explode-o-nut), `bowling-wallnut` and `bowling-explodenut` (the bowling nuts) |
 | Zombies and zombie seeds | `normal`, `flag`, `conehead`, `pole_vaulter`, `buckethead`, `newspaper`, `screendoor`, `football`, `dancer`, `backup_dancer` |

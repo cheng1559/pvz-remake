@@ -1,8 +1,8 @@
 import { isQualifiedId } from '@/shared/mod/index'
 
 /** The base game's tunes; each is the music resource `pvz:<tune>`, which a Mod replaces by registering the same ID. */
-export const MUSIC_TUNE_IDS = ['day_grasswalk', 'night_moongrains', 'choose_seeds', 'title_theme', 'zen_garden', 'puzzle',
-    'minigame', 'conveyer', 'final_boss'] as const
+export const MUSIC_TUNE_IDS = ['day_grasswalk', 'night_moongrains', 'pool_waterygraves', 'choose_seeds', 'title_theme',
+    'zen_garden', 'puzzle', 'minigame', 'conveyer', 'final_boss'] as const
 export type MusicTuneId = typeof MUSIC_TUNE_IDS[number]
 export type MusicStemName = 'main' | 'drums' | 'hihats'
 export const MUSIC_STEMS: readonly MusicStemName[] = ['main', 'drums', 'hihats']
