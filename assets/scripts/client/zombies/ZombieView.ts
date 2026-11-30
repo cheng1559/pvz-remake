@@ -174,9 +174,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             this.shadow = stage.shadows.add(shadow)
             this.shadow.scale = this.presentation.shadow.scale ?? 1
         } else if (shadow) {
-            // Off the board its shadow goes beside its node, under what else is there.
+            // Off the board its shadow goes beside its node.
             this.shadowNode = this.shadowBeside(shadow, this.node.parent!)
-            this.shadowNode.setSiblingIndex(0)
         }
         await prepareReanims(this.playable())
         if (!stage) this.stand(zombie)
@@ -330,7 +329,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         } else if (node!.position.x !== shadowX || node!.position.y !== shadowY) node!.setPosition(shadowX, shadowY)
     }
 
-    /** A shadow that is a node of its own under `parent`, hidden until it is placed: off the board, and a winner's. */
+    /** A shadow that is a node of its own in `parent` (layShadow), hidden until it is placed: off the board, and a winner's. */
     private shadowBeside(frame: SpriteFrame, parent: Node): Node {
         const node = uiNode({
             name: 'ZombieShadow', parent, anchor: { x: 0, y: 1 }, active: false,
@@ -338,7 +337,14 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         }).node
         const scale = this.presentation.shadow.scale
         if (scale !== undefined) node.setScale(scale, scale, 1)
+        this.layShadow(node, parent)
         return node
+    }
+
+    /** Its shadow's node goes in `parent` under what else is there, its body too. */
+    private layShadow(shadow: Node, parent: Node): void {
+        if (shadow.parent !== parent) shadow.setParent(parent)
+        shadow.setSiblingIndex(0)
     }
 
     get players(): ReanimPlayer[] { return this.layers.shown.filter(player => player.node.isValid) }
@@ -450,7 +456,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         }
         const shadow = this.shadowNode
         if (shadow) {
-            if (shadow.parent !== parent) shadow.setParent(parent)
+            if (shadow.parent !== parent) this.layShadow(shadow, parent)
             shadow.active = true
         }
         const player = this.player

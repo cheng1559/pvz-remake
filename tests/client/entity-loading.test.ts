@@ -1238,12 +1238,32 @@ test("the board's flashes are raised by their handlers before the frame's views 
     assert.deepEqual(JSON.parse(JSON.stringify(await board.snapshot())), { entities: [], flashes: [{ entityId: 1, tick: 12, ticks: 25 }] })
 })
 
-test('the winner of a lost level takes its shadow with it into the house, and shows both', () => {
-    const { ZombieView } = loadClientModule('zombies/ZombieView', {})
-    const parent = {}, node = (name: string) => ({ name, parent: {}, active: false, setParent(to: object) { this.parent = to } })
-    const view = Object.assign(Object.create(ZombieView.prototype), { node: node('zombie'), shadowNode: node('shadow'), layers: { player: () => ({ loadedId: null }) } })
-    view.syncGameOverWalk({ entityId: 1 }, parent, 0, 300)
-    assert.deepEqual([view.node.parent, view.node.active, view.shadowNode.parent, view.shadowNode.active], [parent, true, parent, true])
+test('the winner of a lost level takes its shadow with it into the house, and shows both, the shadow under its body', () => {
+    class Parent { children: object[] = [] }
+    const node = (name: string, parent: Parent) => ({
+        name, parent, active: false,
+        setParent(to: Parent) { this.parent = to; to.children.push(this) },
+        setSiblingIndex(index: number) { const { children } = this.parent; children.splice(index, 0, ...children.splice(children.indexOf(this), 1)) },
+    })
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { cc: { Sprite: { SizeMode: {} } }, '@/client/view/uiNode': { uiNode: ({ name, parent }: { name: string, parent: Parent }) => {
+        const made = node(name, parent)
+        parent.children.push(made)
+        return { node: made }
+    } } })
+    const layer = new Parent(), house = new Parent(), zombie = node('zombie', layer)
+    layer.children.push({ name: 'other' }, zombie)
+    let removed = 0
+    const view = Object.assign(Object.create(ZombieView.prototype), {
+        node: zombie, shadowFrame: {}, shadow: { remove() { removed++ } }, presentation: { shadow: {} }, layers: { player: () => ({ loadedId: null }) },
+    })
+    // On its way to the door, it leaves the board's shadows for one of its own, on the ground under everything.
+    view.syncGameOverWalk({ entityId: 1 }, layer, 0, 300)
+    assert.deepEqual(layer.children.map((child: any) => child.name), ['ZombieShadow', 'other', 'zombie'])
+    view.syncGameOverWalk({ entityId: 1 }, house, 10, 300)
+    view.syncGameOverWalk({ entityId: 1 }, house, 11, 300)
+    assert.equal(removed, 1)
+    assert.deepEqual(house.children.map((child: any) => child.name), ['ZombieShadow', 'zombie'])
+    assert.deepEqual([view.node.parent, view.node.active, view.shadowNode.parent, view.shadowNode.active], [house, true, house, true])
 })
 
 test("the winner's blend into its walk goes on by the game over's ticks, its player standing still with the lawn", () => {
