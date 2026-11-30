@@ -52,7 +52,7 @@ export interface LevelController {
     /** `/step`: the level runs `ticks` fixed ticks at once, and the board shows where they leave it. */
     fastForward(ticks: number): void
     /** `quiet`: a debug pause (the CLI) that the board does not show, unlike Board::Pause's coin bank. */
-    /** `keepMusic`: the board waits but its music plays on (a page opened from the seed chooser). */
+    /** `keepMusic`: the board waits but its music plays on, or the page's own (one opened from the seed chooser). */
     pause(quiet?: boolean, keepMusic?: boolean): void
     resume(): void
     /** Gives the level the profile's purse, which a store page opened over it may have changed. */

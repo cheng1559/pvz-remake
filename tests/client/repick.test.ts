@@ -88,6 +88,25 @@ test('a repick stands the level still but its chooser, and attaching a chooser b
     assert.deepEqual([view.seedChooser, sent], [chooser, [{ type: 'confirmSeeds' }]], 'a chooser a repick opens sends like the intro\'s')
 })
 
+test('the choosing music comes back after a page opened from the seed chooser, and only then', () => {
+    const calls: string[] = []
+    const { LevelScene } = load('assets/scripts/client/level/LevelScene.ts', {
+        cc: { Component, _decorator: { ccclass: () => (value: unknown) => value } },
+    })
+    let paused = false
+    const scene = Object.assign(Object.create(LevelScene.prototype), {
+        game: { render: () => ({ paused, phase: 'intro' }), command: ({ type }: { type: string }) => { paused = type === 'pause' }, update() {}, drainChanges() {}, drainEvents() {} },
+        view: { sync() {}, setPaused() {}, showPauseCoinBank() {} },
+        audio: { pauseSounds() {}, pause: () => calls.push('pause'), resume: () => calls.push('resume'), resumeChoosing: () => calls.push('choosing') },
+    })
+    scene.pause(false, true)
+    scene.resume()
+    assert.deepEqual(calls, ['resume', 'choosing'])
+    scene.pause()
+    scene.resume()
+    assert.deepEqual(calls, ['resume', 'choosing', 'resume'], 'the pause menu leaves what plays, which may be fading out')
+})
+
 test("a repick's music waits with the level, through the pause menu's resume too", () => {
     const calls: string[] = []
     const { LevelAudioPresenter } = load('assets/scripts/client/level/LevelAudioPresenter.ts', {

@@ -108,7 +108,7 @@ export class GameApp extends Component {
             },
             // SeedChooserScreen: the almanac (on a preview zombie's entry) and the store open over the paused level.
             onAlmanac: zombie => this.openAlmanacFromLevel(zombie),
-            onStore: () => this.navigate('store'),
+            onStore: () => this.navigate('store', undefined, { keepMusic: true }),
             onComplete: () => this.finish('award'),
             onGameOver: () => this.finish('gameOver'),
         })
@@ -295,7 +295,7 @@ export class GameApp extends Component {
         return this.navigate('zombies', undefined, { keepMusic: true })
     }
 
-    /** `keepMusic`: a page opened over the level leaves its music playing while the board waits. */
+    /** `keepMusic`: a page opened from the seed chooser, with its own tune or the chooser's while the board waits. */
     private async navigate(action: MenuAction, levelId?: string, { keepMusic = false }: { keepMusic?: boolean } = {}): Promise<void> {
         const { controller, menu, gameLayer, transitions } = this
         if (modFaults.current || this.loading || !controller || !menu || !gameLayer || !transitions) return
@@ -356,8 +356,9 @@ export class GameApp extends Component {
                     if (target === 'main') controller.hide()
                     menu.node.active = true
                     // AlmanacDialog: its music unless the board is paused; one opened from the seed chooser leaves it playing.
+                    // A level that is won has none waiting: the award page plays its own.
                     await menu.show(page, slide ? (previous, next) => transitions.slide(previous, next, slide) : undefined,
-                        !controller.isRunning() || keepMusic)
+                        !controller.isRunning() || controller.isWon() || keepMusic)
                     if (!this.canShowGameUI) return
                     if (action === 'back') this.history.pop()
                     // The almanac index, plants and zombies pages count as one page, so Close leaves all of them.

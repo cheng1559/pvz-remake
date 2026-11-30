@@ -118,8 +118,10 @@ export const MENU_PAGES: Record<MenuPageId, MenuPage> = {
         backgrounds: [{ image: 'almanac_zombieback' }], buttons: [], back: 'almanac',
         heading: { key: 'SUBURBAN_ALMANAC_ZOMBIES', font: 'title', y: 54, color: [0, 196, 0] },
     },
+    // StoreScreen::Update: MakeSureMusicIsPlaying(MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME); what it was opened from plays
+    // its own again after it (MainMenuScreen, a garden, the seed chooser).
     store: {
-        retainPrevious: true,
+        music: 'title_theme', retainPrevious: true,
         backgrounds: [{ image: 'store_background' }], buttons: [], back: 'back',
     },
     garden: {
@@ -147,8 +149,9 @@ export const MENU_PAGES: Record<MenuPageId, MenuPage> = {
             { image: 'zombie_note_help', x: 131, y: 132 },
         ], buttons: [], back: 'main',
     },
+    // AwardScreen: MakeSureMusicIsPlaying(MUSIC_TUNE_ZEN_GARDEN); a note stops the music instead (MenuScreen's `enter`).
     award: {
-        backgrounds: [{ image: 'awardscreen_back' }],
+        music: 'zen_garden', backgrounds: [{ image: 'awardscreen_back' }],
         heading: { key: 'NEW_PLANT', font: 'title', y: 58, color: [213, 159, 43] },
         buttons: [{ target: 'nextLevel' }], back: 'main',
     },

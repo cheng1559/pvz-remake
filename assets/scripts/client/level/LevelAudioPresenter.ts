@@ -70,6 +70,11 @@ export class LevelAudioPresenter {
         void MusicSystem.preloadTune(this.music.gameplay)
     }
 
+    /** SeedChooserScreen: the choosing music comes back, unless it is playing, once the almanac or the store opened from it closes. */
+    resumeChoosing(): void {
+        void MusicSystem.playTune(this.music.choosing)
+    }
+
     startGameplay(): void {
         if (this.gameplayStarted) return
         this.gameplayStarted = true

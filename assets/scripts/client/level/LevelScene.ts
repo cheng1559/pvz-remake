@@ -58,6 +58,9 @@ export class LevelScene extends Component {
         return this.game?.render().paused ?? false
     }
 
+    /** Paused under a page opened from the seed chooser, which may play its own tune (`keepMusic`). */
+    private underPage = false
+
     pause(quiet = false, keepMusic = false): void {
         if (!this.view || this.game?.render().paused) return
         this.setPaused(true, keepMusic)
@@ -159,10 +162,13 @@ export class LevelScene extends Component {
             this.input?.suspend()
             this.audio?.pauseSounds(true)
             if (!keepMusic && this.game.render().phase !== 'intro') this.audio?.pause()
+            this.underPage = keepMusic
         } else {
             this.input?.resume()
             this.audio?.pauseSounds(false)
             this.audio?.resume()
+            if (this.underPage) this.audio?.resumeChoosing()
+            this.underPage = false
         }
     }
 

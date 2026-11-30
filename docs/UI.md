@@ -465,13 +465,14 @@ Options (`options` from the main menu, `gameOptions` in a level), the player lis
 - `MenuPages.heading` declares the original title fonts, baselines and colors, with the text from `pvz:strings`; there are no placeholder title bars. The store draws its original sign instead, and the award page its own title.
 - The store, the almanac pages and the achievements page keep their caller (`retainPrevious`), so closing them does not replay the main menu's entrance; a garden stays under the store the same way. Help, the challenge pages, the gardens, the title and gameplay replace and destroy the main menu; returning creates a fresh one, with its entrance.
 - The achievements page is built once, behind the loading screen, and never destroyed; each visit refreshes it.
+- A page plays its `music` unless it is already playing. Over a level still in play the level's music waits instead, except for the almanac and the store opened from the seed chooser: the store plays the main theme, as it does anywhere, and the choosing tune comes back when it closes.
 - Navigation history: the almanac index and its two lists count as one page, so CLOSE leaves all of them. A page opened from a running level (by the debug console) goes back to the level. The almanac opened from the in-game options returns to the options; the almanac opened from an award page continues to the next level when closed.
 
 #### Transitions and fades
 
 - `MenuScreen.prepare()` loads the next page before `ScreenTransition` commits it. Only resource preparation, page commits and the achievements slide lock input; loading failures keep the caller and the history.
 - Between the main menu and the achievements page, both pages slide 600 px vertically over 0.75 seconds with the original double S curve, overlapping by one pixel to avoid a seam; the main menu stays alive off screen.
-- `PageFade` belongs to its page. An ordinary award page fades in from white; Help and note awards fade in from black, stop the music and play the paper sound. The fade lasts 180 game ticks of 10 ms (1.8 seconds at normal speed), starts when the page activates and goes with the page. It only draws: pointer input and keyboard navigation, such as Help's Enter, Space and Escape, work during it.
+- `PageFade` belongs to its page. An ordinary award page fades in from white and plays the Zen Garden's tune; Help and note awards fade in from black, stop the music and play the paper sound. The fade lasts 180 game ticks of 10 ms (1.8 seconds at normal speed), starts when the page activates and goes with the page. It only draws: pointer input and keyboard navigation, such as Help's Enter, Space and Escape, work during it.
 - Other pages and dialogs switch at once, with no generic fade.
 
 ## Mapping to the original

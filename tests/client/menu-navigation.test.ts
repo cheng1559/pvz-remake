@@ -147,7 +147,8 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     let running = false
     let paused = false
     const pauses: boolean[] = []
-    let introReady = true, levelIntro = false, repicking = false
+    let introReady = true, levelIntro = false, repicking = false, won = false
+    const tunes: boolean[] = []
     let cursorMode = 'none'
     let saves = 0
     const freshGames: boolean[] = []
@@ -165,6 +166,7 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
         async syncPurse() { purseSyncs.push(paused) },
         pause(_quiet?: boolean, keepMusic?: boolean) { if (running) { paused = true; pauses.push(keepMusic === true) } },
         isRunning: () => running,
+        isWon: () => running && won,
         countZombiesOnScreenForMusic: () => running ? 10 : 0,
         isPaused: () => paused,
         canPause: () => running && introReady && !paused,
@@ -186,7 +188,7 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     app.menu = {
         node: { active: false },
         prepare: (id: MenuPageId) => prepare(id),
-        async show(id: MenuPageId) { commits.push(`show-${id}`); shown = id },
+        async show(id: MenuPageId, _animate?: unknown, music?: boolean) { commits.push(`show-${id}`); tunes.push(music === true); shown = id },
         hide() { this.node.active = false },
         mainMenuOpened: () => true,
         // SELECTOR_NEW_USER: an opened main menu with a player drops its sign.
@@ -266,15 +268,23 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     await cli
     assert.equal(paused, false)
     assert.equal(gameClock.delta(1), 2, 'closing the CLI keeps the newly selected speed')
-    // SeedChooserScreen's Almanac waits on the dialog with the board's music playing; other pages pause it.
-    pauses.length = 0
+    // SeedChooserScreen's Almanac waits on the dialog with the board's music playing, and its Store with its own; a page
+    // opened otherwise pauses it and plays none.
+    pauses.length = tunes.length = 0
     await app.openAlmanacFromLevel()
     assert.deepEqual([app.currentPage, pauses], ['almanac', [true]])
     await app.navigate('back')
     assert.equal(app.currentPage, null)
     await app.navigate('store')
-    assert.deepEqual(pauses, [true, false])
+    assert.deepEqual([pauses, tunes], [[true, false], [true, false]])
     await app.navigate('back')
+    assert.equal(app.currentPage, null)
+    // AwardScreen over the level that is won, which is still there: it plays its own.
+    won = true
+    await app.navigate('award')
+    assert.deepEqual(tunes, [true, false, true])
+    won = false
+    await app.navigate('resume')
     assert.equal(app.currentPage, null)
     gameClock.setSpeed(1)
     const savesBeforeManager = saves
@@ -1016,7 +1026,16 @@ test('modal pages retain their caller, full pages destroy it, and achievements s
         await screen.show(main)
         assert.equal(full.root.isValid, false)
     }
-    assert.deepEqual(music, ['choose_seeds', 'choose_seeds', 'choose_seeds', 'choose_seeds', 'zen_garden', 'zen_garden', 'zen_garden', 'zen_garden'])
+    assert.deepEqual(music, ['choose_seeds', 'title_theme', 'choose_seeds', 'choose_seeds', 'choose_seeds', 'zen_garden', 'zen_garden', 'zen_garden', 'zen_garden'])
+    // AwardScreen: the Zen Garden's tune; a note stops the music as it comes up, after its page's.
+    music.length = 0
+    await screen.show(page('award'))
+    await screen.show({ ...page('award'), enter: () => { music.push('stop') } })
+    await screen.show(page('award'), undefined, false)
+    assert.deepEqual(music, ['zen_garden', 'zen_garden', 'stop'])
+    main = page('main')
+    screen.mainMenu = { node: main.root }
+    await screen.show(main)
     const store = page('store')
     await screen.show(store)
     screen.hide()
