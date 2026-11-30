@@ -189,7 +189,7 @@ Each phase runs its systems in order and then flushes its command buffer:
 | `zombie` | `pvz:zombie-groans`, `pvz:zombie-lifecycle` |
 | `mower` | `pvz:mower` |
 | `projectile` | `pvz:projectile` |
-| `item` | `pvz:items` |
+| `item` | `pvz:items`, `pvz:drowning` |
 
 During an intro the server runs no gameplay ticks and waits for `completeIntro`. Only a tutorial with `plantsLiveInIntro` (Wall-nut Bowling's) runs its plants' animation through the intro.
 
@@ -218,6 +218,7 @@ Plants (`server/plants/`):
 - `attacks.ts` runs the plants' attacks (each plant's kind's `attack`; a shooter's is in `Shooter.ts`).
 - `production.ts` runs their production, `abilities.ts` their special abilities (`act`), `rolls.ts` a bowled nut's roll (`roll`).
 - `damage.ts` handles a plant eaten or struck down, and its death explosion.
+- `drowning.ts` takes under what stood on a lily pad that is gone, as a tick ends, and a bowled nut over open water.
 
 Zombies (`server/zombies/`):
 

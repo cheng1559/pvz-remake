@@ -183,6 +183,7 @@
 - 植物卡和弹坑卡默认属于 `plants`，僵尸卡和墓碑卡默认属于 `zombies`（`seedTeam`）。只有与默认值不同的阵营才会写入（`packetTeam`）：`seedBank.packets[].team`（随存档保存）、快照的 `seedPackets[].team` 和 `conveyorPackets[].team`，以及手持的 `cursor.team`。
 - 植物卡的 `zombies` 种子包种下僵尸方的植物，僵尸卡的 `plants` 种子包放下植物方的僵尸。客户端在种子包中、手持时和种植预览中都把内容反向绘制（`PlantPreview` / `ZombiePreview` 的 `setMirrored`）。
 - 僵尸方种子包种下的植物照常消耗阳光、进入冷却并遵守种植规则，但不能被铁铲铲除。
+- 在水里，植物只能种在己方的莲叶上，双方都是如此。
 - 用 `/seed {卡槽} {种子} {阵营}` 换入另一阵营的种子包，如 `/seed 1 snowpea zombies`，传送带关卡同样适用。开启 `/cheatseed` 后，选卡界面的分页先列出植物方的全部种子，再列出僵尸方的同一批种子（`shared/content/chooserPages.ts`）。模组可以通过 `seedChooser.entries`（`server/seeds/seedChooser.ts`）提供任一阵营的更多卡片。
 
 除了种子包，以下方式也可以设定阵营：

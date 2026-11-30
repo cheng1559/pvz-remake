@@ -1386,6 +1386,12 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     assert.deepEqual(splash({ into: true }), ['splash', [160, 320], [123, 278, 0.8, 0.8]], 'Zombie::PoolSplash')
     assert.deepEqual(splash({ into: false }), ['water', [160, 320], [123, 278, 0.8, 0.8]])
     assert.deepEqual(splash({ into: true, jump: true }), ['entering', [160, 315], [104.5, 273, 1.2, 0.8]])
+    // A plant going under (drowning.ts) splashes as a zombie going in there does, about its own middle: a zombie stands 30
+    // higher in the row, its middle 60 right of it.
+    const { PlantView } = loadClientModule('plants/PlantView', { ...sounds, ...splashes, '@/shared/content/teams': teamsModule })
+    drawn.length = 0
+    PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 2, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2 } }, {})
+    assert.deepEqual([played.pop(), ...drawn], ['splash', [160, 320], [123, 278, 0.8, 0.8]])
 })
 
 test('a splat on a shield in water goes down as far as the body is drawn; one on the body or the helm splats as on land', () => {

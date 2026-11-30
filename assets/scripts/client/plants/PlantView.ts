@@ -8,6 +8,7 @@ import { boardToLayer, type Content, type EntityView, type LevelStage, plantShad
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { entityTint } from '@/client/view/tints'
 import { IceTrapView } from '@/client/view/IceTrapView'
+import { POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
@@ -487,6 +488,13 @@ export class PlantView implements EntityView<PlantSnapshot> {
 
     /** Chilled by a hostile snow pea, as a zombie's first chill sounds (FOLEY_FROZEN). */
     static readonly chilled: StageEvent = () => { void SoundSystem.play(SoundEffect.Frozen, { foley: true }) }
+
+    /** It goes under water (drowning.ts), with the splash of a zombie going in, about its middle. A zombie stands 30 higher in its row. */
+    static readonly drowned: StageEvent = (stage, event) => {
+        const { x, y, row, entityId, typeId } = event.data
+        if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number' || typeof typeId !== 'string') return
+        waterSplash(stage, POOL_SPLASH, SoundEffect.ZombieSplash, x + PLANT_WIDTH / 2, y - 30, stage.plantOrder({ typeId, row, x }) + 1, entityId)
+    }
 
     /** Crushed by a mower, as a zombie is (FOLEY_SPLAT). */
     static readonly mowered: StageEvent = () => { void SoundSystem.play(SoundEffect.Splat, { foley: true }) }

@@ -510,6 +510,8 @@
 - 只有泳池有水。陆地格子以 `ADVICE_LILYPAD_ON_WATER` 拒绝莲叶。水格里已有植物时也拒绝，但不给提示：`Board::MouseDownWithPlant` 只在格子不是水时给水生植物提示。没有水的场景里，选卡界面把水生植物标为不推荐。
 - 它垫在格子自己的植物下面（`layer: "under"`）。陆地植物都能种在它上面；在水格里只能种在它上面（`ADVICE_PLANT_NOT_ON_WATER`）。土豆地雷不能种在任何水格上，莲叶上也不行（`needsSoil`，`ADVICE_POTATO_MINE_ON_LILY`）。水格上有弹坑时，任何植物都以 `ADVICE_CANT_PLANT_THERE` 拒绝。
 - 不管槽位先后，莲叶上的植物都在上层：僵尸先啃它，子弹先打它，铁铲也先铲它。它被吃掉或铲掉后莲叶留下；它在时，莲叶不会被啃，也不会被铲。
+- **与原版不同**（原版只有一方的植物）：植物只能种在己方的莲叶上。对方的莲叶占着格子，拒绝时不给提示。
+- **与原版不同**（原版里莲叶不会先于上面的植物消失）：水里的莲叶一消失，上面的植物就在同一逻辑步沉下去（`server/plants/drowning.ts`，`plantDrowned`），不管莲叶是被炸、被孢子打、被咬还是被小推车碾的。沉下去的植物不会爆炸，每株溅起一次和僵尸下水一样的水花。陆地上的莲叶消失时，上面的植物不受影响；直接放在水里、本来没有莲叶的植物（`/plant`）也不会沉。
 - 种下后的前 100 逻辑步里，僵尸啃它不掉血（`inedibleTicks`，`STATE_LILYPAD_INVULNERABLE`）。
 - 种在水格里的植物（包括种在莲叶上的）会溅起水花（`plantingpool`，`plant_water`）；莲叶的水花低 15 像素（`plantingEffectY`）。
 - 它比植物的位置低 25 像素（`PlantDrawHeightOffset`），没有影子。水里的东西会浮动，它上面的植物和植物的影子也一起浮动：每 200 个对局逻辑步上下起伏最多 2 像素，相邻两行方向相反，每列错开八分之一圈。水格上的种植预览也同样浮动，手上拿着的植物不浮动。**与原版不同**：睡觉蘑菇头上的 Z 字跟着蘑菇一起浮动；原版的 Z 字是单独的一段动画，不会动。
@@ -524,6 +526,7 @@
 - 其 `bowling` 必须给出攻击矩形 `attack`（`Plant::GetPlantAttackRect`）。`bounceSpeed`（2）、`damage`（1800）、`helmDamage`（900）和 `shieldDamage`（400）在植物未自行指定时取 `Plant::UpdateBowling` 中的数值。`bouncedBreaks` 列出反弹后的完整撞击可以击穿的盾牌（普通保龄球坚果为 `["door"]`），未指定时为空。
 - 坚果撞击攻击矩形碰到的最靠左的敌方僵尸或植物，掉了头的僵尸也算（`Plant::FindTargetZombie`）。
 - 爆炸坚果在第一次接触时爆炸，自身不造成撞击伤害。
+- **与原版不同**（原版的坚果只在草坪上滚）：坚果的中心滚到没有莲叶的水格上时，溅起水花沉下去，爆炸坚果也不爆炸（`server/plants/drowning.ts`）；双方的莲叶都能托住它。
 - 这些设置在内容加载时按精确的键名校验，而不是在种下时。
 - 坚果按其身体图层滚动动画的 `ground`（`wallnut_roll` 的 `_ground`）滚动，使用与僵尸行走相同的 `groundStep`（`Reanimation::GetTrackVelocity`）。它按整数像素移动（`Plant::mX`），每个逻辑步舍去不足一像素的部分：每步 2 或 3 像素。
 - 向下一行滚动时，坚果与上一行一起绘制（`BowlingNutView.drawnRow`，`Plant::UpdateBowling`）。放下时的滚动音效（`Board::MouseDownWithPlant` 中的 `SOUND_BOWLING`）是坚果自己的 `plantedSounds`。

@@ -9,6 +9,7 @@ import { LevelStateResource, RandomResource, TutorialResource } from '../state/r
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { damageZombie } from '../zombies/damage'
 import { damagePlant, detonatePlant } from './damage'
+import { drownPlant, overOpenWater } from './drowning'
 import { Plant, type PlantConfig } from './Plant'
 import { findAbilityTarget } from './targeting'
 import { plantInPlay } from '../level/lawn'
@@ -32,7 +33,8 @@ export interface BowlingNut {
 /**
  * Wall-nut Bowling's nut (the definition's `bowling`, Plant::UpdateBowling): a moving plant, sharing no stationary
  * wall-nut's health or chewing. It rolls along its row, strikes the first hostile zombie or plant it meets (an
- * explode-o-nut, `deathExplosion`, blows up instead) and bounces off a row up or down, also once the level is won.
+ * explode-o-nut, `deathExplosion`, blows up instead) and bounces off a row up or down, also once the level is won. Over
+ * open water it goes under (drowning.ts).
  */
 export class BowlingNut extends Plant {
     static readonly config: readonly PlantConfig[] = ['bowling']
@@ -84,6 +86,10 @@ export class BowlingNut extends Plant {
             return
         }
         position.y += this.direction * rules.bounceSpeed
+        if (overOpenWater(world, definitions, position.x, position.y)) {
+            drownPlant(world, this, commands)
+            return
+        }
         if (Math.abs(cellPosition(board, position.row, 0).y - position.y) > rules.bounceSpeed) return
         let direction = this.direction
         if (direction < 0 && position.row === 0) direction = 1

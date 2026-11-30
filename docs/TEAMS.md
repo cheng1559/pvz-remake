@@ -183,6 +183,7 @@ Seed packets carry a team too, meaning "which side what it puts down belongs to"
 - Plant and crater seeds default to `plants`, zombie and grave seeds to `zombies` (`seedTeam`). Only a team that differs from the default is written (`packetTeam`): into `seedBank.packets[].team` (saved), the snapshot's `seedPackets[].team` and `conveyorPackets[].team`, and the held `cursor.team`.
 - A `zombies` packet of a plant seed plants a plant of the zombies' team, and a `plants` packet of a zombie seed puts down a zombie of the plants' team. The client draws what is in the packet, in hand and in the placement preview the other way round (`PlantPreview` / `ZombiePreview`'s `setMirrored`).
 - A plant from a zombies' side packet costs sun, recharges and follows the planting rules as usual, but cannot be shoveled.
+- In water, a plant goes only onto a Lily Pad of its own side, on either side.
 - A packet of another team is swapped in with `/seed {slot} {seed} {team}`, such as `/seed 1 snowpea zombies`, also on conveyor-belt levels. With `/cheatseed` on, the chooser's pages list every seed on the plants' side and then the same seeds on the zombies' side (`shared/content/chooserPages.ts`). Mods can offer further cards of either team through `seedChooser.entries` (`server/seeds/seedChooser.ts`).
 
 Besides seed packets, these also set a side:

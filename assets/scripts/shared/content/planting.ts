@@ -166,12 +166,16 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     if (grave) return 'not-on-grave'
     // A crater keeps out every plant, of either side.
     if (lawn.craterAt(row, column)) return 'not-on-crater'
+    // Not in the original, which has one side's plants alone: none goes onto a plant under it of the other side (a lily
+    // pad), which holds the cell.
+    const under = lawn.plantAt(row, column, 'under')
+    if (under && isHostile(plantTeam(under), team)) return 'cell-occupied'
     // An aquatic plant goes into water only, into a cell with no plant in it.
     const water = isWaterCell(lawn.board, row, column)
     if (seed.placement === 'water') return !water ? 'cell-needs-water' : lawn.plantAt(row, column) ? 'cell-occupied' : undefined
     // Any other goes onto water only on a lily pad, and one that needs soil not even there.
     if (water && seed.needsSoil) return 'cell-needs-soil'
-    if (water && !lawn.plantAt(row, column, 'under')) return 'cell-needs-lily-pad'
+    if (water && !under) return 'cell-needs-lily-pad'
     // The cell's own plant holds it; one under it (a lily pad) takes one over it.
     return lawn.plantAt(row, column, 'normal') ? 'cell-occupied' : undefined
 }

@@ -107,6 +107,12 @@ test('Board::CanPlantAt on the pool: an aquatic seed into water only, any other 
     assert.equal(plantingRefusal(padded, peashooter, 'plants', 2, 4), undefined)
     assert.equal(plantingRefusal(padded, mine, 'plants', 2, 4), 'cell-needs-soil', 'PLANTING_ONLY_ON_GROUND')
     assert.equal(plantingRefusal(padded, buster, 'plants', 2, 4), 'cell-needs-grave')
+    // Only onto a pad of its own side: the other side's holds the cell, on land too (`/plantanywhere`).
+    const others = poolLawn([plant('pvz:lilypad', 2, 4, { team: 'zombies' }), plant('pvz:lilypad', 1, 4, { team: 'zombies' })])
+    assert.deepEqual([peashooter, lily].map(seed => plantingRefusal(others, seed, 'plants', 2, 4)), ['cell-occupied', 'cell-occupied'])
+    assert.equal(plantingRefusal(others, peashooter, 'zombies', 2, 4), undefined)
+    assert.equal(plantingRefusal(padded, peashooter, 'zombies', 2, 4), 'cell-occupied')
+    assert.deepEqual([plantingRefusal(others, peashooter, 'plants', 1, 4), plantingRefusal(others, peashooter, 'zombies', 1, 4)], ['cell-occupied', undefined])
     // The plant on the pad lies over it, in a lower slot too (slots are reused).
     const stacked = [plant('pvz:peashooter', 2, 4, { entityId: 1 }), plant('pvz:lilypad', 2, 4, { entityId: 2 })]
     assert.equal(plantingRefusal(poolLawn(stacked), peashooter, 'plants', 2, 4), 'cell-occupied')

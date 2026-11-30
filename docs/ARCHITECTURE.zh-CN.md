@@ -191,7 +191,7 @@ flowchart LR
 | `zombie` | `pvz:zombie-groans`、`pvz:zombie-lifecycle` |
 | `mower` | `pvz:mower` |
 | `projectile` | `pvz:projectile` |
-| `item` | `pvz:items` |
+| `item` | `pvz:items`、`pvz:drowning` |
 
 开场期间服务端不运行战斗逻辑步，只等待 `completeIntro`。只有带 `plantsLiveInIntro` 的教程（坚果保龄球）会在开场期间运行其植物的动画。
 
@@ -220,6 +220,7 @@ flowchart LR
 - `attacks.ts` 运行植物的攻击（各类型的 `attack`；射手类的实现在 `Shooter.ts`）。
 - `production.ts` 运行产出，`abilities.ts` 运行特殊能力（`act`），`rolls.ts` 运行保龄球坚果的滚动（`roll`）。
 - `damage.ts` 处理植物被啃食或被击毁，以及它的死亡爆炸。
+- `drowning.ts` 在逻辑步结束时让失去莲叶的植物沉下去，也处理滚到没有莲叶的水面上的保龄球坚果。
 
 僵尸（`server/zombies/`）：
 

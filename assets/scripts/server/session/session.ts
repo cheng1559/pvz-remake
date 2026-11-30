@@ -23,6 +23,7 @@ import { createPlantAnimationSystem } from '../plants/animation'
 import { createProductionSystem } from '../plants/production'
 import { createPlantAttackSystem } from '../plants/attacks'
 import { createPlantRollSystem } from '../plants/rolls'
+import { createDrowningSystem } from '../plants/drowning'
 import { PlantFactoryResource } from '../plants/Plant'
 import { createProjectileSystem } from '../projectiles/projectiles'
 import { ProjectileMotionsResource } from '../projectiles/motions'
@@ -145,6 +146,7 @@ export function createSession(content: ServerContent, world: World, clock: { tic
         { phase: 'projectile', system: createProjectileSystem(definitions) },
         { phase: 'mower', system: createMowerSystem(definitions) },
         { phase: 'item', system: createItemSystem(definitions) },
+        { phase: 'item', system: createDrowningSystem(world, definitions) },
     ]
     for (const { phase, system } of systems) session.schedule.add(phase as Parameters<Schedule['add']>[0], system)
     return session
