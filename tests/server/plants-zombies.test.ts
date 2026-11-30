@@ -23,6 +23,7 @@ import { findAbilityTarget } from '@/server/plants/targeting'
 import type { JsonValue } from '@/shared/protocol/index'
 import { withZombieTypes } from '../zombieTypes'
 import { newPlant, withPlantTypes } from '../plantTypes'
+import type { Dancer } from '@/server/zombies/Dancer'
 import type { PoleVaulter } from '@/server/zombies/PoleVaulter'
 
 const definitions = parseGameplayDefinitions(readGameplaySource('definitions'))
@@ -93,6 +94,17 @@ test('a cherry bomb burns every zombie in its 3x3 area after the fuse, ignoring 
     assert.equal(events('plantExploded')[0].data.typeId, 'pvz:cherrybomb')
 })
 
+
+test('Zombie::ApplyBurn on a zombie coming up out of the ground: it is taken out at once, leaving no charred remains', () => {
+    const { world, zombie, events } = game()
+    const rising = world.zombies.get(zombie('pvz:normal', 2, 360))!, backup = world.zombies.get(zombie('pvz:backup_dancer', 2, 380))! as Dancer
+    rising.riseTicks = backup.riseTicks = 10
+    backup.phase = 'rise'
+    const blast = definitions.plants['pvz:cherrybomb'].fuse!.explosion!
+    explode(world, definitions, { x: board.origin.x + 4 * board.cell.width, y: board.origin.y + 2 * board.cell.height, row: 2 }, blast, world)
+    assert.deepEqual([world.hasEntity(rising.id), world.hasEntity(backup.id)], [false, false])
+    assert.deepEqual([events('zombieCharred').length, events('zombieBurned').length], [0, 0])
+})
 
 test('a potato mine arms after 15 seconds, rises, then blows up the first zombie that reaches it without leaving a body', () => {
     const { world, run, plant, zombie, events } = game()

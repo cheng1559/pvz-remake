@@ -64,8 +64,9 @@ export function explode(
 
 function burnZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie, remover: EntityRemover): void {
     const { id: entity, position } = zombie, events = world.resources.get(EventQueueResource)
-    // Zombie::ApplyBurn removes bodies that are already falling or in the air.
-    if (zombie.state === 'dying' || zombie.state === 'mowered' || zombie.state === 'airborne') {
+    // Zombie::ApplyBurn removes bodies that are already falling or in the air, and any coming up out of the ground
+    // (PHASE_RISING_FROM_GRAVE, PHASE_DANCER_RISING), with its loot (DieWithLoot): no charred remains.
+    if (zombie.state === 'dying' || zombie.state === 'mowered' || zombie.state === 'airborne' || zombie.riseTicks) {
         destroyZombie(world, definitions, entity, remover)
         return
     }
