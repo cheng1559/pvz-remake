@@ -463,7 +463,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'targetingInsets', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance', 'tube'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance', 'tube'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`)
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -496,9 +496,6 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     for (const key of ['unchillable', 'unfreezable'] as const) {
         if (source[key] !== undefined) result[key] = coldStates(source[key], `${name}.${key}`, ZOMBIE_STATES)
     }
-    if (source.targetingInsets !== undefined) {
-        result.targetingInsets = mapped(source.targetingInsets, `${name}.targetingInsets`, nonNegativeFinite)
-    }
     for (const slot of ['helm', 'shield'] as const) {
         if (source[slot] === undefined) continue
         const armor = exact(source[slot], ['type', 'health'], `${name}.${slot}`)
@@ -515,7 +512,7 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     if (source.vault !== undefined) {
         const vault = exact(source.vault,
             ['runSpeedPerTick', 'attack', 'airborneAttack', 'landedAttack', 'landingOffset'], `${name}.vault`,
-            ['bowlingAttack', 'evades', 'water'])
+            ['bowlingAttack', 'water'])
         const water = vault.water === undefined ? undefined : exact(vault.water, ['leaves', 'lands'], `${name}.vault.water`)
         const [leaves, lands] = water ? ([water.leaves, water.lands]).map((value, index) => fraction(value, `${name}.vault.water.${index ? 'lands' : 'leaves'}`)) : []
         if (water && leaves > lands) throw new Error(`${name}.vault.water.leaves must not be past its lands`)
@@ -526,7 +523,6 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
             airborneAttack: rect(vault.airborneAttack, `${name}.vault.airborneAttack`),
             landedAttack: rect(vault.landedAttack, `${name}.vault.landedAttack`),
             landingOffset: finite(vault.landingOffset, `${name}.vault.landingOffset`),
-            ...vault.evades === undefined ? {} : { evades: qualifiedIdArray(vault.evades, `${name}.vault.evades`) },
             ...water ? { water: { leaves, lands } } : {},
         }
     }

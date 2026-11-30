@@ -286,8 +286,8 @@ export interface FreezeDefinition {
 export interface PlantTargeting {
     eatingExtraRange: number
     /**
-     * The key zombies know this targeting by: the inset they take from it (ZombieDefinition.targetingInsets) and
-     * whether their kind passes it over now (Zombie.evades in server/zombies/Zombie.ts: a pole vaulter's `vault.evades`).
+     * The key zombies know this targeting by: how much shorter it reaches for their kind, and whether it passes over their
+     * kind now (Zombie.targetingInset and evades in server/zombies/Zombie.ts: a pole vaulter's).
      */
     insetKey?: string
     /**
@@ -582,7 +582,6 @@ export interface ZombieDefinition {
      * for a zombie with anim_walk2; always for the flag zombie, whose variant is fixed at 0).
      */
     walk2Chance: number
-    targetingInsets?: Record<string, number>
     /**
      * It can wear a ducky tube (Zombie::LoadPlainZombieReanim): each one that comes on wears one or not (spawnZombie), and
      * only one that does swims (zombieSwims). Absent, it swims without one, where its animation has a `swim`.
@@ -606,11 +605,6 @@ export interface ZombieDefinition {
         airborneAttack: Rect
         landedAttack: Rect
         landingOffset: number
-        /**
-         * The plants' targetings, by their key (PlantTargeting.insetKey), that pass it over while it holds its pole:
-         * the potato mine's (Plant::FindTargetZombie). None when omitted.
-         */
-        evades?: string[]
         /**
          * Not in the original, whose pole vaulter never goes into water: how far through its jump it leaves the water it
          * jumps in, heard and without its foam from then, and how far its feet come down into it again, splashing. None of

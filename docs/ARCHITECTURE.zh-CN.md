@@ -508,7 +508,7 @@ flowchart LR
 僵尸的定义字段：
 
 - `tongueChance` 和 `walk2Chance` 选择外观变体。
-- 植物能力的 `targeting` 配置攻击范围，以及僵尸识别它的键（`insetKey`）：僵尸的 `targetingInsets` 为它提供的内缩量，以及僵尸自身机制是否会躲过它。
+- 植物能力的 `targeting` 配置攻击范围，以及僵尸识别它的键（`insetKey`）：它对这种僵尸的攻击范围缩短多少，以及僵尸自身机制是否会躲过它。
 - 撑杆跳之后的攻击使用 `vault.landedAttack`。
 
 无论类型如何，所有僵尸都有相同的状态（`shared/content/zombieStates.ts`：`walking`、`eating`、`airborne`、`dying`、`burned`、`mowered`）。在空中的僵尸处于 `airborne`：草坪上的东西够不到它（地面武器不会以它为目标，小推车碾到它只会让它化为烟雾，火焰直接移除它，它也不投下阴影），它进入和离开这一状态只由自身机制决定（撑杆僵尸的撑杆跳；原版的空中阶段）。
@@ -541,7 +541,7 @@ flowchart LR
 | 如何停止啃食、如何行走、如何走进房子 | `stopEating`、`walks`、`intoHouse` | |
 | 失去头部、倒地或被碾压时放下什么 | `dropCarried` | 旗子僵尸的旗子，即它的 `flag` 动画层（`Zombie::DropFlag`）。 |
 | 失去护盾和被迷糊菇控制时会怎样 | `shieldDropped`、`changedSides` | |
-| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被 `vault.evades` 中列出的瞄准方式（土豆地雷的 `pvz:mine`）跳过。 |
+| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。 |
 | 自己展示和保存什么 | `snapshot`、`validSaved` | |
 
 只有某类型才向客户端展示的内容放在快照的 `own` 中（`snapshotOwn`）。共享快照只检查它是一个对象，由该类型的视图读取并检查（`ZombieView.own`）。因此共享协议不包含任何类型的专有字段，它们只由对应的服务端类和客户端视图类共享。

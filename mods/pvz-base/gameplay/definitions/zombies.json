@@ -127,12 +127,10 @@
       "airborneAttack": {"x": -40, "y": 0, "width": 100, "height": 115},
       "landingOffset": 150,
       "landedAttack": {"x": 50, "y": 0, "width": 20, "height": 115},
-      "evades": ["pvz:mine"],
       "water": {"leaves": 0.36, "lands": 0.74}
     },
     "tongueChance": 0,
-    "walk2Chance": 0,
-    "targetingInsets": {"pvz:mine": 40}
+    "walk2Chance": 0
   },
   "pvz:newspaper": {
     "kind": "newspaper",

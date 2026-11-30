@@ -43,11 +43,11 @@ export function findAbilityTarget(
     for (const zombie of world.zombies) {
         const { id: entity, position } = zombie
         if (position.row !== plantPosition.row || !headless && !zombie.hasHead || !isTargetableZombie(zombie, team)) continue
-        const definition = definitions.zombies[zombie.typeId]
-        // Plant::FindTargetZombie passes over a zombie its kind keeps from this targeting (a potato mine's, a pole
-        // vaulter holding its pole).
-        if (targeting.insetKey !== undefined && zombie.evades(targeting.insetKey)) continue
-        const inset = targeting.insetKey ? definition.targetingInsets?.[targeting.insetKey] ?? 0 : 0
+        // Plant::FindTargetZombie passes over a zombie its kind keeps from this targeting, or reaches less far for it (a
+        // potato mine's, a pole vaulter).
+        const key = targeting.insetKey
+        if (key !== undefined && zombie.evades(key)) continue
+        const inset = key === undefined ? 0 : zombie.targetingInset(key)
         consider(entity, zombieRect(world, definitions, zombie), inset, zombie.state === 'eating' || biting ? targeting.eatingExtraRange : 0)
     }
     const plants = hostilePlants(world, definitions, team, plantPosition.row)

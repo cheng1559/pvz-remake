@@ -506,7 +506,7 @@ The presentation's `clips` hold the pictures of the same clip names (`walk`, `ea
 Zombie definition fields:
 
 - `tongueChance` and `walk2Chance` select variants.
-- A plant ability's `targeting` configures reach and the key zombies know it by (`insetKey`): the inset their `targetingInsets` give it, and whether their own mechanic passes it over.
+- A plant ability's `targeting` configures reach and the key zombies know it by (`insetKey`): how much less far it reaches for their kind, and whether their own mechanic passes it over.
 - Post-vault attacks use `vault.landedAttack`.
 
 Every zombie has the same states (`shared/content/zombieStates.ts`: `walking`, `eating`, `airborne`, `dying`, `burned`, `mowered`), whatever its kind. One in the air is `airborne`: out of reach of the lawn (no ground weapon targets it, a mower puffs it, fire removes it, it casts no shadow), and taken into and out of it by its own mechanic alone (the pole vaulter's jump; the original's in-air phases).
@@ -539,7 +539,7 @@ The rest of the game asks the zombie what only its kind knows, knowing no kind:
 | How it stops eating, walks and walks into the house | `stopEating`, `walks`, `intoHouse` | |
 | What it lets go of as it loses its head, falls or is mowed | `dropCarried` | The flag zombie's flag, its `flag` layer (`Zombie::DropFlag`). |
 | What losing its shield and being mind-controlled do to it | `shieldDropped`, `changedSides` | |
-| What plants can do to it | `dodgesBite` (`Plant::UpdateChomper`), `evades` (by a targeting's key, `Plant::FindTargetZombie`) | A pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and is passed over by the targetings its `vault.evades` lists (the potato mine's `pvz:mine`). |
+| What plants can do to it | `dodgesBite` (`Plant::UpdateChomper`), `evades` and `targetingInset` (by a targeting's key, `Plant::FindTargetZombie`) | A pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and is passed over by the potato mine's targeting (`pvz:mine`), which reaches 40 less far for it. |
 | What it shows and saves of its own | `snapshot`, `validSaved` | |
 
 What only its kind shows the client goes in its snapshot's `own` (`snapshotOwn`). The shared snapshot checks it only as an object, and the kind's view reads and checks it (`ZombieView.own`). The shared protocol therefore names no kind's fields: each server class and its client view class share them.

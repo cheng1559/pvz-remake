@@ -301,6 +301,11 @@ export class Zombie {
         return false
     }
 
+    /** Plant::FindTargetZombie: how much shorter, from the plant's side, a targeting known as `key` reaches for it. */
+    targetingInset(_key: string): number {
+        return 0
+    }
+
     /**
      * What the client is shown of it, with what only its kind shows (snapshotOwn). Made for every zombie every tick, so
      * it is built field by field, without spreads.

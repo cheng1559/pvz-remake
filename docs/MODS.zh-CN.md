@@ -786,11 +786,11 @@ const regenerating = (Base) => class extends Base {
 
 僵尸按玩法定义的 `kind` 区分（默认为 `zombie`；基础游戏另有 `flag`、`polevaulter`、`newspaper` 和 `dancer`）。它与表现定义的 `view` 一一对应：服务端的一个类对应客户端的一个视图类（`Zombie` 与 `ZombieView`、`PoleVaulter` 与 `PoleVaulterView` ……）。
 
-- 自定义类继承 `server/zombies/Zombie` 中的 `Zombie` 或基础游戏的某个类（如 `host.get('server/zombies/PoleVaulter').PoleVaulter`），并覆写要改变的方法。例如 `dodgesBite()` 返回 `true` 时大嘴花会咬空；`evades(key)` 返回 `true` 时，以 `key` 为瞄准键的植物（植物的 `targeting.insetKey`，如土豆地雷的 `pvz:mine`）不会选中它。
+- 自定义类继承 `server/zombies/Zombie` 中的 `Zombie` 或基础游戏的某个类（如 `host.get('server/zombies/PoleVaulter').PoleVaulter`），并覆写要改变的方法。例如 `dodgesBite()` 返回 `true` 时大嘴花会咬空；`evades(key)` 返回 `true` 时，以 `key` 为瞄准键的植物（植物的 `targeting.insetKey`，如土豆地雷的 `pvz:mine`）不会选中它。`targetingInset(key)` 返回这些植物对它的攻击范围缩短多少。撑杆僵尸对土豆地雷两样都有：持杆时不会被选中，范围始终缩短 40。
 - 用 `registry.zombies.register(assets.id, kind, Class)` 注册，然后在僵尸定义中写上 `kind`。
 - 要向客户端展示自己的内容，覆写 `snapshotOwn()` 返回一个 JSON 对象。它出现在快照的 `own` 中，客户端对应的视图类用 `this.own(zombie, field, validate)` 读取。
 - 每个僵尸都是其类的实例，位于世界的 `zombies` 列表中。实例的字段原样保存，因此只能是普通数据（引用其他僵尸时使用其实体 id）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn(fields, name)` 从存档中读回：取出并校验自己的字段，把其余字段交给 `super.restoreOwn`。
-- 类自己的定义字段（`vault`、`dance`、`enrage`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.evades` 列出它持杆期间不会被哪些瞄准键选中。`vault.water: { leaves, lands }` 是它在水里跳跃时离开水面（此时有出水声，此后没有水沫）和落回水里（此时溅水花）的时刻，按跳跃动画的比例。不写时这些都没有。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
+- 类自己的定义字段（`vault`、`dance`、`enrage`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.water: { leaves, lands }` 是它在水里跳跃时离开水面（此时有出水声，此后没有水沫）和落回水里（此时溅水花）的时刻，按跳跃动画的比例。不写时这些都没有。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
 
 #### 子弹类型
 

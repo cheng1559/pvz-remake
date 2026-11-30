@@ -15,6 +15,9 @@ const POLE_VAULT_STEP_TIME = 0.2
 
 const POLE_VAULT_SOUND_TIME = 0.4
 
+/** The potato mine's targeting (PlantTargeting.insetKey), and how much shorter it reaches for a pole vaulter (Plant::FindTargetZombie). */
+const MINE = 'pvz:mine', MINE_INSET = 40
+
 export interface PoleVaulter {
     /** PHASE_POLEVAULTER_PRE_VAULT: it still holds its pole, running to the first plant in its way. */
     hasPole: boolean
@@ -23,8 +26,8 @@ export interface PoleVaulter {
 /**
  * The pole vaulter (the definition's `vault`, Zombie::UpdateZombiePolevaulter): it runs holding its pole, jumps over
  * the first plant in its way, in the air (`airborne`), and walks on without it. Holding its pole it runs at its own
- * speed, never eats, slips from a chomper's bite and is passed over by the targetings its `vault.evades` lists (the
- * potato mine's); it lets its pole go as it walks into the house.
+ * speed, never eats, slips from a chomper's bite and is passed over by the potato mine's targeting; it lets its pole go
+ * as it walks into the house.
  */
 export class PoleVaulter extends Zombie {
     static readonly config: readonly ZombieConfig[] = ['vault']
@@ -97,9 +100,13 @@ export class PoleVaulter extends Zombie {
         return this.hasPole && this.frozenTicks === undefined
     }
 
-    /** Plant::FindTargetZombie: a targeting it evades (`vault.evades`, the potato mine's) passes it over while it holds its pole. */
+    /** Plant::FindTargetZombie: a potato mine passes it over while it holds its pole. */
     evades(key: string): boolean {
-        return this.hasPole && this.vault.evades?.includes(key) === true
+        return this.hasPole && key === MINE
+    }
+
+    targetingInset(key: string): number {
+        return key === MINE ? MINE_INSET : 0
     }
 
     /** Its pole: PoleVaulterView lands it on its walk at once. */

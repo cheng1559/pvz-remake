@@ -80,8 +80,17 @@ test("a pole vaulter holding its pole slips from a chomper's bite unless it stan
     delete vaulter.frozenTicks
     vaulter.hasPole = false
     assert.deepEqual(asked(), [false, false, false])
+    // The potato mine reaches 40 less far for it, its pole or none.
+    const insets = (zombie: Zombie) => [zombie.targetingInset('pvz:mine'), zombie.targetingInset('pvz:other')]
+    assert.deepEqual(insets(vaulter), [40, 0])
+    vaulter.hasPole = true
+    assert.deepEqual(insets(vaulter), [40, 0])
     const plain = factory.create('pvz:normal')
-    assert.deepEqual([plain.dodgesBite(), plain.evades('pvz:mine')], [false, false])
+    assert.deepEqual([plain.dodgesBite(), plain.evades('pvz:mine'), ...insets(plain)], [false, false, 0, 0])
+    const own = (more: object) => () => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, 'pvz:pole_vaulter': { ...source.zombies['pvz:pole_vaulter'], ...more } } })
+    const source = readGameplaySource('definitions') as { zombies: Record<string, { vault?: object }> }
+    assert.throws(own({ targetingInsets: { 'pvz:mine': 40 } }), /targetingInsets is not supported/)
+    assert.throws(own({ vault: { ...source.zombies['pvz:pole_vaulter'].vault, evades: ['pvz:mine'] } }), /vault\.evades is not supported/)
 })
 
 test('the flag zombie lets its flag go once, as it loses its head, falls or is mowed; any other zombie carries nothing', () => {
