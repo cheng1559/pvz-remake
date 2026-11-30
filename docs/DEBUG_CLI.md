@@ -151,6 +151,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - Without a row, the zombie goes in a random one of the level's active rows.
 - With a row and no column, it enters at the right edge of the row, as a wave's zombies do. With a column, it is put down in that cell, as a zombie seed's zombie is.
 - A `team` of `plants` creates a plants' side zombie, which walks right and bites the zombies' side as they bite it. It is not mind-controlled, so it is not purple. See [Teams and the Hypno-shroom](TEAMS.md).
+- `zombie_name` can be a ducky tube seed (`ducky_tube`, `ducky_tube_conehead` and the rest), whose zombie wears its ducky tube in any row, such as `/zombie ducky_tube 3 9`. Any other zombie wears none, in a pool row either.
 
 #### Graves and craters
 

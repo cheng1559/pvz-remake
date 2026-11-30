@@ -15,7 +15,7 @@ export function pickZombieSpawnX(definition: ZombieDefinition, random: Determini
  * A zombie of a type comes on at (x, y) in `row`, walking, as Zombie::ZombieInitialize has it: made as its kind
  * (ZombieFactoryResource), with what only it has (a pole vaulter its pole), it takes its speed and walk and starts
  * what it does of its own (a dancer's dance). One that can wear a ducky tube wears it in a pool row
- * (Zombie::LoadPlainZombieReanim), or as `tube` says.
+ * (Zombie::LoadPlainZombieReanim), or as `tube` says (a seed's zombie, `/zombie`).
  */
 export function spawnZombie(
     world: World,

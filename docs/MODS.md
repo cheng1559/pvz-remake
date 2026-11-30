@@ -306,13 +306,14 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `needsSoil` | `ground` seeds only: `true` keeps the plant off water, a Lily Pad's too (the Potato Mine). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |
+| `tube` | `zombie` seeds only: `true` puts its zombie down with its ducky tube on, in any row. The zombie must be able to wear one (see [Swimming](#swimming)). Without it, the zombie wears none. |
 
 Every seed must have a `position`, its cell number within its own group. Cells are counted across 8 columns from left to right and top to bottom, starting at 0, 48 cells to a page, and no number may be used twice within a group. A number with no seed is left as an empty cell.
 
 There are three kinds of group, in this order: the original, each Mod, and hidden seeds.
 
 - **The original group** is the seed chooser grid. The base game's seeds belong to it, and their number is the original's plant seed type. Only plant seeds at 0–47 may be there: normally 5 rows (0–39); when any seed at 40–47 (the original's upgrade plants) is owned, it becomes 6 rows as in the original's `Has7Rows`, 70 apart with the first row at y=123. 48 is the original's Imitater.
-- **Hidden seeds** are base seeds with `"hidden": true`: the Explode-o-nut, the two bowling nuts, the zombie seeds, the grave seed and the crater seed.
+- **Hidden seeds** are base seeds with `"hidden": true`: the Explode-o-nut, the two bowling nuts, the zombie seeds (the ducky tube seeds too), the grave seed and the crater seed.
 - **A Mod's seeds** always belong to that Mod's own group, numbered by the Mod itself from 0, so they never clash with the base game or other Mods. They cannot be marked `hidden`.
 
 A Mod's seeds are not in the seed chooser grid. With `/cheatseed` on, the seed chooser and the almanac give each Mod pages of its own after the original pages, in Mod load order, and the hidden seeds' page comes last. Otherwise they are offered through `seedChooser.entries` (see [Changing server rules](#changing-server-rules)).
@@ -403,7 +404,7 @@ Any zombie goes into a board's water and comes out of it as [Zombies in water](G
 - `swim`, which it swims on in water, walking on its ground track at its speed like `walk` (a `ground`, no `fps`). Without it, it walks in the water on its walk.
 - `waterDeath`, which it dies on in water (an `fps` and a `hold`, without `marks`: it makes no fall sound). Without it, it dies on its other deaths.
 
-A zombie definition can have `tube: true`, for one that can wear a ducky tube; its animation must have `swim`. It wears one if it comes on in a pool row, and only then does it use `swim`, `waterDeath` and `swimEat`. A zombie without `tube` always does. Its presentation's `parts.pool` is what the tube looks like (see [Zombie presentation](#zombie-presentation)).
+A zombie definition can have `tube: true`, for one that can wear a ducky tube; its animation must have `swim`. It wears one if it comes on in a pool row, or as its seed or `/zombie` says, and only then does it use `swim`, `waterDeath` and `swimEat`. A zombie without `tube` always does. Its presentation's `parts.pool` is what the tube looks like (see [Zombie presentation](#zombie-presentation)).
 
 The plain zombie's animation has both, so a zombie that takes it with `from` has them too. A zombie presentation without these clips shows `walk` for `swim` and `death` for `waterDeath`. Its presentation may also have `swimEat`, which it shows in place of `eat` in water (see [Zombie presentation](#zombie-presentation)).
 

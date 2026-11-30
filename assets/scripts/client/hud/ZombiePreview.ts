@@ -29,6 +29,8 @@ const ZOMBIE_TILT: PacketTilt = { factor: 2, angle: 0, pivot: [18, -10] }
 export class ZombiePreview extends Component {
     ready: Promise<void> = Promise.resolve()
     private typeId?: string
+    /** It is shown with its ducky tube on. */
+    private tube = false
     private placement: Placement = { x: 0, y: 0, scale: 1, from: 'zombie' }
     private mirrored = false
     private color = Color.WHITE.clone()
@@ -70,9 +72,11 @@ export class ZombiePreview extends Component {
         else this.place()
     }
 
-    setZombie(typeId: string | undefined): void {
-        if (this.typeId === typeId) return
+    /** `tube`: with its ducky tube on (a tube seed's). */
+    setZombie(typeId: string | undefined, tube = false): void {
+        if (this.typeId === typeId && this.tube === tube) return
         this.typeId = typeId
+        this.tube = tube
         this.view?.destroy()
         if (this.root?.isValid) this.root.destroy()
         this.root = null
@@ -108,7 +112,7 @@ export class ZombiePreview extends Component {
     private reload(): void {
         const typeId = this.typeId
         this.typeId = undefined
-        this.setZombie(typeId)
+        this.setZombie(typeId, this.tube)
     }
 
     /**
@@ -156,7 +160,7 @@ export class ZombiePreview extends Component {
         // ReanimatorCache::MakeCachedZombieFrame poses most zombies on anim_idle, the pole vaulter on anim_walk.
         const pose = packet?.clip ?? 'idle'
         const view = await createOffBoardZombie(uiNode({ name: 'Zombie', parent: root }).node, typeId, {
-            pose, mirrored: this.mirrored && this.placement.packetScale === undefined,
+            pose, mirrored: this.mirrored && this.placement.packetScale === undefined, tube: this.tube,
             draw: { shadow: false, ...(this.placement.from === 'reanim' ? { position: { x: 0, y: 0 }, ownSize: true as const } : {}) },
         })
         if (!view || !isValid(root, true) || root !== this.root) { view?.destroy(); return }

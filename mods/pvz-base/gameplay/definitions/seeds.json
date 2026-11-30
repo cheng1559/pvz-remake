@@ -29,6 +29,11 @@
   "pvz:football": {"kind": "zombie", "position": 15, "hidden": true, "sunCost": 175, "cooldownTicks": 0},
   "pvz:dancer": {"kind": "zombie", "position": 16, "hidden": true, "sunCost": 350, "cooldownTicks": 0},
   "pvz:backup_dancer": {"kind": "zombie", "position": 17, "hidden": true, "sunCost": 100, "cooldownTicks": 0},
-  "pvz:grave": {"kind": "grave", "position": 18, "hidden": true, "sunCost": 0, "cooldownTicks": 0},
-  "pvz:crater": {"kind": "crater", "position": 19, "hidden": true, "sunCost": 0, "cooldownTicks": 0, "craterTicks": 18000}
+  "pvz:ducky_tube": {"kind": "zombie", "id": "pvz:normal", "tube": true, "position": 18, "hidden": true, "sunCost": 50, "cooldownTicks": 0},
+  "pvz:ducky_tube_flag": {"kind": "zombie", "id": "pvz:flag", "tube": true, "position": 19, "hidden": true, "sunCost": 50, "cooldownTicks": 0},
+  "pvz:ducky_tube_conehead": {"kind": "zombie", "id": "pvz:conehead", "tube": true, "position": 20, "hidden": true, "sunCost": 75, "cooldownTicks": 0},
+  "pvz:ducky_tube_buckethead": {"kind": "zombie", "id": "pvz:buckethead", "tube": true, "position": 21, "hidden": true, "sunCost": 125, "cooldownTicks": 0},
+  "pvz:ducky_tube_screendoor": {"kind": "zombie", "id": "pvz:screendoor", "tube": true, "position": 22, "hidden": true, "sunCost": 100, "cooldownTicks": 0},
+  "pvz:grave": {"kind": "grave", "position": 23, "hidden": true, "sunCost": 0, "cooldownTicks": 0},
+  "pvz:crater": {"kind": "crater", "position": 24, "hidden": true, "sunCost": 0, "cooldownTicks": 0, "craterTicks": 18000}
 }

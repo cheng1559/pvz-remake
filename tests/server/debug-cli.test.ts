@@ -43,7 +43,8 @@ test('CLI accepts old syntax, completes installed content and rejects malformed 
     // Every installed plant seed, hidden ones too, by the name /plant takes: without the base namespace.
     const plantSeeds = Object.keys(definitions.seeds).filter(id => definitions.seeds[id].kind === 'plant')
     assert.deepEqual(catalog.plants, plantSeeds.map(id => id.replace(/^pvz:/, '')))
-    assert.deepEqual(catalog.zombies, ['flag', 'normal', 'conehead', 'buckethead', 'pole_vaulter', 'newspaper', 'screendoor', 'football', 'dancer', 'backup_dancer'])
+    assert.deepEqual(catalog.zombies, ['flag', 'normal', 'conehead', 'buckethead', 'pole_vaulter', 'newspaper', 'screendoor', 'football', 'dancer', 'backup_dancer',
+        'ducky_tube', 'ducky_tube_flag', 'ducky_tube_conehead', 'ducky_tube_buckethead', 'ducky_tube_screendoor'])
     assert.deepEqual(getDebugCliCompletions('/plant re', catalog), ['/plant repeater'])
     assert.deepEqual(getDebugCliCompletions('/griditem ', catalog, true), ['/griditem grave', '/griditem crater'])
     assert.deepEqual(getDebugCliCompletions('/gravezo'), ['/gravezombies'])

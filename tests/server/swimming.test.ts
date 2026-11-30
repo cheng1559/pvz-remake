@@ -305,6 +305,23 @@ test('Zombie::LoadPlainZombieReanim: the plain zombies that come on in a pool ro
     }
 })
 
+test("a zombie seed's zombie wears no ducky tube, a tube seed's wears one, in any row", () => {
+    const seeds = Object.entries(definitions.seeds).flatMap(([id, seed]) => seed.kind === 'zombie' && seed.tube ? [{ id, zombie: seed.id, sunCost: seed.sunCost }] : [])
+    assert.deepEqual(seeds, TUBED.map(type => ({ id: `pvz:ducky_tube${type === 'normal' ? '' : `_${type}`}`, zombie: `pvz:${type}`, sunCost: definitions.seeds[`pvz:${type}`].sunCost })))
+    const placing = [['pvz:normal', 'pvz:normal', undefined], ['pvz:football', 'pvz:football', undefined], ...seeds.map(({ id, zombie }) => [id, zombie, true] as const)] as const
+    for (const [seedId, typeId, tube] of placing) {
+        for (const row of [1, 2]) {
+            const { server } = swimmer('dancer', 5)
+            executeDebugGameCommand(session(server), { name: 'seed', args: ['1', seedId] })
+            executeDebugGameCommand(session(server), { name: 'sun', args: ['set', '9990'] })
+            assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
+            assert.equal(runCommand(server, { type: 'placePlant', row, column: 8 }), undefined)
+            const placed = server.snapshot().zombies.at(-1)!
+            assert.deepEqual([placed.row, placed.typeId, placed.tube], [row, typeId, tube], `${seedId} in ${row}`)
+        }
+    }
+})
+
 test('one that can wear a ducky tube and has none walks, eats and dies in water as any without one', () => {
     const { server, zombie } = swum('normal', 2, 700, 'notube'), clip = () => zombieBody(zombie()).clip
     assert.ok(['walk', 'walk2'].includes(clip()), 'on its walk')
@@ -350,6 +367,33 @@ test('a save keeps a ducky tube, and only on a zombie that can wear one', () => 
     start({})
     assert.throws(() => start({ tube: false }), /tube must be true/)
     assert.throws(() => start({ typeId: 'pvz:newspaper' }), /invalid for the level/)
+})
+
+test("/zombie puts a zombie down without a ducky tube and a tube seed's with one, in any row, in a cell or from the right", () => {
+    const { server } = swimmer('normal', 1)
+    const run = (name: string, ...at: string[]) => {
+        assert.equal(executeDebugGameCommand(session(server), { name: 'zombie', args: [name, ...at] }).ok, true, name)
+        const { typeId, row, tube } = server.snapshot().zombies.at(-1)!
+        return [typeId, row, tube]
+    }
+    for (const type of TUBED) for (const at of [['2'], ['3'], ['2', '9'], ['3', '9'], ['3', '9', 'plants']]) {
+        assert.deepEqual(run(type, ...at), [`pvz:${type}`, Number(at[0]) - 1, undefined])
+        assert.deepEqual(run(`ducky_tube${type === 'normal' ? '' : `_${type}`}`, ...at), [`pvz:${type}`, Number(at[0]) - 1, true])
+    }
+    assert.deepEqual(run('football', '3'), ['pvz:football', 2, undefined])
+    const { ok, failure } = executeDebugGameCommand(session(server), { name: 'zombie', args: ['ducky_tube_football', '3'] })
+    assert.deepEqual([ok, failure], [false, 'condition'])
+})
+
+test('a tube seed needs a zombie that can wear one, which needs a swim', () => {
+    const source = readGameplaySource('definitions') as { seeds: Record<string, object>, zombies: Record<string, object> }
+    const parse = (seeds: object, zombies: object = {}) => () => parseGameplayDefinitions({ ...source, seeds: { ...source.seeds, ...seeds }, zombies: { ...source.zombies, ...zombies } })
+    parse({})()
+    const seed = source.seeds['pvz:ducky_tube']
+    assert.throws(parse({ 'pvz:ducky_tube': { ...seed, id: 'pvz:football' } }), /ducky_tube.tube needs a zombie that can wear a ducky tube/)
+    assert.throws(parse({ 'pvz:ducky_tube': { ...seed, tube: false } }), /tube must be true/)
+    assert.throws(parse({ 'pvz:grave': { ...source.seeds['pvz:grave'], tube: true } }), /grave.tube is for zombie seeds/)
+    assert.throws(parse({}, { 'pvz:newspaper': { ...source.zombies['pvz:newspaper'], tube: true } }), /newspaper.tube needs a swim/)
 })
 
 test('the football zombie swims all the way in, on a swim made from its run, as fast, and runs again as it comes out', () => {

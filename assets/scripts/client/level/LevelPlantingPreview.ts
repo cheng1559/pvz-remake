@@ -74,7 +74,8 @@ export class LevelPlantingPreview {
         const plantId = plantSeed?.id
         // A held packet of the other side from its seed's own puts down what faces the other way.
         const mirrored = snapshot.cursor.mode === 'seed' && snapshot.cursor.team !== undefined
-        const zombieId = seedDefinition?.kind === 'zombie' ? seedDefinition.id : undefined
+        const zombieSeed = seedDefinition?.kind === 'zombie' ? seedDefinition : undefined
+        const zombieId = zombieSeed?.id
         // A grave or crater seed puts down that thing of a cell.
         const gridItem = seedDefinition ? packetSubject(this.content.presentation, seedDefinition).gridItem : undefined
         cursorPlant.node.active = gridPlant.node.active = zombieId === undefined && gridItem === undefined
@@ -98,7 +99,7 @@ export class LevelPlantingPreview {
             const inHand = held ? { ...CURSOR_ZOMBIE, x: CURSOR_ZOMBIE.x + held.x - 40 * (1 - heldScale), y: CURSOR_ZOMBIE.y - held.y + 40 * (1 - heldScale), scale: heldScale } : CURSOR_ZOMBIE
             const { cursor, grid } = this.zombiePreview
             for (const [preview, placement] of [[cursor, inHand], [grid, GRID_ZOMBIE]] as const) {
-                preview.setZombie(zombieId)
+                preview.setZombie(zombieId, zombieSeed?.tube)
                 preview.setMirrored(mirrored)
                 preview.setPlacement({ ...placement, facingRightOffsetX })
             }

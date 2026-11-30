@@ -97,6 +97,7 @@ export class LevelSeedBank {
             y: 0,
             plant: look?.plant,
             zombie: look?.zombie,
+            tube: look?.tube,
             gridItem: look?.gridItem,
             iconLayer: this.iconLayer,
             labelLayer: this.labelLayer,
@@ -183,7 +184,7 @@ export class LevelSeedBank {
                 // The new seed's drawing clears the packet's labels.
                 entry.hotkey = entry.cooldownTime = undefined
                 entry.tooltip.hide()
-                entry.view.setSeed(look.plant, seed.sunCost, look.zombie, look.gridItem)
+                entry.view.setSeed(look.plant, seed.sunCost, look.zombie, look.gridItem, look.tube)
                 entry.tooltip.text = this.options.ui.text(look.nameKey)
                 // The picture loads after this frame is drawn: a belt packet would come in empty for a frame first.
                 const seedId = packet.seedId

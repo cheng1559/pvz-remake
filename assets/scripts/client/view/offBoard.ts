@@ -55,10 +55,10 @@ export async function createOffBoardPlant(node: Node, typeId: string, options: {
 /**
  * A whole zombie in `node`, as it is off the board (Zombie::LoadReanim when it is not on it): standing, or held on the
  * first frame of `pose` (a clip of its presentation) for a picture; facing right when `mirrored`, which ZombieView.turn
- * changes. Its shadow, when drawn, goes beside the node.
+ * changes; with its ducky tube on with `tube`. Its shadow, when drawn, goes beside the node.
  */
 export async function createOffBoardZombie(node: Node, typeId: string,
-    options: { pose?: string, mirrored?: boolean, hasTongue?: boolean, draw?: ZombieDraw } = {}): Promise<ZombieView | null> {
+    options: { pose?: string, mirrored?: boolean, hasTongue?: boolean, tube?: boolean, draw?: ZombieDraw } = {}): Promise<ZombieView | null> {
     const game = await loadIntegratedGameContent()
     const definition = game.definitions.zombies[typeId]
     if (!definition || !node.isValid) return null
@@ -67,6 +67,7 @@ export async function createOffBoardZombie(node: Node, typeId: string,
     // Whole and at rest, with its own helm and shield worn: little else of a snapshot is read off the board.
     const zombie: ShownZombie = {
         typeId, x: 0, y: 0, row: 0, state: 'standing', ...(options.mirrored ? { team: 'plants' as const } : {}),
+        ...(options.tube ? { tube: true as const } : {}),
         health: definition.maxHealth, maxHealth: definition.maxHealth, alpha: 255,
         hasHead: true, hasArm: true, hasTongue: options.hasTongue === true,
         helmHealth: definition.helm?.health ?? 0, shieldHealth: definition.shield?.health ?? 0, animations,

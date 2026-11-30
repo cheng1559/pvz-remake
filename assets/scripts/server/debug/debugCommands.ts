@@ -2,7 +2,7 @@ import { Schedule } from '@/server/state/World'
 import { packetTeam } from '@/shared/content/teams'
 import type { Session } from '../session/session'
 import { planting } from '../seeds/planting'
-import { debugAmount, debugCondition, debugSwitched, debugInteger, debugSuccess, debugSyntax, normalizeDebugName, repickRefusal, type DebugCliCommand, type DebugCliResult } from '@/shared/debug/DebugCli'
+import { debugAmount, debugCondition, debugSwitched, debugInteger, debugSuccess, debugSyntax, normalizeDebugName, repickRefusal, tubeSeeds, type DebugCliCommand, type DebugCliResult } from '@/shared/debug/DebugCli'
 import { damageZombie } from '../zombies/damage'
 import {
     EconomyStateResource,
@@ -157,16 +157,18 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             return debugSuccess(`Raised ${count} zombie(s) from graves`)
         }
         case 'zombie': {
-            const typeId = findType(definitions.zombies, args[0])
+            // A zombie without its ducky tube, or a tube seed's with it on, in any row.
+            const tubed = tubeSeeds(definitions), tubeSeed = findType(tubed, args[0]), tube = tubeSeed !== undefined
+            const typeId = tube ? tubed[tubeSeed].id : findType(definitions.zombies, args[0])
             if (!typeId) return debugCondition('DEBUG_ZOMBIE_NOT_INSTALLED', args[0])
             const grid = position(args[1], args[2])
             if (!grid) return invalidPosition()
             // `plants`: on the plants' side, walking right. In a cell it goes down as a zombie seed's zombie does; without
             // one it comes from where the wave's zombies come.
             const team = args[3]?.toLowerCase() === 'plants' ? 'plants' : 'zombies'
-            const entityId = grid.column !== undefined ? planting.placeZombie(session, typeId, grid.row, grid.column, team)
+            const entityId = grid.column !== undefined ? planting.placeZombie(session, typeId, grid.row, grid.column, team, tube)
                 : spawnZombie(world, definitions, typeId, grid.row, pickZombieSpawnX(definitions.zombies[typeId], world.resources.get(RandomResource)),
-                    zombieRowY(level.board, grid.row))
+                    zombieRowY(level.board, grid.row), tube)
             if (team === 'plants') world.zombies.get(entityId)!.team = 'plants'
             emitServerEvent(events, 'zombieSpawned', { entityId, typeId, row: grid.row })
             return debugSuccess(`Summoned ${args[0]}`)
