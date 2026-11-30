@@ -310,7 +310,7 @@ These presentation settings are `pvz:whack-a-zombie` in `presentation/definition
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`water`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it, with a lawn mower in every row. Zombies go into the water (see [Zombies in water](#zombies-in-water)).
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it, with a lawn mower in every row. Zombies go into the water (see [Zombies in water](#zombies-in-water)).
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
@@ -327,6 +327,15 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 - When the change is over, the level's music (unless it has its own) and the house the zombies walk into are the new time's.
 - At a time other than its own, a level shows that time's whole lawn instead of its own sod.
 - Pausing holds the change, and so does losing. A save keeps the time and a change in progress.
+
+`/terrain` (see [Debug Console](DEBUG_CLI.md#terrain)) makes cells of a level in play water or land. The original has no such change.
+
+- Planting, graves, craters and rolling nuts go by it at once.
+- A zombie standing where it is water by then goes in, and one in water where it is land comes out (`Zombie::CheckForPool`).
+- A row all of whose cells are water is a pool row.
+- Plants in the cell stay. One with no Lily Pad under it does not go under, nor does one on land when its Lily Pad goes.
+- The background keeps the board's own water. Plants, graves and craters in the cell are drawn as those in water or on land are.
+- A save keeps the terrain when it is not the board's own.
 
 ## Seeds and the seed chooser
 

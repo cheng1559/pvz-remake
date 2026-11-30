@@ -83,7 +83,7 @@ test("a lobber's pea arcs over to its target with the damage the plant gives it,
 test('a homing projectile turns across the rows to its target and hits only that', () => {
     const { definitions } = firing('shooter')
     const world = withZombieTypes(withProjectileMotions(new World(), definitions), definitions)
-    world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], time: 'day',
+    world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], terrain: definitions.boards['pvz:frontyard'].terrain, time: 'day',
         phase: 'gameplay', result: 'playing', paused: false })
     world.resources.set(EventQueueResource, createEventQueue())
     world.resources.set(RandomResource, new DeterministicRng(1))
@@ -144,7 +144,7 @@ test('a lobbed projectile comes down past a shield onto the body, where a straig
     const { definitions } = firing('shooter')
     const hit = (motion: string) => {
         const world = withZombieTypes(withProjectileMotions(new World(), definitions), definitions)
-        world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], time: 'day',
+        world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], terrain: definitions.boards['pvz:frontyard'].terrain, time: 'day',
             phase: 'gameplay', result: 'playing', paused: false })
         world.resources.set(EventQueueResource, createEventQueue())
         world.resources.set(RandomResource, new DeterministicRng(1))
@@ -167,7 +167,7 @@ function flying(pierce: boolean) {
     if (pierce) source.projectiles['pvz:pea'].pierce = true
     const definitions = parseGameplayDefinitions(source)
     const world = withZombieTypes(withProjectileMotions(new World(), definitions), definitions)
-    world.resources.set(LevelStateResource, { id: 'pvz:test', definition: { lawnMower: 'pvz:lawnmower' } as never, board: definitions.boards['pvz:frontyard'], time: 'day',
+    world.resources.set(LevelStateResource, { id: 'pvz:test', definition: { lawnMower: 'pvz:lawnmower' } as never, board: definitions.boards['pvz:frontyard'], terrain: definitions.boards['pvz:frontyard'].terrain, time: 'day',
         phase: 'gameplay', result: 'playing', paused: false })
     world.resources.set(EventQueueResource, createEventQueue())
     world.resources.set(RandomResource, new DeterministicRng(1))

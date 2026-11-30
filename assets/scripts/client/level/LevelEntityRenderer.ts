@@ -4,7 +4,7 @@ import { ParticlePlayer, type ParticleSpawnArgs } from '@/client/particle/Partic
 import { uiNode } from '@/client/view/uiNode'
 import { levelStandsStill, type MowerSnapshot, type PlantSnapshot, type ServerEvent, type WorldSnapshot, type ZombieSnapshot } from '@/shared/protocol/index'
 import { plantRenderOffset, renderOrder, SHADOW_RENDER_OFFSET, ZOMBIE_RENDER_OFFSET } from '@/shared/content/renderOrder'
-import { LEVEL_AWARD, type LevelDefinition } from '@/shared/content/gameplay'
+import { LEVEL_AWARD, type LevelDefinition, type TerrainTable, worldTerrain } from '@/shared/content/gameplay'
 import type { LevelIntro } from './LevelIntro'
 import { ZombieView } from '@/client/zombies/ZombieView'
 import { PlantView } from '@/client/plants/PlantView'
@@ -80,6 +80,7 @@ export class LevelEntityRenderer implements LevelStage {
     get quiet(): boolean { return this.firstFrame || this.restoring }
     get level(): LevelDefinition { return this.content.levels.levels[this.lastSnapshot!.levelId] }
     get gameplayTick(): number { return this.lastSnapshot?.gameplayTick ?? 0 }
+    get terrain(): TerrainTable { return worldTerrain(this.content.definitions, this.level, this.lastSnapshot!) }
     get time(): string { return worldTime(this.content, this.lastSnapshot!) }
 
     addScenery(node: Node, order: number, entityId?: number): void { this.scenery.set(node, { order, ...(entityId === undefined ? {} : { entityId }) }) }

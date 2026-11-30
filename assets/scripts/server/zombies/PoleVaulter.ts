@@ -142,8 +142,8 @@ export class PoleVaulter extends Zombie {
         if (inWater && water) {
             if (passedMark(clip, previous, jump.time, water.leaves)) this.vaultSound(world, 'water')
             // It splashes where it lands, if that is water too (PARTICLE_PLANTING_POOL).
-            const x = Math.trunc(position.x) + direction * landingOffset, { board } = world.resources.get(LevelStateResource)
-            if (passedMark(clip, previous, jump.time, water.lands) && overWater(board, position.row, x)) poolSplash(world, this, x, true, true)
+            const x = Math.trunc(position.x) + direction * landingOffset, { board, terrain } = world.resources.get(LevelStateResource)
+            if (passedMark(clip, previous, jump.time, water.lands) && overWater(board, terrain, position.row, x)) poolSplash(world, this, x, true, true)
         }
         if (jump.time < clip.frames) return false
         position.x += direction * landingOffset

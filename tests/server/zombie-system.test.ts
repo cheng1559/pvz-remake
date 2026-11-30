@@ -35,6 +35,7 @@ function game(content = definitions) {
             award: { kind: 'seed' as const, id: 'pvz:test' },
         },
         board,
+        terrain: board.terrain,
         time: 'day',
         phase: 'gameplay',
         result: 'playing' as const,

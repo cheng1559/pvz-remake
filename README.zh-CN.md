@@ -289,6 +289,7 @@ export function register({ host, assets }) {
 | `/damage {伤害}` | 对场上僵尸造成伤害 |
 | `/kill` | 消灭场上全部僵尸 |
 | `/griditem {grave\|crater} {行} {列} [阵营]` | 放置墓碑或弹坑，替换格内原有的墓碑、弹坑并清除植物 |
+| `/terrain {water\|land} {行} [列]` | 把指定格子设为水或陆地；省略列时为整行 |
 | `/gravezombies` | 让每座墓碑立即召唤一只僵尸 |
 | `/lawnmower {trigger\|reset} [行]` | 启动或重置小推车 |
 

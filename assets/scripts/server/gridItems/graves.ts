@@ -89,11 +89,11 @@ export function pickSpecialGrave(world: World): void {
  */
 export function raiseZombieFromGrave(world: World, definitions: GameplayDefinitions, grave: Pick<Grave, 'row' | 'column' | 'team'>,
     typeId: string, riseTicks: number): EntityId {
-    const { board } = world.resources.get(LevelStateResource)
+    const { board, terrain } = world.resources.get(LevelStateResource)
     const entityId = spawnZombie(world, definitions, typeId, grave.row,
         cellPosition(board, grave.row, grave.column).x - 25, zombieRowY(board, grave.row))
     const zombie = world.zombies.get(entityId)!
-    if (isWaterCell(board, grave.row, grave.column)) riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+    if (isWaterCell(terrain, grave.row, grave.column)) riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
     else zombie.riseTicks = riseTicks
     if (grave.team) zombie.team = grave.team
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieRoseFromGrave', { entityId, row: grave.row, column: grave.column })

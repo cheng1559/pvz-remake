@@ -164,6 +164,7 @@ export function startSession(content: ServerContent, packet: StartSessionPacket)
         id: packet.levelId,
         definition: level,
         board,
+        terrain: board.terrain,
         time: level.time,
         phase: 'intro',
         result: 'playing',

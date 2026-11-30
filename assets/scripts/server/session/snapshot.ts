@@ -66,6 +66,7 @@ export const snapshot = {
             levelId: level.id,
             ...(level.time === level.definition.time ? {} : { time: level.time }),
             ...(level.timeChange ? { timeChange: { ...level.timeChange } } : {}),
+            ...(level.terrain === level.board.terrain ? {} : { terrain: level.terrain }),
             tick,
             gameplayTick,
             phase: level.phase,

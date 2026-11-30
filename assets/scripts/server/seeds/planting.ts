@@ -130,7 +130,7 @@ export const planting = {
             // Board::MouseDownWithPlant: the line's advice once a game; Board::DisplayAdvice remembers a grave's help
             // index for the rest of this game, and the next planting clears it.
             if (refusal === 'past-line') displayAdviceOnce(world, 'ADVICE_NOT_PASSED_LINE', 'hint')
-            const advice = plantingAdvice(seed, refusal, isWaterCell(world.resources.get(LevelStateResource).board, row, column))
+            const advice = plantingAdvice(seed, refusal, isWaterCell(world.resources.get(LevelStateResource).terrain, row, column))
             if (advice && displayAdviceOnce(world, advice, 'hint')) session.plantingAdvice = advice
             return refuseCell(REJECTIONS[refusal])
         }
@@ -180,12 +180,12 @@ export const planting = {
      */
     placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies', tube = false): number {
         const { world, definitions } = session
-        const board = world.resources.get(LevelStateResource).board
+        const { board, terrain } = world.resources.get(LevelStateResource)
         const offsetX = team === 'plants' ? definitions.zombies[typeId].facingRightOffsetX ?? 0 : 0
         const x = cellPosition(board, row, column).x - 30 + offsetX
         const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row), tube), zombie = world.zombies.get(entity)!
         if (team === 'plants') zombie.team = 'plants'
-        if (overWater(board, row, Math.trunc(x))) putInWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+        if (overWater(board, terrain, row, Math.trunc(x))) putInWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
         return entity
     },
 
@@ -225,9 +225,9 @@ export const planting = {
 /** The World as the shared planting decision reads it; its plants are planting.findPlantAt's, so a wrapper of it applies. */
 function sessionLawn(session: Session): PlantingLawn {
     const { world } = session
-    const { definition, board } = world.resources.get(LevelStateResource)
+    const { definition, board, terrain } = world.resources.get(LevelStateResource)
     return {
-        level: definition, board, rule: levelRule(world), anywhere: getDebugRules(world).plantAnywhere,
+        level: definition, board, terrain, rule: levelRule(world), anywhere: getDebugRules(world).plantAnywhere,
         plantAt: (row, column, layer) => {
             const entity = planting.findPlantAt(session, row, column, layer)
             return entity === undefined ? undefined : plantInPlay(world, entity)

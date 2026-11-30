@@ -44,7 +44,7 @@ export class PoleVaulterView extends ZombieView {
         const part = zombie.animations[ZOMBIE_BODY_LAYER].time / animation.clips[ZOMBIE_CLIPS.jump].frames, landing = part >= water.lands
         if (part >= water.leaves && !landing) return undefined
         const x = Math.trunc(zombie.x) + teamDirection(zombieTeam(zombie)) * landingOffset
-        if (landing && !overWater(content.definitions.boards[stage.level.board], zombie.row, x)) return undefined
+        if (landing && !overWater(content.definitions.boards[stage.level.board], stage.terrain, zombie.row, x)) return undefined
         const from = player.sampleTrack(track, 0), now = player.sampleTrack(track), end = player.sampleTrack(track, player.lastFrameTimeSeconds)
         if (!from || !now || !end) return undefined
         // Its leg comes a little short of where it walks on from: made up for as it lands.

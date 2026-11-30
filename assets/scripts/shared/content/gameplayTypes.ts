@@ -152,8 +152,8 @@ export interface BoardDefinition {
     columns: number
     origin: Point
     cell: { width: number; height: number }
-    /** Where it is water (BoardWater): nowhere when left out. */
-    water?: BoardWater
+    /** What each of its cells is as a level starts on it: all land when left out. */
+    terrain: TerrainTable
     /** How a zombie comes up out of a grave on it (Zombie::UpdateZombieRiseFromGrave). */
     riseFromGrave: ZombieRise
     /** Its times of day by name (`day`, `night`): what of it changes with the time. */
@@ -161,13 +161,13 @@ export interface BoardDefinition {
 }
 
 /**
- * A board's water (Board::IsPoolSquare's GRIDSQUARE_POOL): whole `rows` of it, and `cells` of their own. A row all of
- * whose cells are water is a pool row (isPoolRow: PLANTROW_POOL), as the pool's two are; the original has no other water.
+ * What a cell is (Board::mGridSquareType). A row all of whose cells are water is a pool row (isPoolRow: PLANTROW_POOL), as
+ * the pool's two are; the original has no other water.
  */
-export interface BoardWater {
-    rows: number[]
-    cells: Array<{ row: number; column: number }>
-}
+export const TERRAINS = ['water', 'land'] as const
+export type Terrain = typeof TERRAINS[number]
+/** What each cell is, by its row and then its column. */
+export type TerrainTable = readonly (readonly Terrain[])[]
 
 /** A board at a time of day (BoardDefinition.times). */
 export interface BoardTime {

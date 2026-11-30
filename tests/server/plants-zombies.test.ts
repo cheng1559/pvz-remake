@@ -38,6 +38,7 @@ function game(config = definitions) {
         id: 'pvz:test',
         definition: { ...levels.levels['pvz:adventure-1-1'], activeRows: [0, 1, 2, 3, 4] },
         board,
+        terrain: board.terrain,
         time: 'day',
         phase: 'gameplay',
         result: 'playing' as const,

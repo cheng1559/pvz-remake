@@ -269,10 +269,10 @@ export class Dancer extends Zombie {
     private troupePlace(world: World, index: number): { row: number, x: number } | undefined {
         const at = this.position
         const place = this.lead!.troupe[index], row = at.row + place.row
-        const { definition, board } = world.resources.get(LevelStateResource)
+        const { definition, board, terrain } = world.resources.get(LevelStateResource)
         if (!definition.activeRows.includes(row)) return undefined
         const x = Math.trunc(at.x) + (teamDirection(zombieTeam(this)) > 0 ? -place.x : place.x)
-        return overWater(board, row, x) ? undefined : { row, x }
+        return overWater(board, terrain, row, x) ? undefined : { row, x }
     }
 
     /** Zombie::NeedsMoreBackupDancers: an empty place of its troupe that it calls one up into (troupePlace). */

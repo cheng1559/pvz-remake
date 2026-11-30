@@ -1,5 +1,6 @@
 import { ENTITY_LISTS, type EntityAllocatorSnapshot, type EntityId, type Position } from '@/server/state/World'
 import { jsonRoundTrip, TEAMS, type JsonObject, type EnabledMod, type ServerEvent, type Team, assertJsonValue } from '@/shared/protocol/index'
+import { parseTerrain, type TerrainTable } from '@/shared/content/gameplay'
 import { isQualifiedId } from '@/shared/mod'
 import { array, boolean, exact, finite, integer, nonEmptyString, nonNegativeFinite, nonNegativeInteger, oneOf, positiveInteger, record, trueFlag, uint32 } from '@/shared/validate'
 import { DeterministicRng, type DeterministicRngState } from '../state/DeterministicRng'
@@ -62,11 +63,13 @@ export interface ServerSaveSnapshot extends SavedLists {
     random: DeterministicRngState
     /**
      * `iceTrap`: LevelState.iceTrap, a side the board keeps frozen; `time`: LevelState.time, when `/time` put it at
-     * another than its own; `timeChange`: LevelState.timeChange, the lawn turning.
+     * another than its own; `timeChange`: LevelState.timeChange, the lawn turning; `terrain`: LevelState.terrain, when
+     * `/terrain` made another of its board's.
      */
     level: {
         phase: 'intro' | 'gameplay', result: 'playing' | 'won' | 'lost', paused: boolean, iceTrap?: Partial<Record<Team, number>>, time?: string
         timeChange?: { from: string, to: string, ticks: number }
+        terrain?: TerrainTable
     }
     economy: { sun: number, money: number, pendingSunSpend: number, packetUpgrades: number }
     /** Crazy Dave's seed-slot offer of a game started with one, so a restored intro can still sell it. */
@@ -110,7 +113,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
     } as DeterministicRngState
     DeterministicRng.restore(random)
 
-    const levelSource = exact(save.level, ['phase', 'result', 'paused'], 'server save.level', ['iceTrap', 'time', 'timeChange'])
+    const levelSource = exact(save.level, ['phase', 'result', 'paused'], 'server save.level', ['iceTrap', 'time', 'timeChange', 'terrain'])
     const level = {
         phase: oneOf(levelSource.phase, ['intro', 'gameplay'] as const, 'server save.level.phase'),
         result: oneOf(levelSource.result, ['playing', 'won', 'lost'] as const, 'server save.level.result'),
@@ -118,6 +121,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
         ...(levelSource.iceTrap === undefined ? {} : { iceTrap: parseIceTrap(levelSource.iceTrap, 'server save.level.iceTrap') }),
         ...(levelSource.time === undefined ? {} : { time: nonEmptyString(levelSource.time, 'server save.level.time') }),
         ...(levelSource.timeChange === undefined ? {} : { timeChange: parseTimeChange(levelSource.timeChange, 'server save.level.timeChange') }),
+        ...(levelSource.terrain === undefined ? {} : { terrain: parseTerrain(levelSource.terrain, 'server save.level.terrain') }),
     }
 
     const economySource = exact(save.economy, ['sun', 'money', 'pendingSunSpend', 'packetUpgrades'], 'server save.economy', ['firstCoinDropped', 'mowerCoinTicks'])

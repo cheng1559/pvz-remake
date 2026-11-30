@@ -3,7 +3,7 @@ import {
     nonNegativeInteger, oneOf, pair, point, positiveFinite, positiveInteger, range, record, trueFlag,
 } from '@/shared/validate'
 import { withFrom } from './from'
-import type { BoardDefinition } from './gameplayTypes'
+import type { TerrainTable } from './gameplayTypes'
 import { isWaterCell } from './levelHelpers'
 import type { MusicTuneId } from './music'
 import { isQualifiedId } from '@/shared/mod'
@@ -230,11 +230,10 @@ export interface GridItemPresentationDefinition {
 }
 
 /** How far from its place on land a grave in a cell of water is drawn (`graves.water`), and a grave buster there; none on land. */
-export function graveInWater(presentation: Pick<PresentationDefinitions, 'graves'>, board: Pick<BoardDefinition, 'columns'> & Partial<Pick<BoardDefinition, 'water'>>,
-    row: number, column: number): { readonly x: number, readonly y: number } | undefined {
-    if (!isWaterCell(board, row, column)) return undefined
+export function graveInWater(presentation: Pick<PresentationDefinitions, 'graves'>, terrain: TerrainTable, row: number, column: number): { readonly x: number, readonly y: number } | undefined {
+    if (!isWaterCell(terrain, row, column)) return undefined
     const { y, firstColumnX, lastColumnX } = presentation.graves.water
-    return { x: (column === 0 ? firstColumnX : 0) + (column === board.columns - 1 ? lastColumnX : 0), y }
+    return { x: (column === 0 ? firstColumnX : 0) + (column === terrain[row].length - 1 ? lastColumnX : 0), y }
 }
 
 /** A thing of a cell's GridItemPresentationDefinition.cell. */

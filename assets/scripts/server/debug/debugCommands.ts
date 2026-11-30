@@ -24,7 +24,8 @@ import { emitServerEvent, EventQueueResource } from '../state/events'
 import { DebugRulesResource, getDebugRules } from './debugRules'
 import { AchievementsResource, grantAchievement } from '../achievements/achievements'
 import { spawnLevelAward } from '../level/levelAward'
-import { cellPosition, LEVEL_AWARD, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, LEVEL_AWARD, type Terrain, zombieRowY } from '@/shared/content/gameplay'
+import { setTerrain } from '../level/terrain'
 import { startTimeChange } from '../level/time'
 
 export const executor = { execute: executeCommand }
@@ -151,6 +152,12 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
                 if (item.row === grid.row && item.column === grid.column && item.id !== placed) world.destroyEntity(item.id)
             }
             return debugSuccess(`Placed ${kind} at ${row}, ${col}`)
+        }
+        case 'terrain': {
+            const terrain = args[0].toLowerCase() as Terrain, grid = position(args[1], args[2])
+            if (!grid) return invalidPosition()
+            setTerrain(level, terrain, grid.row, grid.column)
+            return debugSuccess(`Terrain at ${args.slice(1).join(', ')}: ${terrain}`)
         }
         case 'gravezombies': {
             const count = spawnZombiesFromGraves(world, definitions)

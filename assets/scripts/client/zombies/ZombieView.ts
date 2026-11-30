@@ -935,7 +935,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      */
     static readonly rose: StageEvent = (stage, event, world) => {
         const { row, column } = event.data, zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
-        if (isWaterCell(stage.content.definitions.boards[stage.level.board], Number(row), Number(column))) {
+        if (isWaterCell(stage.terrain, Number(row), Number(column))) {
             if (zombie) waterSplash(stage, POOL_SPLASH, SoundEffect.PlantWater, zombie.x + 60, zombie.y, stage.zombieOrder(zombie.row, zombie.typeId) + 1, zombie.entityId)
             return
         }

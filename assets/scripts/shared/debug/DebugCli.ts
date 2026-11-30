@@ -1,5 +1,5 @@
 import { MAX_TICKS_PER_UPDATE } from '@/shared/protocol'
-import type { GameplayDefinitions, GameplayLevels, ZombieSeedDefinition } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, type GameplayLevels, TERRAINS, type ZombieSeedDefinition } from '@/shared/content/gameplay'
 
 /**
  * `plants`: the plant seeds, which /plant takes; `seeds`: every seed, zombie seeds too, which /seed takes; `zombies`: the
@@ -62,6 +62,7 @@ const builtins: CommandSpec[] = [
     { name: 'repick', parameters: [], minimum: 0 },
     { name: 'removeplant', parameters: ['{row}', '{col}'], minimum: 2 },
     { name: 'griditem', parameters: ['{grave|crater}', '{row}', '{col}', '[team]'], minimum: 3, values: { 0: ['grave', 'crater'], 3: ['plants', 'zombies'] } },
+    { name: 'terrain', parameters: ['{water|land}', '{row}', '[col]'], minimum: 2, values: { 0: TERRAINS } },
     { name: 'zombie', parameters: ['{zombie_name}', '[row]', '[col]', '[team]'], minimum: 1, values: { 3: ['zombies', 'plants'] } },
     { name: 'item', parameters: ['{item_name}', '[row]', '[col]'], minimum: 1 },
     { name: 'damage', parameters: ['{damage}'], minimum: 1 },

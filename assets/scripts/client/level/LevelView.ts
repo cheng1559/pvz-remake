@@ -1,5 +1,5 @@
 import { modResources } from '@/client/content/ModResources'
-import { chooserSeeds, type GameplayDefinitions } from '@/shared/content/gameplay'
+import { chooserSeeds, type GameplayDefinitions, hasWater, worldTerrain } from '@/shared/content/gameplay'
 import { cheatSeedEntries } from '@/shared/content/chooserPages'
 import { animateCurve, animateCurveFloat } from '@/shared/content/animation'
 import { LevelHitboxes } from './LevelHitboxes'
@@ -319,8 +319,8 @@ export class LevelView {
             // The time it is at: the level's own as it opens, any `/time` made at a repick.
             if (content.definitions.plants[seed.id].nocturnal && !boardDefinition.times[view?.time ?? time].night) return 'NOCTURNAL_WARNING'
             if (seed.placement === 'grave' && !level.graves?.length) return 'NOT_RECOMMENDED_FOR_LEVEL'
-            // StageHasPool: a board with water.
-            if (seed.placement === 'water' && !boardDefinition.water) return 'NOT_RECOMMENDED_FOR_LEVEL'
+            // StageHasPool: water on it.
+            if (seed.placement === 'water' && !hasWater(worldTerrain(content.definitions, level, view?.lastSnapshot ?? initial))) return 'NOT_RECOMMENDED_FOR_LEVEL'
             return undefined
         }, { almanac: player.almanacZombies !== undefined, store: player.store }, cheatSeedEntries(content.definitions, everySeed), true)
         chooser.placeBefore(cursorLayer)

@@ -15,7 +15,7 @@ import { spawnZombie } from '@/server/zombies/spawn'
 import { explode } from '@/server/combat/explosions'
 import { freezeHostiles } from '@/server/combat/freeze'
 import { isTargetableZombie } from '@/server/zombies/damage'
-import { isPoolRow, isWaterCell, parseGameplayDefinitions, parseGameplayLevels, ZOMBIE_CLIPS, zombieRowY } from '@/shared/content/gameplay'
+import { hasWater, isPoolRow, isWaterCell, parseGameplayDefinitions, parseGameplayLevels, type Terrain, ZOMBIE_CLIPS, zombieRowY } from '@/shared/content/gameplay'
 import type { JsonValue, StartSessionPacket } from '@/shared/protocol'
 import { adventureSeeds } from './adventure-seeds'
 import { runCommand } from './run-command'
@@ -43,12 +43,21 @@ function swimmer(typeId = 'normal', row = 2, x = 700, tube = ''): { server: Inte
 const splashes = (server: IntegratedGameServer) => server.drainEvents().filter(event => event.type === 'zombieSplashed').map(event => event.data.into)
 
 test('a pool row is one all of whose cells are water, and the pool board has its two', () => {
-    assert.deepEqual(pool.water, { rows: [2, 3], cells: [] })
-    assert.deepEqual([0, 1, 2, 3, 4, 5].map(row => isPoolRow(pool, row)), [false, false, true, true, false, false])
-    const cells = { ...pool, water: { rows: [], cells: [{ row: 1, column: 4 }] } }
-    assert.deepEqual([isWaterCell(cells, 1, 4), isWaterCell(cells, 1, 5), isPoolRow(cells, 1)], [true, false, false], 'a cell of water makes no pool row')
-    assert.throws(() => parseGameplayDefinitions({ ...readGameplaySource('definitions'),
-        boards: { 'pvz:pool': { ...readGameplaySource('definitions').boards['pvz:pool'], water: {} } } }), /must have rows or cells/)
+    assert.deepEqual([-1, 0, 1, 2, 3, 4, 5, 6].map(row => isPoolRow(pool.terrain, row)), [false, false, false, true, true, false, false, false])
+    const cell = pool.terrain.map((cells, row) => cells.map((_, column): Terrain => row === 1 && column === 4 ? 'water' : 'land'))
+    assert.deepEqual([[1, 4], [1, 5], [1, 9], [1, -1], [6, 4]].map(([row, column]) => isWaterCell(cell, row, column)), [true, false, false, false, false])
+    assert.equal(isPoolRow(cell, 1), false, 'a cell of water makes no pool row')
+})
+
+test('a board of no terrain is all land; one of its own has a known terrain for each of its cells', () => {
+    const { terrain } = definitions.boards['pvz:frontyard']
+    assert.deepEqual([terrain.length, hasWater(terrain), hasWater(pool.terrain)], [5, false, true])
+    assert.ok(terrain.every(row => row.length === 9 && row.every(cell => cell === 'land')))
+    const parse = (terrain: unknown) => () => parseGameplayDefinitions({ ...readGameplaySource('definitions'),
+        boards: { ...readGameplaySource('definitions').boards, 'pvz:pool': { ...readGameplaySource('definitions').boards['pvz:pool'], terrain } } })
+    const rows = pool.terrain
+    for (const wrong of [rows.slice(1), [...rows, rows[0]], [rows[0].slice(1), ...rows.slice(1)]]) assert.throws(parse(wrong), /must have 6 rows of 9 cells/)
+    for (const wrong of [[['lava', ...rows[0].slice(1)], ...rows.slice(1)], { rows: [2, 3] }, ['water', ...rows.slice(1)]]) assert.throws(parse(wrong), /terrain/)
 })
 
 test('Zombie::CheckForPool and UpdateZombiePool: in left of 680 a pixel a tick for 40, swimming there, and out as it reaches dry cells', () => {

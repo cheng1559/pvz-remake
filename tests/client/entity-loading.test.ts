@@ -68,6 +68,9 @@ clientStubs['./BoardShadows'] = clientStubs['@/client/level/BoardShadows'] = loa
 clientStubs['./LevelStage'] = clientStubs['@/client/level/LevelStage'] = loadClientModule('level/LevelStage', {})
 clientStubs['./zombieParts'] = loadClientModule('zombies/zombieParts', { '@/shared/content/teams': teamsModule })
 
+/** A board's terrain, of six rows of nine cells, those of the rows `rows` water. */
+const waterRows = (...rows: number[]) => [0, 1, 2, 3, 4, 5].map(row => Array(9).fill(rows.includes(row) ? 'water' : 'land'))
+
 /** The board of a test: a level whose award is the sunflower, and the views it is given, with no event handled. */
 function renderer(LevelEntityRenderer: any, views: object, intro: object = { complete: true }) {
     const content = { levels: { levels: { 'test:level': { award: { id: 'pvz:sunflower' } } } }, views: { events: { of: () => [] }, ...views } }
@@ -141,7 +144,7 @@ test('graves rise as GridItem::DrawGraveStone draws them: whole pixels, one coun
     const intro = { complete: false, elapsedTicks: 0, graveStartTick: 0 }
     // The board's order of a grave, by its type and row.
     const gridItemOrder = (typeId: string, row: number) => row * 10 + (typeId === 'pvz:grave' ? 1 : 0)
-    const stage = { intro, quiet: false, gridItemOrder, particle(_effect: string, _x: number, _y: number, order: number) { particles++; orders.push(order) } }
+    const stage = { terrain: [], intro, quiet: false, gridItemOrder, particle(_effect: string, _x: number, _y: number, order: number) { particles++; orders.push(order) } }
     const graves = [
         { row: 2, column: 1, variant: 7, riseDelay: 0, offsetX: 0, offsetY: 0, special: true },
         { row: 3, column: 1, variant: 7, riseDelay: 30, offsetX: 0, offsetY: 0 },
@@ -191,7 +194,7 @@ test('graves rise as GridItem::DrawGraveStone draws them: whole pixels, one coun
 
     // /griditem grave: a grave added in play rises from its gameplay tick, with the intro's dirt, once.
     const added = { entityId: 9, typeId: 'pvz:grave', row: 1, column: 3, variant: 4, riseDelay: 0, offsetX: 0, offsetY: 0, riseAtTick: 500 }
-    const root = new Node(), board = { intro: { complete: true }, quiet: false, gridItemOrder, particle() { particles++ } }
+    const root = new Node(), board = { terrain: [], intro: { complete: true }, quiet: false, gridItemOrder, particle() { particles++ } }
     const playing = await makeGrave({ node: root, content, item: added, stage: board })
     playing.sync(added, world(500, 'gameplay'))
     assert.equal(particles, 1)
@@ -702,7 +705,7 @@ test("a pole vaulter's foam as it jumps in water goes with its leg until it leav
         const player = { loadedId: 'pvz:pole_vaulter_jump', lastFrameTimeSeconds: 1, sampleTrack: (track: string, seconds?: number) => track === vaultTrack ? { x: leg(seconds ?? part) } : null }
         const view = Object.assign(Object.create(PoleVaulterView.prototype), {
             presentation: zombies['pvz:pole_vaulter'], scale: 1, layers: { player: () => player }, clip: () => ({ reanimId: 'pvz:pole_vaulter_jump' }),
-            context: { content: { definitions }, stage: { level: { board: 'pvz:pool' } } },
+            context: { content: { definitions }, stage: { level: { board: 'pvz:pool' }, terrain: definitions.boards['pvz:pool'].terrain } },
         })
         return view.foamShift({ typeId: 'pvz:pole_vaulter', state: 'airborne', row: 2, x, animations: { body: { clip: 'jump', time: part * 43, rate: 24 } }, ...zombie })
     }
@@ -1402,11 +1405,11 @@ test('a grave in water stands lower, cut off at the water line, with foam there 
     })
     const graves = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/graves.json', 'utf8'))
     const content = {
-        definitions: { boards: { 'test:pool': { columns: 9, origin: { x: 40, y: 80 }, cell: { width: 80, height: 85 }, water: { rows: [2, 3], cells: [] } } }, plants: {} },
+        definitions: { boards: { 'test:pool': { columns: 9, origin: { x: 40, y: 80 }, cell: { width: 80, height: 85 } } }, plants: {} },
         levels: { levels: { 'test:level': { board: 'test:pool' } } },
         presentation: { graves, gridItems: { 'pvz:grave': { cell: [-4, -9] } } },
     }
-    const stage = { intro: { complete: true }, quiet: false, gridItemOrder: () => 20, particle: (...particle: unknown[]) => splashes.push(particle) }
+    const stage = { terrain: waterRows(2, 3), intro: { complete: true }, quiet: false, gridItemOrder: () => 20, particle: (...particle: unknown[]) => splashes.push(particle) }
     const put = async (row: number, more: object = {}) => {
         const grave = { entityId: 5, typeId: 'pvz:grave', row, column: 4, variant: 7, riseDelay: 0, offsetX: 3, offsetY: -2, riseAtTick: 100, ...more }
         const node = new PlacedNode(), view = new GraveView({ node, content, item: grave, stage })
@@ -1509,11 +1512,10 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
         '@/client/view/tints': { entityTint: () => undefined } }
     const plants = loadClientModule('plants/PlantView', shared)
     const { GraveBusterView } = loadClientModule('plants/GraveBusterView', { ...shared, './PlantView': plants, '@/shared/content/presentation': presentationModule })
-    const board = { columns: 9, water: { rows: [2, 3], cells: [] } }, context = { content: { presentation: { graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } } }
+    const context = { content: { presentation: { graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } } }
     const at = (View: any, row: number, column = 4, graves: object[] = []) => {
         const placed: number[][] = [], node = { position: {}, setPosition: (x: number, y: number) => placed.push([x, 0 - y]), setScale() {}, getComponentsInChildren: () => [] }
-        const view = Object.assign(Object.create(View.prototype), { context: { ...context, node, stage: { level: { board: 'test:pool' } } } })
-        Object.assign(view.context.content, { definitions: { boards: { 'test:pool': board } } })
+        const view = Object.assign(Object.create(View.prototype), { context: { ...context, node, stage: { terrain: waterRows(2, 3) } } })
         for (const name of ['flashed', 'syncFrozen', 'onBoard']) view[name] = () => 0
         view.sync({ row, column, x: 0, y: 0, state: 'idle' }, { gridItems: graves, gameplayTick: 0, plants: [] })
         return placed[0].map(value => value + 0)
@@ -1525,7 +1527,7 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
 })
 
 test("a seed over the pool is previewed as far off its edges as its grave or grave buster goes, only the buster as low", () => {
-    const shared = { cellFloat: (_board: unknown, row: number) => row === 2 ? 1.5 : 0, cellPosition: (_board: unknown, row: number, column: number) => ({ x: column * 80, y: row * 85 }) }
+    const shared = { worldTerrain: gameplayModule.worldTerrain, cellFloat: (_terrain: unknown, row: number) => row === 2 ? 1.5 : 0, cellPosition: (_board: unknown, row: number, column: number) => ({ x: column * 80, y: row * 85 }) }
     const { LevelPlantingPreview } = loadClientModule('level/LevelPlantingPreview', {
         '@/shared/content/gameplay': shared, '@/shared/content/presentation': presentationModule, '@/shared/content/graves': gravesModule,
         '@/shared/content/planting': { plantingRefusal: () => undefined, snapshotLawn: () => ({}) }, '@/shared/content/teams': { seedTeam: () => 'zombies' },
@@ -1535,7 +1537,7 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     })
     const seeds = { buster: { kind: 'plant', id: 'pvz:gravebuster', placement: 'grave' }, shroom: { kind: 'plant', id: 'pvz:puffshroom' },
         grave: { kind: 'grave', gridItem: 'pvz:grave' }, crater: { kind: 'crater', gridItem: 'pvz:crater' } }
-    const content = { definitions: { boards: { pool: { columns: 9, water: { rows: [2], cells: [] } } }, seeds },
+    const content = { definitions: { boards: { pool: { columns: 9, terrain: waterRows(2) } }, seeds },
         presentation: { gridItems: { 'pvz:grave': { cell: [0, 0] }, 'pvz:crater': { cell: [0, 0] } }, graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } }
     const node = () => ({ active: false, position: { x: 0, y: 0 }, setScale() {}, setPosition(x: number, y: number) { this.position = { x, y } } })
     const plant = () => ({ node: node(), setPlant() {}, setMirrored() {} })
@@ -1577,10 +1579,8 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 2, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2 } }, {})
     assert.deepEqual([played.pop(), ...drawn], ['splash', [160, 320], [123, 278, 0.8, 0.8]])
     // Out of a grave in water: the splash of one coming out of the pool, and no rumble or dirt.
-    const board = { columns: 9, water: { rows: [2, 3], cells: [] } }
-    const rises = { ...stage, level: { board: 'test:pool' }, content: { definitions: { boards: { 'test:pool': board } } } }
     drawn.length = 0
-    ZombieView.rose(rises, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
+    ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
         { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
     assert.deepEqual([played.splice(0), ...drawn], [['water'], [160, 320], [123, 278, 0.8, 0.8]])
 })
@@ -1922,7 +1922,7 @@ test('the grave rise effect faces the same way as the zombie it raises, under th
     })
     const particles: unknown[][] = []
     const stage = { graveRise: { particle: 'pvz:zombierise', sounds: [] }, particle: (...args: unknown[]) => particles.push(args),
-        level: { board: 'pvz:day' }, content: { presentation: presentationFixture, definitions: { boards: { 'pvz:day': { columns: 9 } } } } }
+        terrain: waterRows(), content: { presentation: presentationFixture } }
     const gridItems = [{ entityId: 5, typeId: 'pvz:grave', row: 2, column: 3, offsetX: 3 }]
     for (const team of [undefined, 'plants']) {
         ZombieView.rose(stage, { data: { entityId: 1, row: 2, column: 3 } },

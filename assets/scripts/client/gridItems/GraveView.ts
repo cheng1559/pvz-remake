@@ -80,7 +80,7 @@ export class GraveView implements GridItemView {
         // plants' side is turned round within its own width, as that side's plants and zombies are.
         const mirrored = grave.team === 'plants', cell = cellPosition(board, grave.row, grave.column)
         const [cornerX, cornerY] = gridItemCell(content.presentation, grave.typeId)
-        const off = graveInWater(content.presentation, board, grave.row, grave.column)
+        const off = graveInWater(content.presentation, stage.terrain, grave.row, grave.column)
         this.water = !!off
         node.setPosition(cell.x + grave.offsetX + cornerX - 400 + (mirrored ? this.width : 0) + (off?.x ?? 0), 300 - cell.y - grave.offsetY - cornerY - (off?.y ?? 0))
         node.setScale(mirrored ? -1 : 1, 1, 1)

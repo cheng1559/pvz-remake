@@ -1,4 +1,5 @@
-import type { BoardDefinition, GameplayLevels, ItemDefinition, LevelDefinition } from '@/shared/content/gameplayTypes'
+import { type BoardDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type Terrain, TERRAINS, type TerrainTable } from '@/shared/content/gameplayTypes'
+import { array, oneOf } from '@/shared/validate'
 
 /** What the definitions of a level and its board give: where its mowers ride, the tools it has and its award's size. */
 
@@ -79,23 +80,38 @@ export function cellPosition(board: BoardDefinition, row: number, column: number
     return { x: board.origin.x + column * board.cell.width, y: board.origin.y + row * board.cell.height }
 }
 
-/** Board::IsPoolSquare: a cell of the board's water (BoardDefinition.water), in one of its rows or one of its cells. */
-export function isWaterCell(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number, column: number): boolean {
-    const water = board.water
-    if (!water || column < 0 || column >= board.columns) return false
-    if (water.rows.includes(row)) return true
-    for (const cell of water.cells) if (cell.row === row && cell.column === column) return true
-    return false
+/** A table of terrain, of a board, a save or a snapshot: of `size`, when it is the size of a board's. */
+export function parseTerrain(value: unknown, name: string, size?: { readonly rows: number, readonly columns: number }): Terrain[][] {
+    const table = array(value, name).map((row, index) => array(row, `${name}[${index}]`)
+        .map((cell, column) => oneOf(cell, TERRAINS, `${name}[${index}][${column}]`)))
+    if (size && (table.length !== size.rows || table.some(row => row.length !== size.columns))) {
+        throw new Error(`${name} must have ${size.rows} rows of ${size.columns} cells`)
+    }
+    return table
+}
+
+/** The terrain of a frame's level, as the client has it: its board's own, unless `/terrain` changed it (WorldSnapshot.terrain). */
+export function worldTerrain(definitions: Pick<GameplayDefinitions, 'boards'>, level: Pick<LevelDefinition, 'board'>,
+    world: { readonly terrain?: TerrainTable }): TerrainTable {
+    return world.terrain ?? definitions.boards[level.board].terrain
+}
+
+/** Board::IsPoolSquare: a cell of water; none off the board. */
+export function isWaterCell(terrain: TerrainTable, row: number, column: number): boolean {
+    return terrain[row]?.[column] === 'water'
+}
+
+/** Board::StageHasPool: any cell of it is water. */
+export function hasWater(terrain: TerrainTable): boolean {
+    return terrain.some(row => row.includes('water'))
 }
 
 /**
  * Board::mPlantRow's PLANTROW_POOL: a row whose every cell is water. What the original goes by a pool row for (which
  * zombies a wave sends down it, its mower, a zombie's ducky tube) holds for it alone, not for a row with water cells.
  */
-export function isPoolRow(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number): boolean {
-    if (!board.water) return false
-    for (let column = 0; column < board.columns; column++) if (!isWaterCell(board, row, column)) return false
-    return true
+export function isPoolRow(terrain: TerrainTable, row: number): boolean {
+    return terrain[row]?.every(cell => cell === 'water') ?? false
 }
 
 /** Board::PixelToGridX: the column of board x `x`, those past either end in the column there; -1 left of the lawn. */
@@ -108,9 +124,9 @@ export function pixelColumn(board: Pick<BoardDefinition, 'columns' | 'origin' | 
  * Zombie::CheckForPool's test: a zombie at `x` in `row` is over water where x + 75 and x + 45 are both over water of the
  * row (Board::PixelToGridX) and x is left of the board's last column (the original's mX < 680).
  */
-export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell' | 'water'>, row: number, x: number): boolean {
-    return !!board.water && x < board.origin.x + (board.columns - 1) * board.cell.width
-        && isWaterCell(board, row, pixelColumn(board, x + 75)) && isWaterCell(board, row, pixelColumn(board, x + 45))
+export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell'>, terrain: TerrainTable, row: number, x: number): boolean {
+    return x < board.origin.x + (board.columns - 1) * board.cell.width
+        && isWaterCell(terrain, row, pixelColumn(board, x + 75)) && isWaterCell(terrain, row, pixelColumn(board, x + 45))
 }
 
 /** PlantDrawHeightOffset's floating: it goes round every 200 ticks. */
@@ -125,9 +141,9 @@ export function waterFloat(row: number, column: number, counter: number): number
     return Math.sin(row * Math.PI + column * Math.PI / 4 + (counter % FLOAT_PERIOD) * (2 * Math.PI / FLOAT_PERIOD)) * 2
 }
 
-/** waterFloat in a cell of the board's water (Board::IsPoolSquare); nothing elsewhere. */
-export function cellFloat(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number, column: number, counter: number): number {
-    return isWaterCell(board, row, column) ? waterFloat(row, column, counter) : 0
+/** waterFloat in a cell of water (Board::IsPoolSquare); nothing elsewhere. */
+export function cellFloat(terrain: TerrainTable, row: number, column: number, counter: number): number {
+    return isWaterCell(terrain, row, column) ? waterFloat(row, column, counter) : 0
 }
 
 /** Zombie::GetPosYBasedOnRow: where a zombie in a row stands, 30 above its cells. */

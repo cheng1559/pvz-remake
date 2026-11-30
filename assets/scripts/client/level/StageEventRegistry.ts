@@ -46,8 +46,7 @@ export type StageEventTime = 'before' | 'after'
  * put down in water is heard by its splash into it (zombieSplashed). Each is felt as it is heard.
  */
 const planted: StageEvent = (stage, event, world) => {
-    const water = event.type === 'plantPlaced'
-        && isWaterCell(stage.content.definitions.boards[stage.level.board], Number(event.data.row), Number(event.data.column))
+    const water = event.type === 'plantPlaced' && isWaterCell(stage.terrain, Number(event.data.row), Number(event.data.column))
     const splashes = event.type === 'zombiePlaced' && world.zombies.find(zombie => zombie.entityId === event.data.entityId)?.sunk !== undefined
     if (!splashes) void SoundSystem.play(water ? SoundEffect.PlantWater : SoundEffect.Plant, { foley: true })
     Haptics.play()

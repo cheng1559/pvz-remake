@@ -1,6 +1,6 @@
 import type { WorldSnapshot } from '@/shared/protocol'
-import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantDefinition, PlantSeedDefinition, SeedDefinition } from './gameplay'
-import { isWaterCell } from './levelHelpers'
+import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantDefinition, PlantSeedDefinition, SeedDefinition, TerrainTable } from './gameplay'
+import { isWaterCell, worldTerrain } from './levelHelpers'
 import { graveAt } from './graves'
 import { craterAt } from './craters'
 import { graveTeam, isHostile, plantTeam, type Team } from './teams'
@@ -72,7 +72,9 @@ export function canShovel(plants: GameplayDefinitions['plants'], plant: { readon
 /** What a planting decision reads of a lawn: the server builds one over its World, the client over a WorldSnapshot (snapshotLawn). */
 export interface PlantingLawn {
     readonly level: LevelDefinition
-    readonly board: Pick<BoardDefinition, 'rows' | 'columns' | 'water'>
+    readonly board: Pick<BoardDefinition, 'rows' | 'columns'>
+    /** What each cell is now (LevelState.terrain). */
+    readonly terrain: TerrainTable
     /** The level's rule, for its share of the decision. */
     readonly rule?: LevelPlantingRule
     /** `/plantanywhere` (DebugRules.plantAnywhere): any seed goes into any cell of the board. */
@@ -171,7 +173,7 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     const under = lawn.plantAt(row, column, 'under')
     if (under && isHostile(plantTeam(under), team)) return 'cell-occupied'
     // An aquatic plant goes into water only, into a cell with no plant in it.
-    const water = isWaterCell(lawn.board, row, column)
+    const water = isWaterCell(lawn.terrain, row, column)
     if (seed.placement === 'water') return !water ? 'cell-needs-water' : lawn.plantAt(row, column) ? 'cell-occupied' : undefined
     // Any other goes onto water only on a lily pad, and one that needs soil not even there.
     if (water && seed.needsSoil) return 'cell-needs-soil'
@@ -182,9 +184,9 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
 
 /** The client's lawn: a snapshot's plants and things of the cells, on the level's board, with its rule's view. */
 export function snapshotLawn(definitions: Pick<GameplayDefinitions, 'plants' | 'boards'>, level: LevelDefinition,
-    snapshot: Pick<WorldSnapshot, 'plants' | 'gridItems' | 'debug'>, rule?: LevelPlantingRule): PlantingLawn {
+    snapshot: Pick<WorldSnapshot, 'plants' | 'gridItems' | 'debug' | 'terrain'>, rule?: LevelPlantingRule): PlantingLawn {
     return {
-        level, board: definitions.boards[level.board], rule, anywhere: snapshot.debug?.plantAnywhere === true,
+        level, board: definitions.boards[level.board], terrain: worldTerrain(definitions, level, snapshot), rule, anywhere: snapshot.debug?.plantAnywhere === true,
         plantAt: (row, column, layer) => cellPlant(definitions.plants, snapshot.plants, row, column, layer),
         graveAt: (row, column) => graveAt(snapshot.gridItems, row, column),
         craterAt: (row, column) => craterAt(snapshot.gridItems, row, column),

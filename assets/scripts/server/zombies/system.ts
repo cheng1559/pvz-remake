@@ -69,7 +69,7 @@ export class ZombieSystem implements GameSystem {
             const { position } = plant, type = definitions.plants[plant.typeId], body = plantRect(definitions, plant)
             ;(this.plantRows[position.row] ??= []).push({
                 plant, left: body.x, right: body.x + body.width, rolling: type.occupiesCell === false, layer: plantLayer(type),
-                water: isWaterCell(level.board, position.row, plant.column),
+                water: isWaterCell(level.terrain, position.row, plant.column),
             })
         }
 

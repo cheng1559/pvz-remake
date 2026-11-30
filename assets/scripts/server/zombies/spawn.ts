@@ -31,7 +31,7 @@ export function spawnZombie(
     const random = world.resources.get(RandomResource), zombie = world.resources.get(ZombieFactoryResource).create(typeId)
     zombie.hasTongue = definition.tongueChance > 0 && random.nextFloat() < definition.tongueChance
     zombie.groanCounter = random.integer(300, 400)
-    if (definition.tube && (tube ?? isPoolRow(world.resources.get(LevelStateResource).board, row))) zombie.tube = true
+    if (definition.tube && (tube ?? isPoolRow(world.resources.get(LevelStateResource).terrain, row))) zombie.tube = true
     zombie.id = world.createEntity()
     zombie.position = { x, y, row }
     world.insert(world.zombies, zombie)

@@ -176,7 +176,7 @@ test("a crater blends its day picture into its night one as the time of day does
     const content = { definitions: { boards: { 'pvz:frontyard': { times: { day: {}, night: { night: true } } } } },
         levels: { levels: { 'pvz:test': { board: 'pvz:frontyard', time: 'day' } } } }
     const node = { isValid: true, setPosition() {}, setScale() {} }
-    const view = new CraterView({ node, content, stage: { timeBlend: () => blending } })
+    const view = new CraterView({ node, content, stage: { terrain: [], timeBlend: () => blending } })
     await view.initialize()
     const [picture] = made
     const crater = { row: 2, column: 3, ticks: 18000, typeId: 'pvz:crater' }

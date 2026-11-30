@@ -4,7 +4,7 @@ import type { HapticStyle } from '@/platform/Haptics'
 import type { Color, Node, SpriteFrame } from 'cc'
 import type { loadIntegratedGameContent } from '@/client/game/loadIntegratedGameContent'
 import type { ParticlePlayer, ParticleSpawnArgs } from '@/client/particle/ParticlePlayer'
-import type { LevelDefinition } from '@/shared/content/gameplay'
+import type { LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
 import type { PresentationSound } from '@/shared/content/presentation'
 import type { PlantSnapshot, ServerEvent, WorldSnapshot } from '@/shared/protocol/index'
 import type { TimeBlending } from './TimeBlends'
@@ -87,6 +87,8 @@ export interface LevelStage {
     /** The level being played, and the gameplay tick of the frame being drawn. */
     readonly level: LevelDefinition
     readonly gameplayTick: number
+    /** What each cell of the board is in the frame being drawn (worldTerrain). */
+    readonly terrain: TerrainTable
     /** The time of day the level is at in the frame being drawn: its own, or another `/time` put it at (worldTime). */
     readonly time: string
     /**

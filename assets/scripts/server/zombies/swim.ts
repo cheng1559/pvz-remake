@@ -70,7 +70,7 @@ export function putInWater(world: World, zombie: Zombie, definition: ZombieDefin
  */
 export function checkForPool(world: World, definitions: GameplayDefinitions, zombie: Zombie, x: number, random: AnimationRandom): void {
     if (zombie.poolHeight !== undefined || zombie.state === 'airborne') return
-    const level = world.resources.get(LevelStateResource), water = overWater(level.board, zombie.position.row, x)
+    const level = world.resources.get(LevelStateResource), water = overWater(level.board, level.terrain, zombie.position.row, x)
     if (zombie.sunk === undefined && water) {
         const frozen = level.iceTrap?.[zombieTeam(zombie)]
         if (frozen) {

@@ -3,6 +3,8 @@ import { POOL_HEIGHTS, type PoolHeight, ZOMBIE_STATES, type ZombieState } from '
 import { PLANT_STATES, type PlantState } from '@/shared/content/plantKinds'
 import { GRAVE, checkGraveRanges } from '@/shared/content/graves'
 import { CRATER } from '@/shared/content/craters'
+import type { TerrainTable } from '@/shared/content/gameplayTypes'
+import { parseTerrain } from '@/shared/content/levelHelpers'
 import type { JsonObject, JsonValue } from '@/shared/protocol/json'
 import type { ServerTick } from '@/shared/protocol/packets'
 
@@ -103,6 +105,8 @@ export interface WorldSnapshot {
      * turned; the level is at the time it turns to from TIME_SWITCH_TICKS on.
      */
     timeChange?: { from: string, to: string, ticks: number }
+    /** What each cell is now, when not what its board has (`/terrain`; worldTerrain). */
+    terrain?: TerrainTable
     tick: ServerTick
     gameplayTick: number
     phase: 'intro' | 'gameplay'
@@ -416,6 +420,7 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
         nonEmptyString(change.to, 'snapshot.timeChange.to')
         nonNegativeInteger(change.ticks, 'snapshot.timeChange.ticks')
     }
+    if (snapshot.terrain !== undefined) parseTerrain(snapshot.terrain, 'snapshot.terrain')
     if (snapshot.iceTrap !== undefined) {
         const iceTrap = record(snapshot.iceTrap, 'snapshot.iceTrap')
         for (const [side, ticks] of Object.entries(iceTrap)) {

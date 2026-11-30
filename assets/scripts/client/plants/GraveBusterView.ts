@@ -1,7 +1,7 @@
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import type { PlantSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { nonNegativeInteger, oneOf } from '@/shared/validate'
-import type { BoardDefinition } from '@/shared/content/gameplay'
+import type { TerrainTable } from '@/shared/content/gameplay'
 import { GRAVE_BUSTER_PHASES } from '@/shared/content/plantKinds'
 import { graveInWater } from '@/shared/content/presentation'
 import type { StageEvent } from '@/client/level/LevelStage'
@@ -18,8 +18,8 @@ export class GraveBusterView extends PlantView {
     }
 
     /** In water it is where a grave is drawn there (graveInWater), on one or not, and does not float. */
-    protected inWater(board: BoardDefinition, plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
-        return graveInWater(this.context.content.presentation, board, plant.row, plant.column)
+    protected inWater(terrain: TerrainTable, plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
+        return graveInWater(this.context.content.presentation, terrain, plant.row, plant.column)
     }
 
     protected onBoard(plant: PlantSnapshot, world: WorldSnapshot): void {

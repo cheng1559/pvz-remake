@@ -1,4 +1,4 @@
-import type { BoardDefinition, LevelDefinition } from '@/shared/content/gameplay'
+import type { BoardDefinition, LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
 import type { JsonObject, Team } from '@/shared/protocol'
 import type { WavePlan } from '../rules/registry'
 import type { DeterministicRng } from './DeterministicRng'
@@ -75,6 +75,11 @@ export interface LevelState {
     definition: LevelDefinition
     /** The board it is on: its definition's. */
     board: BoardDefinition
+    /**
+     * What each cell is now (Board::mGridSquareType): its board's own table, or one `/terrain` made of it (level/terrain.ts),
+     * which the save keeps. A table does not change: another takes its place.
+     */
+    terrain: TerrainTable
     /**
      * The time of day it is at now, one of its board's `times`: its definition's, or another `/time` put it at
      * (level/time.ts), which the save keeps.

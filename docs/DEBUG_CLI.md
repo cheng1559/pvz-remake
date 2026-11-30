@@ -133,6 +133,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | `/damage {damage}` | Deals the damage, a positive integer, to every zombie on the lawn, on either side |
 | `/kill` | Removes every zombie from the lawn at once, on either side |
 | `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or a crater in a cell |
+| `/terrain {water\|land} {row} [col]` | Makes a cell, or a whole row, water or land |
 | `/gravezombies` | Raises a zombie from every grave at once |
 | `/lawnmower {trigger\|reset} [row]` | Sets off or resets the lawn mower of one row, or of every active row |
 | `/time {time_of_day}` | Changes the level to another time of day of its board, such as `/time night` |
@@ -161,6 +162,13 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - `/gravezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted pool and raises the zombie on its own side. An empty lawn or an empty pool raises no zombies.
 - The rise takes 150 gameplay ticks; if the game is paused, it advances on resume.
 - Independently of the command, the level's final wave opens the fully risen graves 200 ticks after it starts, if the award has yet to drop.
+
+#### `/terrain`
+
+- It makes the cell water or land, such as `/terrain water 2 5`. Without a column, it does so for every cell of the row, such as `/terrain land 3`.
+- It changes the level in play only. The level save keeps it, and a level started again has its board's own water.
+- The background is not redrawn: a cell made water shows no water.
+- What is in the cell stays. See [Boards](GAMEPLAY.md#boards) for what goes by it.
 
 #### Lawn mowers
 

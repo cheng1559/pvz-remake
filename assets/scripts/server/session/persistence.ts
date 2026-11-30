@@ -1,6 +1,7 @@
 import type { Entity, EntityList, World } from '@/server/state/World'
 import type { EnabledMod } from '@/shared/protocol/index'
 import { jsonRoundTrip, sameMods } from '@/shared/protocol/index'
+import { parseTerrain } from '@/shared/content/gameplay'
 import { DeterministicRng } from '../state/DeterministicRng'
 import {
     BoardSeedResource,
@@ -51,6 +52,7 @@ export function saveSession(session: Session): ServerSaveSnapshot {
             phase: level.phase, result: level.result, paused: level.paused, ...(level.iceTrap ? { iceTrap: { ...level.iceTrap } } : {}),
             ...(level.time === level.definition.time ? {} : { time: level.time }),
             ...(level.timeChange ? { timeChange: { ...level.timeChange } } : {}),
+            ...(level.terrain === level.board.terrain ? {} : { terrain: level.terrain }),
         },
         // The upgrades owned are the profile's, which a restore takes again (EconomyState.ownedUpgrades).
         economy: asSaved({ ...world.resources.get(EconomyStateResource), ownedUpgrades: undefined }),
@@ -111,6 +113,7 @@ export function restoreSession(
         if (id === undefined) continue
         if (!Object.hasOwn(board.times, id)) throw new Error(`Saved time of day is not on its board: ${id}`)
     }
+    if (save.level.terrain) parseTerrain(save.level.terrain, 'server save.level.terrain', board)
     const cells = save.gridItems
     if (new Set(cells.map(item => `${item.typeId}:${item.column}:${item.row}`)).size !== cells.length) throw new Error('Saved grid items share a cell')
     // The conveyor system runs on a level's belt with the save's.
@@ -133,6 +136,7 @@ export function restoreSession(
         board,
         ...save.level,
         time: save.level.time ?? definition.time,
+        terrain: save.level.terrain ?? board.terrain,
     })
     world.resources.set(EconomyStateResource, {
         ...jsonRoundTrip(save.economy), sun: Math.min(definitions.economy.maxSun, save.economy.sun), ownedUpgrades: 0,

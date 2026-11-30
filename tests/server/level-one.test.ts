@@ -36,6 +36,7 @@ function setup() {
         id: 'pvz:adventure-1-1',
         definition,
         board: definitions.boards[definition.board],
+        terrain: definitions.boards[definition.board].terrain,
         time: definition.time,
         phase: 'gameplay',
         result: 'playing',

@@ -1,11 +1,12 @@
 import { record, array, nonEmptyString, finite, fraction, nonNegativeFinite, positiveFinite, integer, nonNegativeInteger, positiveInteger, exact, trueFlag, named, oneOf, pair, point, range } from '@/shared/validate'
 import { BASE_MOD_ID, isOwnId, isQualifiedId } from '@/shared/mod/index'
+import { parseTerrain } from './levelHelpers'
 import { seedGroup } from './seedGroups'
 import { withFrom } from './from'
 import { jsonRoundTrip, type JsonObject } from '@/shared/protocol'
 import { plantKindPhases } from './plantKinds'
 import { ZOMBIE_STATES } from './zombieStates'
-import { CHOOSER_PLACES, PLANT_ATTACKS, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type BoardWater, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantAttack, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
+import { CHOOSER_PLACES, PLANT_ATTACKS, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantAttack, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type Terrain, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
 
 /** Reading the gameplay definitions and levels from content, each checked as it is read (and against the rest). */
 
@@ -133,7 +134,7 @@ export function parseGameplayLevels(
 const UNLOCKED_ENTRIES: readonly string[] = ['almanac', 'store', 'garden'] satisfies UnlockedEntry[]
 
 function parseBoard(value: unknown, name: string, zombies: Record<string, ZombieDefinition>): BoardDefinition {
-    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name, ['water'])
+    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name, ['terrain'])
     const times = Object.fromEntries(Object.entries(record(source.times, `${name}.times`))
         .map(([time, value]) => [time, parseBoardTime(value, `${name}.times.${time}`, zombies)]))
     if (!Object.keys(times).length) throw new Error(`${name}.times must not be empty`)
@@ -142,7 +143,6 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
     if (left >= right) throw new Error(`${name}.bounds must be ordered`)
     const cell = exact(source.cell, ['width', 'height'], `${name}.cell`)
     const rows = positiveInteger(source.rows, `${name}.rows`), columns = positiveInteger(source.columns, `${name}.columns`)
-    const water = source.water === undefined ? undefined : boardWater(source.water, `${name}.water`, rows, columns)
     return {
         bounds: { left, right },
         rows,
@@ -152,29 +152,14 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
             width: positiveFinite(cell.width, `${name}.cell.width`),
             height: positiveFinite(cell.height, `${name}.cell.height`),
         },
-        ...(water ? { water } : {}),
+        terrain: source.terrain === undefined ? Array.from({ length: rows }, () => Array<Terrain>(columns).fill('land'))
+            : parseTerrain(source.terrain, `${name}.terrain`, { rows, columns }),
         riseFromGrave: zombieRise(source.riseFromGrave, `${name}.riseFromGrave`),
         times,
     }
 }
 
-/** A board's water: its whole `rows` and its `cells` of their own, at least one of either, each on the board and once. */
-function boardWater(value: unknown, name: string, rows: number, columns: number): BoardWater {
-    const source = exact(value, [], name, ['rows', 'cells'])
-    const waterRows = source.rows === undefined ? [] : boardRows(source.rows, `${name}.rows`, rows)
-    const cells = source.cells === undefined ? [] : array(source.cells, `${name}.cells`).map((cell, index) => {
-        const at = exact(cell, ['row', 'column'], `${name}.cells[${index}]`)
-        const row = nonNegativeInteger(at.row, `${name}.cells[${index}].row`), column = nonNegativeInteger(at.column, `${name}.cells[${index}].column`)
-        if (row >= rows || column >= columns) throw new Error(`${name}.cells[${index}] is outside the board`)
-        if (waterRows.includes(row)) throw new Error(`${name}.cells[${index}] is in one of its rows`)
-        return { row, column }
-    })
-    if (new Set(cells.map(({ row, column }) => `${row},${column}`)).size !== cells.length) throw new Error(`${name}.cells must not contain duplicates`)
-    if (!waterRows.length && !cells.length) throw new Error(`${name} must have rows or cells`)
-    return { rows: waterRows, cells }
-}
-
-/** Rows of a board of `rows` (a board's water rows, a level's activeRows): each one of them, none twice. */
+/** Rows of a board of `rows` (a level's activeRows): each one of them, none twice. */
 function boardRows(value: unknown, name: string, rows: number): number[] {
     const list = array(value, name).map((row, index) => {
         const parsed = nonNegativeInteger(row, `${name}[${index}]`)

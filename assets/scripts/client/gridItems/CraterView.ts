@@ -48,7 +48,7 @@ export class CraterView implements GridItemView {
         const { node, content, stage } = this.context
         const board = content.definitions.boards[content.levels.levels[world.levelId].board]
         const cell = cellPosition(board, crater.row, crater.column), [cornerX, cornerY] = gridItemCell(content.presentation, crater.typeId)
-        const water = isWaterCell(board, crater.row, crater.column), mirrored = crater.team === 'zombies'
+        const water = isWaterCell(stage!.terrain, crater.row, crater.column), mirrored = crater.team === 'zombies'
         // A cel's width: each picture's two are alike, the day's and the night's, or the fresh and the worn.
         const width = this.frames ? (water ? this.frames.waterDay : this.frames.fresh).originalSize.width / COLUMNS : 0
         const float = water ? waterFloat(crater.row, crater.column, world.gameplayTick) : 0

@@ -14,7 +14,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
 import { type LayerClips, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import { uiNode } from '@/client/view/uiNode'
-import { type BoardDefinition, PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect } from '@/shared/content/gameplay'
+import { PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect, type TerrainTable } from '@/shared/content/gameplay'
 import { animateCurveFloat } from '@/shared/content/animation'
 import { PLANT_WAKE_TICKS } from '@/shared/content/plantKinds'
 import { plantAttack, plantRectAt } from '@/shared/content/hitRects'
@@ -106,8 +106,6 @@ export class PlantView implements EntityView<PlantSnapshot> {
      * put down asleep, it blends into its sleep from its own clips' start (startingPose). Its view is made in the frame.
      */
     private readonly putDown: boolean
-    /** The board it is on, whose water it floats in, once it is drawn there (sync). */
-    private board?: BoardDefinition
 
     constructor(protected readonly context: PlantViewContext) {
         const animation = context.content.definitions.plants[context.plant.typeId].animation
@@ -323,10 +321,9 @@ export class PlantView implements EntityView<PlantSnapshot> {
         // A plant on the zombies' side faces left, mirrored across its width. In water it floats, its shadow with it
         // (PlantDrawHeightOffset, which Plant::DrawShadow is drawn by too).
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
-        const board = this.board ??= this.context.content.definitions.boards[this.context.stage!.level.board]
-        const off = board.water && this.inWater(board, plant)
+        const { terrain } = this.context.stage!, off = this.inWater(terrain, plant)
         if (off) node.setPosition(at.x + off.x, at.y - off.y)
-        else node.setPosition(at.x, at.y - (board.water ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0))
+        else node.setPosition(at.x, at.y - cellFloat(terrain, plant.row, plant.column, world.gameplayTick))
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)
         // A plant mind-controlled draws purple, one chilled by a hostile snow pea or frozen by a hostile ice-shroom blue
@@ -342,7 +339,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
      * Where its kind's view has it in a cell of the water, right of and down from its place; none of any other, which
      * floats there (PlantDrawHeightOffset).
      */
-    protected inWater(_board: BoardDefinition, _plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
+    protected inWater(_terrain: TerrainTable, _plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
         return undefined
     }
 
