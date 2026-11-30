@@ -426,14 +426,19 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     private placeShadow(): void {
         const board = this.shadow, node = this.shadowNode
         if (!board && !node) return
-        const { x, y, backwardsX, scale = 1 } = this.presentation.shadow, { width, height } = this.shadowSize
-        // Zombie::DrawShadow's place differs for a zombie walking right; one of a zombie of another size is so about its middle.
-        const shadowX = this.node.position.x + (this.mirrored ? backwardsX ?? x : x) + width * (1 - scale) / 2
+        const { y, scale = 1 } = this.presentation.shadow, { width, height } = this.shadowSize
+        const shadowX = this.node.position.x + this.shadowX() + width * (1 - scale) / 2
         const shadowY = this.node.position.y + y - height * (1 - scale) / 2
         if (board) {
             board.x = shadowX
             board.y = shadowY
         } else if (node!.position.x !== shadowX || node!.position.y !== shadowY) node!.setPosition(shadowX, shadowY)
+    }
+
+    /** How far right of it its shadow starts; one of a zombie of another size is so about its middle. Zombie::DrawShadow's place differs for a zombie walking right. */
+    private shadowX(): number {
+        const { x, backwardsX } = this.presentation.shadow
+        return this.mirrored ? backwardsX ?? x : x
     }
 
     /** A shadow that is a node of its own in `parent` (layShadow), hidden until it is placed: off the board, and a winner's. */
@@ -533,6 +538,15 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             body: zombieRectAt(definition.body, team, x, y, sink),
             attack: zombieRectAt(this.attackRect(zombie), team, x, y, sink),
         }
+    }
+
+    /**
+     * Where it stands on the board, what `/hp` has its bar under: the middle of its shadow, which it has none of in water,
+     * and the bottom of its body as it stands on the ground, whatever it sits down or rises (sinkOf).
+     */
+    footing(zombie: ZombieSnapshot): { x: number, y: number } {
+        const { body } = this.context.content.definitions.zombies[zombie.typeId], { x, y } = this.walkPlace ?? zombie
+        return { x: x + this.shadowX() + this.shadowSize.width / 2, y: y + body.y + body.height }
     }
 
     /** Zombie::GetZombieAttackRect's rect (Zombie.attackRect): its `attack`, unless its view has its kind's. */

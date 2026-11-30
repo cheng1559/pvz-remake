@@ -73,7 +73,7 @@ test('/hitboxes outlines as Board::DrawDebugObjectRects does, each rect with Gra
     assert.deepEqual(fills[0], [GREEN, [-242, 82, 51, 1], [-242, 16, 51, 1], [-242, 17, 1, 65], [-192, 17, 1, 65]])
 })
 
-test("/hp draws over each plant and zombie a bar as wide for any, a zombie's armor in it after its body, and its slot in its bottom right", () => {
+test("/hp draws under where each plant and zombie stands a bar as wide for any, a zombie's armor in it after its body, and its slot right of it", () => {
     class Color {
         static readonly WHITE = new Color(255, 255, 255)
         constructor(readonly r = 0, readonly g = 0, readonly b = 0, readonly a = 255) {}
@@ -92,7 +92,7 @@ test("/hp draws over each plant and zombie a bar as wide for any, a zombie's arm
     const graphics = {
         fillColor: undefined as Color | undefined, path: [] as number[][],
         clear() { rects.length = 0 },
-        rect(x: number, y: number, width: number) { this.path.push([x, y, width]) },
+        rect(x: number, y: number, width: number, height: number) { this.path.push([x, y, width, height]) },
         fill() { rects.push(...this.path); this.path = [] },
     }
     const uiNode = (options: { name: string, parent: Node, graphics?: boolean }) => {
@@ -123,26 +123,28 @@ test("/hp draws over each plant and zombie a bar as wide for any, a zombie's arm
     // half up out of a grave, all under.
     const bodies = new Map([[3, { x: 110, y: 205, width: 40, height: 60 }],
         [7, { x: 530, y: 110, width: 50, height: 100 }], [8, { x: 530, y: 160, width: 50, height: 50 }], [9, { x: 530, y: 300, width: 50, height: 0 }]])
+    // Where they stand (PlantView.footing, ZombieView.footing), wherever their bodies are.
+    const footing = (entity: { x: number, y: number }) => ({ x: entity.x + 60, y: entity.y + 115 })
     const layer = new Node('EntityLayer'), scenery: Array<[string, number]> = []
     let scale = 1
     const bars = new LevelHealthBars({
         layer, addScenery: (node: Node, order: number) => scenery.push([node.name, order]),
-        view: (id: number) => bodies.has(id) ? { hitRects: () => ({ body: bodies.get(id) }) } : undefined,
+        view: (id: number) => bodies.has(id) ? { hitRects: () => ({ body: bodies.get(id) }), footing } : undefined,
         lawnScale: () => scale,
     }, definitions, ui, {})
-    const plant = { entityId: 3, slot: 1, typeId: 'test:pea', health: 2000, maxHealth: 4000 }
+    const plant = { entityId: 3, slot: 1, typeId: 'test:pea', x: 80, y: 165, health: 2000, maxHealth: 4000 }
     const zombie = { entityId: 7, slot: 4, typeId: 'test:cone', x: 500, y: 100, health: 270, maxHealth: 270, helmHealth: 185, shieldHealth: 0 }
     bars.sync({ plants: [plant], zombies: [zombie] })
     assert.deepEqual(scenery, [['HealthBars', DEBUG_OVERLAY_ORDER]], 'among the entities, over their particles')
-    // The plant's body tops 205 down the board, 95 up the layer from its middle: a zombie's bar would be one above that,
-    // a plant's is 5 lower, its frame of a pixel round it, centred over its narrower body and half full. The zombie's is
-    // one above its body, as wide as it: its body's 270 and its cone's 185 of the 640 of both at their full.
-    const frame = (x: number, y: number) => [[x - 1, y - 1, 52], [x - 1, y + 3, 52], [x - 1, y, 1], [x + 50, y, 1]]
-    assert.deepEqual(rects, [...frame(-295, 92), [-295, 92, 50], [-295, 92, 25],
-        ...frame(130, 192), [130, 192, 50], [130, 192, 21.09375], [151.09375, 192, 14.453125]])
-    // Each slot in its body's bottom right, its right edge one in and one up: the plant's body ends 250 left of the
-    // layer's middle and bottoms 35 up it, the zombie's ends 180 right of it and bottoms 90 up.
-    assert.deepEqual(labels.map(({ text, align, at }) => [text, align, ...at]), [['1', 'right', -251, -36], ['4', 'right', 179, -91]],
+    // The plant stands 140 along the board and 280 down it, 260 left of the layer's middle and 20 up it: its bar, 40 wide, is
+    // centred there, in its frame of a pixel, half full, a pixel clear of the row under its body's last. The zombie's is
+    // under 560 and 215: its body's 270 and its cone's 185 of the 640 of both at their full.
+    const frame = (x: number, y: number) => [[x - 1, y - 1, 42, 1], [x - 1, y + 3, 42, 1], [x - 1, y, 1, 3], [x + 40, y, 1, 3]]
+    const bar = (x: number, y: number, ...parts: number[]) => [...frame(x, y), [x, y, 40, 3],
+        ...parts.map((part, index) => [x + parts.slice(0, index).reduce((sum, before) => sum + before, 0), y, part, 3])]
+    assert.deepEqual(rects, [...bar(-280, 14, 20), ...bar(140, 79, 16.875, 11.5625)])
+    // Each slot right of its bar's frame, its digits' 7 level with the bar's middle.
+    assert.deepEqual(labels.map(({ text, align, at }) => [text, align, ...at]), [['1', undefined, -238, -12], ['4', undefined, 182, -77]],
         'a label\'s y running down')
 
     const shown = () => labels.filter(({ node }) => node.parent!.children.includes(node)).map(({ text }) => text)
@@ -154,31 +156,28 @@ test("/hp draws over each plant and zombie a bar as wide for any, a zombie's arm
     Object.assign(settings, { hpVisible: false, idVisible: true })
     bars.sync({ plants: [plant], zombies: [zombie] })
     const at = labels.filter(({ node }) => node.parent!.children.includes(node)).map(({ text, at }) => [text, ...at])
-    assert.deepEqual([rects.length, at], [0, [['1', -251, -36], ['4', 179, -91]]], '/id alone: the slots without the bars, where they were')
+    assert.deepEqual([rects.length, at], [0, [['1', -238, -12], ['4', 182, -77]]], '/id alone: the slots without the bars, where they were')
 
-    // A rising zombie's bar over what is up out of the ground (its top 140 up the layer), its slot in that part's bottom
-    // right; none for one all under the ground.
+    // A rising zombie's are under where it stands too; none for one all under the ground.
     Object.assign(settings, { hpVisible: true, idVisible: true })
     bars.sync({ plants: [], zombies: [{ ...zombie, entityId: 8, slot: 5 }, { ...zombie, entityId: 9, slot: 6 }] })
     const rising = labels.filter(({ node }) => node.parent!.children.includes(node)).map(({ text, at }) => [text, ...at])
-    assert.deepEqual([rects.slice(0, 4), rects.length, rising], [frame(130, 142), 7, [['5', 179, -91]]])
+    assert.deepEqual([rects.slice(0, 4), rects.length, rising], [frame(140, 79), 7, [['5', 182, -77]]])
     // One whose view is still being made goes without.
     bars.sync({ plants: [{ ...plant, entityId: 4 }], zombies: [] })
     assert.deepEqual([rects.length, shown()], [0, []])
-    // A lily pad's bar (its layer under the cell's own plant) is 6 lower again, under the bar of the plant on it with a
-    // pixel clear between their frames.
-    settings.idVisible = false
+    // A lily pad's bar (its layer under the cell's own plant) is 8 lower, under the bar of the plant on it, their slots a
+    // pixel clear.
     bars.sync({ plants: [plant, { ...plant, typeId: 'test:lilypad', health: 300, maxHealth: 300 }], zombies: [] })
-    assert.deepEqual(rects, [...frame(-295, 92), [-295, 92, 50], [-295, 92, 25], ...frame(-295, 86), [-295, 86, 50], [-295, 86, 50]])
-    settings.idVisible = true
+    assert.deepEqual(rects, [...bar(-280, 14, 20), ...bar(-280, 6, 40)])
 
     // In a high view the lawn is shown at 600/720: the layer takes that back, the bar and the slot keep their own size,
-    // and they go where the plant's body is shown, on whole pixels (its middle 270 left of the layer's, its top 95 above
-    // and its bottom 35 above it, each by 600/720), the bar its own 5 lower.
+    // and they go where the plant is shown, on whole pixels (it stands 260 left of the layer's middle and 20 above it, each
+    // by 600/720).
     scale = 600 / 720
     bars.sync({ plants: [plant], zombies: [] })
     const high = labels.filter(({ node }) => node.parent!.children.includes(node)).map(({ text, at }) => [text, ...at])
-    assert.deepEqual([layer.children[0].scale.x, rects.slice(0, 5), high], [720 / 600, [...frame(-250, 76), [-250, 76, 50]], [['1', -209, -30]]])
+    assert.deepEqual([layer.children[0].scale.x, rects.slice(0, 5), high], [720 / 600, [...frame(-237, 11), [-237, 11, 40, 3]], [['1', -195, -9]]])
     scale = 1
     Object.assign(settings, { hpVisible: false, idVisible: false })
     bars.sync({ plants: [plant], zombies: [zombie] })

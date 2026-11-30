@@ -168,6 +168,12 @@ export class PlantView implements EntityView<PlantSnapshot> {
         return { body: plantRectAt(definition.body, team, plant.x, plant.y), ...attack ? { attack: plantRectAt(attack, team, plant.x, plant.y) } : {} }
     }
 
+    /** Where it stands on the board, what `/hp` has its bar under: the middle of its place in its cell, and the bottom of its body. */
+    footing(plant: PlantSnapshot): { x: number, y: number } {
+        const { body } = this.context.content.definitions.plants[plant.typeId]
+        return { x: plant.x + PLANT_WIDTH / 2, y: plant.y + body.y + body.height }
+    }
+
     private get clips(): Record<string, ClientAnimationClip | undefined> {
         const { content, plant } = this.context
         return content.animations.resolve(plant.typeId)
