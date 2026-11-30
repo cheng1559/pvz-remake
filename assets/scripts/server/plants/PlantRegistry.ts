@@ -13,6 +13,7 @@ import { ScaredyShroom } from './ScaredyShroom'
 import { Shooter } from './Shooter'
 import { SunShroom } from './SunShroom'
 import { TallNut } from './TallNut'
+import { Threepeater } from './Threepeater'
 import { WallNut } from './WallNut'
 
 /** A kind of plant: Plant or a class that extends it. */
@@ -36,7 +37,7 @@ export class PlantRegistry {
 
     constructor() {
         const kinds: Record<string, PlantClass> = {
-            plant: Plant, shooter: Shooter, scaredyshroom: ScaredyShroom, producer: Producer, sunshroom: SunShroom, fuse: FusePlant,
+            plant: Plant, shooter: Shooter, threepeater: Threepeater, scaredyshroom: ScaredyShroom, producer: Producer, sunshroom: SunShroom, fuse: FusePlant,
             potatomine: PotatoMine, chomper: Chomper, gravebuster: GraveBuster, hypnoshroom: HypnoShroom, wallnut: WallNut, tallnut: TallNut, bowlingnut: BowlingNut,
         }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)

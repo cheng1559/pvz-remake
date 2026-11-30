@@ -26,12 +26,12 @@ export function startPlantAnimations(plant: Plant, definition: PlantDefinition, 
     plant.animationStarted(asleep, random)
 }
 
-/** Plant::FindTargetAndFire: the plant starts a shot, so its blink ends and its layers play their firing clips from the start. */
-export function firePlantAnimation(plant: Plant, definition: PlantDefinition, random: AnimationRandom): void {
+/** Plant::FindTargetAndFire: the plant starts a shot, so its blink ends and these `layers` of it play their firing clips from the start. */
+export function firePlantAnimation(plant: Plant, definition: PlantDefinition, layers: readonly string[], random: AnimationRandom): void {
     const animation = definition.animation
     if (!animation || !plant.animations) return
     endBlink(plant)
-    playLayers(animation, plant, animation.fire, random)
+    playLayers(animation, plant, Object.fromEntries(layers.map(layer => [layer, animation.fire![layer]])), random)
 }
 
 /**

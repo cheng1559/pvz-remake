@@ -260,6 +260,24 @@
     "plantingEffectY": 15,
     "scale": 1
   },
+  "pvz:threepeater": {
+    "visual": {"nameKey": "THREEPEATER"},
+    "view": "threepeater",
+    "packet": {"placement": {"scale": 0.5, "offsetX": 5.0, "offsetY": 10.0}},
+    "clips": {
+      "body": {"reanimId": "pvz:threepeater", "x": 0, "y": 0},
+      "idleHead1": {"reanimId": "pvz:threepeater_head_idle1", "x": 0, "y": 0, "attachmentTrackId": "anim_head1"},
+      "idleHead2": {"reanimId": "pvz:threepeater_head_idle2", "x": 0, "y": 0, "attachmentTrackId": "anim_head2"},
+      "idleHead3": {"reanimId": "pvz:threepeater_head_idle3", "x": 0, "y": 0, "attachmentTrackId": "anim_head3"},
+      "shootHead1": {"reanimId": "pvz:threepeater_shoot1", "x": 0, "y": 0, "attachmentTrackId": "anim_head1", "blend": 0.1},
+      "shootHead2": {"reanimId": "pvz:threepeater_shoot2", "x": 0, "y": 0, "attachmentTrackId": "anim_head2", "blend": 0.1},
+      "shootHead3": {"reanimId": "pvz:threepeater_shoot3", "x": 0, "y": 0, "attachmentTrackId": "anim_head3", "blend": 0.1},
+      "blink1": {"reanimId": "pvz:threepeater_blink1", "x": 0, "y": 0, "attachmentTrackId": "anim_face1", "fullLastFrame": true},
+      "blink2": {"reanimId": "pvz:threepeater_blink2", "x": 0, "y": 0, "attachmentTrackId": "anim_face2", "fullLastFrame": true},
+      "blink3": {"reanimId": "pvz:threepeater_blink3", "x": 0, "y": 0, "attachmentTrackId": "anim_face3", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -51}, "scale": 1
+  },
   "pvz:tallnut": {
     "visual": {"nameKey": "TALL_NUT"},
     "view": "tallnut",

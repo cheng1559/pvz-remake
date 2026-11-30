@@ -11,6 +11,7 @@ import { GraveBusterView } from './GraveBusterView'
 import { HypnoShroomView } from './HypnoShroomView'
 import { WallNutView } from './WallNutView'
 import { TallNutView } from './TallNutView'
+import { ThreepeaterView } from './ThreepeaterView'
 import { BowlingNutView } from './BowlingNutView'
 
 export class PlantViewRegistry extends EntityViewRegistry<PlantViewContext, PlantView> {
@@ -20,7 +21,7 @@ export class PlantViewRegistry extends EntityViewRegistry<PlantViewContext, Plan
         // presentation names none), and each kind of plant (PlantDefinition.kind, its server class) has its own view by
         // the same name, which adds what that kind does.
         const views: Record<string, typeof PlantView> = {
-            plant: PlantView, shooter: ShooterView, scaredyshroom: ScaredyShroomView, producer: ProducerView, sunshroom: SunShroomView,
+            plant: PlantView, shooter: ShooterView, threepeater: ThreepeaterView, scaredyshroom: ScaredyShroomView, producer: ProducerView, sunshroom: SunShroomView,
             fuse: FusePlantView, potatomine: PotatoMineView, chomper: ChomperView, gravebuster: GraveBusterView,
             hypnoshroom: HypnoShroomView, wallnut: WallNutView, tallnut: TallNutView, bowlingnut: BowlingNutView,
         }

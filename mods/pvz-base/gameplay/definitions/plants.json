@@ -343,6 +343,36 @@
       "blink": {"clip": "blink"}
     }
   },
+  "pvz:threepeater": {
+    "kind": "threepeater",
+    "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "shooter": {
+      "cadenceTicks": {"min": 136, "max": 150},
+      "initialDelayTicks": {"min": 0, "max": 150},
+      "windupTicks": 35,
+      "shotsPerBurst": 1,
+      "burstIntervalTicks": 0,
+      "projectile": "pvz:pea",
+      "offset": {"x": 57.5, "y": 30}
+    },
+    "animation": {
+      "clips": {
+        "body": {"frames": 25, "fps": [15, 20]},
+        "idleHead1": {"frames": 25, "sync": "body"},
+        "idleHead2": {"frames": 25, "sync": "body"},
+        "idleHead3": {"frames": 25, "sync": "body"},
+        "shootHead1": {"frames": 13, "fps": 20, "next": "idleHead1"},
+        "shootHead2": {"frames": 13, "fps": 20, "next": "idleHead2"},
+        "shootHead3": {"frames": 13, "fps": 20, "next": "idleHead3"},
+        "blink1": {"frames": 3, "fps": 15, "once": true},
+        "blink2": {"frames": 3, "fps": 15, "once": true},
+        "blink3": {"frames": 3, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body", "head1": "idleHead1", "head3": "idleHead3", "head2": "idleHead2"},
+      "fire": {"head1": "shootHead1", "head2": "shootHead2", "head3": "shootHead3"},
+      "blink": {"clip": {"blink1": 1, "blink2": 1, "blink3": 1}}
+    }
+  },
   "pvz:tallnut": {
     "kind": "tallnut",
     "maxHealth": 8000, "body": {"x": 10, "y": 0, "width": 80, "height": 80},

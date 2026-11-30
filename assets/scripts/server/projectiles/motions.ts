@@ -20,6 +20,8 @@ export interface MotionLaunch {
     projectile: Projectile
     /** The zombie or plant aimed at, when the launcher aimed at one. */
     target?: number
+    /** The row it is to fly along, which it is on once it has set off: the one it sets off from (`projectile.position`) or another. */
+    row: number
 }
 
 /** One tick of a projectile's flight. */
@@ -58,12 +60,12 @@ export interface ProjectileMotion<State = any> {
     /** A piercing projectile has hit something and flies on (ProjectileDefinition.pierce, Projectile.hits). */
     afterHit?(step: MotionStep, state: State): void
     /**
-     * How far above the ground it is, for what it draws on the ground under it: over the ground of its row
-     * (heightOverRow) when omitted, for one that stays over the row it set off on.
+     * How far above the ground under it it is, for what it draws there, `over` that of its row (heightOverRow): as far when
+     * omitted, for one that stays over the row it set off on.
      */
-    height?(state: State): number
-    /** How far up it has been thrown from where it set off, when the motion throws it: its shadow shrinks the higher. */
-    lift?(state: State): number
+    height?(state: State, over: number): number
+    /** How far up it has been thrown from where it set off, when the motion throws it (`over`, as for height): its shadow shrinks the higher. */
+    lift?(state: State, over: number): number
     /** The way it points, when the motion turns it: an angle from straight right, clockwise on screen. */
     facing?(state: State): number
     /**
@@ -124,13 +126,26 @@ export function heightOverRow(world: World, { definition, position }: Pick<Proje
     return rowGroundY(world.resources.get(LevelStateResource).board, position.row) - (position.y + definition.hitbox.y + definition.hitbox.height)
 }
 
+/** How far over the ground under it a projectile is (ProjectileMotion.height): on its way to its row, not that row's yet. */
+export function heightOverGround(world: World, projectile: Projectile): number {
+    const over = heightOverRow(world, projectile)
+    return world.resources.get(ProjectileMotionsResource).of(projectile).height?.(projectile.motionState, over) ?? over
+}
+
 /** Straight along the row: how a level's mower runs, and what a plant that names no motion fires flies. */
 export const STRAIGHT = 'straight'
 
-function numbers<Key extends string>(state: unknown, keys: readonly Key[], name: string): Record<Key, number> {
-    const source = exact(state, keys, `${name} state`)
-    for (const key of keys) finite(source[key], `${name} state.${key}`)
-    return source as Record<Key, number>
+function numbers<Key extends string, Optional extends string = never>(state: unknown, keys: readonly Key[], name: string,
+    optional: readonly Optional[] = []): Record<Key, number> & Partial<Record<Optional, number>> {
+    const source = exact(state, keys, `${name} state`, optional)
+    for (const key of Object.keys(source)) finite(source[key], `${name} state.${key}`)
+    return source as Record<Key, number> & Partial<Record<Optional, number>>
+}
+
+/** How much further down the board the ground of the row it is to fly along is than that of the one it sets off from. */
+function groundToRow({ world, projectile, row }: MotionLaunch): number {
+    const { board } = world.resources.get(LevelStateResource)
+    return rowGroundY(board, row) - rowGroundY(board, projectile.position.row)
 }
 
 /** A zombie's or a plant's body as it faces (`x` its middle), with the side it is on and how fast it walks on. */
@@ -155,23 +170,50 @@ function targetBody(world: World, definitions: GameplayDefinitions, entity: numb
 export const STRAIGHT_SPEED = 3.33
 
 /**
- * MOTION_STRAIGHT: along its row at its `speed`, the way its side faces. With `lifetimeTicks` it vanishes after as
- * many ticks, before it can hit then, like the puff-shroom's spore (Projectile::CheckForCollision).
+ * `ticksLeft` with a `lifetimeTicks`; on its way to another row, `velocityY`, how far down it goes a tick, and `across`,
+ * how much further down the ground of its row is than that under it.
  */
-const straight: ProjectileMotion<{ ticksLeft: number } | undefined> = {
+interface StraightState { ticksLeft?: number, velocityY?: number, across?: number }
+
+/** MOTION_THREEPEATER (Plant::Fire): how far it goes in its first tick for each row to its own, and the part of that each tick after. */
+const SLANT = { speed: 3, slowing: 0.97 }
+
+/**
+ * MOTION_STRAIGHT: along its row at its `speed`, the way its side faces. With `lifetimeTicks` it vanishes after as
+ * many ticks, before it can hit then, like the puff-shroom's spore (Projectile::CheckForCollision). To another row
+ * (MOTION_THREEPEATER) it slants there as it flies, 100 in all for each row, whatever the board's rows are apart.
+ */
+const straight: ProjectileMotion<StraightState | undefined> = {
     overLow: true,
-    launch: ({ projectile: { definition: { lifetimeTicks } } }) => lifetimeTicks === undefined ? undefined : { ticksLeft: lifetimeTicks },
-    parseState: state => state === undefined ? undefined : numbers(state, ['ticksLeft'], 'straight'),
+    launch(launch) {
+        const { projectile: { definition: { lifetimeTicks }, position }, row } = launch
+        if (lifetimeTicks === undefined && row === position.row) return undefined
+        return {
+            ...(lifetimeTicks === undefined ? {} : { ticksLeft: lifetimeTicks }),
+            ...(row === position.row ? {} : { velocityY: SLANT.speed * (row - position.row), across: groundToRow(launch) }),
+        }
+    },
+    parseState: state => state === undefined ? undefined : numbers(state, [], 'straight', ['ticksLeft', 'velocityY', 'across']),
     move({ projectile, speedScale }, state) {
         projectile.position.x += teamDirection(projectileTeam(projectile)) * (projectile.definition.speed ?? STRAIGHT_SPEED) * speedScale
-        if (state && --state.ticksLeft <= 0) return 'gone'
+        if (!state) return
+        if (state.velocityY !== undefined) {
+            projectile.position.y += state.velocityY
+            state.velocityY *= SLANT.slowing
+            // The ground under it is as much of the way to its row's as it is.
+            state.across! *= SLANT.slowing
+        }
+        if (state.ticksLeft !== undefined && --state.ticksLeft <= 0) return 'gone'
     },
+    height: (state, over) => over - (state?.across ?? 0),
 }
 
+/** `from`: how high over the ground it set off; `across`, as StraightState's. */
 interface LobState {
-    age: number, baseY: number, z: number, velocityX: number, velocityZ: number, ground: number, rotation: number, rotationSpeed: number
+    age: number, baseY: number, z: number, velocityX: number, velocityZ: number, ground: number, from: number, across: number
+    rotation: number, rotationSpeed: number
 }
-const LOB_STATE = ['age', 'baseY', 'z', 'velocityX', 'velocityZ', 'ground', 'rotation', 'rotationSpeed'] as const
+const LOB_STATE = ['age', 'baseY', 'z', 'velocityX', 'velocityZ', 'ground', 'from', 'across', 'rotation', 'rotationSpeed'] as const
 /**
  * Plant::Fire and Projectile::UpdateLobMotion: thrown up at `rise` to come down `flightTicks` later under `gravity`,
  * `targetOffset` short of its target `leadTicks` ahead of where it walks, at least `minRange` away, or at `noTargetX`
@@ -191,11 +233,12 @@ const LOB = {
 
 /**
  * MOTION_LOBBED: thrown up to come down on its target (LOB), tumbling as it flies. `z` is its height from where it set
- * off, down as the original's. It lands when the bottom of its hitbox reaches the ground of its row (`ground`, as far
- * down from where it set off), whatever its size.
+ * off, down as the original's. It lands when the bottom of its hitbox comes down to the ground of its row (`ground`, as
+ * far down from where it set off), whatever its size, of another row than it set off from too.
  */
 const lob: ProjectileMotion<LobState> = {
-    launch({ world, definitions, projectile, target }) {
+    launch(launch) {
+        const { world, definitions, projectile, target } = launch
         const { definition, position } = projectile
         const { hitbox, flightTicks = LOB.flightTicks, rotation = LOB.rotation, spin: [slowest, fastest] = LOB.spin } = definition
         const direction = teamDirection(projectileTeam(projectile)), body = target === undefined ? undefined : targetBody(world, definitions, target)
@@ -206,10 +249,11 @@ const lob: ProjectileMotion<LobState> = {
         const rangeX = mirror + (body ? direction * (body.x + body.walk * LOB.leadTicks - position.x) - LOB.targetOffset
             // Mirrored across the board for one thrown left.
             : direction * ((direction > 0 ? LOB.noTargetX : left + right - LOB.noTargetX) - position.x))
-        const rangeY = body ? body.top - position.y : 0
+        const across = groundToRow(launch), from = heightOverRow(world, projectile)
+        const rangeY = body ? body.top - position.y : across
         const spin = slowest + world.resources.get(RandomResource).nextFloat() * (fastest - slowest)
         return {
-            age: 0, baseY: position.y, z: 0, ground: rowGroundY(board, position.row) - (position.y + hitbox.y + hitbox.height),
+            age: 0, baseY: position.y, z: 0, ground: from + across, from, across,
             velocityX: direction * Math.max(LOB.minRange, rangeX) / flightTicks,
             // Up as hard as the one gravity brings back down in its flight: the original's 7 for its 120 ticks.
             velocityZ: rangeY / flightTicks - LOB.rise * flightTicks / LOB.flightTicks,
@@ -218,14 +262,20 @@ const lob: ProjectileMotion<LobState> = {
         }
     },
     parseState: state => numbers(state, LOB_STATE, 'lob'),
-    move({ projectile: { position } }, state) {
+    move({ projectile: { position, definition: { flightTicks = LOB.flightTicks } } }, state) {
         state.age++
         state.rotation += state.rotationSpeed
         state.velocityZ += LOB.gravity
         position.x += state.velocityX
-        state.z = Math.min(state.z + state.velocityZ, state.ground)
+        // The ground under it comes to its row's as it comes down there.
+        const left = Math.max(0, flightTicks - state.age)
+        state.across *= left / (left + 1)
+        state.z += state.velocityZ
+        // The ground of a row further up is over where it set off: it comes down on it.
+        const landed = state.velocityZ > 0 && state.z >= state.ground
+        if (landed) state.z = state.ground
         position.y = state.baseY + state.z
-        if (state.z === state.ground) return 'landed'
+        if (landed) return 'landed'
     },
     aim({ world, projectile }, state) {
         // Projectile::UpdateLobMotion checks its height only after the first ticks: then it must be coming down, and
@@ -241,7 +291,8 @@ const lob: ProjectileMotion<LobState> = {
         const zombies = height < LOB.zombieLandingHeight - (overWater ? POOL_DEPTH : 0), plants = height < LOB.plantLandingHeight
         return zombies && plants ? 'row' : zombies ? 'zombies' : plants ? 'plants' : 'none'
     },
-    lift: state => -state.z,
+    height: (state, over) => over - state.across,
+    lift: (state, over) => over - state.across - state.from,
     facing: state => state.rotation,
     // Projectile::GetDamageFlags: a lobbed projectile comes down over a screen door or a newspaper.
     fromAbove: true,

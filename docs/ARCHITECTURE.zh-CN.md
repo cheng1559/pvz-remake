@@ -459,6 +459,7 @@ flowchart LR
 | --- | --- | --- |
 | `plant` | `Plant` | 莲叶 |
 | `shooter` | `Shooter` | 豌豆射手、双重射手、寒冰射手、小喷菇、大喷菇 |
+| `threepeater` | `Threepeater` | 三重射手 |
 | `scaredyshroom` | `ScaredyShroom`（继承 `Shooter`） | 胆小菇 |
 | `producer` | `Producer` | 向日葵 |
 | `sunshroom` | `SunShroom`（继承 `Producer`） | 阳光菇 |
@@ -683,7 +684,7 @@ flowchart LR
 | `GraveBusterView` | 下沉 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |
-| `ScaredyShroomView`、`HypnoShroomView` | 没有自己的额外表现 |
+| `ThreepeaterView`、`ScaredyShroomView`、`HypnoShroomView` | 没有自己的额外表现 |
 
 视图通过 `this.own(plant, field, check)` 读取只有其类型的类才展示的内容（它的 `snapshotOwn`，即快照的 `own`：生产类植物的 `produceTicks`，大嘴花的 `phase` 和 `prey`）。
 

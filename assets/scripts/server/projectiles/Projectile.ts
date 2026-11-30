@@ -105,12 +105,14 @@ export class Projectile {
     }
 
     /**
-     * It sets off where it is, which its motion may adjust, for `team` (the plants' when its launcher gives none),
-     * aimed at `target`: its motion starts what it keeps (ProjectileMotion.launch).
+     * It sets off where it is, which its motion may adjust, for `team` (the plants' when its launcher gives none), aimed
+     * at `target`, to fly along `row` (the one it is on when its launcher gives none): its motion starts what it keeps
+     * (ProjectileMotion.launch).
      */
-    launch(world: World, definitions: GameplayDefinitions, team?: Team, target?: number): void {
+    launch(world: World, definitions: GameplayDefinitions, team?: Team, target?: number, row = this.position.row): void {
         if (team) this.team = team
-        const state = world.resources.get(ProjectileMotionsResource).resolve(this.motion).launch?.({ world, definitions, projectile: this, target })
+        const state = world.resources.get(ProjectileMotionsResource).resolve(this.motion).launch?.({ world, definitions, projectile: this, target, row })
+        this.position.row = row
         if (state === undefined) delete this.motionState
         else this.motionState = state
     }
@@ -179,8 +181,8 @@ export class Projectile {
     snapshot(world: World): ProjectileSnapshot {
         const { id: entity, position } = this
         const motion = world.resources.get(ProjectileMotionsResource).of(this)
-        const height = motion.height?.(this.motionState) ?? heightOverRow(world, this), facing = motion.facing?.(this.motionState)
-        const lift = motion.lift?.(this.motionState) ?? 0, own = this.snapshotOwn()
+        const over = heightOverRow(world, this), height = motion.height?.(this.motionState, over) ?? over, facing = motion.facing?.(this.motionState)
+        const lift = motion.lift?.(this.motionState, over) ?? 0, own = this.snapshotOwn()
         // Made for every projectile every tick: built field by field, without spreads.
         const snapshot: ProjectileSnapshot = { entityId: entity, typeId: this.typeId, x: position.x, y: position.y, row: position.row, age: this.age }
         if (this.team === 'zombies') snapshot.team = 'zombies'
@@ -228,8 +230,11 @@ export class ProjectileFactory {
 
 export const ProjectileFactoryResource = defineResource<ProjectileFactory>('pvz:projectile-factory')
 
-/** What a projectile sets off as: its type, where, by which motion, and its launcher's side, aim and `overrides`. */
-export interface ProjectileLaunch { typeId: string, position: Position, motion: string, overrides?: ProjectileOverrides, team?: Team, target?: number }
+/**
+ * What a projectile sets off as: its type, where, by which motion, and its launcher's side, aim and `overrides`; `row`,
+ * the one it is to fly along, when it is another than where it sets off.
+ */
+export interface ProjectileLaunch { typeId: string, position: Position, row?: number, motion: string, overrides?: ProjectileOverrides, team?: Team, target?: number }
 
 /**
  * A new projectile sets off at `position`, flying by its launcher's `motion` (a registered kind): of its type's kind,
@@ -242,7 +247,7 @@ export function launchProjectile(world: World, definitions: GameplayDefinitions,
     const projectile = world.resources.get(ProjectileFactoryResource).create(launch.typeId, definition, launch.motion)
     projectile.id = entity
     projectile.position = { ...launch.position }
-    projectile.launch(world, definitions, launch.team, launch.target)
+    projectile.launch(world, definitions, launch.team, launch.target, launch.row)
     creator.insert(world.projectiles, projectile)
     return entity
 }

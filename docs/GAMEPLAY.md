@@ -440,6 +440,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Ice-shroom | 75 | 5000 | 3500 | Night; freezes every hostile zombie |
 | Doom-shroom | 125 | 5000 | 3500 | Night; 1800 within 250 px, three rows each way; crater |
 | Lily Pad | 25 | 750 | — | Water only |
+| Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
 | Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
 | Bowling Wall-nut, Explode-o-nut (hidden) | 0 | 0 | — | Wall-nut Bowling's rolling nuts |
@@ -542,6 +543,15 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
 - It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the plant in hand does not. **Differs from the original**: a sleeping mushroom's Zs float with it, where the original's are an animation of their own that stays still.
 - Its almanac entry uses the pool background with the pool's water over it, 145 px up (`AlmanacDialog::DrawPlants`), where it floats by its own time.
+
+### Threepeater
+
+- 325 sun, 750-tick recharge, 300 health. No level awards it yet.
+- It is a shooter of its own kind (`Threepeater`), on the Peashooter's rhythm (`Plant::LaunchThreepeater`). With a target ahead in its row or in a row next to it, all three heads shoot: the bottom head the row below, the middle one its own and the top one the row above, whether that row has a target or not. A head whose row is off the lawn or not one of the level's `activeRows` holds still (`Board::RowCanHaveZombies`), and a target there does not set the others off. The pool's rows count as any other.
+- The peas leave together, 34 ticks after the heads start, all from one place (45 and 10 from the plant's corner), each doing 20.
+- A pea for a row next to its own is on that row from the start and hits nothing in another. It slants there as it flies along (`MOTION_THREEPEATER`): 3 px in its first tick and 0.97 of that each tick after, 100 px in all, on the pool too, whose rows are 85 apart.
+- A blink is one head's, any of the three (`Plant::DoBlink`).
+- **Differs from the original:** a slanting pea's shadow goes from the ground of the plant's row to the ground of its own. The original puts it 80 px off, which is 17 to 20 px too high for a pea going up and as much too low for one going down.
 
 ### Tall-nut
 

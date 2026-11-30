@@ -457,6 +457,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | --- | --- | --- |
 | `plant` | `Plant` | Lily Pad |
 | `shooter` | `Shooter` | Peashooter, Repeater, Snow Pea, Puff-shroom, Fume-shroom |
+| `threepeater` | `Threepeater` | Threepeater |
 | `scaredyshroom` | `ScaredyShroom` (extends `Shooter`) | Scaredy-shroom |
 | `producer` | `Producer` | Sunflower |
 | `sunshroom` | `SunShroom` (extends `Producer`) | Sun-shroom |
@@ -681,7 +682,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `GraveBusterView` | The sinking |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |
-| `ScaredyShroomView`, `HypnoShroomView` | Nothing of their own |
+| `ThreepeaterView`, `ScaredyShroomView`, `HypnoShroomView` | Nothing of their own |
 
 A view reads what only its kind's class shows (its `snapshotOwn`, the snapshot's `own`: a producer's `produceTicks`, a chomper's `phase` and `prey`) with `this.own(plant, field, check)`.
 

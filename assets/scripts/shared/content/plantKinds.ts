@@ -39,6 +39,7 @@ export const GRAVE_BUSTER_PHASES: readonly GraveBusterPhase[] = ['landing', 'eat
 export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
     plant: [],
     shooter: [],
+    threepeater: [],
     scaredyshroom: SCAREDY_SHROOM_PHASES,
     producer: [],
     sunshroom: SUN_SHROOM_PHASES,

@@ -14,7 +14,7 @@ import type { Zombie } from '../zombies/Zombie'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { destroyZombie, dropZombieHelm, dropZombieShield, flattenZombie, isFlattenableZombie } from '../zombies/damage'
 import { zombiePartDropped } from '../zombies/parts'
-import { heightOverRow, STRAIGHT, STRAIGHT_SPEED } from './motions'
+import { heightOverGround, STRAIGHT, STRAIGHT_SPEED } from './motions'
 import { Projectile, type ProjectileConfig, type ProjectileHit, type ProjectileTarget } from './Projectile'
 
 /** LawnMower::mChompCounter: a mower a zombie sets off chews on it for less than on the ones it runs into after. */
@@ -53,7 +53,7 @@ export class MowingProjectile extends Projectile {
 
     /** A row's, or one a plant fires along the ground: not one that flies over it. */
     ridesRow(world: World): boolean {
-        return this.motion === STRAIGHT && heightOverRow(world, this) <= 0
+        return this.motion === STRAIGHT && heightOverGround(world, this) <= 0
     }
 
     /**

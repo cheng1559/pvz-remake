@@ -427,7 +427,10 @@
       ],
       "animations": [
         "anim_idle"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:threepeater"
+      }
     },
     "head1": {
       "slots": [
@@ -436,12 +439,19 @@
       "animations": [
         "anim_head_idle1",
         "anim_shooting1"
-      ]
+      ],
+      "exports": {
+        "anim_head_idle1": "pvz:threepeater_head_idle1",
+        "anim_shooting1": "pvz:threepeater_shoot1"
+      }
     },
     "face1": {
       "animations": [
         "anim_blink1"
-      ]
+      ],
+      "exports": {
+        "anim_blink1": "pvz:threepeater_blink1"
+      }
     },
     "head2": {
       "slots": [
@@ -450,12 +460,19 @@
       "animations": [
         "anim_head_idle2",
         "anim_shooting2"
-      ]
+      ],
+      "exports": {
+        "anim_head_idle2": "pvz:threepeater_head_idle2",
+        "anim_shooting2": "pvz:threepeater_shoot2"
+      }
     },
     "face2": {
       "animations": [
         "anim_blink2"
-      ]
+      ],
+      "exports": {
+        "anim_blink2": "pvz:threepeater_blink2"
+      }
     },
     "head3": {
       "slots": [
@@ -464,12 +481,19 @@
       "animations": [
         "anim_head_idle3",
         "anim_shooting3"
-      ]
+      ],
+      "exports": {
+        "anim_head_idle3": "pvz:threepeater_head_idle3",
+        "anim_shooting3": "pvz:threepeater_shoot3"
+      }
     },
     "face3": {
       "animations": [
         "anim_blink3"
-      ]
+      ],
+      "exports": {
+        "anim_blink3": "pvz:threepeater_blink3"
+      }
     }
   },
   "tanglekelp": {
