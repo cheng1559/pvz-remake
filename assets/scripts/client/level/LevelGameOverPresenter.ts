@@ -197,7 +197,8 @@ export class LevelGameOverPresenter {
             // The original hides the winner while relocating it to the doorway row.
             // Keep that approach visible so a wide viewport never reveals a teleport.
             const y = animateCurve(0, PAN_START, this.ticks, this.winner.y, this.presentation.winnerY, 'ease-in-out')
-            const x = animateCurve(0, PAN_START, this.ticks, this.winner.x, Math.max(this.winner.x, this.presentation.clipX), 'ease-in-out')
+            const { clipX, winnerShiftX = 0 } = this.presentation
+            const x = animateCurve(0, PAN_START, this.ticks, this.winner.x, Math.max(this.winner.x + winnerShiftX, clipX), 'ease-in-out')
             // Late loss thresholds can put the root behind the doorway already.
             // Approach in front of the door, then start the clipped walk from its edge.
             this.entities.syncGameOverWinner({ ...this.winner, x }, this.ticks < PAN_START ? this.entityLayer : this.winnerLayer,

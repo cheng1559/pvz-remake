@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { loadScript } from '../loadScript'
-import { animateCurveFloat } from '@/shared/content/animation'
+import { animateCurve, animateCurveFloat } from '@/shared/content/animation'
 import { PLANT_WAKE_TICKS } from '@/shared/content/plantKinds'
 import { TimeBlends } from '@/client/level/TimeBlends'
 import { TIME_CHANGE_TICKS } from '@/shared/content/gameplay'
@@ -250,6 +250,33 @@ test("zombies getting in as the time of day changes find the door blending as th
         assert.deepEqual([doors(), drawn()], [[['GameOverDoorInterior', 'night interior', { x: -526, y: 104 }, true],
             ['GameOverDoorMask', 'night doorway', { x: -530, y: 98 }, true]], []], "after the change, the new time's door alone")
     }
+})
+
+test("Zombie::WalkIntoHouse: the winner comes to its board's door, on a pool's from 80 further left, and no further than the door's edge", async () => {
+    const at: number[][] = []
+    const { LevelGameOverPresenter } = load('assets/scripts/client/level/LevelGameOverPresenter.ts', {
+        cc: { Sprite: { SizeMode: {} }, Mask: { Type: { GRAPHICS_RECT: 0 } } },
+        '@/shared/content/animation': { animateCurve, animateCurveFloat },
+        '@/client/sound/SoundSystem': { SoundEffect: {}, SoundSystem: { play: async () => {} } },
+        '@/client/view/SpriteBlend': { SpriteBlend: class { end() {} } },
+        '@/client/view/uiNode': { uiNode: () => ({ node: { setSiblingIndex() {}, setPosition() {}, setScale() {} }, sprite: { node: { setSiblingIndex() {}, setPosition() {}, setScale() {} } }, graphics: { clear() {}, node: {} } }) },
+        '@/client/view/ClientViewport': { fitViewport() {} },
+    })
+    const boards = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/boards.json', 'utf8'))
+    /** Where a zombie that won at `x` is as it comes to the door, and at the start. */
+    const comes = (board: string, x: number) => {
+        at.length = 0
+        const entities = { syncGameOverWinner: (winner: { x: number }, _layer: object, _walked: number, y: number) => at.push([winner.x, y]) }
+        const shown = new LevelGameOverPresenter({ setPosition() {} }, {}, { getSiblingIndex: () => 3 }, {}, entities, { stop() {} }, boards[board].gameOver, {}, { images: {}, frames: {} })
+        shown.sync({ zombies: [{ entityId: 1, x, y: 400 }] }, [{ type: 'levelLost', data: { zombieId: 1 } }])
+        shown.update(0)
+        shown.update(1.5)
+        return at
+    }
+    assert.deepEqual(comes('pvz:frontyard', -100), [[-100, 400], [-100, 290]])
+    assert.deepEqual(comes('pvz:frontyard', -175), [[-175, 400], [-123, 290]], "the football zombie's, behind the door's edge")
+    assert.deepEqual(comes('pvz:pool', -100), [[-100, 400], [-172, 290]])
+    assert.deepEqual(comes('pvz:pool', -175), [[-175, 400], [-172, 290]])
 })
 
 test("/time's change of time of day is drawn the same by everything it blends: begun, shown the new time, blended, ended (TimeBlends)", async () => {

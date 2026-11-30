@@ -604,7 +604,7 @@ See [Mod Lab](../mods/example/README.md) and [Mods](MODS.md).
 `LevelGameOverPresenter` plays the loss while the server snapshot stays frozen:
 
 - The first 150 failure ticks visibly move the winning zombie from its current row to the doorway; then the house-entry walk and the camera pan continue.
-- The approach stays in front of the doorway frame and outside its clipping layer. Loss positions behind the doorway edge, such as the pole vaulter's, move to that edge during the approach before entering the clipping layer.
+- The approach stays in front of the doorway frame and outside its clipping layer. On a pool's board it walks in from 80 px further left (`winnerShiftX`, `Zombie::WalkIntoHouse`). Positions behind the doorway edge, every one on a pool's board and the pole vaulter's on the front yard, move to that edge during the approach before entering the clipping layer.
 - `ZombieView.syncGameOverWalk` moves the winner and its shadow into the layer of each phase, shows both, and advances the walk cycle through both phases without restarting it.
 - Other animations pause, while the flag, the surprise mark and the other entries in the winner's `EntityAttachments` list (the original's `mAttachmentID`) keep playing.
 - The failure sequence lasts 1100 ticks, with its existing sound cues.

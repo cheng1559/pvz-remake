@@ -1,5 +1,5 @@
 import type { World } from '@/server/state/World'
-import { chooserSeeds, type GameplayDefinitions, type LevelDefinition } from '@/shared/content/gameplay'
+import { chooserSeeds, type GameplayDefinitions, hasWater, type LevelDefinition, type PlantSeedDefinition } from '@/shared/content/gameplay'
 import { cheatSeedEntries, seedChoiceComplete } from '@/shared/content/chooserPages'
 import { chooserEntryKey, type ChooserEntry, type GameCommand, type Team, type WorldSnapshot } from '@/shared/protocol'
 import { packetTeam } from '@/shared/content/teams'
@@ -186,11 +186,16 @@ export function seedChooserSnapshot(world: World, definitions: GameplayDefinitio
     const bank = world.resources.get(SeedBankResource)
     const firstAdventure = world.resources.get(TutorialResource).firstAdventure
     const special = firstAdventure ? getActiveTutorial(world)?.chooserWarnings : undefined
-    // A repick asks nothing before its Let's Rock: no warning, as Survival's repick leaves out its sun and pool ones.
+    const picked = (what: (seed: PlantSeedDefinition) => boolean) => bank.packets.some(packet => {
+        const seed = packet && definitions.seeds[packet.seedId]
+        return seed?.kind === 'plant' && what(seed)
+    })
+    // A repick asks nothing before its Let's Rock: no warning, as Survival's repick leaves out its sun and pool ones. The
+    // pool's is not asked after the sun's.
     const warnings = bank.repick ? [] : [
         ...(special?.seed && !bank.packets.some(packet => packet?.seedId === special.seed!.id) ? [special.seed.warning] : []),
-        ...(bank.packets.some(packet => { const seed = packet && definitions.seeds[packet.seedId]; return seed?.kind === 'plant' && !!definitions.plants[seed.id].producer })
-            ? [] : [special?.sunWarning ?? 'SEED_CHOOSER_SUN_WARNING']),
+        ...(!picked(seed => !!definitions.plants[seed.id].producer) ? [special?.sunWarning ?? 'SEED_CHOOSER_SUN_WARNING']
+            : hasWater(world.resources.get(LevelStateResource).terrain) && !picked(seed => seed.placement === 'water') ? ['SEED_CHOOSER_POOL_WARNING'] : []),
     ]
     const { offer, slots } = worldOffer(world, definitions)
     return {

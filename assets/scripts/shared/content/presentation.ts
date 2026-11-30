@@ -1088,8 +1088,8 @@ function parseDave(value: unknown, name: string): PresentationDefinitions['dave'
 
 function parseBoard(value: unknown, name: string): BoardPresentation {
     const board = allFields<BoardPresentation>(value, name, {
-        gameOver: (value, name) => allFields<BoardPresentation['gameOver']>(value, name, {
-            title: nonEmptyString, interior: point, doorway: point, clipX: finite, winnerY: finite, panX: finite,
+        gameOver: (value, name) => fields<BoardPresentation['gameOver']>(value, name, ['title', 'interior', 'doorway', 'clipX', 'winnerY', 'panX'], {
+            title: nonEmptyString, interior: point, doorway: point, clipX: finite, winnerShiftX: finite, winnerY: finite, panX: finite,
         }),
         times: table(parseBoardTime),
     })
@@ -1379,8 +1379,9 @@ export interface BoardPresentation {
     /**
      * The zombies winning (CutScene::UpdateZombiesWon): the title that comes up (ZOMBIESWON), where the house's door
      * lies (Board::DrawHouseDoorBottom draws its `interior` under the winner, Board::DrawHouseDoorTop its `doorway` frame
-     * over it), the board x the winner is cut off at behind the doorway, the y it walks in at, and how far the camera
-     * pans to the house. The same at every time: each time's door pictures (BoardTimePresentation.door) are made to lie
+     * over it), the board x the winner is cut off at behind the doorway, how much further right it walks in from
+     * (`winnerShiftX`; 0 when left out; Zombie::WalkIntoHouse), the y it walks in at, and how far the camera pans to the house.
+     * The same at every time: each time's door pictures (BoardTimePresentation.door) are made to lie
      * alike (tools/pvz/doors.py), so a change of time blends them as the lawn.
      */
     readonly gameOver: {
@@ -1388,6 +1389,7 @@ export interface BoardPresentation {
         readonly interior: { readonly x: number; readonly y: number }
         readonly doorway: { readonly x: number; readonly y: number }
         readonly clipX: number
+        readonly winnerShiftX?: number
         readonly winnerY: number
         readonly panX: number
     }

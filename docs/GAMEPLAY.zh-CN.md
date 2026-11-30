@@ -390,7 +390,7 @@
 - **铁铲。**铁铲槽跟随种子栏的宽度（`Board::GetSeedBankExtraWidth`）：六个及以下卡槽时 x = 456，七个时 516，八个时 532，九个时 568，十个时 609。选卡期间隐藏，开场结束后显示。
 - **预览僵尸。**它们的提示框复用共享的按钮与提示框控件，以及表现定义中已本地化的 `nameKey`，限制在预览区域内，在确认选择、游戏暂停或有对话框打开时隐藏。玩家拥有图鉴（`unlocks.almanac`）后，图鉴中收录的预览僵尸（按 `nameKey` 匹配）会在提示框中加上"点击查看"；点击后播放点击音效，在暂停的关卡上打开图鉴的僵尸页并定位到该条目，关闭后回到选卡界面（`SeedChooserScreen::MouseDown`、`AlmanacDialog::ShowZombie`）。
 - **图鉴与商店按钮。**图鉴和商店解锁后，原版按钮出现在 (560, 572) 和 (680, 572)。从这里打开的商店，返回按钮显示为"返回"（GO BACK）。
-- **警告。**关卡开始前，选卡界面依次给出关卡脚本 `chooserWarnings` 所列的警告（`SeedChooserScreen::OnStartButton`）；之后若种子栏中没有产阳光的植物，再给出阳光警告（`SEED_CHOOSER_SUN_WARNING`，或脚本的 `sunWarning`）。在任何一条警告中选择重新选卡，都会中止开始。
+- **警告。**关卡开始前，选卡界面依次给出关卡脚本 `chooserWarnings` 所列的警告（`SeedChooserScreen::OnStartButton`）；之后若种子栏中没有产阳光的植物，再给出阳光警告（`SEED_CHOOSER_SUN_WARNING`，或脚本的 `sunWarning`）；没有给出阳光警告，且场地有水、种子栏中没有水生植物（`placement` 为 `water` 的种子）时，给出泳池警告（`SEED_CHOOSER_POOL_WARNING`），不管玩家有没有水生植物。在任何一条警告中选择重新选卡，都会中止开始。
 - **绘制顺序。**选卡卡片及其图片按阅读顺序绘制，后一张盖在前一张之上，与 `SeedChooserScreen::Draw` 和 `SeedBank::Draw` 从左到右的顺序一致。`LevelSeedChooser` 按种子的位置摆放每张卡片，未解锁种子的位置留空，而不是按预览图序号排列，其表现使用共享时钟。
 - **鼠标滚轮。**选卡界面打开时，在关卡上滚动滚轮会翻页（`/cheatseed` 的各页）。滚轮由关卡根节点监听，因为任何监听鼠标事件的节点都会接收其上方的所有按下操作（`NodeEventProcessor._handleMouseDown`），例如菜单按钮的点击。模组可以重新设计翻页按钮的外观（`LevelSeedChooser.pageTurners`），并通过包装 `LevelView.attachSeedChooser` 为每个选卡界面添加内容。
 - 测试选卡界面时，开着 `/cheatseed` 开始关卡：此时提供全部种子，多于卡槽数，因此任何没有固定种子栏、也不用传送带的关卡都会打开选卡界面。

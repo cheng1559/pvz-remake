@@ -615,6 +615,30 @@ test('a save made during a repick holds none, the client part neither, and loads
         'the first frame shows the bank from before the repick')
 })
 
+test('SeedChooserScreen::OnStartButton: on a board with water, a bank with no aquatic plant is warned of, unless the sun was asked about', () => {
+    const asked = (level: object, picks: string[]) => {
+        const changed = source('levels')
+        changed.levels['pvz:adventure-1-9'] = { ...changed.levels['pvz:adventure-1-9'], ...level }
+        const game = new LocalIntegratedGame(definitions, parseGameplayLevels(changed, definitions), undefined, true)
+        game.start(options)
+        for (const id of picks) command(game, { type: 'chooseSeed', seedId: `pvz:${id}` })
+        assert.deepEqual(chosen(game), picks.map(id => `pvz:${id}`))
+        const { warnings } = game.render().seedChooser!
+        for (const id of seeds.filter(id => !picks.includes(id.slice(4))).slice(0, 6 - picks.length)) command(game, { type: 'chooseSeed', seedId: id })
+        command(game, { type: 'confirmSeeds' })
+        command(game, { type: 'completeIntro' })
+        game.debugCommand('/repick')
+        assert.equal(game.render().seedChooser?.warnings, undefined, 'a repick asks nothing')
+        return warnings
+    }
+    const pool = { board: 'pvz:pool', activeRows: [0, 1, 2, 3, 4, 5] }
+    assert.deepEqual(asked(pool, ['sunflower', 'peashooter']), ['SEED_CHOOSER_POOL_WARNING'])
+    assert.equal(asked(pool, ['sunflower', 'lilypad']), undefined)
+    assert.deepEqual(asked(pool, ['peashooter']), ['SEED_CHOOSER_SUN_WARNING'], 'one of the two')
+    assert.deepEqual(asked(pool, ['lilypad']), ['SEED_CHOOSER_SUN_WARNING'])
+    assert.equal(asked({}, ['sunflower', 'peashooter']), undefined, 'no water on it')
+})
+
 test("a repick asks nothing before its Let's Rock, not even a level's own warnings", () => {
     const levelId = 'pvz:adventure-2-1'
     const game = new LocalIntegratedGame(definitions, levels, undefined, true)
