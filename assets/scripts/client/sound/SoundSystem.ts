@@ -59,6 +59,7 @@ export const SoundEffect = {
     Awooga: 'pvz:awooga',
     Bleep: 'pvz:bleep',
     BigChomp: 'pvz:bigchomp',
+    Bonk: 'pvz:bonk',
     Buzzer: 'pvz:buzzer',
     Bowling: 'pvz:bowling',
     BowlingImpact: 'pvz:bowlingimpact',

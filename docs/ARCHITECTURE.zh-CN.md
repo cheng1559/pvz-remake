@@ -468,6 +468,7 @@ flowchart LR
 | `gravebuster` | `GraveBuster` | 咬咬碑 |
 | `hypnoshroom` | `HypnoShroom` | 迷糊菇 |
 | `wallnut` | `WallNut` | 坚果、爆炸坚果 |
+| `tallnut` | `TallNut` | 高坚果 |
 | `bowlingnut` | `BowlingNut` | 坚果保龄球中的坚果 |
 
 每个定义恰好带有其类型接受的定义字段，不带其他类型接受的字段（`checkKindFields`），因此一株植物至多有一种攻击或能力：
@@ -678,6 +679,7 @@ flowchart LR
 | `FusePlantView` | 引信燃烧时的抖动和轨道晃动 |
 | `ChomperView` | 猎物的手臂 |
 | `WallNutView` | 裂纹 |
+| `TallNutView` | 裂开时掉渣的位置 |
 | `GraveBusterView` | 下沉 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |

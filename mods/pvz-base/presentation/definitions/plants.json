@@ -260,6 +260,21 @@
     "plantingEffectY": 15,
     "scale": 1
   },
+  "pvz:tallnut": {
+    "visual": {"nameKey": "TALL_NUT"},
+    "view": "tallnut",
+    "packet": {"placement": {"scale": 0.3, "offsetX": 12.0, "offsetY": 22.0}},
+    "almanacOffset": [0, 18],
+    "parts": {"face": "anim_idle"},
+    "crackedFaces": ["pvz:tallnut_cracked1", "pvz:tallnut_cracked2"],
+    "chewParticle": "pvz:wallnuteatsmall",
+    "clips": {
+      "body": {"reanimId": "pvz:tallnut", "x": 0, "y": 0},
+      "blinkTwice": {"reanimId": "pvz:tallnut_blink_twice", "x": 0, "y": 0, "attachmentTrackId": "anim_idle", "fullLastFrame": true},
+      "blinkThrice": {"reanimId": "pvz:tallnut_blink_thrice", "x": 0, "y": 0, "attachmentTrackId": "anim_idle", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -54, "scale": 1.3}, "scale": 1
+  },
   "pvz:doomshroom": {
     "visual": {"nameKey": "DOOM_SHROOM"},
     "view": "fuse",

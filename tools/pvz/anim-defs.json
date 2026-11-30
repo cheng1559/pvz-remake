@@ -562,13 +562,20 @@
       ],
       "animations": [
         "anim_idle"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:tallnut"
+      }
     },
     "face": {
       "animations": [
         "anim_blink_twice",
         "anim_blink_thrice"
-      ]
+      ],
+      "exports": {
+        "anim_blink_twice": "pvz:tallnut_blink_twice",
+        "anim_blink_thrice": "pvz:tallnut_blink_thrice"
+      }
     }
   },
   "seashroom": {

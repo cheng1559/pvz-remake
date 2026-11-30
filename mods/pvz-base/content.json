@@ -50548,7 +50548,10 @@
       "pvz:pool_cleaner_land": "assets/reanim/pool_cleaner_land.json",
       "pvz:pool_cleaner_water": "assets/reanim/pool_cleaner_water.json",
       "pvz:pool_cleaner_suck": "assets/reanim/pool_cleaner_suck.json",
-      "pvz:pool_cleaner_landsuck": "assets/reanim/pool_cleaner_landsuck.json"
+      "pvz:pool_cleaner_landsuck": "assets/reanim/pool_cleaner_landsuck.json",
+      "pvz:tallnut": "assets/reanim/tallnut.json",
+      "pvz:tallnut_blink_twice": "assets/reanim/tallnut_blink_twice.json",
+      "pvz:tallnut_blink_thrice": "assets/reanim/tallnut_blink_thrice.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

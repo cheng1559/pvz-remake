@@ -1,5 +1,5 @@
 import { overWater, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
-import { teamDirection, zombieTeam } from '@/shared/content/teams'
+import { mirrorX, PLANT_WIDTH, teamDirection, zombieTeam } from '@/shared/content/teams'
 import { vaultAttack } from '@/shared/content/hitRects'
 import type { ZombieSnapshot } from '@/shared/protocol/index'
 import { boolean } from '@/shared/validate'
@@ -50,6 +50,15 @@ export class PoleVaulterView extends ZombieView {
         // Its leg comes a little short of where it walks on from: made up for as it lands.
         const short = landing ? -landingOffset / this.scale - (end.x - from.x) : 0
         return now.x - from.x + short * (part - water.lands) / (1 - water.lands || 1)
+    }
+
+    /** Zombie::UpdateZombiePolevaulter: a plant stops it in its jump: FOLEY_BONK, and PARTICLE_TALL_NUT_BLOCK over the plant. */
+    static readonly blocked: StageEvent = (stage, event) => {
+        const { typeId, x, y, row, team } = event.data
+        if (typeof typeId !== 'string' || typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number') return
+        void SoundSystem.play(SoundEffect.Bonk, { foley: true })
+        const mirrored = team === 'plants'
+        stage.particle('pvz:tallnutblock', x + mirrorX(60, PLANT_WIDTH, mirrored), y - 20, stage.zombieOrder(row, typeId) + 1, undefined, mirrored)
     }
 
     /** Zombie::UpdateZombiePolevaulter: the vault, and the step it takes; in water, that of leaving it (FOLEY_PLANT_WATER). */

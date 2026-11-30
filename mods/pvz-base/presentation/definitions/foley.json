@@ -4,6 +4,7 @@
   "pvz:splat": {"pitchRange": 10, "variants": ["pvz:splat", "pvz:splat2", "pvz:splat3"]},
   "pvz:plastichit": {"pitchRange": 5, "variants": ["pvz:plastichit", "pvz:plastichit2"]},
   "pvz:grassstep": {"pitchRange": 2},
+  "pvz:bonk": {"pitchRange": 2},
   "pvz:polevault": {"pitchRange": 5},
   "pvz:lawnmower": {"pitchRange": 10},
   "pvz:pool_cleaner": {"pitchRange": 2},

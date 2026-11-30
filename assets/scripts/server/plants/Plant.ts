@@ -229,6 +229,11 @@ export class Plant {
         return this.inedibleTicks !== undefined && !this.asleep(world)
     }
 
+    /** Zombie::UpdateZombiePolevaulter: a zombie vaulting over it is stopped by it, and comes down before it (a tall-nut). */
+    blocksVault(): boolean {
+        return false
+    }
+
     /** It mind-controls what eats it now (the hypno-shroom awake): its eater comes over to its side (mindControl). */
     mindControls(_world: World): boolean {
         return false

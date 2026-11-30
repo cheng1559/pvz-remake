@@ -28,8 +28,13 @@ export class WallNutView extends PlantView {
         if (!face || !this.cracks) throw new Error(`${plant.typeId} needs parts.face and crackedFaces for its cracks`)
         this.body.setTrackSpriteOverride(face, stage === 0 ? null : this.cracks[stage - 1])
         if (this.crackStage >= 0 && stage > this.crackStage && this.context.stage) {
-            this.particle('pvz:wallnuteatlarge', plant.x + 40, plant.y + 10, this.context.stage.plantOrder(plant) + 4, this.tint)
+            this.particle('pvz:wallnuteatlarge', plant.x + 40, plant.y + this.crumbY(), this.context.stage.plantOrder(plant) + 4, this.tint)
         }
         this.crackStage = stage
+    }
+
+    /** Plant::AnimateNuts: how far down from its corner it crumbles as it cracks. */
+    protected crumbY(): number {
+        return 10
     }
 }

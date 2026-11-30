@@ -440,6 +440,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Ice-shroom | 75 | 5000 | 3500 | Night; freezes every hostile zombie |
 | Doom-shroom | 125 | 5000 | 3500 | Night; 1800 within 250 px, three rows each way; crater |
 | Lily Pad | 25 | 750 | — | Water only |
+| Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
 | Bowling Wall-nut, Explode-o-nut (hidden) | 0 | 0 | — | Wall-nut Bowling's rolling nuts |
 
@@ -541,6 +542,14 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
 - It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the plant in hand does not. **Differs from the original**: a sleeping mushroom's Zs float with it, where the original's are an animation of their own that stays still.
 - Its almanac entry uses the pool background with the pool's water over it, 145 px up (`AlmanacDialog::DrawPlants`), where it floats by its own time.
+
+### Tall-nut
+
+- 125 sun, 3000-tick recharge starting at 2000, 8000 health. No level awards it yet.
+- It is a Wall-nut of its own kind (`TallNut`): zombies chew it as they do a Wall-nut, and it cracks under two thirds of its health and under a third, crumbling 32 px higher (`Plant::AnimateNuts`). It blinks twice or thrice, 7:3. Under a third of its health it blinks no more (`Plant::DoBlink`).
+- A Pole Vaulting Zombie whose attack in the air meets it between 0.6 and 0.7 of its jump is stopped (`Zombie::UpdateZombiePolevaulter`, `Plant.blocksVault`): with a bonk and `PARTICLE_TALL_NUT_BLOCK`, it is at once on its walk at the nut, 30 px up, and comes down a pixel a tick. The first plant met counts, in slot order, and of plants stacked the top one.
+- **Not in the original**, whose Pole Vaulting Zombie never goes into water: stopped in water, only its body is 30 px up, as the original's Dolphin Rider Zombie has it (`Zombie::UpdateZombieDolphinRider`). It goes down again a pixel a tick, eating nothing meanwhile, without a splash.
+- The Dolphin Rider Zombie and the Pogo Zombie, which it stops too, are not in yet.
 
 ### Bowling nuts
 

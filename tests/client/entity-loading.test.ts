@@ -1556,6 +1556,34 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
     assert.deepEqual([at(plants.PlantView, 2, 4, [grave]), at(plants.PlantView, 2, 8)], [[0, 1.5], [0, 1.5]])
 })
 
+test('Plant::AnimateNuts: a tall-nut crumbles 32 higher than a wall-nut as it cracks', () => {
+    const { WallNutView } = loadClientModule('plants/WallNutView', { './PlantView': { PlantView: class { onBoard() {} } }, '@/shared/content/gameplay': gameplayModule })
+    const { TallNutView } = loadClientModule('plants/TallNutView', { './WallNutView': { WallNutView } })
+    const puffs = (View: any) => {
+        const puffed: unknown[] = [], faces: unknown[] = []
+        const view = Object.assign(Object.create(View.prototype), { crackStage: -1, cracks: ['cracked1', 'cracked2'], context: { stage: { plantOrder: () => 100 } },
+            presentation: { parts: { face: 'anim_idle' } }, body: { setTrackSpriteOverride: (...face: unknown[]) => faces.push(face) },
+            particle: (id: string, x: number, y: number, order: number) => puffed.push([id, x, y, order]) })
+        for (const health of [8000, 5000, 5000, 2000]) view.onBoard({ typeId: 'test:nut', x: 200, y: 300, health, maxHealth: 8000 }, {})
+        assert.deepEqual(faces, [['anim_idle', null], ['anim_idle', 'cracked1'], ['anim_idle', 'cracked2']])
+        return puffed
+    }
+    assert.deepEqual(puffs(WallNutView), [['pvz:wallnuteatlarge', 240, 310, 104], ['pvz:wallnuteatlarge', 240, 310, 104]])
+    assert.deepEqual(puffs(TallNutView), [['pvz:wallnuteatlarge', 240, 278, 104], ['pvz:wallnuteatlarge', 240, 278, 104]])
+})
+
+test('a vault a plant stops bonks over it, turned round with the zombie', () => {
+    const heard: unknown[] = [], drawn: unknown[] = []
+    const { PoleVaulterView } = loadClientModule('zombies/PoleVaulterView', { './ZombieView': { ZombieView: class {} }, '@/shared/content/teams': teamsModule,
+        '@/client/sound/SoundSystem': { SoundEffect: { Bonk: 'pvz:bonk' }, SoundSystem: { play: (sound: string, { foley }: { foley: boolean }) => heard.push([sound, foley]) } } })
+    const stage = { zombieOrder: () => 80, particle: (...particle: unknown[]) => drawn.push(particle) }
+    const data = { entityId: 1, typeId: 'pvz:pole_vaulter', x: 360, y: 280, row: 2 }
+    PoleVaulterView.blocked(stage, { eventId: 1, type: 'zombieVaultBlocked', data }, {})
+    PoleVaulterView.blocked(stage, { eventId: 2, type: 'zombieVaultBlocked', data: { ...data, team: 'plants' } }, {})
+    assert.deepEqual(heard, [['pvz:bonk', true], ['pvz:bonk', true]])
+    assert.deepEqual(drawn, [['pvz:tallnutblock', 420, 260, 81, undefined, false], ['pvz:tallnutblock', 380, 260, 81, undefined, true]])
+})
+
 test('a frozen plant in water is drawn without its block of ice, as a zombie there; one on a lily pad or on land in it', () => {
     const { PlantView } = loadClientModule('plants/PlantView', { '@/shared/content/planting': plantingModule })
     const plants = { 'test:pad': { layer: 'under' }, 'test:shooter': {}, 'test:nut': { occupiesCell: false } }

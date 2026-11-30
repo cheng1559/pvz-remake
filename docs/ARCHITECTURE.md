@@ -466,6 +466,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `gravebuster` | `GraveBuster` | Grave Buster |
 | `hypnoshroom` | `HypnoShroom` | Hypno-shroom |
 | `wallnut` | `WallNut` | Wall-nut, Explode-o-nut |
+| `tallnut` | `TallNut` | Tall-nut |
 | `bowlingnut` | `BowlingNut` | Wall-nut Bowling's nuts |
 
 A type has exactly the definition fields its kind takes and none another kind takes (`checkKindFields`), so a plant has at most one attack or ability:
@@ -676,6 +677,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `FusePlantView` | A burning fuse's jitter and shaken tracks |
 | `ChomperView` | The prey's arm |
 | `WallNutView` | The cracks |
+| `TallNutView` | Where it crumbles as it cracks |
 | `GraveBusterView` | The sinking |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |

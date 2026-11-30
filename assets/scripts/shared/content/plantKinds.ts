@@ -50,6 +50,7 @@ export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
     gravebuster: GRAVE_BUSTER_PHASES,
     hypnoshroom: [],
     wallnut: [],
+    tallnut: [],
     bowlingnut: [],
 }
 

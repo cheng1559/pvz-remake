@@ -99,6 +99,7 @@ export class StageEventRegistry {
             zombieChewedPlant: ZombieView.chewed, zombieChewedZombie: ZombieView.chewed, plantEaten: ZombieView.ate, zombieAteZombie: ZombieView.ate,
             mindControlled,
             zombieRoseFromGrave: ZombieView.rose, zombieSplashed: ZombieView.splashed, zombieChilled: ZombieView.chilled, zombieVaultSound: PoleVaulterView.vaulted,
+            zombieVaultBlocked: PoleVaulterView.blocked,
             dancerSnapped: DancerView.snapped, dancerCalledUp: DancerView.calledUp,
             zombieEnraged: NewspaperView.enraged, zombieGroaned: ZombieView.groaned, zombieDying: ZombieView.fell,
             zombieMowered: ZombieView.mowered, zombieCharred: ZombieView.charred, zombiePuffed: ZombieView.puffed,

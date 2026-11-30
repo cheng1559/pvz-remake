@@ -343,6 +343,19 @@
       "blink": {"clip": "blink"}
     }
   },
+  "pvz:tallnut": {
+    "kind": "tallnut",
+    "maxHealth": 8000, "body": {"x": 10, "y": 0, "width": 80, "height": 80},
+    "animation": {
+      "clips": {
+        "body": {"frames": 17, "fps": [10, 15], "chewed": true},
+        "blinkTwice": {"frames": 7, "fps": 15, "once": true},
+        "blinkThrice": {"frames": 11, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body"},
+      "blink": {"clip": {"blinkTwice": 7, "blinkThrice": 3}, "ticks": {"min": 1000, "max": 1999}}
+    }
+  },
   "pvz:doomshroom": {
     "kind": "fuse",
     "unfreezable": true,

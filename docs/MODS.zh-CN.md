@@ -773,12 +773,12 @@ const regenerating = (Base) => class extends Base {
 
 #### 植物类型
 
-植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`potatomine`、`chomper`、`gravebuster`、`hypnoshroom`、`wallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
+植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`potatomine`、`chomper`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
 
 - 每株植物都是其类的实例，位于世界的 `plants` 列表中，带有 `id` 和 `position`。它的字段原样保存：射手的下次射击时间 `readyAtTick`、大嘴花的阶段 `phase` 等都是类的字段。
 - 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
 - 自定义类继承 `server/plants/Plant` 中的 `Plant` 或基础游戏的某个类，并覆写要改变的方法：`attack`（射击）、`produce`（生产）、`act`（自身能力）、`roll`（滚动）。
-- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
+- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制；`blocksVault()` 返回 `true` 时，跳过它的撑杆僵尸会被它挡下。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
 - 用 `registry.plants.register(assets.id, kind, Class)` 注册，然后在植物定义中写上 `kind`。
 - 种下时先运行 `start(random, tick)`（抽取初始等待等随机值）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn` 从存档中读回它们。
 - `snapshotOwn(tick?)` 返回给客户端的内容出现在快照的 `own` 中，客户端视图用 `this.own(plant, field, validate)` 读取。
