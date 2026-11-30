@@ -19,7 +19,7 @@ test('Gameplay parses the 1-1 definitions and level headlessly', () => {
     assert.equal(definitions.plants['pvz:repeater'].shooter!.burstIntervalTicks, 26)
     assert.equal(definitions.zombies['pvz:normal'].boardEdgeX, -100)
     assert.equal(definitions.zombies['pvz:pole_vaulter'].boardEdgeX, -150)
-    assert.deepEqual(definitions.zombies['pvz:normal'].spawn, { minX: 780, maxX: 819, flagWaveOffset: 40 })
+    assert.deepEqual(definitions.zombies['pvz:normal'].spawn, { minX: 780, maxX: 819, flagWaveOffset: 40, poolRows: true })
     // `from`: a cone zombie plays the plain zombie's animation.
     assert.deepEqual(definitions.zombies['pvz:conehead'].animation, definitions.zombies['pvz:normal'].animation)
     // What a zombie writes of its own adds to it: the flag zombie carries its flag over the plain zombie's body.

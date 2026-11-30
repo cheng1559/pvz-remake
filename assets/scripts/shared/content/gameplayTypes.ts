@@ -553,7 +553,11 @@ export interface ZombieDefinition {
     maxHealth: number
     /** X at which a headed zombie reaches the house. */
     boardEdgeX: number
-    spawn: { minX: number; maxX: number; flagWaveOffset: number }
+    /**
+     * Where a wave's zombie comes on, further right in a flag wave. `poolRows`: waves may send it down a pool row too
+     * (Zombie::ZombieTypeCanGoInPool, server/level/waves.ts).
+     */
+    spawn: { minX: number; maxX: number; flagWaveOffset: number; poolRows?: true }
     speedPerTick: { min: number; max: number }
     body: Rect
     attack: Rect

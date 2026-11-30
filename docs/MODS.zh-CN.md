@@ -412,6 +412,8 @@ my-mod/
 
 僵尸定义可以有 `tube: true`，表示可以戴游泳圈，动画里必须有 `swim`。在泳池行出场的戴游泳圈，卡片和 `/zombie` 则可以指定；只有戴着时才用 `swim`、`waterDeath` 和 `swimEat`。没有 `tube` 的僵尸总是用它们。游泳圈的样子由表现的 `parts.pool` 决定（见[僵尸表现](#僵尸表现)）。
 
+写了 `spawn.poolRows: true` 的僵尸，从第六波起可以被派到泳池行。不写时只派到其他行（见[波次](GAMEPLAY.zh-CN.md#波次)）。
+
 普通僵尸的动画两者都有，用 `from` 继承它的僵尸也就有了。僵尸的表现里没有这两个片段时，`swim` 用 `walk` 代替，`waterDeath` 用 `death` 代替。表现里还可以有 `swimEat`，在水里代替 `eat` 显示（见[僵尸表现](#僵尸表现)）。
 
 #### 从地下升起

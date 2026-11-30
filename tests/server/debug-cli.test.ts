@@ -35,7 +35,7 @@ test('CLI accepts old syntax, completes installed content and rejects malformed 
     for (const args of ['install', 'load local:widescreen', 'unload all', 'uninstall local:hd', 'list']) {
         assert.equal((parseDebugCliCommand('/mod ' + args) as { failure: string }).failure, 'syntax')
     }
-    for (const command of ['/unknown', '/grave 3 2', '/griditem rock 3 2', '/gravezombies 1', '/win extra', '/cooldown yes', '/mod invalid', '/item sun 3', '/sun remove 1', '/griditem grave', '/griditem grave 3', '/griditem grave 3 2 1']) {
+    for (const command of ['/unknown', '/grave 3 2', '/griditem rock 3 2', '/raisezombies 1', '/win extra', '/cooldown yes', '/mod invalid', '/item sun 3', '/sun remove 1', '/griditem grave', '/griditem grave 3', '/griditem grave 3 2 1']) {
         assert.equal((parseDebugCliCommand(command) as { failure: string }).failure, 'syntax')
     }
     const catalog = debugCliCatalog(definitions, levels)
@@ -47,7 +47,7 @@ test('CLI accepts old syntax, completes installed content and rejects malformed 
         'ducky_tube', 'ducky_tube_flag', 'ducky_tube_conehead', 'ducky_tube_buckethead', 'ducky_tube_screendoor'])
     assert.deepEqual(getDebugCliCompletions('/plant re', catalog), ['/plant repeater'])
     assert.deepEqual(getDebugCliCompletions('/griditem ', catalog, true), ['/griditem grave', '/griditem crater'])
-    assert.deepEqual(getDebugCliCompletions('/gravezo'), ['/gravezombies'])
+    assert.deepEqual(getDebugCliCompletions('/raise'), ['/raisezombies'])
     assert.deepEqual(getDebugCliCompletions('/seed 1 sn', catalog), ['/seed 1 snowpea'])
     assert.deepEqual(getDebugCliCompletions('/collect ', catalog, true), ['/collect auto', '/collect click', '/collect move'])
     assert.deepEqual(getDebugCliCompletions('/plantinvincible ', catalog, true), [], 'a switch takes nothing: it turns over')
@@ -145,12 +145,12 @@ test('CLI grid items replace the terrain in their cell and craters use the crate
 
 test('CLI grave zombies rise from newly placed graves on their own side, even while paused with an award on the lawn', () => {
     const game = setup()
-    assert.deepEqual(game.debugCommand('/gravezombies'), { ok: true, message: 'Raised 0 zombie(s) from graves' })
+    assert.deepEqual(game.debugCommand('/raisezombies'), { ok: true, message: 'Raised 0 zombie(s)' })
     game.debugCommand('/griditem grave 3 2 plants')
     game.debugCommand('/griditem grave 3 4')
     assert.equal(game.debugCommand('/item award').ok, true)
     const tick = game.render().gameplayTick
-    assert.equal(game.debugCommand('/gravezombies').ok, true)
+    assert.equal(game.debugCommand('/raisezombies').ok, true)
     assert.equal(game.render().gameplayTick, tick)
     const risen = game.render().zombies.filter(zombie => zombie.riseTicks !== undefined)
     assert.deepEqual(risen.map(zombie => [zombie.typeId, zombie.team, zombie.riseTicks]),

@@ -159,9 +159,9 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             setTerrain(level, terrain, grid.row, grid.column)
             return debugSuccess(`Terrain at ${args.slice(1).join(', ')}: ${terrain}`)
         }
-        case 'gravezombies': {
+        case 'raisezombies': {
             const count = spawnZombiesFromGraves(world, definitions)
-            return debugSuccess(`Raised ${count} zombie(s) from graves`)
+            return debugSuccess(`Raised ${count} zombie(s)`)
         }
         case 'zombie': {
             // A zombie without its ducky tube, or a tube seed's with it on, in any row.

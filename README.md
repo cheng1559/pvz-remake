@@ -290,7 +290,7 @@ Four test levels do not overwrite the Adventure save: `pvz:teams-demo` (the team
 | `/kill` | Kills every zombie on the lawn |
 | `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or crater, replacing any grave or crater in the cell and clearing its plants |
 | `/terrain {water\|land} {row} [col]` | Makes a cell water or land; without a column, the whole row |
-| `/gravezombies` | Makes every grave raise a zombie at once |
+| `/raisezombies` | Makes every grave raise a zombie at once, and the pool its own |
 | `/mower {trigger\|reset} [row] [mower]` | Sets off or resets a lawn mower; `reset` can name its type |
 
 **Seeds, resources and achievements**

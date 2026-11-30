@@ -134,7 +134,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | `/kill` | Removes every zombie from the lawn at once, on either side |
 | `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or a crater in a cell |
 | `/terrain {water\|land} {row} [col]` | Makes a cell, or a whole row, water or land |
-| `/gravezombies` | Raises a zombie from every grave at once |
+| `/raisezombies` | Raises a zombie from every grave at once, and the pool's |
 | `/mower {trigger\|reset} [row] [mower_name]` | Sets off or resets the lawn mower of one row, or of every active row; `reset` can name its type |
 | `/time {time_of_day}` | Changes the level to another time of day of its board, such as `/time night` |
 
@@ -159,9 +159,9 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - `/griditem` replaces any grave or crater in the cell and clears the plants occupying it.
 - A new grave starts rising. A new crater starts with its seed's full lifetime and needs the crater seed to be installed.
 - Graves default to the zombies' side and craters to the plants' side; a plants' side grave raises plants' side zombies. Both persist in the level save.
-- `/gravezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted pool and raises the zombie on its own side. An empty lawn or an empty pool raises no zombies.
-- The rise takes 150 gameplay ticks; if the game is paused, it advances on resume.
-- Independently of the command, the level's final wave opens the fully risen graves 200 ticks after it starts, if the award has yet to drop.
+- `/raisezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted list and raises the zombie on its own side. On a board with pool rows, three come up out of the pool besides, unless the zombies are frozen (see [Zombies in water](GAMEPLAY.md#zombies-in-water)). With neither, or an empty list, none is raised.
+- The rise takes 150 gameplay ticks, out of water 50; if the game is paused, it advances on resume.
+- Independently of the command, the level's final wave opens the fully risen graves and brings the pool's zombies 200 ticks after it starts, if the award has yet to drop.
 
 #### `/terrain`
 

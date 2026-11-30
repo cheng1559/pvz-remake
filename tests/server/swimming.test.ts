@@ -507,9 +507,18 @@ test('an ice-shroom freezes a plant in water as a zombie there, for 300 whatever
     assert.ok(between(session(other).world.plants.get(lone)!.frozenTicks!, freeze.ticks))
 })
 
+/** Its graves' zombies come up, and none out of the pool besides: the board keeps the zombies frozen as they do. */
+function open(server: IntegratedGameServer): boolean {
+    const level = session(server).world.resources.get(LevelStateResource)
+    level.iceTrap = { zombies: 1 }
+    const { ok } = executeDebugGameCommand(session(server), { name: 'raisezombies', args: [] })
+    delete level.iceTrap
+    return ok
+}
+
 test('Zombie::RiseFromGrave in the pool: out of a grave in water it comes up swimming, over 50 ticks, with seaweed, and splashes but once', () => {
     const server = graves([[2, 4], [1, 4]]), { world } = session(server)
-    assert.equal(executeDebugGameCommand(session(server), { name: 'gravezombies', args: [] }).ok, true)
+    assert.equal(open(server), true)
     const [wet, dry] = [2, 1].map(row => [...world.zombies].find(zombie => zombie.position.row === row)!)
     assert.deepEqual([wet.riseTicks, wet.sunk, wet.poolHeight, wet.tube, wet.seaweed, zombieBody(wet).clip], [50, 40, undefined, true, true, ZOMBIE_CLIPS.swim])
     assert.deepEqual([dry.riseTicks, dry.sunk, dry.tube, dry.seaweed, ['walk', 'walk2'].includes(zombieBody(dry).clip)], [150, undefined, undefined, undefined, true])
@@ -536,7 +545,7 @@ test('Zombie::RiseFromGrave in the pool: out of a grave in water it comes up swi
 
 test('out of a grave in water at either end of its row, and on either side', () => {
     const server = graves([[2, 0], [3, 8], [2, 5, 'plants']]), { world } = session(server)
-    executeDebugGameCommand(session(server), { name: 'gravezombies', args: [] })
+    open(server)
     for (const zombie of world.zombies) assert.deepEqual([zombie.riseTicks, zombie.sunk, zombie.seaweed], [50, 40, true])
     for (let tick = 0; tick < 60; tick++) server.tick()
     for (const zombie of world.zombies) assert.deepEqual([zombie.riseTicks, zombie.sunk, zombie.poolHeight], [0, 40, undefined], `at ${zombie.position.x}`)
@@ -544,7 +553,7 @@ test('out of a grave in water at either end of its row, and on either side', () 
 
 test('one coming up out of water takes no damage nor ice, and a burning blast takes it whole', () => {
     const server = graves([[2, 4]]), { world } = session(server)
-    executeDebugGameCommand(session(server), { name: 'gravezombies', args: [] })
+    open(server)
     const zombie = [...world.zombies][0]
     const freeze = definitions.plants['pvz:iceshroom'].fuse!.freeze!, { health, helmHealth } = zombie
     for (let tick = 0; tick < 10; tick++) server.tick()

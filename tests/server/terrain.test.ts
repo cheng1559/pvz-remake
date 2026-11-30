@@ -128,7 +128,7 @@ test('what is in a cell stays: a plant with no lily pad does not go under, nor o
 
 test('a grave in a cell made water raises its zombie out of the water', () => {
     const game = play('pvz:sandbox-night')
-    for (const value of ['/griditem grave 3 5', '/terrain water 3 5', '/gravezombies']) command(game, value)
+    for (const value of ['/griditem grave 3 5', '/terrain water 3 5', '/raisezombies']) command(game, value)
     assert.deepEqual(game.render().zombies.map(({ row, sunk, seaweed }) => [row, sunk, seaweed]), [[2, 40, true]])
 })
 

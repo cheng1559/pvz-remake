@@ -410,6 +410,8 @@ Any zombie goes into a board's water and comes out of it as [Zombies in water](G
 
 A zombie definition can have `tube: true`, for one that can wear a ducky tube; its animation must have `swim`. It wears one if it comes on in a pool row, or as its seed or `/zombie` says, and only then does it use `swim`, `waterDeath` and `swimEat`. A zombie without `tube` always does. Its presentation's `parts.pool` is what the tube looks like (see [Zombie presentation](#zombie-presentation)).
 
+`spawn.poolRows: true` lets waves send the zombie down a pool row, from the sixth wave on. Without it, they send it down the other rows only (see [Waves](GAMEPLAY.md#waves)).
+
 The plain zombie's animation has both, so a zombie that takes it with `from` has them too. A zombie presentation without these clips shows `walk` for `swim` and `death` for `waterDeath`. Its presentation may also have `swimEat`, which it shows in place of `eat` in water (see [Zombie presentation](#zombie-presentation)).
 
 #### Rising out of the ground

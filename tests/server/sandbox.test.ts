@@ -65,10 +65,12 @@ for (const [levelId, board, time] of SANDBOXES) {
         game.command({ type: 'completeIntro' })
         game.update(0)
         assert.ok(game.debugCommand('/griditem grave 3 5').ok)
-        const raised = game.debugCommand('/gravezombies')
-        assert.equal(raised.ok && raised.message, 'Raised 1 zombie(s) from graves')
+        const raised = game.debugCommand('/raisezombies')
+        // The pool's brings its own too.
+        const count = board === 'pvz:pool' ? 4 : 1
+        assert.equal(raised.ok && raised.message, `Raised ${count} zombie(s)`)
         game.update(TICK_SECONDS)
-        assert.equal(game.render().zombies.length, 1)
+        assert.equal(game.render().zombies.length, count)
     })
 }
 

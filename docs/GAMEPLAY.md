@@ -72,7 +72,11 @@ The adventure rule (`server/rules/adventure.ts`) builds the waves as `Board::Pic
 5. **The final wave** gets one of each weighted zombie in the level's pool that it does not have yet (`PutInMissingZombies`).
 6. **The rest** of the points is spent at random by the pool's weights, among the zombies that cost no more than what is left and are allowed on that wave (`firstWave`), until the wave holds 50 zombies (`MAX_ZOMBIES_IN_WAVE`; a level's `waveCapacity` gives its own).
 
-A zombie costs its `zombiePool` entry's points, otherwise its own `wave.points` (table in [Zombies](#zombies)). Each zombie of a wave picks its row as the original does: the last two picks are smoothed out, and a row whose lawn mower has just gone off is picked far less often for the next wave and half as often for the one after.
+A zombie costs its `zombiePool` entry's points, otherwise its own `wave.points` (table in [Zombies](#zombies)). Each zombie of a wave picks its row as the original does: the last two picks are smoothed out, and a row whose lawn mower has just gone off is picked far less often for the next wave and half as often for the one after. Only the rows it may come down are picked from (`Board::RowCanHaveZombieType`); the others keep their last picks as they are:
+
+- A pool row (every cell of it water) takes none in the first five waves, and after them only the Zombie, the Flag Zombie, the Conehead and the Buckethead (`spawn.poolRows`; `Zombie::ZombieTypeCanGoInPool`). A row with only some cells of water takes any.
+- On a lawn with no water, the Dancing Zombie comes down only a row with a row for zombies on either side, where its Backup Dancers go (`dance.lead.troupe`): rows 2–4 of the front yard.
+- With no row it may come down, it comes down the last one.
 
 Timing (`server/level/waves.ts`, `Board::UpdateZombieSpawning`):
 
@@ -82,7 +86,7 @@ Timing (`server/level/waves.ts`, `Board::UpdateZombieSpawning`):
 - From 400 ticks after a wave comes, once its zombies are worn down to 50–65 % of their starting health (rolled for each wave), the next wave comes within 200 ticks; before a flag wave, only once they are all gone. A wave's health counts the body and the helm in full and a shield at 0.2 (`Board::TotalZombiesHealthInWave`), for its zombies on the zombies' side that are walking, eating or in the air.
 - A flag wave's huge-wave warning appears 5 ticks before it is due and then holds it for 751 ticks; its sound plays 25 ticks in, and the music bursts with 700 ticks left at night and 400 by day.
 - Each wave is announced 5 ticks ahead (`Board::NextWaveComing`): the first with the "awooga", a flag wave with the siren, and the last wave with its banner.
-- After the last wave, the graves open (see [Graves](#graves)) and the award drops from the last zombie of the zombies' side to go; zombies on the plants' side do not hold it back (`Board::AreEnemyZombiesOnScreen`). As it drops, every other zombie not dead or dying vanishes (`Board::RemoveAllZombies`). **Differs from the original:** with no zombie to drop it, the award comes down in the middle of the lawn, 40 px right of and below the corner of the cell at row 3, column 5 (where `Challenge::SpawnLevelAward` puts one); the original drops none.
+- After the last wave, the graves open (see [Graves](#graves)), zombies come up out of the pool (see [Zombies in water](#zombies-in-water)), and the award drops from the last zombie of the zombies' side to go; zombies on the plants' side do not hold it back (`Board::AreEnemyZombiesOnScreen`). As it drops, every other zombie not dead or dying vanishes (`Board::RemoveAllZombies`). **Differs from the original:** with no zombie to drop it, the award comes down in the middle of the lawn, 40 px right of and below the corner of the cell at row 3, column 5 (where `Challenge::SpawnLevelAward` puts one); the original drops none.
 
 ### Day: 1-1 to 1-10
 
@@ -154,7 +158,7 @@ The night levels reuse the shared level and chooser flow on the night lawn. No s
 
 **After the last wave.**
 
-- 200 ticks after the final wave, every fully risen grave on the lawn (not only the level's own) raises one zombie, picked by the level's `graveZombies` weights, over 150 ticks. None rises once the award has dropped. A grave raises its zombies on its own side.
+- 200 ticks after the final wave, every fully risen grave on the lawn (not only the level's own) raises one zombie, picked by the level's `graveZombies` weights, over 150 ticks. It is the graves there by then that open. None rises once the award has dropped. A grave raises its zombies on its own side.
 - `graveZombies` names the zombies at their wave weights. A level that names none takes its time of day's `graveZombies` that its waves or pool bring (`Board::PickGraveRisingZombieType`, `mZombieAllowed`), and all of them if it names no zombies, as the sandboxes: Zombie, Conehead and Buckethead by day, Zombie and Conehead at night.
 - A zombie comes up as its board's `riseFromGrave` has it (`Zombie::UpdateZombieRiseFromGrave`, `GetDrawPos`): its body and attack rects come up with it, less what the ground hides. `GraveView` draws the original stone and mound atlases, and `ZombieView` clips the emerging body by the presentation's `graves.zombie.clip`, the original's `DrawReanim` values. The clip is in board pixels whatever the zombie's size. A resource pack may change it.
 
@@ -505,7 +509,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
   - A type that is `unchillable` takes neither a Snow Pea's chill nor the ice (`server/combat/cold.ts`).
 - **A frozen zombie** (`frozenTicks`, the snapshot's `frozen`) neither moves nor eats; a headless one goes on dying. Its body stands still (`zombiePace` 0) while what it carries goes on. It is drawn blue in a block of ice: `IMAGE_ICETRAP2` behind it and `IMAGE_ICETRAP` over it at (46, 92) (the presentation's `iceTrap`, `IceTrapView`).
 - **Thaw.** The ice breaks off with `PARTICLE_ICE_TRAP_RELEASE` at (75, 106) when it runs out, the zombie acting again on that tick, or when the zombie dies in it (the `iceReleased` event). A mowed or burned zombie loses it without the effect.
-- The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge and the pool's waves (see [Zombies in water](#zombies-in-water)), and in the original the pool's and the sky's zombies, not in yet.
+- The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge, the pool's waves and the zombies that come up out of the pool (see [Zombies in water](#zombies-in-water)), and in the original those from the sky, not in yet.
 - **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Grave Buster and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water (a Lily Pad, or one planted there with no Lily Pad under it) is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
 
 ### Doom-shroom
@@ -606,7 +610,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 
 ### Zombies in water
 
-- Any zombie goes into water. **Differs from the original**, where only the Zombie, the Flag Zombie, the Conehead and the Buckethead (and later zombies of the pool) can (`Zombie::ZombieTypeCanGoInPool`). The original's waves send only those down a pool row, so it matters for zombies put there in other ways: by a zombie seed or `/zombie`.
+- Any zombie goes into water. **Differs from the original**, where only the Zombie, the Flag Zombie, the Conehead and the Buckethead (and later zombies of the pool) can (`Zombie::ZombieTypeCanGoInPool`). Waves send only those down a pool row, as the original's do (see [Waves](#waves)), so it matters for zombies put there in other ways: by a zombie seed or `/zombie`.
 - It goes in where both x + 45 and x + 75 are over water cells of its row and x is below 680 (`Zombie::CheckForPool`), with a splash (`pvz:splash` at four fifths of its size, `pvz:plantingpool`, and one of `plant_water` and `zombie_entering_water`). It goes down a pixel a tick, walking on, to 40 px (times its `scale`). There it sets off again as after eating (`StartWalkAnim`): its speed is picked again and, if its animation has a `swim`, it swims on it without picking a walk.
 - Past the water's left end (x at most −6), it sets off walking again with a splash (`plant_water`) and comes up a pixel a tick.
 - While it goes in or comes out it does not eat (`Zombie::CheckIfPreyCaught`). Out of the water it reaches no plant in water (`Zombie::CanTargetPlant`): on the pool's deck it walks past a Lily Pad its bite already reaches.
@@ -625,7 +629,11 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 - An Ice-shroom freezes a zombie in water for 300 ticks (`waterTicks`), cold already or not, without a draw (`Zombie::HitIceTrap`). It is drawn without its block of ice (`Zombie::DrawIceTrap`), which breaks off as on land all the same. **Differs from the original**: the foam of one without a tube stands still with it, as a swim's does.
 - A lawn mower does not flatten a zombie in water: it goes in a puff, gone at once with its loot (`Zombie::MowDown`). In a pool row a zombie that goes so, on the deck too, drops neither its head and arm nor what it wears.
 - A lobbed projectile comes down 40 px lower in a pool row before it hits a zombie, on the deck too (`Projectile::CheckForCollision`). **Differs from the original**, which has no other water: it does over a water cell of any other row as well. A plant there is hit as on land.
-- **Not yet implemented**: the Squash in water, which zombies waves send down pool rows, and the zombies that rise from the water in the last wave.
+- 200 ticks after the final wave, three zombies come up out of the pool rows (`Board::SpawnZombiesFromPool`), in cells of columns 6–9, each in its own, planted or not. Each is picked by the level's `graveZombies` weights and comes up as one out of a grave in water does, with seaweed on it, over 50 ticks (`Zombie::RiseFromGrave`), with the splash of one coming out of the pool.
+  - None comes up once the award has dropped, nor if the board keeps the zombies' side frozen then, and none later.
+  - The original has two in its levels 3-1, 3-2, 4-1 and 4-2, not in yet.
+  - **Differs from the original**, whose pool has no graves and opens none: the graves open as well.
+- **Not yet implemented**: the Squash in water.
 
 ### Newspaper Zombie
 

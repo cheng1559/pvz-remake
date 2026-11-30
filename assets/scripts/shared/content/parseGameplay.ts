@@ -464,7 +464,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance', 'tube'])
-    const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`)
+    const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
     if (!Number.isSafeInteger(minX) || !Number.isSafeInteger(maxX) || minX > maxX || maxX - minX + 1 > 0x100000000) {
@@ -477,7 +477,8 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
         ...mods,
         maxHealth: positiveInteger(source.maxHealth, `${name}.maxHealth`),
         boardEdgeX: finite(source.boardEdgeX, `${name}.boardEdgeX`),
-        spawn: { minX, maxX, flagWaveOffset: finite(spawn.flagWaveOffset, `${name}.spawn.flagWaveOffset`) },
+        spawn: { minX, maxX, flagWaveOffset: finite(spawn.flagWaveOffset, `${name}.spawn.flagWaveOffset`),
+            ...(spawn.poolRows === undefined ? {} : { poolRows: trueFlag(spawn.poolRows, `${name}.spawn.poolRows`) }) },
         speedPerTick: speedRange(source.speedPerTick, `${name}.speedPerTick`),
         body: rect(source.body, `${name}.body`),
         attack: rect(source.attack, `${name}.attack`),

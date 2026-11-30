@@ -1,13 +1,14 @@
 import type { EntityId, World } from '@/server/state/World'
 import { DeterministicRng } from '../state/DeterministicRng'
-import { cellPosition, type GameplayDefinitions, isWaterCell, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, type GameplayDefinitions, isPoolRow, isWaterCell, type LevelDefinition, zombieRowY } from '@/shared/content/gameplay'
 import { GRAVE, GRAVE_MAX_RISE_DELAY, GRAVE_RISEN_COUNTER, GRAVE_VARIANTS, graveAt, graveRiseCounter } from '@/shared/content/graves'
 import { holdsCell } from '@/shared/content/planting'
 import type { GraveSnapshot } from '@/shared/protocol'
 import { pickWeighted } from '@/shared/random'
 import { BoardSeedResource, LevelStateResource, RandomResource, WaveResource } from '../state/resources'
 import { spawnZombie } from '../zombies/spawn'
-import { riseOutOfWater } from '../zombies/swim'
+import { poolSplash, riseOutOfWater } from '../zombies/swim'
+import type { Zombie } from '../zombies/Zombie'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { levelAwardDropped } from '../level/levelAward'
 import { lawnPlants } from '../level/lawn'
@@ -81,6 +82,12 @@ export function pickSpecialGrave(world: World): void {
     if (opening.length) opening[world.resources.get(RandomResource).integer(0, opening.length - 1)].special = true
 }
 
+/** Zombie::RiseFromGrave: a zombie of a type where one comes up in a cell. */
+function spawnZombieInCell(world: World, definitions: GameplayDefinitions, typeId: string, row: number, column: number): Zombie {
+    const { board } = world.resources.get(LevelStateResource)
+    return world.zombies.get(spawnZombie(world, definitions, typeId, row, cellPosition(board, row, column).x - 25, zombieRowY(board, row)))!
+}
+
 /**
  * Zombie::RiseFromGrave: a zombie comes up out of a grave over `riseTicks`, on the grave's side: one of the plants' side
  * raises its zombies on that side. Every zombie a grave raises comes this way; its event names the grave's cell, whose
@@ -89,12 +96,10 @@ export function pickSpecialGrave(world: World): void {
  */
 export function raiseZombieFromGrave(world: World, definitions: GameplayDefinitions, grave: Pick<Grave, 'row' | 'column' | 'team'>,
     typeId: string, riseTicks: number): EntityId {
-    const { board, terrain } = world.resources.get(LevelStateResource)
-    const entityId = spawnZombie(world, definitions, typeId, grave.row,
-        cellPosition(board, grave.row, grave.column).x - 25, zombieRowY(board, grave.row))
-    const zombie = world.zombies.get(entityId)!
-    if (isWaterCell(terrain, grave.row, grave.column)) riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
-    else zombie.riseTicks = riseTicks
+    const zombie = spawnZombieInCell(world, definitions, typeId, grave.row, grave.column), entityId = zombie.id
+    if (isWaterCell(world.resources.get(LevelStateResource).terrain, grave.row, grave.column)) {
+        riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+    } else zombie.riseTicks = riseTicks
     if (grave.team) zombie.team = grave.team
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieRoseFromGrave', { entityId, row: grave.row, column: grave.column })
     return entityId
@@ -111,13 +116,43 @@ export function updateGraveSpawns(world: World, definitions: GameplayDefinitions
     spawnZombiesFromGraves(world, definitions, risen)
 }
 
-/** Board::SpawnZombiesFromGraves, on the final wave's timer or immediately for /gravezombies. */
+/**
+ * Board::SpawnZombiesFromGraves, on the final wave's timer or immediately for /raisezombies: one out of each grave and,
+ * on a board with pool rows, some out of the pool. The original's pool has no graves, and opens none.
+ */
 export function spawnZombiesFromGraves(world: World, definitions: GameplayDefinitions, from = graves(world)): number {
     const choices = world.resources.get(LevelStateResource).definition.graveZombies
     if (!choices?.length) return 0
-    const random = world.resources.get(RandomResource)
+    const random = world.resources.get(RandomResource), raised = spawnZombiesFromPool(world, definitions, choices)
     for (const grave of from) {
         raiseZombieFromGrave(world, definitions, grave, pickWeighted(choices, random).id, 150)
     }
-    return from.length
+    return raised + from.length
+}
+
+/**
+ * Board::SpawnZombiesFromPool: how many come up out of the pool, and the column, from 0, they come up in or right of. The
+ * original has 2 in its levels 21, 22, 31 and 32, not in yet.
+ */
+const POOL_ZOMBIES = { count: 3, fromColumn: 5 }
+
+/**
+ * Board::SpawnZombiesFromPool: zombies come up out of the pool rows (riseOutOfWater), each in a cell of its own, with a
+ * splash, unless the board keeps the zombies' side frozen.
+ */
+function spawnZombiesFromPool(world: World, definitions: GameplayDefinitions, choices: NonNullable<LevelDefinition['graveZombies']>): number {
+    const { definition, board, terrain, iceTrap } = world.resources.get(LevelStateResource), random = world.resources.get(RandomResource)
+    if (iceTrap?.zombies) return 0
+    const cells: Array<[number, number]> = []
+    for (let column = POOL_ZOMBIES.fromColumn; column < board.columns; column++) {
+        for (const row of definition.activeRows) if (isPoolRow(terrain, row)) cells.push([row, column])
+    }
+    const count = Math.min(POOL_ZOMBIES.count, cells.length)
+    for (let raised = 0; raised < count; raised++) {
+        const [[row, column]] = cells.splice(random.integer(0, cells.length - 1), 1), { id } = pickWeighted(choices, random)
+        const zombie = spawnZombieInCell(world, definitions, id, row, column)
+        riseOutOfWater(zombie, definitions.zombies[id], random)
+        poolSplash(world, zombie, Math.trunc(zombie.position.x), false)
+    }
+    return count
 }

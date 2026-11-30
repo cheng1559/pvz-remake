@@ -1,11 +1,11 @@
 import type { GameSystem, World } from '@/server/state/World'
-import { type GameplayDefinitions, zombieRowY } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, hasWater, isPoolRow, type ZombieDefinition, zombieRowY } from '@/shared/content/gameplay'
 import { LevelStateResource, RandomResource, WaveResource, type WaveState } from '../state/resources'
 import type { Zombie } from '../zombies/Zombie'
 import { pickZombieSpawnX, spawnZombie } from '../zombies/spawn'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { tryDropLevelAward } from './levelAward'
-import { graves, updateGraveSpawns } from '../gridItems/graves'
+import { updateGraveSpawns } from '../gridItems/graves'
 import { levelRule } from '../rules/registry'
 import { isEnemyZombie } from '@/shared/content/teams'
 
@@ -94,7 +94,7 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
             const zombieIds = wave.zombies.map(typeId => {
                 const random = world.resources.get(RandomResource)
                 const rows = level.definition.activeRows
-                const row = rows.length === 1 ? rows[0] : pickWaveRow(world, waves)
+                const row = rows.length === 1 ? rows[0] : pickWaveRow(world, waves, definitions.zombies[typeId])
                 const entityId = spawnZombie(
                     world,
                     definitions,
@@ -112,8 +112,8 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
                 return entityId
             })
             waves.index++
-            // Board::SpawnZombieWave: after the last wave every grave on the lawn opens, not only the level's own.
-            if (waves.index === waves.plan.length && graves(world).length && level.definition.graveZombies?.length) waves.graveRiseAtTick = tick + 200
+            // Board::SpawnZombieWave: after the last wave every grave on the lawn opens, not only the level's own, and the pool.
+            if (waves.index === waves.plan.length && level.definition.graveZombies?.length) waves.graveRiseAtTick = tick + 200
             waves.zombieIds = zombieIds
             const waveHealthStart = zombieIds.reduce((total, entity) => addWaveHealth(total, world.zombies.get(entity)!), 0)
             waves.healthToNextWave = (0.5 + world.resources.get(RandomResource).nextFloat() * 0.15) * waveHealthStart
@@ -125,15 +125,35 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
     }
 }
 
-// Smooth the two previous row picks and reduce pressure on a recently mowed row, as in the original.
-function pickWaveRow(world: World, waves: WaveState): number {
+/** Board::RowCanHaveZombieType: the first waves send no zombie down a pool row (mCurrentWave < 5). */
+const POOL_ROW_WAVE = 5
+
+/**
+ * Board::RowCanHaveZombieType: whether the wave due sends a zombie down a row. Down a pool row it sends those of
+ * `spawn.poolRows` alone, once the first waves are over. A lawn with no water has a dancer only in a row with a row for
+ * each of its troupe: the dancing zombie with one on either side.
+ */
+function rowTakes(world: World, waves: WaveState, { spawn, dance }: ZombieDefinition, row: number): boolean {
+    const { definition: { activeRows }, terrain } = world.resources.get(LevelStateResource)
+    if (isPoolRow(terrain, row)) return !!spawn.poolRows && waves.index >= POOL_ROW_WAVE
+    return !dance?.lead || hasWater(terrain) || dance.lead.troupe.every(place => activeRows.includes(row + place.row))
+}
+
+/**
+ * Board::PickRowForNewZombie: a row for a wave's zombie, of those that take it (rowTakes), smoothing out the last two
+ * picks of each (TodPickFromSmoothArray) and sparing one whose mower has just gone off. A row that does not take it keeps
+ * its picks as they are. With none that does, the last row, as the original's pick runs on to its end.
+ */
+function pickWaveRow(world: World, waves: WaveState, zombie: ZombieDefinition): number {
     const states = waves.rowPicks!
-    const weights = states.map(state => {
+    const weights = states.map((state): number => {
+        if (!rowTakes(world, waves, zombie, state.row)) return 0
         const sinceMower = waves.index - (state.mowedAtWave ?? -100)
         return sinceMower <= 1 ? 0.01 : sinceMower <= 2 ? 0.5 : 1
     })
     const total = weights.reduce((sum, weight) => sum + weight, 0)
     const adjusted = states.map((state, index) => {
+        if (!weights[index]) return 0
         const weight = weights[index] / total
         const expected = 1 / weight
         const factor = (1 + (state.lastPicked + 1 - expected) / expected * 2) * 0.75
@@ -143,10 +163,12 @@ function pickWaveRow(world: World, waves: WaveState): number {
     let roll = world.resources.get(RandomResource).nextFloat() * adjusted.reduce((sum, weight) => sum + weight, 0)
     let picked = states[states.length - 1]
     for (let index = 0; index < states.length; index++) {
+        if (!weights[index]) continue
+        picked = states[index]
         roll -= adjusted[index]
-        if (roll <= 0) { picked = states[index]; break }
+        if (roll <= 0) break
     }
-    for (const state of states) { state.lastPicked++; state.secondLastPicked++ }
+    for (const [index, state] of states.entries()) if (weights[index]) { state.lastPicked++; state.secondLastPicked++ }
     picked.secondLastPicked = picked.lastPicked
     picked.lastPicked = 0
     return picked.row
