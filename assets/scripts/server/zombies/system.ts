@@ -288,7 +288,8 @@ function findZombieTarget(
  * Zombie::FindPlantTarget: the first of the row's plants, in slot order (EntityList), that `attack` overlaps by 20
  * from `x`, where the zombie stood as its tick began in whole pixels (Zombie::mX); a rolling nut by `rollingAttack`, and
  * none without it; none in water but for a zombie `inWater` (Zombie::CanTargetPlant). Of plants stacked on one cell it
- * takes the top one (CanTargetPlant, Board::GetTopPlantAt: liesOver), while that one is reached too: a lily pad last.
+ * takes none but the top one (CanTargetPlant, Board::GetTopPlantAt: liesOver), whether it reaches that one yet or not: it
+ * walks on over a lily pad to the puff-shroom that stands off to the left on it.
  */
 function findPlantTarget(
     world: World,
@@ -311,7 +312,7 @@ function findPlantTarget(
             for (let j = candidate.layer === 'under' ? 0 : i + 1; j < plants.length && !covered; j++) {
                 const other = plants[j]
                 if (j === i || other.rolling || other.plant.column !== column) continue
-                covered = liesOver(other.layer, candidate.layer, j > i) && reaches(world, other, left, right, rolls, rollingLeft, rollingRight)
+                covered = liesOver(other.layer, candidate.layer, j > i) && stands(world, other)
             }
             if (covered) continue
         }
@@ -333,6 +334,10 @@ function reaches(world: World, candidate: PlantTarget, left: number, right: numb
         to = rollingRight
     }
     if ((to < candidate.right ? to : candidate.right) - (from > candidate.left ? from : candidate.left) < 20) return false
-    // An earlier zombie may have finished this plant during the same run.
-    return candidate.plant.health > 0 && world.hasEntity(candidate.plant.id)
+    return stands(world, candidate)
+}
+
+/** Still there: an earlier zombie may have finished it during the same run. */
+function stands(world: World, { plant }: PlantTarget): boolean {
+    return plant.health > 0 && world.hasEntity(plant.id)
 }

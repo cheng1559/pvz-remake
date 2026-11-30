@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { explode } from '@/server/combat/explosions'
+import { hostilePlants, topStacked } from '@/server/combat/targets'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
 import { planting } from '@/server/seeds/planting'
 import { parseGameplayDefinitions, parseGameplayLevels } from '@/shared/content/gameplay'
@@ -149,6 +150,44 @@ test('a nut slanting from the lawn goes under as its middle comes into the pool\
     const last = down.at(-1)! + 40
     assert.ok(last < 250 && last >= 246, `${last}`)
     assert.equal(drowned(server).length, 1)
+})
+
+test('Zombie::CanTargetPlant: a zombie eats the plant on a pad before the pad, however far off to a side that one stands', () => {
+    // A puff-shroom's and a sun-shroom's place is 5 left to 4 right of its cell's.
+    for (const typeId of ['puffshroom', 'sunshroom', 'wallnut']) for (let off = -5; off <= 4; off++) for (const zombie of ['normal', 'buckethead']) {
+        const server = pool(), { world } = session(server)
+        const pad = put(server, 'lilypad', 2, 2), top = put(server, typeId, 2, 2)
+        world.plants.get(top)!.position.x = world.plants.get(pad)!.position.x + off
+        for (const mower of [...world.mowers]) world.destroyEntity(mower.id)
+        executeDebugGameCommand(session(server), { name: 'zombie', args: [zombie, '3', '6'] })
+        const health = (id: number) => world.plants.get(id)?.health ?? 0
+        const full = [health(pad), health(top)]
+        for (let tick = 0; tick < 3000 && health(top) === full[1] && health(pad) === full[0]; tick++) server.tick()
+        assert.deepEqual([health(top) < full[1], health(pad)], [true, full[0]], `${typeId} ${off} ${zombie}`)
+        // It eats all of that one first, and goes on to the pad.
+        world.plants.get(top)!.health = 4
+        for (let tick = 0; tick < 3000 && health(pad) === full[0]; tick++) server.tick()
+        assert.deepEqual([health(top), health(pad) < full[0]], [0, true], `${typeId} ${off} ${zombie}`)
+    }
+})
+
+test('a chomper takes the plant on a pad that stands too far off for it, over the pad it reaches', () => {
+    const { plants } = definitions
+    for (const off of [-5, 4]) {
+        const server = pool(), { world } = session(server)
+        const pad = put(server, 'lilypad', 2, 3, 'zombies'), top = put(server, 'puffshroom', 2, 3, 'zombies')
+        world.plants.get(top)!.position.x = world.plants.get(pad)!.position.x + off
+        const candidates = hostilePlants(world, definitions, 'plants', 2)
+        for (const { plant } of candidates) assert.equal(topStacked(plants, candidates, candidates.find(other => other.plant === plant)!).plant.id, top)
+        put(server, 'lilypad', 2, 2)
+        const chomper = put(server, 'chomper', 2, 2)
+        // Its reach ends on the pad, short of what is on it.
+        const attack = plants['pvz:chomper'].chomper!.attack, reach = world.plants.get(chomper)!.position.x + attack.x + attack.width
+        const move = reach - (world.plants.get(pad)!.position.x + plants['pvz:lilypad'].body.x)
+        for (const id of [pad, top]) world.plants.get(id)!.position.x += move
+        for (let tick = 0; tick < 200 && world.plants.get(top); tick++) server.tick()
+        assert.deepEqual([world.plants.has(top), world.plants.has(pad)], [false, true], `${off}`)
+    }
 })
 
 test('Board::GetTopPlantAt: a chomper swallows and a bowled nut strikes the top plant of a stack, not the pad it was put down on', () => {

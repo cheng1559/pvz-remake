@@ -126,10 +126,11 @@ export class ProjectileSystem implements GameSystem {
             else if (!nearest || nearer(target, nearest) < 0) nearest = target
         }
         // Projectile::FindCollisionTargetPlant: of plants stacked on the cell of the one it meets, it hits the top one of
-        // those it can hit (topStacked); a low one it flies over lies under the rest, as a lily pad does.
+        // those it can hit (topStacked), as it meets that one; a low one it flies over lies under the rest.
         if (nearest && 'plant' in nearest) {
+            const overlap = Math.min(right, nearest.right) - Math.max(left, nearest.left)
             nearest = topStacked<ProjectileTarget & { plant: Plant }>(this.definitions.plants, candidates, nearest, other =>
-                projectile.canHit(hit, other, Math.min(right, other.right) - Math.max(left, other.left)) && plantInPlay(world, other.plant.id) === other.plant)
+                projectile.canHit(hit, other, overlap) && plantInPlay(world, other.plant.id) === other.plant)
         }
         return all ? all.sort(nearer) : nearest ? [nearest] : NONE
     }

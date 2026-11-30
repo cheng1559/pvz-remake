@@ -9,8 +9,8 @@ import type { Plant } from './Plant'
 /**
  * Plant::FindTargetZombie for the chomper, the potato mine and a bowled nut: the nearest hostile zombie or plant in
  * reach, the leftmost for a plant facing right, a zombie where it stands in whole pixels (zombieRect). A plant facing
- * left mirrors the attack rect, the zombie's inset on its far side. Of plants stacked on one cell it takes the top one in
- * reach (topStacked).
+ * left mirrors the attack rect, the zombie's inset on its far side. Of plants stacked on one cell it takes the top one
+ * (topStacked).
  * `headless`: it takes a zombie that has lost its head too, as every plant but the potato mine, the chomper and the
  * tangle kelp does.
  * `biting`: a chomper biting reaches a little further for a zombie (its `eatingExtraRange`), which may walk on or stop
@@ -28,14 +28,11 @@ export function findAbilityTarget(
     let target: number | undefined
     let targetX = Infinity
     const bounds = getBoardBounds(world)
-    const reaches = (rect: { x: number, width: number }, inset: number, reach: number, ahead = 0) => {
-        if (rect.x > bounds.right) return false
+    const consider = (entity: number, rect: { x: number, width: number }, inset: number, reach: number, ahead = 0) => {
+        if (rect.x > bounds.right) return
         const reachRect = plantFacingRect({ x: attack.x + inset, width: attack.width - inset }, team)
         const x = plantPosition.x + reachRect.x + (forward ? ahead : -ahead)
-        return rectOverlap({ x, width: reachRect.width }, rect) >= -reach
-    }
-    const consider = (entity: number, rect: { x: number, width: number }, inset: number, reach: number, ahead = 0) => {
-        if (!reaches(rect, inset, reach, ahead)) return
+        if (rectOverlap({ x, width: reachRect.width }, rect) < -reach) return
         // Of those as near, the first met (the zombies before the plants, each in slot order): its weight must beat the best.
         const order = forward ? rect.x : -(rect.x + rect.width)
         if (order < targetX) {
@@ -56,5 +53,5 @@ export function findAbilityTarget(
     const plants = hostilePlants(world, definitions, team, plantPosition.row)
     for (const { plant: other, rect } of plants) consider(other.id, rect, 0, 0, targeting.plantReach)
     const met = plants.find(other => other.plant.id === target)
-    return met ? topStacked(definitions.plants, plants, met, other => reaches(other.rect, 0, 0, targeting.plantReach)).plant.id : target
+    return met ? topStacked(definitions.plants, plants, met).plant.id : target
 }
