@@ -358,24 +358,24 @@ export interface PlantDefinition {
         bouncedBreaks: string[]
     }
     /**
-     * A plant that attacks on a rhythm, written as `shooter`, `lobber` or `seeker` (`type`): the three keep the same
-     * rhythm and differ in what they aim at and how what they fire flies (PLANT_ATTACKS), as Plant::Fire picks the
-     * motion by the plant. A projectile says how fast and the like (ProjectileDefinition), not which way it flies.
+     * A plant that attacks on a rhythm, with a projectile or an area attack. Which way a projectile flies is the plant's
+     * (`motion`), as Plant::Fire picks it by the plant; how fast and the like is the projectile's (ProjectileDefinition).
      */
     shooter?: {
         /**
-         * `shooter`: at the first thing ahead on its row, straight along it. `lobber`: at the same, thrown up to come
-         * down on it. `seeker`: at the nearest thing anywhere, homing on it.
+         * The motion its projectile flies by, which also says what it aims at (the server's ProjectileMotionRegistry):
+         * `straight`, when omitted, at the first thing ahead on its row and along it; `lob`, at the same, thrown up to
+         * come down on it; `homing`, at the nearest thing anywhere.
          */
-        type: PlantAttack
+        motion?: string
         cadenceTicks: { min: number; max: number }
         initialDelayTicks: { min: number; max: number }
         windupTicks: number
         shotsPerBurst: number
         burstIntervalTicks: number
         /**
-         * Exactly one of `projectile` and `area`; only a `shooter` has an `area`. Written as the projectile's id, or as
-         * `{id, ...}` with what this plant's are to have their own way (`overrides`).
+         * Exactly one of `projectile` and `area`. Written as the projectile's id, or as `{id, ...}` with what this
+         * plant's are to have their own way (`overrides`).
          */
         projectile?: string
         /** What of its projectile this plant's have their own way, the rest as the projectile is defined. */
@@ -392,7 +392,7 @@ export interface PlantDefinition {
          * layer of its animation plays (the stem a pea shooter's head sways on).
          */
         anchor?: { layer: string; track: string }
-        /** Reach beyond the plant body, like the puff-shroom's 230; unlimited when omitted. A `seeker` reaches everywhere. */
+        /** Reach beyond the plant body, like the puff-shroom's 230; unlimited when omitted. A motion that aims anywhere has none. */
         range?: number
     }
     producer?: {
@@ -708,14 +708,6 @@ export const ZOMBIE_CLIPS = {
 } as const
 
 /**
- * The ways a plant attacks on a rhythm, each with the motion of what it fires (the server's ProjectileMotionRegistry):
- * which way a projectile flies is its launcher's, not the projectile's.
- */
-export const PLANT_ATTACKS = { shooter: 'pvz:straight', lobber: 'pvz:lob', seeker: 'pvz:homing' } as const
-
-export type PlantAttack = keyof typeof PLANT_ATTACKS
-
-/**
  * What a projectile is and does to what it hits: its kind, its hitbox, its hit, whether a hit uses it up (`pierce`),
  * and how it flies each way a launcher may send it, each the original's when omitted.
  */
@@ -744,12 +736,12 @@ export interface ProjectileDefinition {
     hitbox: Rect
     /** Slows the target for this many ticks, renewed by each hit. */
     chillTicks?: number
-    /** Flying straight (a `shooter`'s): how far a tick, 3.33. */
+    /** Flying straight: how far a tick, 3.33. */
     speed?: number
     /** Flying straight: it disappears after this many ticks, like the puff-shroom's spore; never when omitted. */
     lifetimeTicks?: number
     /**
-     * Thrown (a `lobber`'s): the ticks it takes to its target, 120. It is thrown up under the same gravity whatever
+     * Thrown (the `lob` motion): the ticks it takes to its target, 120. It is thrown up under the same gravity whatever
      * this is, as hard as brings it back down by then: lower and flatter the sooner.
      */
     flightTicks?: number
@@ -764,7 +756,7 @@ export interface ProjectileDefinition {
     rotation?: number
     /** Thrown: how fast it tumbles forward, a tick, picked between the two: 0.02 to 0.08, the cabbage's; the kernel's 0.08 to 0.2. */
     spin?: [number, number]
-    /** Homing (a `seeker`'s): how far a tick, 2. */
+    /** Homing: how far a tick, 2. */
     homingSpeed?: number
     /** Homing: how much more it turns toward its target for each tick it has flown, 0.001. */
     turn?: number

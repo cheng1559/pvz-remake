@@ -229,7 +229,7 @@ my-mod/
 - **命名空间**：模组 ID 同时也是模组的命名空间。模组新增的资源和定义都写作 `名称:...`，例如 `widescreen:background1`。不存在 ID 相同的两个模组，因此命名空间不会重叠。内置基础游戏的命名空间是 `pvz`。
 - **定义**：模组只能在自己的命名空间中注册定义。写在其他命名空间 ID 下的条目会修改该定义，该定义不存在时报错。
 - **资源**：替换已有资源只需使用原 ID。写在其他命名空间中的资源算作替换，而不是模组自己的资源。
-- **脚本中的 ID**：模组新增的类型、实体数据、模组类型的定义字段、文本键和教程步骤同样使用自己的命名空间（`example:regeneration`、`example:dig`）。指令名也可以带上命名空间（`example:hello`）。
+- **脚本中的 ID**：模组新增的类型、子弹运动方式、关卡规则、成就触发类型、教程、实体数据、模组类型的定义字段、文本键和教程步骤同样使用自己的命名空间（`example:regeneration`、`example:dig`）。内容里写基础游戏的类型、视图、子弹运动方式、关卡规则、成就触发类型和教程时不带命名空间（`"kind": "shooter"`、`"motion": "lob"`），写 `pvz:lob` 会报错。指令名也可以带上命名空间（`example:hello`）。
 - **音效**：表现配置中的音效（`{ "audio", "foley", "pitchRange"? }`）里，`audio` 是完整的音频资源 ID，如 `pvz:splat` 或 `corn:shoop`；不带命名空间的 ID 在校验时报错。
 
 ## 定义
@@ -355,6 +355,13 @@ my-mod/
 
 - `shooter.initialDelayTicks` 和 `shooter.cadenceTicks` 都接受整数区间，例如初始等待 `{ "min": 0, "max": 150 }`、射击间隔 `{ "min": 136, "max": 150 }`。间隔的最小值必须大于零。固定间隔可将 `min` 与 `max` 设为相同值。
 - 服务端用关卡的随机数生成器抽取初始等待和每次间隔。即使没有目标，间隔也照常推进；当前计时和随机数状态都会保存在存档中。
+- 发射子弹写 `projectile`，范围攻击写 `area`，二者必写其一。`shooter.motion` 决定子弹怎么飞，也决定瞄准什么；`area` 不能写它。模组自己的运动方式写 ID，如 `example:spiral`。
+
+| `motion` | 瞄准 | 飞行 |
+| --- | --- | --- |
+| `straight`（默认） | 本行前方最近的目标 | 沿本行直线 |
+| `lob` | 本行前方最近的目标 | 抛起后落在目标上 |
+| `homing` | 全场最近的目标；不能写 `range` | 转向目标 |
 
 #### 胆小菇
 
@@ -483,12 +490,12 @@ my-mod/
 
 | `kind` | 设置 |
 | --- | --- |
-| `pvz:blast` | `plants`、`kills` |
-| `pvz:bowling` | `plants`、`hits` |
-| `pvz:coin-streak` | `items`、`coins` |
-| `pvz:sun-held` | `sun` |
-| `pvz:win-planting` | `boards` / `times`、`skipRules`、`only` / `never` |
-| `pvz:mind-controlled` | `zombies` |
+| `blast` | `plants`、`kills` |
+| `bowling` | `plants`、`hits` |
+| `coin-streak` | `items`、`coins` |
+| `sun-held` | `sun` |
+| `win-planting` | `boards` / `times`、`skipRules`、`only` / `never` |
+| `mind-controlled` | `zombies` |
 
 模组新增的成就可以直接使用这些类型。需要新的判断方式时，用 `registry.achievementTriggers.register(ownerId, kind, { validate, observe })` 注册（`registry` 是宿主模块 `gameplay/registry`，即 `server/registry/GameplayRegistry` 的实例）。`observe` 接收事件、设置，以及该成就在本关中的状态（保存在存档中）。要让基础成就把模组的植物也计算在内，在模组自己的 `achievements` 中按它的 ID 修改 `trigger`。
 
@@ -730,9 +737,9 @@ host.around(target, 'method', function (next, ...args) {
 | `zombies` | `register(ownerId, kind, Class)` | 僵尸定义的 `kind` |
 | `projectiles` | `register(ownerId, kind, Class)` | 子弹定义的 `kind` |
 | `extensions` | `register(id, validate?)` | `entity.extensions[id]`（见[实体数据](#实体数据)） |
-| `levelRules` | `register(ownerId, kind, rule)`；规则至少要有 `validate` 和 `draft` | 关卡的 `rules.kind`；基础游戏的有 `pvz:adventure`、`pvz:bowling` 和 `pvz:whack-a-zombie` |
+| `levelRules` | `register(ownerId, kind, rule)`；规则至少要有 `validate` 和 `draft` | 关卡的 `rules.kind`；基础游戏的有 `adventure`、`bowling` 和 `whack-a-zombie` |
 | `achievementTriggers` | `register(ownerId, kind, { validate, observe })` | 成就的 `trigger.kind` |
-| `projectileMotions` | `register(ownerId, kind, { move, launch?, parseState? })` | 基础游戏的有 `pvz:straight`、`pvz:lob` 和 `pvz:homing`，由植物的 `shooter.type`（`shooter`、`lobber`、`seeker`）选择 |
+| `projectileMotions` | `register(ownerId, kind, { move, launch?, parseState? })` | 植物的 `shooter.motion`；基础游戏的有 `straight`、`lob` 和 `homing` |
 | `tutorials` | `register(ownerId, id, script)` | 关卡的 `tutorial` |
 
 `ownerId` 是模组的 ID（`assets.id`）。注册已被注册过的 ID 会报错。

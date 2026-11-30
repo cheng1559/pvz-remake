@@ -388,11 +388,11 @@ Mods add a kind with `GameplayRegistry.levelRules.register(owner, kind, { valida
 
 | Rule | Behaviour |
 | --- | --- |
-| `pvz:adventure` | `Board::PickZombieWaves` for a first adventure (below). |
-| `pvz:bowling` | The adventure waves at four times the points, and no money. |
-| `pvz:whack-a-zombie` | Raises its own zombies and counts its own waves. |
+| `adventure` | `Board::PickZombieWaves` for a first adventure (below). |
+| `bowling` | The adventure waves at four times the points, and no money. |
+| `whack-a-zombie` | Raises its own zombies and counts its own waves. |
 
-`pvz:adventure` builds:
+`adventure` builds:
 
 - wave points, and flag waves with their normal and flag zombies;
 - an optional `pointsScale` (3 on 1-10);
@@ -473,7 +473,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 
 | Field | Behaviour |
 | --- | --- |
-| `shooter` | Attacks on a rhythm. `shooter.type` is `shooter` (straight along its row), `lobber` (thrown) or `seeker` (homing). |
+| `shooter` | Attacks on a rhythm. `shooter.motion` is how its projectile flies: `straight` along its row (the default), `lob` (thrown) or `homing`. |
 | `fright` | With a `shooter`, it hides (the Scaredy-shroom). |
 | `producer` | Produces items (the Sunflower). With `growth` it grows, as the Sun-shroom does. |
 | `fuse` | Goes off after its fuse: the Cherry Bomb's 3x3 burn after 100 ticks; with `freeze` in place of `explosion`, the Ice-shroom. |

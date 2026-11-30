@@ -1,7 +1,7 @@
 import { defineResource, type World } from '@/server/state/World'
 import type { AchievementDefinition, GameplayDefinitions } from '@/shared/content/gameplay'
 import type { JsonObject, ServerEvent } from '@/shared/protocol/index'
-import { isModId, isQualifiedId, Registry } from '@/shared/mod'
+import { isModId, NameRegistry } from '@/shared/mod'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { LevelStateResource } from '../state/resources'
 
@@ -56,10 +56,10 @@ export interface AchievementTrigger {
 }
 
 export class AchievementTriggerRegistry {
-    private readonly triggers = new Registry<AchievementTrigger>('achievement trigger')
+    private readonly triggers = new NameRegistry<AchievementTrigger>('achievement trigger')
 
     register(ownerId: string, kind: string, trigger: AchievementTrigger): void {
-        if (!isModId(ownerId) || !isQualifiedId(kind) || typeof trigger?.validate !== 'function' || typeof trigger.observe !== 'function') {
+        if (!isModId(ownerId) || typeof trigger?.validate !== 'function' || typeof trigger.observe !== 'function') {
             throw new Error(`Invalid achievement trigger: ${kind}`)
         }
         this.triggers.register(kind, Object.freeze(trigger), ownerId)

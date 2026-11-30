@@ -18,7 +18,7 @@ test('presentation definitions take only their own fields, at every depth, as ga
         [(data: any) => { data.levels['pvz:adventure-1-1'].intro.speed = 2 }, /pvz:adventure-1-1\.intro\.speed is not supported/],
         [(data: any) => { data.mainMenu.buttons[0].hover = 'x' }, /mainMenu\.buttons\[0\]\.hover is not supported/],
         [(data: any) => { data.items['pvz:sun'].collectSounds[0].volume = 1 }, /pvz:sun\.collectSounds\[0\]\.volume is not supported/],
-        [(data: any) => { data.rules['pvz:whack-a-zombie'].graveRise.color = 1 }, /graveRise\.color is not supported/],
+        [(data: any) => { data.rules['whack-a-zombie'].graveRise.color = 1 }, /graveRise\.color is not supported/],
     ] as const) {
         const data = structuredClone(readPresentationSource())
         change(data)
@@ -49,7 +49,7 @@ test('the presentation read is what was read, and reads back the same', () => {
     data.plants['pvz:fumeshroom'].fireParticle.delayTicks = 0.5
     assert.throws(() => parsePresentationDefinitions(data), /fireParticle\.delayTicks must be a non-negative safe integer/)
     // A rule's own fields are its view's to read: they stay as written, beside what the level view reads.
-    assert.deepEqual(parsed.rules!['pvz:whack-a-zombie'], source.rules['pvz:whack-a-zombie'])
+    assert.deepEqual(parsed.rules!['whack-a-zombie'], source.rules['whack-a-zombie'])
     // So does a view's own `viewConfig`, on every kind a Mod may draw with a view of its own.
     const kinds = ['plants', 'zombies', 'projectiles', 'items', 'gridItems'] as const, config = { size: 2, parts: ['a'], on: null }
     const configured = structuredClone(source)

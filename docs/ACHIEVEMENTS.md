@@ -69,12 +69,12 @@ Every trigger condition is written in `achievements.json` as `trigger: { kind, .
 
 | Trigger type | Event judged | Settings | Achievements |
 | --- | --- | --- | --- |
-| `pvz:blast` | `plantExploded`'s `typeId` and `kills`. `kills` is the return value of `explode` (`server/combat/explosions.ts`), the remake's `KillAllZombiesInRadius` count: the zombies it burned, and those left dead, falling over or crushed by a lawn mower after the blast. | `plants`, `kills` | SPUDOW! (`pvz:potatomine`, 1), Explodonator (`pvz:cherrybomb`, 10) |
-| `pvz:bowling` | `bowlingImpact`'s `plantTypeId` and `hits`: the nut's own count of zombie impacts (`BowlingNut.ts`), not increased on the first Adventure up to level 10 or by hits on plants | `plants`, `hits` | Roll Some Heads (`pvz:bowling-wallnut`, the plain Wall-nut, 5) |
-| `pvz:coin-streak` | Counts `itemScored` (the item reached its bank, `Coin::ScoreCoin`) of the listed items; their `itemExpired` (faded away) resets the count; granted when the count is exactly the number | `items`, `coins` | Penny Pincher (`pvz:coin_silver`, `pvz:coin_gold`, 30) |
-| `pvz:sun-held` | `sunAdded`: the sun held after `Board::AddSun` | `sun` | Sunny Days (8000) |
-| `pvz:mind-controlled` | `mindControlled` (`Zombie::StartMindControlled`): a zombie of a listed type coming over to the `plants` side. A plant that swallowed a Hypno-shroom, or a zombie brought over to the `zombies` side, does not count | `zombies` | Disco is Undead (`pvz:dancer`; its backup dancers are another type) |
-| `pvz:win-planting` | `plantPlaced` events without `debug` record whether a plant that does not fit was planted (`progress.broken`); on `levelWon`, if nothing broke it, the level's board is in `boards` and the time it is at in `times` (a list left out matches any) and its rule is not skipped, it grants without an announcement in the level | `boards` and/or `times`, `skipRules`, and `only` and/or `never`, each `{ nocturnal, plants }` | Good Morning (`day`, `only` nocturnal plants), No Fungus Among Us (`night`, `never` nocturnal plants); both skip `pvz:bowling` and `pvz:whack-a-zombie` |
+| `blast` | `plantExploded`'s `typeId` and `kills`. `kills` is the return value of `explode` (`server/combat/explosions.ts`), the remake's `KillAllZombiesInRadius` count: the zombies it burned, and those left dead, falling over or crushed by a lawn mower after the blast. | `plants`, `kills` | SPUDOW! (`pvz:potatomine`, 1), Explodonator (`pvz:cherrybomb`, 10) |
+| `bowling` | `bowlingImpact`'s `plantTypeId` and `hits`: the nut's own count of zombie impacts (`BowlingNut.ts`), not increased on the first Adventure up to level 10 or by hits on plants | `plants`, `hits` | Roll Some Heads (`pvz:bowling-wallnut`, the plain Wall-nut, 5) |
+| `coin-streak` | Counts `itemScored` (the item reached its bank, `Coin::ScoreCoin`) of the listed items; their `itemExpired` (faded away) resets the count; granted when the count is exactly the number | `items`, `coins` | Penny Pincher (`pvz:coin_silver`, `pvz:coin_gold`, 30) |
+| `sun-held` | `sunAdded`: the sun held after `Board::AddSun` | `sun` | Sunny Days (8000) |
+| `mind-controlled` | `mindControlled` (`Zombie::StartMindControlled`): a zombie of a listed type coming over to the `plants` side. A plant that swallowed a Hypno-shroom, or a zombie brought over to the `zombies` side, does not count | `zombies` | Disco is Undead (`pvz:dancer`; its backup dancers are another type) |
+| `win-planting` | `plantPlaced` events without `debug` record whether a plant that does not fit was planted (`progress.broken`); on `levelWon`, if nothing broke it, the level's board is in `boards` and the time it is at in `times` (a list left out matches any) and its rule is not skipped, it grants without an announcement in the level | `boards` and/or `times`, `skipRules`, and `only` and/or `never`, each `{ nocturnal, plants }` | Good Morning (`day`, `only` nocturnal plants), No Fungus Among Us (`night`, `never` nocturnal plants); both skip `bowling` and `whack-a-zombie` |
 
 Details of the events the triggers read:
 
@@ -90,8 +90,8 @@ Details of the events the triggers read:
 
 These need content that is not implemented; each is to be wired in once it is:
 
-- Don't Pea in the Pool (`pvz:win-planting`, the pool board, `never` the pea shooters);
-- Grounded (`pvz:win-planting`, the roof boards, `never` the pults, with conveyor-belt levels left out as well);
+- Don't Pea in the Pool (`win-planting`, the pool board, `never` the pea shooters);
+- Grounded (`win-planting`, the roof boards, `never` the pults, with conveyor-belt levels left out as well);
 - Cryptozombologist (the Yeti);
 - Popcorn Party (the Gargantuar and the Cob Cannon);
 - Home Lawn Security (Adventure 5-10);

@@ -5,7 +5,7 @@ import type { LevelRuleDefinition } from './registry'
 /** Board::PickZombieWaves: Wall-nut Bowling's waves have four times the points. */
 const POINTS_SCALE = 4
 
-/** `rules: {kind: "pvz:bowling", count, fixedZombies?}`: the adventure's waves at four times the points. */
+/** `rules: {kind: "bowling", count, fixedZombies?}`: the adventure's waves at four times the points. */
 function waves(rule: LevelRule): LevelRule {
     const { pointsScale, ...settings } = rule.settings
     if (pointsScale !== undefined) throw new Error('pointsScale is fixed on Wall-nut Bowling')

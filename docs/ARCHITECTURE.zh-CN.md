@@ -390,11 +390,11 @@ flowchart LR
 
 | 规则 | 行为 |
 | --- | --- |
-| `pvz:adventure` | 首次冒险时的 `Board::PickZombieWaves`（见下文）。 |
-| `pvz:bowling` | 冒险模式的波次，点数为四倍，且不掉落金钱。 |
-| `pvz:whack-a-zombie` | 自行生成僵尸，自行计算波次。 |
+| `adventure` | 首次冒险时的 `Board::PickZombieWaves`（见下文）。 |
+| `bowling` | 冒险模式的波次，点数为四倍，且不掉落金钱。 |
+| `whack-a-zombie` | 自行生成僵尸，自行计算波次。 |
 
-`pvz:adventure` 生成：
+`adventure` 生成：
 
 - 每波的点数，以及带有普通僵尸和旗子僵尸的旗帜波；
 - 可选的 `pointsScale`（1-10 关为 3）；
@@ -475,7 +475,7 @@ flowchart LR
 
 | 字段 | 行为 |
 | --- | --- |
-| `shooter` | 按节奏攻击。`shooter.type` 为 `shooter`（沿本行直线）、`lobber`（投掷）或 `seeker`（追踪）。 |
+| `shooter` | 按节奏攻击。`shooter.motion` 为子弹的运动方式：`straight`（沿本行直线，默认）、`lob`（抛投）或 `homing`（追踪）。 |
 | `fright` | 与 `shooter` 一起使用，会躲藏（胆小菇）。 |
 | `producer` | 产出物品（向日葵）。带 `growth` 时会长大，如阳光菇。 |
 | `fuse` | 引信燃尽后生效：樱桃炸弹在 100 个逻辑步后造成 3x3 的灼烧爆炸；用 `freeze` 代替 `explosion` 即为冰川菇。 |

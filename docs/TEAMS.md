@@ -174,7 +174,7 @@ The other branches concern only special zombies or plants (the Gargantuar, the Y
   - a zombie is told through `Zombie.changedSides` (a dancer leaves its troupe);
   - it emits the `mindControlled` event (`entityId`, `plantId`, `typeId`, `team`);
   - if a mind-controlled zombie was the last hostile zombie, the level award drops from it (`tryDropLevelAward`).
-- The Disco is Undead achievement observes `mindControlled` through the `pvz:mind-controlled` trigger type, set to the Dancing Zombie (`zombies: ["pvz:dancer"]`). A zombie of a listed type coming over to the `plants` side earns it; a plant that swallowed a Hypno-shroom, or a zombie brought over to the `zombies` side, does not.
+- The Disco is Undead achievement observes `mindControlled` through the `mind-controlled` trigger type, set to the Dancing Zombie (`zombies: ["pvz:dancer"]`). A zombie of a listed type coming over to the `plants` side earns it; a plant that swallowed a Hypno-shroom, or a zombie brought over to the `zombies` side, does not.
 
 ## Seed packets and setting a side
 

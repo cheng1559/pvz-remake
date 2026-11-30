@@ -1,5 +1,5 @@
 {
-  "pvz:whack-a-zombie": {
+  "whack-a-zombie": {
     "clips": {"hammer": {"reanimId": "pvz:hammer", "x": -25, "y": -16, "fps": 24, "hold": true, "start": "end"}},
     "swingTime": 0.2,
     "swingSounds": [{"audio": "pvz:swing", "foley": true, "pitchRange": 2}],

@@ -1,4 +1,4 @@
-import { BASE_MOD_ID, baseQualified, Registry } from '@/shared/mod'
+import { BASE_MOD_ID, NameRegistry } from '@/shared/mod'
 import type { GameplayDefinitions, PlantDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
 import { Plant, type PlantConfig, PlantFactory } from './Plant'
@@ -32,7 +32,7 @@ interface PlantKind {
  * one of them.
  */
 export class PlantRegistry {
-    private readonly kinds = new Registry<PlantKind>('plant kind')
+    private readonly kinds = new NameRegistry<PlantKind>('plant kind')
 
     constructor() {
         const kinds: Record<string, PlantClass> = {
@@ -44,14 +44,14 @@ export class PlantRegistry {
 
     register(ownerId: string, kind: string, Type: PlantClass): void {
         if (typeof Type !== 'function' || Type !== Plant && !(Type.prototype instanceof Plant)) throw new Error(`Invalid plant kind: ${kind}`)
-        this.kinds.register(baseQualified(kind), {
+        this.kinds.register(kind, {
             create: (typeId, definition, definitions) => new Type(typeId, definition, definitions),
             config: [...Type.config],
             validate: (definition, id) => Type.validate(definition, id),
         }, ownerId)
     }
 
-    has(kind: string): boolean { return this.kinds.has(baseQualified(kind)) }
+    has(kind: string): boolean { return this.kinds.has(kind) }
 
     /**
      * Every type's kind is installed and takes its type's own fields: a type has those its kind takes (`config`: a
@@ -81,7 +81,7 @@ export class PlantRegistry {
     checkpoint(): () => void { return this.kinds.checkpoint() }
 
     private kindOf(typeId: string, definition: PlantDefinition): PlantKind {
-        const kind = this.kinds.get(baseQualified(definition.kind ?? 'plant'))
+        const kind = this.kinds.get(definition.kind ?? 'plant')
         if (!kind) throw new Error(`Plant kind is not installed: ${typeId}`)
         return kind
     }

@@ -174,7 +174,7 @@
   - 通过 `Zombie.changedSides` 通知僵尸（舞者僵尸离开它的伴舞队伍）；
   - 发出 `mindControlled` 事件（`entityId`、`plantId`、`typeId`、`team`）；
   - 若被控制的僵尸是最后一只敌对僵尸，关卡奖励从它身上掉落（`tryDropLevelAward`）。
-- 舞者精神成就通过 `pvz:mind-controlled` 触发类型观察 `mindControlled`，设置为舞者僵尸（`zombies: ["pvz:dancer"]`）。所列类型的僵尸转入 `plants` 阵营时获得；吞下迷糊菇的植物，或转入 `zombies` 阵营的僵尸都不算。
+- 舞者精神成就通过 `mind-controlled` 触发类型观察 `mindControlled`，设置为舞者僵尸（`zombies: ["pvz:dancer"]`）。所列类型的僵尸转入 `plants` 阵营时获得；吞下迷糊菇的植物，或转入 `zombies` 阵营的僵尸都不算。
 
 ## 种子包与设定阵营
 

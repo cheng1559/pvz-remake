@@ -63,7 +63,7 @@ test("the base game's own state has fields of its own, and `extensions` holds on
     snapshot = received(start({ levelId: 'pvz:adventure-2-5', firstAdventure: false }).snapshot())
     assert.equal(snapshot.tools, undefined)
     assert.equal(snapshot.conveyor, undefined)
-    assert.deepEqual(snapshot.extensions, { 'pvz:whack-a-zombie': { hammer: true } })
+    assert.deepEqual(snapshot.extensions, { 'whack-a-zombie': { hammer: true } })
 })
 
 test('the protocol checks the tools, the conveyor, the dialog and the debug rules', () => {

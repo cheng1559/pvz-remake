@@ -1,7 +1,7 @@
 import { exact, finite } from '@/shared/validate'
 import { defineResource, type World } from '@/server/state/World'
-import { isPoolRow, isWaterCell, pixelColumn, PLANT_ATTACKS, rowGroundY, type GameplayDefinitions } from '@/shared/content/gameplay'
-import { BASE_MOD_ID, isModId, isQualifiedId, Registry } from '@/shared/mod'
+import { isPoolRow, isWaterCell, pixelColumn, rowGroundY, type GameplayDefinitions } from '@/shared/content/gameplay'
+import { BASE_MOD_ID, isModId, NameRegistry } from '@/shared/mod'
 import { isHostile, plantTeam, projectileTeam, type Team, teamDirection, zombieTeam } from '@/shared/content/teams'
 import { plantRect, zombieRect } from '../combat/targets'
 import { LevelStateResource, RandomResource } from '../state/resources'
@@ -40,11 +40,10 @@ export interface MotionStep {
 export type MotionAim = 'none' | 'row' | 'zombies' | 'plants' | number
 
 /**
- * A way a projectile flies, the original's ProjectileMotion: which one is its launcher's, a plant's attack by its type
- * (PLANT_ATTACKS) or straight for a row's mower set off, and how fast and the like the projectile's own
- * (Projectile.definition).
+ * A way a projectile flies, the original's ProjectileMotion: which one is its launcher's, a plant's `shooter.motion` or
+ * straight for a row's mower set off, and how fast and the like the projectile's own (Projectile.definition).
  */
-export interface ProjectileMotionDefinition<State = any> {
+export interface ProjectileMotion<State = any> {
     /** The state it sets off with, when the motion keeps any; saved with the projectile. */
     launch?(launch: MotionLaunch): State
     /** Checks a saved state, or that it may have none. */
@@ -77,13 +76,15 @@ export interface ProjectileMotionDefinition<State = any> {
      * (PlantDefinition.low), which a plant that fires it does not aim at. One thrown or homing comes down on it.
      */
     overLow?: true
+    /** What a plant firing it aims at may be anywhere, not only ahead of it on its row (Plant::FindTargetZombie for the cattail). */
+    anywhere?: true
 }
 
 export class ProjectileMotionRegistry {
-    private readonly motions = new Registry<ProjectileMotionDefinition>('projectile motion')
+    private readonly motions = new NameRegistry<ProjectileMotion>('projectile motion')
 
-    register(ownerId: string, kind: string, motion: ProjectileMotionDefinition): void {
-        if (!isModId(ownerId) || !isQualifiedId(kind) || typeof motion?.move !== 'function') {
+    register(ownerId: string, kind: string, motion: ProjectileMotion): void {
+        if (!isModId(ownerId) || typeof motion?.move !== 'function') {
             throw new Error(`Invalid projectile motion: ${kind}`)
         }
         this.motions.register(kind, Object.freeze(motion), ownerId)
@@ -91,14 +92,24 @@ export class ProjectileMotionRegistry {
 
     has(kind: string): boolean { return this.motions.has(kind) }
 
-    resolve(kind: string): ProjectileMotionDefinition {
+    resolve(kind: string): ProjectileMotion {
         const motion = this.motions.get(kind)
         if (!motion) throw new Error(`Projectile motion is not installed: ${kind}`)
         return motion
     }
 
     /** A projectile's motion, the one its launcher gave it. */
-    of(projectile: Projectile): ProjectileMotionDefinition { return this.resolve(projectile.motion) }
+    of(projectile: Projectile): ProjectileMotion { return this.resolve(projectile.motion) }
+
+    /** Each plant's motion is installed, and one that aims anywhere has no `range`. */
+    validate(definitions: GameplayDefinitions): void {
+        for (const [id, { shooter }] of Object.entries(definitions.plants)) {
+            if (shooter?.motion === undefined) continue
+            const motion = this.motions.get(shooter.motion)
+            if (!motion) throw new Error(`plants.${id}.shooter.motion: projectile motion is not installed: ${shooter.motion}`)
+            if (motion.anywhere && shooter.range !== undefined) throw new Error(`plants.${id}.shooter.range is not supported: ${shooter.motion} aims anywhere`)
+        }
+    }
 
     checkpoint(): () => void { return this.motions.checkpoint() }
 
@@ -113,8 +124,8 @@ export function heightOverRow(world: World, { definition, position }: Pick<Proje
     return rowGroundY(world.resources.get(LevelStateResource).board, position.row) - (position.y + definition.hitbox.y + definition.hitbox.height)
 }
 
-/** Straight along the row: how a level's mower runs. */
-export const STRAIGHT = PLANT_ATTACKS.shooter
+/** Straight along the row: how a level's mower runs, and what a plant that names no motion fires flies. */
+export const STRAIGHT = 'straight'
 
 function numbers<Key extends string>(state: unknown, keys: readonly Key[], name: string): Record<Key, number> {
     const source = exact(state, keys, `${name} state`)
@@ -147,7 +158,7 @@ export const STRAIGHT_SPEED = 3.33
  * MOTION_STRAIGHT: along its row at its `speed`, the way its side faces. With `lifetimeTicks` it vanishes after as
  * many ticks, before it can hit then, like the puff-shroom's spore (Projectile::CheckForCollision).
  */
-const straight: ProjectileMotionDefinition<{ ticksLeft: number } | undefined> = {
+const straight: ProjectileMotion<{ ticksLeft: number } | undefined> = {
     overLow: true,
     launch: ({ projectile: { definition: { lifetimeTicks } } }) => lifetimeTicks === undefined ? undefined : { ticksLeft: lifetimeTicks },
     parseState: state => state === undefined ? undefined : numbers(state, ['ticksLeft'], 'straight'),
@@ -183,7 +194,7 @@ const LOB = {
  * off, down as the original's. It lands when the bottom of its hitbox reaches the ground of its row (`ground`, as far
  * down from where it set off), whatever its size.
  */
-const lob: ProjectileMotionDefinition<LobState> = {
+const lob: ProjectileMotion<LobState> = {
     launch({ world, definitions, projectile, target }) {
         const { definition, position } = projectile
         const { hitbox, flightTicks = LOB.flightTicks, rotation = LOB.rotation, spin: [slowest, fastest] = LOB.spin } = definition
@@ -259,7 +270,8 @@ const HOMING = { speed: 2, turn: 0.001 }
  * going. A piercing one turns to the nearest thing it has not hit yet after each hit. It flies across the lawn as high
  * as it set off, its shadow going with it (mShadowY += mVelY).
  */
-const homing: ProjectileMotionDefinition<HomingState> = {
+const homing: ProjectileMotion<HomingState> = {
+    anywhere: true,
     launch({ world, projectile, target }) {
         return { age: 0, velocityX: teamDirection(projectileTeam(projectile)) * (projectile.definition.homingSpeed ?? HOMING.speed), velocityY: 0,
             target: target ?? 0, height: heightOverRow(world, projectile) }
@@ -311,7 +323,7 @@ const homing: ProjectileMotionDefinition<HomingState> = {
 }
 
 export function installBuiltinProjectileMotions(registry: ProjectileMotionRegistry): void {
-    for (const [kind, motion] of Object.entries({ 'pvz:straight': straight, 'pvz:lob': lob, 'pvz:homing': homing })) {
+    for (const [kind, motion] of Object.entries({ [STRAIGHT]: straight, lob, homing })) {
         if (!registry.has(kind)) registry.register(BASE_MOD_ID, kind, motion)
     }
 }

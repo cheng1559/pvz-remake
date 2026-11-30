@@ -104,9 +104,9 @@ test('zombies rise from graves at once and fast, and the mallet takes helms then
     assert.ok(!server.snapshot().zombies.some(zombie => zombie.typeId === 'pvz:screendoor'), 'the mallet ignores a shield')
 })
 
-/** The rule's `pvz:whack-a-zombie` extension: whether the empty cursor is still the mallet. */
+/** The rule's `whack-a-zombie` extension: whether the empty cursor is still the mallet. */
 function hammer(server: IntegratedGameServer) {
-    return (server.snapshot().extensions['pvz:whack-a-zombie'] as { hammer: boolean }).hammer
+    return (server.snapshot().extensions['whack-a-zombie'] as { hammer: boolean }).hammer
 }
 
 function debug(server: IntegratedGameServer, command: string) {

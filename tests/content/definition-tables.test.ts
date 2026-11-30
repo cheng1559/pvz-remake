@@ -96,8 +96,8 @@ test("a level's tools, tool award and tutorial name what is installed, and a lev
         value.levels['pvz:adventure-1-8'].tutorial = tutorial
         return parseGameplayLevels(value, definitions)
     }
-    // Once named a "pvz:standard" script that never existed; an unknown name now fails at load instead of meaning none.
-    assert.throws(() => new GameplayRegistry().validate(definitions, scripted('pvz:standard')), /pvz:adventure-1-8\.tutorial: tutorial is not installed: pvz:standard/)
+    // Once named a "standard" script that never existed; an unknown name now fails at load instead of meaning none.
+    assert.throws(() => new GameplayRegistry().validate(definitions, scripted('standard')), /pvz:adventure-1-8\.tutorial: tutorial is not installed: standard/)
     // A Mod registers its script as it does its other server registrations, and the level's start runs it.
     const gameplay = new GameplayRegistry()
     gameplay.tutorials.register('test', 'test:script', { initialize(world) { world.resources.get(TutorialResource).step = 'test:step' } })

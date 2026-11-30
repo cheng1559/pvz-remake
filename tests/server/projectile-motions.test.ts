@@ -6,11 +6,12 @@ import test from 'node:test'
 
 import { LocalIntegratedGame } from '@/app/LocalIntegratedGame'
 import { Schedule, World } from '@/server/state/World'
-import { mowerY, parseGameplayDefinitions, parseGameplayLevels, PLANT_ATTACKS, type PlantAttack, rowGroundY } from '@/shared/content/gameplay'
+import { mowerY, parseGameplayDefinitions, parseGameplayLevels, rowGroundY } from '@/shared/content/gameplay'
 import { ProjectileMotionsResource, STRAIGHT } from '@/server/projectiles/motions'
 import { launchProjectile } from '@/server/projectiles/Projectile'
 import { ProjectileRegistry } from '@/server/projectiles/ProjectileRegistry'
 import { createProjectileSystem } from '@/server/projectiles/projectiles'
+import { GameplayRegistry } from '@/server/registry/GameplayRegistry'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import { LevelStateResource, RandomResource } from '@/server/state/resources'
 import { DeterministicRng } from '@/server/state/DeterministicRng'
@@ -21,18 +22,15 @@ import type { Session } from '@/server/session/session'
 import { startFromSave } from './start-from-save'
 import { withZombieTypes } from '../zombieTypes'
 
-const LOB = PLANT_ATTACKS.lobber, HOMING = PLANT_ATTACKS.seeker
+const LOB = 'lob', HOMING = 'homing'
 
 /**
- * The base content with the peashooter attacking as `type`, its pea with `overrides`: which way a projectile flies is
- * its launcher's, and a plant has what it likes of its projectile its own way.
+ * The base content with the peashooter's pea flying by `motion` with `overrides`: which way a projectile flies is its
+ * launcher's, and a plant has what it likes of its projectile its own way.
  */
-function firing(type: PlantAttack, overrides: object = {}) {
+function firing(motion: string, overrides: object = {}) {
     const source = readGameplaySource('definitions')
-    const plant = source.plants['pvz:peashooter'], was = Object.keys(PLANT_ATTACKS).find(key => plant[key])!
-    const block = plant[was]
-    delete plant[was]
-    plant[type] = { ...block, projectile: { id: 'pvz:pea', ...overrides } }
+    Object.assign(source.plants['pvz:peashooter'].shooter, { motion, projectile: { id: 'pvz:pea', ...overrides } })
     const definitions = parseGameplayDefinitions(source), levels = parseGameplayLevels(withFixedBanks(readGameplaySource('levels')), definitions)
     // What a projectile's kind takes is checked as the content loads (ProjectileRegistry).
     new ProjectileRegistry().validate(definitions, levels)
@@ -44,9 +42,28 @@ function facing(world: World, projectile: number): number {
     return world.resources.get(ProjectileMotionsResource).of(state).facing!(state.motionState)
 }
 
+test("a plant names its motion as it does its kind, and the content is checked by it", () => {
+    const check = (shooter: object, registry = new GameplayRegistry()) => {
+        const source = readGameplaySource('definitions')
+        Object.assign(source.plants['pvz:peashooter'].shooter, shooter)
+        const definitions = parseGameplayDefinitions(source)
+        registry.validate(definitions, parseGameplayLevels(readGameplaySource('levels'), definitions))
+        return definitions.plants['pvz:peashooter'].shooter!.motion
+    }
+    assert.deepEqual([check({}), check({ motion: 'lob' })], [undefined, LOB])
+    assert.throws(() => check({ motion: 'pvz:lob' }), /shooter\.motion must be a name: the base's without a namespace/)
+    assert.throws(() => check({ motion: 'example:spiral' }), /pvz:peashooter\.shooter\.motion: projectile motion is not installed: example:spiral/)
+    const registry = new GameplayRegistry()
+    registry.projectileMotions.register('example', 'example:spiral', { move() {}, anywhere: true })
+    assert.equal(check({ motion: 'example:spiral' }, registry), 'example:spiral', "a Mod's own")
+    assert.throws(() => registry.projectileMotions.register('example', 'spiral', { move() {} }), /example cannot register spiral/)
+    for (const motion of ['homing', 'example:spiral']) assert.throws(() => check({ motion, range: 100 }, registry), /shooter\.range is not supported: .* aims anywhere/)
+    assert.throws(() => check({ motion: 'lob', projectile: undefined, area: { damage: 20, hitsShieldAndBody: true } }), /shooter\.motion needs a projectile/)
+})
+
 test('what is thrown or homes comes down on a low plant, which only what flies along the lawn passes over', () => {
-    for (const type of ['lobber', 'seeker', 'shooter'] as const) {
-        const { definitions, levels } = firing(type)
+    for (const motion of ['lob', 'homing', 'straight']) {
+        const { definitions, levels } = firing(motion)
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ levelId: 'pvz:adventure-1-1', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] })
         game.command({ type: 'completeIntro' })
@@ -54,12 +71,12 @@ test('what is thrown or homes comes down on a low plant, which only what flies a
         game.command({ type: 'resume' })
         const mine = () => game.render().plants.find(plant => plant.typeId === 'pvz:potatomine')!
         for (let step = 0; step < 600 && mine().health === mine().maxHealth; step++) game.update(0.01)
-        assert.equal(mine().health < mine().maxHealth, type !== 'shooter', type)
+        assert.equal(mine().health < mine().maxHealth, motion !== 'straight', motion)
     }
 })
 
-test("a lobber's pea arcs over to its target with the damage the plant gives it, and a save keeps it in flight", () => {
-    const { definitions, levels } = firing('lobber', { damage: 40 })
+test("a lobbed pea arcs over to its target with the damage the plant gives it, and a save keeps it in flight", () => {
+    const { definitions, levels } = firing('lob', { damage: 40 })
     const start = { levelId: 'pvz:adventure-1-1', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] }
     const game = new LocalIntegratedGame(definitions, levels, undefined, true)
     game.start(start)
@@ -83,7 +100,7 @@ test("a lobber's pea arcs over to its target with the damage the plant gives it,
 })
 
 test('a homing projectile turns across the rows to its target and hits only that', () => {
-    const { definitions } = firing('shooter')
+    const { definitions } = firing('straight')
     const world = withZombieTypes(withProjectileMotions(new World(), definitions), definitions)
     world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], terrain: definitions.boards['pvz:frontyard'].terrain, time: 'day',
         phase: 'gameplay', result: 'playing', paused: false })
@@ -143,7 +160,7 @@ test("a homing projectile hits only once its own y lies between its target's top
 })
 
 test('a lobbed projectile comes down past a shield onto the body, where a straight one hits the shield', () => {
-    const { definitions } = firing('shooter')
+    const { definitions } = firing('straight')
     const hit = (motion: string) => {
         const world = withZombieTypes(withProjectileMotions(new World(), definitions), definitions)
         world.resources.set(LevelStateResource, { id: 'pvz:test', definition: {} as never, board: definitions.boards['pvz:frontyard'], terrain: definitions.boards['pvz:frontyard'].terrain, time: 'day',
@@ -250,7 +267,7 @@ test('a melon splashes what else its hitbox reaches on its row and the rows next
 })
 
 test("a plant has its projectile's attributes its own way, the rest as the projectile is defined", () => {
-    const overrides = firing('shooter', { damage: 40, speed: 6.66 }).definitions.plants['pvz:peashooter'].shooter!.overrides!
+    const overrides = firing('straight', { damage: 40, speed: 6.66 }).definitions.plants['pvz:peashooter'].shooter!.overrides!
     assert.deepEqual(overrides, { damage: 40, speed: 6.66 })
     const { definitions, world, schedule, health } = flying(false)
     const zombie = spawnZombie(world, definitions, 'pvz:normal', 2, 300, 250)
@@ -327,7 +344,7 @@ test('a thrown projectile comes down lower before it hits a plant than before it
     // The height over the ground it was last seen at before it hit: 105 for a zombie and 77 for a plant, and as much
     // higher for either as the projectile says (the melon's 39).
     const lastHeight = (projectile: string, target: string) => {
-        const { definitions, levels } = firing('lobber', { id: projectile })
+        const { definitions, levels } = firing('lob', { id: projectile })
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ levelId: 'pvz:adventure-1-1', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] })
         game.command({ type: 'completeIntro' })
@@ -379,12 +396,12 @@ test('a homing mower keeps homing: it crushes its target, then turns to the next
 })
 
 test("a plant's own way with its projectile is checked as the projectile's attributes are, and leaves what it is alone", () => {
-    for (const [type, overrides, message] of [['shooter', { speed: 0 }, /speed must be positive/], ['lobber', { gravity: 1 }, /gravity is not supported/],
-        ['lobber', { flightTicks: 1.5 }, /flightTicks must be/], ['lobber', { landingOffset: 'low' }, /landingOffset must be finite/],
-        ['lobber', { spin: 1 }, /spin must be an array/], ['lobber', { spin: [2, 1] }, /spin must be an ordered range/], ['seeker', { homingSpeed: 0 }, /homingSpeed must be positive/],
-        ['shooter', { hitbox: { x: 0, y: 0, width: 1, height: 1 } }, /hitbox is not supported/], ['shooter', { id: 'pvz:lawnmower', damage: 5 }, /damage is not supported: pvz:lawnmower is of kind mowing/],
-        ['seeker', { homingSpeed: 4, turn: 0.01, pierce: true }, undefined]] as const) {
-        if (message) assert.throws(() => firing(type, overrides), message)
-        else assert.doesNotThrow(() => firing(type, overrides))
+    for (const [motion, overrides, message] of [['straight', { speed: 0 }, /speed must be positive/], ['lob', { gravity: 1 }, /gravity is not supported/],
+        ['lob', { flightTicks: 1.5 }, /flightTicks must be/], ['lob', { landingOffset: 'low' }, /landingOffset must be finite/],
+        ['lob', { spin: 1 }, /spin must be an array/], ['lob', { spin: [2, 1] }, /spin must be an ordered range/], ['homing', { homingSpeed: 0 }, /homingSpeed must be positive/],
+        ['straight', { hitbox: { x: 0, y: 0, width: 1, height: 1 } }, /hitbox is not supported/], ['straight', { id: 'pvz:lawnmower', damage: 5 }, /damage is not supported: pvz:lawnmower is of kind mowing/],
+        ['homing', { homingSpeed: 4, turn: 0.01, pierce: true }, undefined]] as const) {
+        if (message) assert.throws(() => firing(motion, overrides), message)
+        else assert.doesNotThrow(() => firing(motion, overrides))
     }
 })

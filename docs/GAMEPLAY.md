@@ -209,7 +209,7 @@ Zombies rise from graves and the player knocks them down with a mallet (`LawnApp
 - Items take clicks 15 px further around them and 30 more below (`Coin::MouseHitTest`): the level's gameplay `itemClickPadding`, which the server's hit test (`itemAt`, shared) reads as the client does. Elsewhere only the sun takes clicks 15 px around (its item's `clickPadding`).
 - Award: the Hypno-shroom, whose ability works from 2-6.
 
-**The rule.** The level writes `rules: {kind: "pvz:whack-a-zombie", count: 8, zombies, sun}`: eight empty waves, the plain, cone and pail zombies the groups use, and the sun item a knocked-down zombie may drop. The first wave's countdown is the level's usual `firstWaveTicks` (200). The mechanism's numbers are settings of the rule too; the base level writes none of them, a variant level may, and the rule rejects unknown keys and settings that do not fit the lawn or the waves. Where a level writes none, the original's apply (`NUMBERS` and `CHANCES` in `server/rules/whackAZombie.ts`):
+**The rule.** The level writes `rules: {kind: "whack-a-zombie", count: 8, zombies, sun}`: eight empty waves, the plain, cone and pail zombies the groups use, and the sun item a knocked-down zombie may drop. The first wave's countdown is the level's usual `firstWaveTicks` (200). The mechanism's numbers are settings of the rule too; the base level writes none of them, a variant level may, and the rule rejects unknown keys and settings that do not fit the lawn or the waves. Where a level writes none, the original's apply (`NUMBERS` and `CHANCES` in `server/rules/whackAZombie.ts`):
 
 | Setting | Value | Meaning |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ Zombies rise from graves and the player knocks them down with a mallet (`LawnApp
 - Otherwise a zombie with no more than 900 health dies at once with its loot, and the cursor is cleared (`Board::ClearCursor`). Every zombie of the original dies this way; a zombie with more health only takes the blow, past its shield.
 - **Differs from the original:** a plant of the zombies' side under the mallet takes the same blow; the original's mallet never meets plants.
 - The loot of a knocked-down zombie may be three suns instead of a coin (`Board::DropLootPiece`, rarer the more sun the player has: the roll just past the silver coin's range, up to 5000 per point of value with 200 sun or less, 3700 over 200, 3100 over 350, 2800 over 500).
-- An emptied cursor is the mallet again only until the award drops; then the mallet is put away (`Challenge::ClearCursor`, the rule's `cursorCleared`; the snapshot's `extensions["pvz:whack-a-zombie"].hammer`). It disappears with the blow that kills the last zombie and cannot swing again.
+- An emptied cursor is the mallet again only until the award drops; then the mallet is put away (`Challenge::ClearCursor`, the rule's `cursorCleared`; the snapshot's `extensions["whack-a-zombie"].hammer`). It disappears with the blow that kills the last zombie and cannot swing again.
 
 **On the client**, `client/level/rules/WhackAZombieView` draws:
 
@@ -262,7 +262,7 @@ Zombies rise from graves and the player knocks them down with a mallet (`LawnApp
 - the blows' sounds and the POW;
 - the seed bank coming down 2 px a tick once there is sun, after the intro left it above the screen (`hiddenSeedBank`).
 
-These presentation settings are `pvz:whack-a-zombie` in `presentation/definitions/rules.json`; the generic view reads its `graveRise`.
+These presentation settings are `whack-a-zombie` in `presentation/definitions/rules.json`; the generic view reads its `graveRise`.
 
 #### 2-6
 
@@ -705,7 +705,7 @@ The dancers are the zombies with a `dance`, of the `dancer` kind (`Dancer`, `ser
 - The dancers a leader calls up are on its side and mind-controlled as it is. They count against no wave (`Board::TotalZombiesHealthInWave` leaves out one with a leader).
 - A mind-controlled leader empties its troupe's places and calls up its own. Those it let go keep it as their leader (`mRelatedZombieID`, which `StartMindControlled` leaves them), so they still stand and go slowed with it and its new troupe.
 - A Backup Dancer that is mind-controlled leaves its troupe.
-- A mind-controlled Dancing Zombie, not a Backup Dancer, earns Disco is Undead (`pvz:mind-controlled`; see [Achievements](ACHIEVEMENTS.md)).
+- A mind-controlled Dancing Zombie, not a Backup Dancer, earns Disco is Undead (`mind-controlled`; see [Achievements](ACHIEVEMENTS.md)).
 
 **After eating.** A dancer that stops eating walks on with its walk clip whatever phase of the dance it is on (`Zombie::StopEating`'s `StartWalkAnim`), until the beat brings the next phase (`UpdateZombieDancer` plays a phase's clip only as its phase changes). On a beat it stands on, it walks in place at its raised arm's 18 fps (`UpdateAnimSpeed`'s `mOriginalAnimRate`).
 

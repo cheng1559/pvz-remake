@@ -16,7 +16,7 @@ import { boolean, record } from '@/shared/validate'
 /** CursorObject::Update draws the cursor at the pointer minus (25, 35); the mallet sits at its (x, y) from there. */
 const CURSOR_OFFSET = { x: -25, y: -35 }
 
-/** `rules["pvz:whack-a-zombie"]`: the mallet and its blows, from Challenge::StartLevel and MouseDownWhackAZombie. */
+/** `rules["whack-a-zombie"]`: the mallet and its blows, from Challenge::StartLevel and MouseDownWhackAZombie. */
 interface WhackPresentation {
     /** The cursor animation at `x`, `y` from the pointer; a click restarts it at `swingTime` of the clip. */
     readonly clips: { readonly hammer: ClientAnimationClip }
@@ -156,7 +156,7 @@ export class WhackAZombieView implements LevelRuleView {
     }
 }
 
-/** What the server's rule shows the client (its `snapshot`), the snapshot's `extensions["pvz:whack-a-zombie"]`. */
+/** What the server's rule shows the client (its `snapshot`), the snapshot's `extensions["whack-a-zombie"]`. */
 interface WhackSnapshot {
     /** The empty cursor is the mallet (CURSOR_TYPE_HAMMER), until the award puts it away. */
     readonly hammer: boolean

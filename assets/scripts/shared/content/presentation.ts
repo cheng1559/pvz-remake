@@ -274,11 +274,11 @@ export interface ProjectilePresentationDefinition {
     readonly impact?: {
         readonly id: string
         /**
-         * Where its splat is from its middle, forward and down, when it flies into what it hits (a shooter's, a
-         * seeker's): ahead at its front, the pea's [35, -2] when omitted.
+         * Where its splat is from its middle, forward and down, when it flies into what it hits (straight or
+         * homing): ahead at its front, the pea's [35, -2] when omitted.
          */
         readonly shotOffset?: readonly [number, number]
-        /** The same when it comes down on what it hits, or on the ground (a lobber's): where it is, [0, 0], when omitted. */
+        /** The same when it comes down on what it hits, or on the ground (thrown): where it is, [0, 0], when omitted. */
         readonly lobOffset?: readonly [number, number]
         /** On a zombie, the splat stays this far below its top, between the two. */
         readonly yRange?: readonly [number, number]

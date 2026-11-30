@@ -227,7 +227,7 @@ A pure resource Mod needs only the first six fields. When it needs scripts, add 
 - **Namespace.** The Mod ID is also the Mod's namespace. The resources and definitions it adds are all written `name:...`, for example `widescreen:background1`. No two Mods have the same ID, so namespaces never overlap. The built-in base game's namespace is `pvz`.
 - **Definitions.** A Mod registers definitions only in its own namespace. An entry under another namespace's ID changes that definition, and is an error if there is none.
 - **Resources.** Replacing an existing resource needs only its original ID. A resource written in another namespace counts as a replacement, not as the Mod's own.
-- **Script-side IDs.** Kinds, entity data, definition fields of Mod kinds, text keys and tutorial steps that a Mod adds also use its namespace (`example:regeneration`, `example:dig`). Command names may carry it too (`example:hello`).
+- **Script-side IDs.** Kinds, projectile motions, level rules, achievement triggers, tutorials, entity data, definition fields of Mod kinds, text keys and tutorial steps that a Mod adds also use its namespace (`example:regeneration`, `example:dig`). Content names the base game's kinds, views, motions, rules, triggers and tutorials without a namespace (`"kind": "shooter"`, `"motion": "lob"`): `pvz:lob` is not the name of one. Command names may carry it too (`example:hello`).
 - **Sounds.** In a sound in presentation configuration (`{ "audio", "foley", "pitchRange"? }`), `audio` is the full audio resource ID, such as `pvz:splat` or `corn:shoop`; an ID without a namespace is an error at validation.
 
 ## Definitions
@@ -353,6 +353,13 @@ Every zombie definition must have `wave: { points, weight, firstWave? }`: the or
 
 - `shooter.initialDelayTicks` and `shooter.cadenceTicks` both take integer ranges, for example an initial wait of `{ "min": 0, "max": 150 }` and a cadence of `{ "min": 136, "max": 150 }`. The cadence's minimum must be above zero. A fixed interval uses the same `min` and `max`.
 - The server draws the initial wait and every cadence from the level's RNG. The cadence advances even with no target, and the current clock and the RNG state are kept in the save.
+- It fires a `projectile` or makes an `area` attack, one of the two. `shooter.motion` says how a projectile flies and so what it aims at; an `area` attack has none. A Mod's own motion is named by its ID, such as `example:spiral`.
+
+| `motion` | Aims at | Flies |
+| --- | --- | --- |
+| `straight` (the default) | The first thing ahead on its row | Along its row |
+| `lob` | The first thing ahead on its row | Thrown up, coming down on it |
+| `homing` | The nearest thing anywhere; `range` cannot be written | Turning toward it |
 
 #### Scaredy-shroom
 
@@ -481,12 +488,12 @@ Achievements are written in the gameplay `achievements` table, from ID to `{ tit
 
 | `kind` | Settings |
 | --- | --- |
-| `pvz:blast` | `plants`, `kills` |
-| `pvz:bowling` | `plants`, `hits` |
-| `pvz:coin-streak` | `items`, `coins` |
-| `pvz:sun-held` | `sun` |
-| `pvz:win-planting` | `boards` / `times`, `skipRules`, `only` / `never` |
-| `pvz:mind-controlled` | `zombies` |
+| `blast` | `plants`, `kills` |
+| `bowling` | `plants`, `hits` |
+| `coin-streak` | `items`, `coins` |
+| `sun-held` | `sun` |
+| `win-planting` | `boards` / `times`, `skipRules`, `only` / `never` |
+| `mind-controlled` | `zombies` |
 
 A Mod's new achievements can use these types directly. When a new way of judging is needed, register one with `registry.achievementTriggers.register(ownerId, kind, { validate, observe })` (`registry` is the host module `gameplay/registry`, the instance of `server/registry/GameplayRegistry`). `observe` receives the event, the settings and this achievement's state in the level (kept in the save). To make a base achievement count a Mod's plants, change its `trigger` under its ID in the Mod's own `achievements`.
 
@@ -728,9 +735,9 @@ The server's `gameplay/registry` holds:
 | `zombies` | `register(ownerId, kind, Class)` | A zombie definition's `kind` |
 | `projectiles` | `register(ownerId, kind, Class)` | A projectile definition's `kind` |
 | `extensions` | `register(id, validate?)` | `entity.extensions[id]` (see [Entity data](#entity-data)) |
-| `levelRules` | `register(ownerId, kind, rule)`; a rule has at least `validate` and `draft` | A level's `rules.kind`; the base game's are `pvz:adventure`, `pvz:bowling` and `pvz:whack-a-zombie` |
+| `levelRules` | `register(ownerId, kind, rule)`; a rule has at least `validate` and `draft` | A level's `rules.kind`; the base game's are `adventure`, `bowling` and `whack-a-zombie` |
 | `achievementTriggers` | `register(ownerId, kind, { validate, observe })` | An achievement's `trigger.kind` |
-| `projectileMotions` | `register(ownerId, kind, { move, launch?, parseState? })` | The base game's are `pvz:straight`, `pvz:lob` and `pvz:homing`, chosen by a plant's `shooter.type` (`shooter`, `lobber`, `seeker`) |
+| `projectileMotions` | `register(ownerId, kind, { move, launch?, parseState? })` | A plant's `shooter.motion`; the base game's are `straight`, `lob` and `homing` |
 | `tutorials` | `register(ownerId, id, script)` | A level's `tutorial` |
 
 `ownerId` is the Mod's ID (`assets.id`). Registering an ID that is already registered is an error.

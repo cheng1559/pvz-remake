@@ -2,7 +2,7 @@ import { array, exact, nonEmptyString, positiveInteger } from '@/shared/validate
 import type { LevelDefinition, LevelRule } from '@/shared/content/gameplay'
 import { type LevelRuleDefinition, zombieValue } from './registry'
 
-/** The settings of `rules: {kind: "pvz:adventure", count, ...}`. */
+/** The settings of `rules: {kind: "adventure", count, ...}`. */
 export interface AdventureWaveSettings {
     /** The points multiplier of special levels, e.g. 3 on the conveyor levels (Board::PickZombieWaves). */
     pointsScale: number

@@ -1,5 +1,3 @@
-import { BASE_MOD_ID } from '@/shared/mod'
-
 /** The scaredy-shroom's fright (Plant::UpdateScaredyShroom's mState): calm, ducking, hidden, coming back up. */
 /**
  * Plant::UpdateAbilities and UpdateReanim: the ticks a plant takes to wake, stretching down and up on its base as it
@@ -67,6 +65,5 @@ export type PlantPhase = string
 
 /** The phases of a kind (a definition's `kind`, `plant` without one); none to check against for a Mod's kind. */
 export function plantKindPhases(kind: string | undefined): readonly string[] | undefined {
-    const id = kind ?? 'plant', base = `${BASE_MOD_ID}:`
-    return PLANT_KIND_PHASES[id.startsWith(base) ? id.slice(base.length) : id]
+    return PLANT_KIND_PHASES[kind ?? 'plant']
 }

@@ -209,7 +209,7 @@
 - 掉落物的点击范围向四周扩大 15 像素，向下再多扩大 30 像素（`Coin::MouseHitTest`）：即关卡玩法中的 `itemClickPadding`，服务端的命中判定（共享的 `itemAt`）与客户端读取同一数值。其他关卡只有阳光的点击范围向四周扩大 15 像素（其物品定义的 `clickPadding`）。
 - 奖励：迷糊菇，其能力从 2-6 开始生效。
 
-**规则。**关卡写作 `rules: {kind: "pvz:whack-a-zombie", count: 8, zombies, sun}`：八个空波次，各组使用的普通、路障、铁桶僵尸，以及敲倒僵尸时可能掉落的阳光物品。第一波的倒计时就是关卡通常的 `firstWaveTicks`（200）。机制中的各项数值也是规则的设置项；基础关卡没有写任何一项，变体关卡可以写，规则会拒绝未知的键以及与草坪或波次不匹配的设置。关卡未写时使用原版数值（`server/rules/whackAZombie.ts` 中的 `NUMBERS` 和 `CHANCES`）：
+**规则。**关卡写作 `rules: {kind: "whack-a-zombie", count: 8, zombies, sun}`：八个空波次，各组使用的普通、路障、铁桶僵尸，以及敲倒僵尸时可能掉落的阳光物品。第一波的倒计时就是关卡通常的 `firstWaveTicks`（200）。机制中的各项数值也是规则的设置项；基础关卡没有写任何一项，变体关卡可以写，规则会拒绝未知的键以及与草坪或波次不匹配的设置。关卡未写时使用原版数值（`server/rules/whackAZombie.ts` 中的 `NUMBERS` 和 `CHANCES`）：
 
 | 设置 | 数值 | 含义 |
 | --- | --- | --- |
@@ -254,7 +254,7 @@
 - 否则，生命值不超过 900 的僵尸立即死亡并掉落战利品，同时清空光标（`Board::ClearCursor`）。原版的所有僵尸都是这样被一击打倒的；生命值更高的僵尸只会越过盾牌承受这一击。
 - **与原版不同：**锤子下方的僵尸方植物同样会受到这一击；原版的锤子从不接触植物。
 - 被敲倒的僵尸可能掉落三份阳光而不是金币（`Board::DropLootPiece`，玩家阳光越多越少见：掷点刚好落在银币范围之后时触发，上限为每点价值 5000（阳光不超过 200）、3700（超过 200）、3100（超过 350）、2800（超过 500））。
-- 光标清空后重新变为锤子，但只到奖励掉落为止；之后锤子被收起（`Challenge::ClearCursor`，规则的 `cursorCleared`；快照中的 `extensions["pvz:whack-a-zombie"].hammer`）。打倒最后一只僵尸的那一锤之后，锤子随即消失，无法再挥动。
+- 光标清空后重新变为锤子，但只到奖励掉落为止；之后锤子被收起（`Challenge::ClearCursor`，规则的 `cursorCleared`；快照中的 `extensions["whack-a-zombie"].hammer`）。打倒最后一只僵尸的那一锤之后，锤子随即消失，无法再挥动。
 
 **客户端**的 `client/level/rules/WhackAZombieView` 负责绘制：
 
@@ -262,7 +262,7 @@
 - 锤击的音效和"POW"效果；
 - 开场把种子栏留在画面上方，有了阳光之后种子栏以每逻辑步 2 像素的速度降下（`hiddenSeedBank`）。
 
-这些表现设置是 `presentation/definitions/rules.json` 中的 `pvz:whack-a-zombie`；通用视图读取其中的 `graveRise`。
+这些表现设置是 `presentation/definitions/rules.json` 中的 `whack-a-zombie`；通用视图读取其中的 `graveRise`。
 
 #### 2-6
 
@@ -705,7 +705,7 @@
 - 领舞者召唤的伴舞与它属于同一阵营，被控制状态也与它相同。它们不计入任何一波（`Board::TotalZombiesHealthInWave` 排除有领舞者的僵尸）。
 - 被控制的领舞者会清空舞团的位置，重新召唤自己阵营的伴舞。被它放弃的伴舞仍把它当作领舞者（`mRelatedZombieID`，`StartMindControlled` 不会清除它），因此仍会随它及其新舞团一起停下和减速。
 - 被控制的伴舞僵尸会离开其舞团。
-- 被控制的舞者僵尸（伴舞僵尸不算）会达成"舞者精神"成就（`pvz:mind-controlled`；见[成就](ACHIEVEMENTS.zh-CN.md)）。
+- 被控制的舞者僵尸（伴舞僵尸不算）会达成"舞者精神"成就（`mind-controlled`；见[成就](ACHIEVEMENTS.zh-CN.md)）。
 
 **吃完之后。**停止啃食的舞者无论处于舞蹈的哪个阶段，都会用行走动画继续前进（`Zombie::StopEating` 中的 `StartWalkAnim`），直到节拍进入下一个阶段（`UpdateZombieDancer` 只在阶段变化时播放该阶段的动画）。若当前这一拍是站立的拍，它就以举手动画的 18 fps 原地踏步（`UpdateAnimSpeed` 的 `mOriginalAnimRate`）。
 

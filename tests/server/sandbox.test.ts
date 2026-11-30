@@ -98,6 +98,6 @@ test('a level may have neither waves nor rules, and a fixed bank may hold empty 
     assert.deepEqual(parseGameplayLevels(levelSource(), definitions).levels['pvz:sandbox-day'].seedPackets, ['pvz:peashooter', null])
     const both = levelSource()
     both.levels['pvz:sandbox-day'].waves = [{ zombies: ['pvz:normal'] }]
-    both.levels['pvz:sandbox-day'].rules = { kind: 'pvz:adventure', count: 1 }
+    both.levels['pvz:sandbox-day'].rules = { kind: 'adventure', count: 1 }
     assert.throws(() => parseGameplayLevels(both, definitions), /cannot combine waves and rules/)
 })

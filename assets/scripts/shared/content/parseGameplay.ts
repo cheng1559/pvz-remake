@@ -1,12 +1,12 @@
 import { record, array, nonEmptyString, finite, fraction, nonNegativeFinite, positiveFinite, integer, nonNegativeInteger, positiveInteger, exact, trueFlag, named, oneOf, pair, point, range } from '@/shared/validate'
-import { BASE_MOD_ID, isOwnId, isQualifiedId } from '@/shared/mod/index'
+import { BASE_MOD_ID, isOwnId, isQualifiedId, isRegisteredName } from '@/shared/mod/index'
 import { parseTerrain } from './levelHelpers'
 import { seedGroup } from './seedGroups'
 import { withFrom } from './from'
 import { jsonRoundTrip, type JsonObject } from '@/shared/protocol'
 import { plantKindPhases } from './plantKinds'
 import { ZOMBIE_STATES } from './zombieStates'
-import { CHOOSER_PLACES, PLANT_ATTACKS, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantAttack, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type Terrain, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
+import { CHOOSER_PLACES, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type Terrain, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
 
 /** Reading the gameplay definitions and levels from content, each checked as it is read (and against the rest). */
 
@@ -107,10 +107,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
         }
     }
     for (const [id, plant] of Object.entries(definitions.plants)) {
-        if (plant.shooter?.projectile) {
-            const name = `plants.${id}.${plant.shooter.type}.projectile`
-            reference(plant.shooter.projectile, definitions.projectiles, name)
-        }
+        if (plant.shooter?.projectile) reference(plant.shooter.projectile, definitions.projectiles, `plants.${id}.shooter.projectile`)
         if (plant.producer) reference(plant.producer.item, definitions.items, `plants.${id}.producer.item`)
         if (plant.producer?.growth) reference(plant.producer.growth.smallItem, definitions.items, `plants.${id}.producer.growth.smallItem`)
     }
@@ -245,8 +242,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 }
 
 function parsePlant(value: unknown, name: string): PlantDefinition {
-    const attacks = Object.keys(PLANT_ATTACKS) as PlantAttack[]
-    const abilities = [...attacks, 'producer', 'fuse', 'mine', 'chomper', 'graveBuster'] as const
+    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
@@ -282,16 +278,15 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     if (source.kind !== undefined) result.kind = nonEmptyString(source.kind, `${name}.kind`)
     if (source.bowling !== undefined) result.bowling = parseBowling(source.bowling, `${name}.bowling`)
     if (source.animation !== undefined) result.animation = parsePlantAnimation(source.animation, `${name}.animation`)
-    const type = attacks.find(key => source[key] !== undefined)
-    if (type) {
-        const block = `${name}.${type}`
-        const { cadenceTicks, initialDelayTicks, windupTicks, shotsPerBurst, burstIntervalTicks, projectile: shot, area, offset, range, anchor } = exact(
-            source[type], ['cadenceTicks', 'initialDelayTicks', 'windupTicks', 'shotsPerBurst', 'burstIntervalTicks', 'offset'], block, ['range', 'projectile', 'area', 'anchor'],
+    if (source.shooter !== undefined) {
+        const block = `${name}.shooter`
+        const { cadenceTicks, initialDelayTicks, windupTicks, shotsPerBurst, burstIntervalTicks, projectile: shot, area, offset, motion, range, anchor } = exact(
+            source.shooter, ['cadenceTicks', 'initialDelayTicks', 'windupTicks', 'shotsPerBurst', 'burstIntervalTicks', 'offset'], block, ['motion', 'range', 'projectile', 'area', 'anchor'],
         )
         const { id: projectile, ...overrides } = shot === undefined || typeof shot === 'string' ? { id: shot } : record(shot, `${block}.projectile`)
         exact(overrides, [], `${block}.projectile`, Object.keys(PROJECTILE_ATTRIBUTES))
         result.shooter = {
-            type,
+            ...(motion === undefined ? {} : { motion: registeredName(motion, `${block}.motion`) }),
             cadenceTicks: tickRange(cadenceTicks, `${block}.cadenceTicks`, 1),
             initialDelayTicks: tickRange(initialDelayTicks, `${block}.initialDelayTicks`, 0),
             windupTicks: positiveInteger(windupTicks, `${block}.windupTicks`),
@@ -314,10 +309,8 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
             if (typeof track !== 'string' || !start?.tracks?.[track]) throw new Error(`${block}.anchor must name a layer of the plant's animation and a track of the clip it starts with`)
             result.shooter.anchor = { layer: layer as string, track }
         }
-        if (type === 'shooter' ? (result.shooter.projectile === undefined) === (result.shooter.area === undefined) : !result.shooter.projectile || result.shooter.area) {
-            throw new Error(type === 'shooter' ? `${block} needs exactly one of projectile and area` : `${block} needs a projectile, and no area`)
-        }
-        if (type === 'seeker' && range !== undefined) throw new Error(`${block}.range is not supported: a seeker reaches everywhere`)
+        if ((result.shooter.projectile === undefined) === (result.shooter.area === undefined)) throw new Error(`${block} needs exactly one of projectile and area`)
+        if (motion !== undefined && result.shooter.area) throw new Error(`${block}.motion needs a projectile`)
     }
     if (source.producer) {
         const producer = exact(source.producer, ['item', 'cadenceTicks', 'initialDelayTicks'], `${name}.producer`, ['growth'])
@@ -740,7 +733,7 @@ function parseAchievement(value: unknown, name: string): AchievementDefinition {
     let trigger: AchievementTrigger | undefined
     if (source.trigger !== undefined) {
         const { kind, ...settings } = record(source.trigger, `${name}.trigger`)
-        trigger = { kind: qualifiedId(kind, `${name}.trigger.kind`), settings: jsonRoundTrip(settings) as JsonObject }
+        trigger = { kind: registeredName(kind, `${name}.trigger.kind`), settings: jsonRoundTrip(settings) as JsonObject }
     }
     return {
         titleKey: nonEmptyString(source.titleKey, `${name}.titleKey`),
@@ -885,7 +878,7 @@ function parseLevelWaves(value: unknown[], name: string, definitions: GameplayDe
 
 function parseLevelRule(value: unknown, name: string): LevelRule {
     const { kind, count, ...settings } = record(value, name)
-    return { kind: qualifiedId(kind, `${name}.kind`), count: positiveInteger(count, `${name}.count`), settings: jsonRoundTrip(settings) as JsonObject }
+    return { kind: registeredName(kind, `${name}.kind`), count: positiveInteger(count, `${name}.count`), settings: jsonRoundTrip(settings) as JsonObject }
 }
 
 /** An entry is a zombie id taking its wave fields, or {id, ...} overriding some of them. */
@@ -1098,7 +1091,7 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
         ...(source.previewCapacity === undefined ? {} : { previewCapacity: positiveInteger(source.previewCapacity, `${name}.previewCapacity`) }),
         ...(source.waveCapacity === undefined ? {} : { waveCapacity: positiveInteger(source.waveCapacity, `${name}.waveCapacity`) }),
         // The tutorial is a server script: GameplayRegistry checks it is installed (TutorialRegistry.validate).
-        ...(source.tutorial === undefined ? {} : { tutorial: qualifiedId(source.tutorial, `${name}.tutorial`) }),
+        ...(source.tutorial === undefined ? {} : { tutorial: registeredName(source.tutorial, `${name}.tutorial`) }),
         award: parsedAward,
     }
 }
@@ -1139,5 +1132,10 @@ function reference<T>(id: string, entries: Record<string, T>, name: string): T {
 
 function qualifiedId(value: unknown, name: string): string {
     if (!isQualifiedId(value)) throw new Error(`${name} must be a qualified ID`)
+    return value
+}
+
+function registeredName(value: unknown, name: string): string {
+    if (!isRegisteredName(value)) throw new Error(`${name} must be a name: the base's without a namespace, a Mod's with its own`)
     return value
 }

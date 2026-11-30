@@ -1,4 +1,4 @@
-import { BASE_MOD_ID, baseQualified, Registry } from '@/shared/mod'
+import { BASE_MOD_ID, NameRegistry } from '@/shared/mod'
 import type { GameplayDefinitions, GameplayLevels, ProjectileDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
 import { MowingProjectile } from './MowingProjectile'
@@ -24,7 +24,7 @@ interface ProjectileKind {
  * which extends one of them.
  */
 export class ProjectileRegistry {
-    private readonly kinds = new Registry<ProjectileKind>('projectile kind')
+    private readonly kinds = new NameRegistry<ProjectileKind>('projectile kind')
 
     constructor() {
         const kinds: Record<string, ProjectileClass> = { projectile: Projectile, mowing: MowingProjectile, poolcleaner: PoolCleaner }
@@ -33,7 +33,7 @@ export class ProjectileRegistry {
 
     register(ownerId: string, kind: string, Type: ProjectileClass): void {
         if (typeof Type !== 'function' || Type !== Projectile && !(Type.prototype instanceof Projectile)) throw new Error(`Invalid projectile kind: ${kind}`)
-        this.kinds.register(baseQualified(kind), {
+        this.kinds.register(kind, {
             create: (typeId, definition, motion) => new Type(typeId, definition, motion),
             config: [...Type.config],
             validate: (definition, id) => Type.validate(definition, id),
@@ -41,7 +41,7 @@ export class ProjectileRegistry {
         }, ownerId)
     }
 
-    has(kind: string): boolean { return this.kinds.has(baseQualified(kind)) }
+    has(kind: string): boolean { return this.kinds.has(kind) }
 
     /**
      * Every type's kind is installed and takes its type's own fields: a type has those its kind takes (`config`: a
@@ -92,7 +92,7 @@ export class ProjectileRegistry {
     checkpoint(): () => void { return this.kinds.checkpoint() }
 
     private kindOf(typeId: string, definition: ProjectileDefinition): ProjectileKind {
-        const kind = this.kinds.get(baseQualified(definition.kind ?? 'projectile'))
+        const kind = this.kinds.get(definition.kind ?? 'projectile')
         if (!kind) throw new Error(`Projectile kind is not installed: ${typeId}`)
         return kind
     }

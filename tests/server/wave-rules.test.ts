@@ -13,7 +13,7 @@ const STARTING_LEVEL: Record<string, number> = { 'pvz:normal': 1, 'pvz:conehead'
 
 test('adventure fixed zombies are the introduced zombie; the final wave gets every pool type (PutInMissingZombies)', () => {
     for (const [id, level] of Object.entries(levels.levels)) {
-        if (level.rules?.kind !== 'pvz:adventure') continue
+        if (level.rules?.kind !== 'adventure') continue
         const count = level.rules.count, pool = level.zombiePool!.map(entry => entry.id)
         // GetIntroducedZombieType: the zombie that starts on this level, none on level 1; it goes in wave
         // mNumWaves / 2 (from 0) and the final wave.
@@ -50,10 +50,10 @@ test('levels name only installed level rules, which check their settings', () =>
         source.levels['pvz:adventure-1-1'].rules = rules
         assert.throws(() => new IntegratedGameServer(definitions, parseGameplayLevels(source, definitions)), error)
     }
-    rejects({ kind: 'pvz:adventure', count: 4, extra: true }, /rules\.extra is not supported/)
-    rejects({ kind: 'pvz:adventure', count: 4, pointsScale: 0 }, /pointsScale must be positive/)
-    rejects({ kind: 'pvz:adventure', count: 4, fixedZombies: [{ zombie: 'pvz:conehead', waves: [4] }] }, /not in the zombiePool/)
-    rejects({ kind: 'pvz:adventure', count: 4, fixedZombies: [{ zombie: 'pvz:normal', waves: [5] }] }, /past the last/)
+    rejects({ kind: 'adventure', count: 4, extra: true }, /rules\.extra is not supported/)
+    rejects({ kind: 'adventure', count: 4, pointsScale: 0 }, /pointsScale must be positive/)
+    rejects({ kind: 'adventure', count: 4, fixedZombies: [{ zombie: 'pvz:conehead', waves: [4] }] }, /not in the zombiePool/)
+    rejects({ kind: 'adventure', count: 4, fixedZombies: [{ zombie: 'pvz:normal', waves: [5] }] }, /past the last/)
     const gameplay = new GameplayRegistry()
     gameplay.levelRules.register('test', 'test:waves', { validate() {}, draft: rule => Array.from({ length: rule.count }, () => ({ zombies: ['pvz:normal'], points: 0 })) })
     source.levels['pvz:adventure-1-1'].rules = { kind: 'test:waves', count: 2 }

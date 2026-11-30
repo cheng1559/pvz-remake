@@ -8,7 +8,7 @@ import { plantInPlay } from '../level/lawn'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { damagePlant } from '../plants/damage'
 import { damageZombie, isTargetableZombie } from '../zombies/damage'
-import { heightOverRow, type MotionStep, type ProjectileMotionDefinition, ProjectileMotionsResource } from './motions'
+import { heightOverRow, type MotionStep, type ProjectileMotion, ProjectileMotionsResource } from './motions'
 
 /**
  * What a projectile can meet on a row, with its body span as it faces: a zombie or a plant (`low`: one a projectile
@@ -26,7 +26,7 @@ export function bodyOf(target: ProjectileBody): Zombie | Plant {
 /** One projectile's tick: its motion's step, with what its hit needs (ProjectileSystem). */
 export interface ProjectileHit extends MotionStep {
     commands: SystemContext['commands']
-    motion: ProjectileMotionDefinition
+    motion: ProjectileMotion
     /** Everything a projectile can meet, by row (ProjectileSystem.rows). */
     rows: readonly ProjectileTarget[][]
 }
@@ -40,9 +40,9 @@ export interface ProjectileFields {
     definition: ProjectileDefinition
     /** The side that fired it, when its launcher gave one. */
     team?: Team
-    /** The motion it flies by (ProjectileMotionRegistry), its launcher's: a plant's attack (PLANT_ATTACKS), or the level's for its mowers. */
+    /** The motion it flies by (ProjectileMotionRegistry), its launcher's: a plant's `shooter.motion`, or straight for a row's mower. */
     motion: string
-    /** What its motion keeps as it flies (ProjectileMotionDefinition.launch). */
+    /** What its motion keeps as it flies (ProjectileMotion.launch). */
     motionState?: JsonObject
     /** What a piercing one has hit, by entity: it hits each once (ProjectileDefinition.pierce). */
     hits?: number[]
@@ -106,7 +106,7 @@ export class Projectile {
 
     /**
      * It sets off where it is, which its motion may adjust, for `team` (the plants' when its launcher gives none),
-     * aimed at `target`: its motion starts what it keeps (ProjectileMotionDefinition.launch).
+     * aimed at `target`: its motion starts what it keeps (ProjectileMotion.launch).
      */
     launch(world: World, definitions: GameplayDefinitions, team?: Team, target?: number): void {
         if (team) this.team = team

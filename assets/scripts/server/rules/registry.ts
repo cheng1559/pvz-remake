@@ -2,7 +2,7 @@ import type { GameSystem, Schedule, World } from '@/server/state/World'
 import type { GameplayDefinitions, GameplayLevels, LevelDefinition, LevelRule } from '@/shared/content/gameplay'
 import type { LevelPlantingRule } from '@/shared/content/planting'
 import type { JsonObject } from '@/shared/protocol'
-import { isModId, isQualifiedId, Registry } from '@/shared/mod'
+import { isModId, NameRegistry } from '@/shared/mod'
 import { pickWeighted } from '@/shared/random'
 import { defineResource } from '@/server/state/World'
 import type { DeterministicRng } from '../state/DeterministicRng'
@@ -60,10 +60,10 @@ export function zombieValue(level: LevelDefinition, definitions: GameplayDefinit
 }
 
 export class LevelRuleRegistry {
-    private readonly rules = new Registry<LevelRuleDefinition>('level rule')
+    private readonly rules = new NameRegistry<LevelRuleDefinition>('level rule')
 
     register(ownerId: string, kind: string, rule: LevelRuleDefinition): void {
-        if (!isModId(ownerId) || !isQualifiedId(kind) || typeof rule?.validate !== 'function' || typeof rule.draft !== 'function') {
+        if (!isModId(ownerId) || typeof rule?.validate !== 'function' || typeof rule.draft !== 'function') {
             throw new Error(`Invalid level rule: ${kind}`)
         }
         this.rules.register(kind, Object.freeze(rule), ownerId)

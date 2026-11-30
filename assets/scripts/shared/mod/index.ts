@@ -36,11 +36,18 @@ export function isModId(value: unknown): value is string {
 }
 
 /**
- * An ID as content writes it: one without a namespace names the base's (`peashooter` is `pvz:peashooter`), the one rule
- * the client reads resource IDs and view kinds by.
+ * A resource ID as the client reads it: one without a namespace is the base's (`peashooter` is `pvz:peashooter`).
  */
 export function baseQualified(id: string): string {
     return id.includes(':') ? id : `${BASE_MOD_ID}:${id}`
+}
+
+/**
+ * The name of something registered in code (a kind, a view, a motion, a rule, a trigger, a tutorial), which content
+ * writes as it is registered: the base's own bare (`shooter`), a Mod's an ID of its namespace (`example:spiral`).
+ */
+export function isRegisteredName(value: unknown): value is string {
+    return isQualifiedId(value) ? !isOwnId(BASE_MOD_ID, value) : typeof value === 'string' && modIdPattern.test(value)
 }
 
 /** Whether a qualified ID is in this Mod's own namespace (added by it, not a replacement of another's). */
@@ -92,7 +99,7 @@ export class Registry<T> {
 
     register(id: string, value: T, ownerId?: string): void {
         if (this.isFrozen) throw new Error(this.name ? `${this.name} registry is frozen` : 'registry is frozen')
-        if (!isQualifiedId(id)) throw new Error(`invalid qualified ID: ${id}`)
+        if (!this.accepts(id)) throw new Error(this.name ? `invalid ${this.name}: ${id}` : `invalid qualified ID: ${id}`)
         if (ownerId !== undefined && !isModId(ownerId)) throw new Error(`invalid Mod ID: ${ownerId}`)
         const existing = this.values.get(id)
         if (existing) {
@@ -129,6 +136,22 @@ export class Registry<T> {
     freeze(): void {
         this.isFrozen = true
         for (const { value } of this.values.values()) deepFreeze(value)
+    }
+
+    protected accepts(id: string): boolean {
+        return isQualifiedId(id)
+    }
+}
+
+/** A registry of what is registered in code, by its name (isRegisteredName): with an owner, the base's bare and a Mod's with a namespace. */
+export class NameRegistry<T> extends Registry<T> {
+    register(name: string, value: T, ownerId?: string): void {
+        if (ownerId !== undefined && !this.has(name) && (ownerId === BASE_MOD_ID) === name.includes(':')) throw new Error(`${ownerId} cannot register ${name}`)
+        super.register(name, value, ownerId)
+    }
+
+    protected accepts(name: string): boolean {
+        return isRegisteredName(name)
     }
 }
 

@@ -32,12 +32,13 @@ export class GameplayRegistry {
         const rollback = [this.plants.checkpoint(), this.zombies.checkpoint(), this.extensions.checkpoint(), this.levelRules.checkpoint(), this.achievementTriggers.checkpoint(), this.projectileMotions.checkpoint(), this.projectiles.checkpoint(), this.tutorials.checkpoint()]
         return () => { for (const undo of rollback.reverse()) undo() }
     }
-    /** Everything the content names is installed and takes its settings: plant, zombie and projectile kinds, level rules, tutorials, achievement triggers. */
+    /** Everything the content names is installed and takes its settings: plant, zombie and projectile kinds, projectile motions, level rules, tutorials, achievement triggers. */
     validate(definitions: GameplayDefinitions, levels: GameplayLevels): void {
         this.installBuiltins(definitions)
         this.plants.validate(definitions)
         this.zombies.validate(definitions)
         this.projectiles.validate(definitions, levels)
+        this.projectileMotions.validate(definitions)
         this.levelRules.validate(levels, definitions)
         this.tutorials.validate(levels)
         this.achievementTriggers.validate(definitions)

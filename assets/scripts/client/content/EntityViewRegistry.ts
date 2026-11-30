@@ -1,6 +1,6 @@
 import type { LevelDefinition } from '@/shared/content/gameplay'
 import type { PresentationDefinitions } from '@/shared/content/presentation'
-import { baseQualified, Registry } from '@/shared/mod'
+import { NameRegistry } from '@/shared/mod'
 
 /**
  * What a view class has ready before a level starts, so its views draw at once: the pictures and animations they use.
@@ -12,7 +12,7 @@ export type ViewPreload<Content> = (content: Content, level: LevelDefinition) =>
 type ContextContent<Context> = Context extends { content: infer Content } ? Content : never
 
 export class EntityViewRegistry<Context extends { content: { presentation: PresentationDefinitions } }, View> {
-    private readonly views = new Registry<{ create: (context: Context) => View | Promise<View>, preload?: ViewPreload<ContextContent<Context>> }>()
+    private readonly views = new NameRegistry<{ create: (context: Context) => View | Promise<View>, preload?: ViewPreload<ContextContent<Context>> }>()
 
     /**
      * `kindOf`: the kind of view a type of the entity is drawn by, by its presentation (its `view`, or the registry's own
@@ -23,7 +23,7 @@ export class EntityViewRegistry<Context extends { content: { presentation: Prese
 
     register(kind: string, create: (context: Context) => View | Promise<View>, preload?: ViewPreload<ContextContent<Context>>): void {
         if (typeof create !== 'function' || preload !== undefined && typeof preload !== 'function') throw new Error(`Invalid entity view factory: ${kind}`)
-        this.views.register(this.qualify(kind), { create, preload })
+        this.views.register(kind, { create, preload })
     }
 
     /** A view by its class: made with its context, then readied before it is used; its class's `preload`, if it has one. */
@@ -40,7 +40,7 @@ export class EntityViewRegistry<Context extends { content: { presentation: Prese
         await Promise.all([...this.views.entries()].flatMap(([, entry]) => entry.preload ? [entry.preload(content, level)] : []))
     }
 
-    has(kind: string): boolean { return !!this.views.get(this.qualify(kind)) }
+    has(kind: string): boolean { return !!this.views.get(kind) }
 
     /** A type of the entity is drawn: the view of its kind is installed (assertPresented). */
     draws(presentation: PresentationDefinitions, typeId: string): boolean {
@@ -52,10 +52,8 @@ export class EntityViewRegistry<Context extends { content: { presentation: Prese
 
     async create(context: Context): Promise<View> {
         const typeId = this.typeOf(context), kind = this.kindOf(context.content.presentation, typeId)
-        const entry = kind && this.views.get(this.qualify(kind))
+        const entry = kind && this.views.get(kind)
         if (!entry) throw new Error(`Entity view is not installed: ${typeId}`)
         return entry.create(context)
     }
-
-    private qualify(kind: string): string { return baseQualified(kind) }
 }

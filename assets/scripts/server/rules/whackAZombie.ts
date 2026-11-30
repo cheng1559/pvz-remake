@@ -58,7 +58,7 @@ type WhackChance = keyof typeof CHANCES
 const PHASES = 6
 
 /**
- * `rules: {kind: "pvz:whack-a-zombie", count, zombies, sun, ...}` (Challenge::WhackAZombieSpawning): zombies rise from
+ * `rules: {kind: "whack-a-zombie", count, zombies, sun, ...}` (Challenge::WhackAZombieSpawning): zombies rise from
  * graves. `zombies` are the plain, cone and pail zombies the groups pick from, and `sun` the item a whacked zombie may
  * drop three of; the level may also write any of NUMBERS and of the `chances` (CHANCES), each a list of the phases'.
  */

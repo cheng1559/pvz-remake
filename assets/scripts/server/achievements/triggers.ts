@@ -9,8 +9,8 @@ import type { AchievementTrigger, AchievementTriggerRegistry } from './achieveme
  */
 export function installBuiltinAchievementTriggers(registry: AchievementTriggerRegistry): void {
     for (const [kind, trigger] of Object.entries({
-        'pvz:blast': blastTrigger, 'pvz:bowling': bowlingTrigger, 'pvz:coin-streak': coinStreakTrigger,
-        'pvz:sun-held': sunHeldTrigger, 'pvz:win-planting': winPlantingTrigger, 'pvz:mind-controlled': mindControlledTrigger,
+        blast: blastTrigger, bowling: bowlingTrigger, 'coin-streak': coinStreakTrigger,
+        'sun-held': sunHeldTrigger, 'win-planting': winPlantingTrigger, 'mind-controlled': mindControlledTrigger,
     })) if (!registry.has(kind)) registry.register(BASE_MOD_ID, kind, trigger)
 }
 

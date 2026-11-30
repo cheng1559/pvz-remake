@@ -1,6 +1,6 @@
 import { defineResource, type World } from '@/server/state/World'
 import type { GameplayDefinitions, GameplayLevels, LevelDefinition, ToolDefinition } from '@/shared/content/gameplay'
-import { BASE_MOD_ID, isModId, isQualifiedId, Registry } from '@/shared/mod'
+import { BASE_MOD_ID, isModId, NameRegistry } from '@/shared/mod'
 import type { DialogQuestion } from '@/shared/protocol'
 import { LevelStateResource, TutorialResource } from '../state/resources'
 import { plantingTutorial } from './plantingTutorial'
@@ -71,12 +71,12 @@ export interface TutorialScript {
     moneyCollected?(world: World, typeId: string): void
 }
 
-/** The scripts by ID: the base game's (installBuiltinTutorials) and the Mods' (`registry.tutorials.register`). */
+/** The scripts by name: the base game's (installBuiltinTutorials) and the Mods' (`registry.tutorials.register`). */
 export class TutorialRegistry {
-    private readonly scripts = new Registry<TutorialScript>('tutorial')
+    private readonly scripts = new NameRegistry<TutorialScript>('tutorial')
 
     register(ownerId: string, id: string, script: TutorialScript): void {
-        if (!isModId(ownerId) || !isQualifiedId(id) || typeof script !== 'object' || script === null) throw new Error(`Invalid tutorial: ${id}`)
+        if (!isModId(ownerId) || typeof script !== 'object' || script === null) throw new Error(`Invalid tutorial: ${id}`)
         this.scripts.register(id, script, ownerId)
     }
 
@@ -104,25 +104,25 @@ export class TutorialRegistry {
 /** The base game's scripts; a Mod registers its own through the same registry. */
 export function installBuiltinTutorials(registry: TutorialRegistry): void {
     const scripts: Record<string, TutorialScript> = {
-        'pvz:adventure-1-1': plantingTutorial,
-        'pvz:adventure-1-2': sunflowerTutorial,
-        'pvz:more-sun': moreSunTutorial,
-        'pvz:adventure-1-5': shovelTutorial,
+        'adventure-1-1': plantingTutorial,
+        'adventure-1-2': sunflowerTutorial,
+        'more-sun': moreSunTutorial,
+        'adventure-1-5': shovelTutorial,
         // CutScene::StartLevelIntro: 201 on level 11 and 1401 on level 12. 2-1 holds the first coin back, explains coins
         // and keeps the seed-slot upgrade out of reach until 2-2's lines about it.
-        'pvz:adventure-2-1': { ...introDialog(201, 207), loot: { firstCoinAfterWave: 5, savingsCap: 75 }, moneyCollected: coinAdvice,
+        'adventure-2-1': { ...introDialog(201, 207), loot: { firstCoinAfterWave: 5, savingsCap: 75 }, moneyCollected: coinAdvice,
             chooserWarnings: { seed: { id: 'pvz:puffshroom', warning: 'SEED_CHOOSER_PUFFSHROOM_WARNING' }, sunWarning: 'SEED_CHOOSER_NIGHT_SUN_WARNING' } },
         // 2-2's lines about it, or the offer itself to one who can already afford it (packetUpgradeTeaser).
-        'pvz:adventure-2-2': packetUpgradeTeaser(1401, 1402),
+        'adventure-2-2': packetUpgradeTeaser(1401, 1402),
         // CutScene::StartLevelIntro offers the first seed-slot upgrade on levels 13-24 except 15, 20 and 21, and the
         // second on levels 16-24 except 20 and 21.
-        'pvz:adventure-2-3': packetUpgradeOffer,
-        'pvz:adventure-2-4': packetUpgradeOffer,
-        'pvz:adventure-2-5': whackTutorial,
-        'pvz:adventure-2-6': packetUpgradeOffers(2),
-        'pvz:adventure-2-7': packetUpgradeOffers(2),
-        'pvz:adventure-2-8': packetUpgradeOffers(2),
-        'pvz:adventure-2-9': packetUpgradeOffers(2),
+        'adventure-2-3': packetUpgradeOffer,
+        'adventure-2-4': packetUpgradeOffer,
+        'adventure-2-5': whackTutorial,
+        'adventure-2-6': packetUpgradeOffers(2),
+        'adventure-2-7': packetUpgradeOffers(2),
+        'adventure-2-8': packetUpgradeOffers(2),
+        'adventure-2-9': packetUpgradeOffers(2),
     }
     for (const [id, script] of Object.entries(scripts)) if (!registry.has(id)) registry.register(BASE_MOD_ID, id, script)
 }

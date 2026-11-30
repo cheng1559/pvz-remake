@@ -1,10 +1,10 @@
 import type { SystemContext, World } from '@/server/state/World'
 import type { AnimationRandom } from '@/shared/content/animation'
-import { type GameplayDefinitions, PLANT_ATTACKS, type PlantDefinition } from '@/shared/content/gameplay'
+import type { GameplayDefinitions, PlantDefinition } from '@/shared/content/gameplay'
 import { PLANT_WIDTH, plantFacingX, plantTeam, shooterFront, teamDirection } from '@/shared/content/teams'
 import { exact, nonNegativeInteger, positiveInteger } from '@/shared/validate'
 import { getBoardBounds } from '../combat/collision'
-import { ProjectileMotionsResource } from '../projectiles/motions'
+import { ProjectileMotionsResource, STRAIGHT } from '../projectiles/motions'
 import { launchProjectile } from '../projectiles/Projectile'
 import { hostilePlants, zombieRect } from '../combat/targets'
 import type { DeterministicRng } from '../state/DeterministicRng'
@@ -108,7 +108,7 @@ export class Shooter extends Plant {
             const projectile = launchProjectile(world, definitions, commands, {
                 typeId: shooter.projectile!,
                 position: { ...origin },
-                motion: PLANT_ATTACKS[shooter.type],
+                motion: shooter.motion ?? STRAIGHT,
                 ...(shooter.overrides ? { overrides: shooter.overrides } : {}),
                 ...(this.team ? { team: this.team } : {}),
                 ...(target === undefined ? {} : { target }),
@@ -137,13 +137,11 @@ export class Shooter extends Plant {
 }
 
 /**
- * What the plant attacks, by its type (PlantDefinition.shooter), `nearest` the one it aims at.
- *
- * A `shooter` and a `lobber`: the hostile zombies and plants in the row overlapping the attack rect, which an area
- * attack hits; the rect runs from the body's front edge `range` ahead within the board, mirrored for a plant facing
- * left, and the first of them ahead is the nearest. A `seeker`: the hostile zombies and plants anywhere, the nearest
- * by how far its middle is from the plant's (Plant::FindTargetZombie for the cattail). None attacks a zombie in its
- * vault (Plant::GetDamageRangeFlags).
+ * What the plant attacks, `nearest` the one it aims at: the hostile zombies and plants in the row overlapping the attack
+ * rect, which an area attack hits; the rect runs from the body's front edge `range` ahead within the board, mirrored for
+ * a plant facing left, and the first of them ahead is the nearest. With a motion that aims anywhere, the hostile zombies
+ * and plants anywhere, the nearest by how far its middle is from the plant's (Plant::FindTargetZombie for the cattail).
+ * None attacks a zombie in its vault (Plant::GetDamageRangeFlags).
  */
 function targets(
     world: World,
@@ -151,7 +149,9 @@ function targets(
     plant: Plant,
 ): { zombies: number[], plants: number[], nearest?: number } {
     const plantPosition = plant.position, { body: plantBody, shooter } = definitions.plants[plant.typeId]
-    const team = plantTeam(plant), direction = teamDirection(team), anywhere = shooter?.type === 'seeker'
+    const team = plantTeam(plant), direction = teamDirection(team)
+    const motion = shooter && !shooter.area ? world.resources.get(ProjectileMotionsResource).resolve(shooter.motion ?? STRAIGHT) : undefined
+    const anywhere = motion?.anywhere
     const bounds = getBoardBounds(world), reach = shooter?.range ?? Infinity
     const front = plantPosition.x + shooterFront(plantBody, team)
     const ahead = (left: number, width: number) => direction > 0
@@ -176,7 +176,7 @@ function targets(
         near(entity, rect)
     }
     // What it fires along the lawn would fly over a low plant, so it does not aim at one; an area attack reaches it.
-    const overLow = shooter && !shooter.area && world.resources.get(ProjectileMotionsResource).resolve(PLANT_ATTACKS[shooter.type]).overLow
+    const overLow = motion?.overLow
     const plants = hostilePlants(world, definitions, team, anywhere ? undefined : plantPosition.row)
         .filter(target => !(overLow && definitions.plants[target.plant.typeId].low) && (anywhere || ahead(target.rect.x, target.rect.width)))
     for (const target of plants) near(target.plant.id, target.rect)

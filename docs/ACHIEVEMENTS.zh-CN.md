@@ -69,12 +69,12 @@
 
 | 触发类型 | 判定的事件 | 设置 | 成就 |
 | --- | --- | --- | --- |
-| `pvz:blast` | `plantExploded` 的 `typeId` 和 `kills`。`kills` 是 `explode`（`server/combat/explosions.ts`）的返回值，即本项目的 `KillAllZombiesInRadius` 计数：被烧焦的僵尸，以及爆炸后已死亡、正在倒下或被小推车碾压的僵尸。 | `plants`、`kills` | 土豆泥（`pvz:potatomine`，1）、火爆兄弟（`pvz:cherrybomb`，10） |
-| `pvz:bowling` | `bowlingImpact` 的 `plantTypeId` 和 `hits`：坚果自身对僵尸的撞击计数（`BowlingNut.ts`），首周目冒险第 10 关及之前不增加，撞到植物也不增加 | `plants`、`hits` | 五颗星（`pvz:bowling-wallnut`，普通坚果，5） |
-| `pvz:coin-streak` | 统计所列物品的 `itemScored`（物品到达计数栏，`Coin::ScoreCoin`）；这些物品的 `itemExpired`（自行消失）让计数归零；计数恰好等于设定值时授予 | `items`、`coins` | 铁公鸡（`pvz:coin_silver`、`pvz:coin_gold`，30） |
-| `pvz:sun-held` | `sunAdded`：`Board::AddSun` 之后持有的阳光 | `sun` | 阳光满屋（8000） |
-| `pvz:mind-controlled` | `mindControlled`（`Zombie::StartMindControlled`）：所列类型的僵尸转入 `plants` 阵营。吞下迷糊菇的植物，或转入 `zombies` 阵营的僵尸都不算 | `zombies` | 舞者精神（`pvz:dancer`；伴舞僵尸是另一种类型） |
-| `pvz:win-planting` | 不带 `debug` 的 `plantPlaced` 事件记录是否种过不符合条件的植物（`progress.broken`）；收到 `levelWon` 时，若条件未被破坏、关卡的场景在 `boards` 中、所在时段在 `times` 中（不写即不限）且关卡规则未被跳过，则授予，不在关卡内提示 | `boards` 和/或 `times`、`skipRules`，以及 `only` 和/或 `never`，各为 `{ nocturnal, plants }` | 全日无休（`day`，`only` 夜行植物）、无菇之夜（`night`，`never` 夜行植物）；两者都跳过 `pvz:bowling` 和 `pvz:whack-a-zombie` |
+| `blast` | `plantExploded` 的 `typeId` 和 `kills`。`kills` 是 `explode`（`server/combat/explosions.ts`）的返回值，即本项目的 `KillAllZombiesInRadius` 计数：被烧焦的僵尸，以及爆炸后已死亡、正在倒下或被小推车碾压的僵尸。 | `plants`、`kills` | 土豆泥（`pvz:potatomine`，1）、火爆兄弟（`pvz:cherrybomb`，10） |
+| `bowling` | `bowlingImpact` 的 `plantTypeId` 和 `hits`：坚果自身对僵尸的撞击计数（`BowlingNut.ts`），首周目冒险第 10 关及之前不增加，撞到植物也不增加 | `plants`、`hits` | 五颗星（`pvz:bowling-wallnut`，普通坚果，5） |
+| `coin-streak` | 统计所列物品的 `itemScored`（物品到达计数栏，`Coin::ScoreCoin`）；这些物品的 `itemExpired`（自行消失）让计数归零；计数恰好等于设定值时授予 | `items`、`coins` | 铁公鸡（`pvz:coin_silver`、`pvz:coin_gold`，30） |
+| `sun-held` | `sunAdded`：`Board::AddSun` 之后持有的阳光 | `sun` | 阳光满屋（8000） |
+| `mind-controlled` | `mindControlled`（`Zombie::StartMindControlled`）：所列类型的僵尸转入 `plants` 阵营。吞下迷糊菇的植物，或转入 `zombies` 阵营的僵尸都不算 | `zombies` | 舞者精神（`pvz:dancer`；伴舞僵尸是另一种类型） |
+| `win-planting` | 不带 `debug` 的 `plantPlaced` 事件记录是否种过不符合条件的植物（`progress.broken`）；收到 `levelWon` 时，若条件未被破坏、关卡的场景在 `boards` 中、所在时段在 `times` 中（不写即不限）且关卡规则未被跳过，则授予，不在关卡内提示 | `boards` 和/或 `times`、`skipRules`，以及 `only` 和/或 `never`，各为 `{ nocturnal, plants }` | 全日无休（`day`，`only` 夜行植物）、无菇之夜（`night`，`never` 夜行植物）；两者都跳过 `bowling` 和 `whack-a-zombie` |
 
 触发条件读取的事件细节：
 
@@ -90,8 +90,8 @@
 
 以下成就依赖尚未实现的内容，待内容实现后再接入：
 
-- 豌豆先生的假期（`pvz:win-planting`，泳池场地，`never` 豌豆类射手）；
-- 空中管制（`pvz:win-planting`，屋顶场地，`never` 投手类植物，并排除传送带关卡）；
+- 豌豆先生的假期（`win-planting`，泳池场地，`never` 豌豆类射手）；
+- 空中管制（`win-planting`，屋顶场地，`never` 投手类植物，并排除传送带关卡）；
 - 僵尸学家（雪人僵尸）；
 - 爆米花派对（巨人僵尸、玉米加农炮）；
 - 庭院无忧（冒险模式 5-10）；

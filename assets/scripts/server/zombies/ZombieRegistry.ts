@@ -1,4 +1,4 @@
-import { BASE_MOD_ID, baseQualified, Registry } from '@/shared/mod'
+import { BASE_MOD_ID, NameRegistry } from '@/shared/mod'
 import type { GameplayDefinitions, ZombieDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
 import { Zombie, type ZombieConfig, ZombieFactory } from './Zombie'
@@ -23,7 +23,7 @@ interface ZombieKind {
  * by the presentation's `view` (ZombieViewRegistry): the base's, and a Mod's, which extends one of them.
  */
 export class ZombieRegistry {
-    private readonly kinds = new Registry<ZombieKind>('zombie kind')
+    private readonly kinds = new NameRegistry<ZombieKind>('zombie kind')
 
     constructor() {
         const kinds: Record<string, ZombieClass> = { zombie: Zombie, flag: FlagZombie, polevaulter: PoleVaulter, newspaper: Newspaper, dancer: Dancer }
@@ -32,14 +32,14 @@ export class ZombieRegistry {
 
     register(ownerId: string, kind: string, Type: ZombieClass): void {
         if (typeof Type !== 'function' || Type !== Zombie && !(Type.prototype instanceof Zombie)) throw new Error(`Invalid zombie kind: ${kind}`)
-        this.kinds.register(baseQualified(kind), {
+        this.kinds.register(kind, {
             create: (typeId, definition, definitions) => new Type(typeId, definition, definitions),
             config: [...Type.config],
             validate: (definition, id) => Type.validate(definition, id),
         }, ownerId)
     }
 
-    has(kind: string): boolean { return this.kinds.has(baseQualified(kind)) }
+    has(kind: string): boolean { return this.kinds.has(kind) }
 
     /**
      * Every type's kind is installed and takes its type's own fields: a type has those its kind takes (`config`: a pole
@@ -68,7 +68,7 @@ export class ZombieRegistry {
     checkpoint(): () => void { return this.kinds.checkpoint() }
 
     private kindOf(typeId: string, definition: ZombieDefinition): ZombieKind {
-        const kind = this.kinds.get(baseQualified(definition.kind ?? 'zombie'))
+        const kind = this.kinds.get(definition.kind ?? 'zombie')
         if (!kind) throw new Error(`Zombie kind is not installed: ${typeId}`)
         return kind
     }

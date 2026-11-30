@@ -1,5 +1,5 @@
 import { record } from '@/shared/validate'
-import { BASE_MOD_ID, deepFreeze, isModId, isOwnId, Registry } from '@/shared/mod'
+import { BASE_MOD_ID, deepFreeze, isModId, isOwnId, NameRegistry, Registry } from '@/shared/mod'
 import { jsonRoundTrip, setJsonField } from '@/shared/protocol'
 import { parseGameplayDefinitions, parseGameplayLevels } from './gameplay'
 import { parsePresentationDefinitions } from './presentation'
@@ -30,7 +30,8 @@ class DefinitionRegistry {
     private readonly tables = new Map<string, Registry<unknown>>()
 
     constructor(kinds: readonly string[]) {
-        for (const kind of kinds) this.tables.set(kind, new Registry())
+        // The `rules` are by the rule's kind, all others by qualified ID.
+        for (const kind of kinds) this.tables.set(kind, kind === 'rules' ? new NameRegistry() : new Registry())
     }
 
     register(ownerId: string, data: unknown, base = false): void {
@@ -132,8 +133,8 @@ export function buildGameplayContent(value: unknown, sources: readonly Definitio
 
 export function buildPresentationDefinitions(value: unknown, sources: readonly DefinitionSource[] = []) {
     const base = record(jsonRoundTrip(value), 'presentation definitions')
-    // The tables a Mod adds to or changes, all by qualified ID: `awards` by the level award's, `rules` by the rule's kind,
-    // `store` by the store item's, `almanac` by the plant or zombie the almanac shows.
+    // The tables a Mod adds to or changes, by ID: `awards` by the level award's, `rules` by the rule's kind, `store` by the
+    // store item's, `almanac` by the plant or zombie the almanac shows.
     const kinds = ['plants', 'zombies', 'projectiles', 'gridItems', 'items', 'awards', 'tools', 'foley', 'boards', 'screens', 'clips', 'levels', 'rules', 'challenges',
         'store', 'almanac']
     const registry = new DefinitionRegistry(kinds)

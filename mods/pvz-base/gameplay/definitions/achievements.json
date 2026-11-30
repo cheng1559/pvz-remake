@@ -39,7 +39,7 @@
       "index": 4
     },
     "trigger": {
-      "kind": "pvz:blast",
+      "kind": "blast",
       "plants": [
         "pvz:potatomine"
       ],
@@ -54,7 +54,7 @@
       "index": 5
     },
     "trigger": {
-      "kind": "pvz:blast",
+      "kind": "blast",
       "plants": [
         "pvz:cherrybomb"
       ],
@@ -85,7 +85,7 @@
       "index": 8
     },
     "trigger": {
-      "kind": "pvz:bowling",
+      "kind": "bowling",
       "plants": [
         "pvz:bowling-wallnut"
       ],
@@ -116,7 +116,7 @@
       "index": 11
     },
     "trigger": {
-      "kind": "pvz:coin-streak",
+      "kind": "coin-streak",
       "items": [
         "pvz:coin_silver",
         "pvz:coin_gold"
@@ -132,7 +132,7 @@
       "index": 12
     },
     "trigger": {
-      "kind": "pvz:sun-held",
+      "kind": "sun-held",
       "sun": 8000
     }
   },
@@ -152,13 +152,13 @@
       "index": 14
     },
     "trigger": {
-      "kind": "pvz:win-planting",
+      "kind": "win-planting",
       "times": [
         "day"
       ],
       "skipRules": [
-        "pvz:bowling",
-        "pvz:whack-a-zombie"
+        "bowling",
+        "whack-a-zombie"
       ],
       "only": {
         "nocturnal": true,
@@ -174,13 +174,13 @@
       "index": 15
     },
     "trigger": {
-      "kind": "pvz:win-planting",
+      "kind": "win-planting",
       "times": [
         "night"
       ],
       "skipRules": [
-        "pvz:bowling",
-        "pvz:whack-a-zombie"
+        "bowling",
+        "whack-a-zombie"
       ],
       "never": {
         "nocturnal": true
@@ -227,7 +227,7 @@
       "index": 20
     },
     "trigger": {
-      "kind": "pvz:mind-controlled",
+      "kind": "mind-controlled",
       "zombies": [
         "pvz:dancer"
       ]
