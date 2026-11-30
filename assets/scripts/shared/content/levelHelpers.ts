@@ -79,9 +79,38 @@ export function cellPosition(board: BoardDefinition, row: number, column: number
     return { x: board.origin.x + column * board.cell.width, y: board.origin.y + row * board.cell.height }
 }
 
-/** Board::IsPoolSquare: a cell of one of the board's water rows (BoardDefinition.waterRows). */
-export function isWaterCell(board: Pick<BoardDefinition, 'columns' | 'waterRows'>, row: number, column: number): boolean {
-    return column >= 0 && column < board.columns && board.waterRows?.includes(row) === true
+/** Board::IsPoolSquare: a cell of the board's water (BoardDefinition.water), in one of its rows or one of its cells. */
+export function isWaterCell(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number, column: number): boolean {
+    const water = board.water
+    if (!water || column < 0 || column >= board.columns) return false
+    if (water.rows.includes(row)) return true
+    for (const cell of water.cells) if (cell.row === row && cell.column === column) return true
+    return false
+}
+
+/**
+ * Board::mPlantRow's PLANTROW_POOL: a row whose every cell is water. What the original goes by a pool row for (which
+ * zombies a wave sends down it, its mower, a zombie's ducky tube) holds for it alone, not for a row with water cells.
+ */
+export function isPoolRow(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number): boolean {
+    if (!board.water) return false
+    for (let column = 0; column < board.columns; column++) if (!isWaterCell(board, row, column)) return false
+    return true
+}
+
+/** Board::PixelToGridX: the column of board x `x`, those past either end in the column there; -1 left of the lawn. */
+export function pixelColumn(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell'>, x: number): number {
+    if (x < board.origin.x) return -1
+    return Math.min(board.columns - 1, Math.max(0, Math.floor((x - board.origin.x) / board.cell.width)))
+}
+
+/**
+ * Zombie::CheckForPool's test: a zombie at `x` in `row` is over water where x + 75 and x + 45 are both over water of the
+ * row (Board::PixelToGridX) and x is left of the board's last column (the original's mX < 680).
+ */
+export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell' | 'water'>, row: number, x: number): boolean {
+    return !!board.water && x < board.origin.x + (board.columns - 1) * board.cell.width
+        && isWaterCell(board, row, pixelColumn(board, x + 75)) && isWaterCell(board, row, pixelColumn(board, x + 45))
 }
 
 /** PlantDrawHeightOffset's floating: it goes round every 200 ticks. */
@@ -97,7 +126,7 @@ export function waterFloat(row: number, column: number, counter: number): number
 }
 
 /** waterFloat in a cell of the board's water (Board::IsPoolSquare); nothing elsewhere. */
-export function cellFloat(board: Pick<BoardDefinition, 'columns' | 'waterRows'>, row: number, column: number, counter: number): number {
+export function cellFloat(board: Pick<BoardDefinition, 'columns' | 'water'>, row: number, column: number, counter: number): number {
     return isWaterCell(board, row, column) ? waterFloat(row, column, counter) : 0
 }
 

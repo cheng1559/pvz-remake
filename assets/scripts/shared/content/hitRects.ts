@@ -27,13 +27,39 @@ export function plantAttack(definition: PlantDefinition): Rect | undefined {
 }
 
 /**
+ * Zombie::GetDrawPos's mBodyY and mClipHeight for a zombie partly hidden: how far below where it stands its body sits,
+ * and how much of its bottom is cut off, which its rects lose too (zombieRectAt) and its view does not draw.
+ */
+export interface ZombieSink { sunk: number, hidden: number }
+
+/**
  * Zombie::GetDrawPos while a zombie rises with `ticks` of its rise left (riseTicks): how far below its body still sits
  * (mBodyY: UpdateZombieRiseFromGrave's mAltitude, from its rise's `depth` below up to none over the last `riseTicks`),
  * and how much of it the ground hides (mClipHeight: as much, and the ticks left, at most `settleTicks`, more).
  */
-export function risen(rise: ZombieRise, ticks: number): { sunk: number, hidden: number } {
+export function risen(rise: ZombieRise, ticks: number): ZombieSink {
     const sunk = -animateCurve(rise.riseTicks, 0, ticks, -rise.depth, 0)
     return { sunk, hidden: sunk + Math.min(rise.settleTicks, ticks) }
+}
+
+/**
+ * Zombie::GetDrawPos in water (mInPool): its body `sunk` below where it stands (mBodyY: -mAltitude), the water hiding
+ * 7 less than that (mClipHeight), 10 more for each whole its size is short of 1 (ZombieDefinition.scale), and 7 more
+ * while it eats (mIsEating).
+ */
+export function swum(sunk: number, scale: number, eating: boolean): ZombieSink {
+    return { sunk, hidden: sunk - 7 + (10 - 10 * scale) + (eating ? 7 : 0) }
+}
+
+/**
+ * Zombie::GetDrawPos for a zombie hidden in part: rising out of the ground (`riseTicks`), as it comes up on
+ * `board`, `calledUp` into a troupe or not (zombieRise, risen); in water (`sunk`: swum); and none on the ground.
+ */
+export function zombieSink(zombie: { readonly riseTicks?: number, readonly sunk?: number, readonly state: ZombieState }, definition: ZombieDefinition,
+    board: BoardDefinition, calledUp: boolean): ZombieSink | undefined {
+    if (zombie.riseTicks) return risen(zombieRise(definition, board, calledUp), zombie.riseTicks)
+    if (zombie.sunk !== undefined) return swum(zombie.sunk, definition.scale ?? 1, zombie.state === 'eating')
+    return undefined
 }
 
 /**
@@ -55,10 +81,10 @@ export function vaultAttack(vault: NonNullable<ZombieDefinition['vault']>, state
 /**
  * Zombie::GetZombieRect and GetZombieAttackRect: `rect` (its body or its attack) as a zombie of `team` faces, from where
  * it stands, at (`x`, `y`): in whole pixels for what the server goes by (mX, mY; zombieRect), where it is drawn for the
- * client's views. While it rises (`rising`, with the ticks of it left) the rect is down where its body sits and short
- * by what the ground hides (risen).
+ * client's views. Hidden in part (`sink`: rising, in water), the rect is down where its body sits and short by what is
+ * hidden of it, or longer by what the water hides less than it sinks.
  */
-export function zombieRectAt(rect: Rect, team: Team, x: number, y: number, rising?: { rise: ZombieRise, ticks: number }): Rect {
-    const facing = zombieFacingRect(rect, team), { sunk, hidden } = rising?.ticks ? risen(rising.rise, rising.ticks) : { sunk: 0, hidden: 0 }
+export function zombieRectAt(rect: Rect, team: Team, x: number, y: number, sink?: ZombieSink): Rect {
+    const facing = zombieFacingRect(rect, team), sunk = sink?.sunk ?? 0, hidden = sink?.hidden ?? 0
     return { x: x + facing.x, y: y + facing.y + sunk, width: facing.width, height: Math.max(0, facing.height - hidden) }
 }

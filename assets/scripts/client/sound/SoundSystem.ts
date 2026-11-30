@@ -142,8 +142,11 @@ export const SoundEffect = {
     LoadingBarFlower: 'pvz:loadingbar_flower',
     LoadingBarZombie: 'pvz:loadingbar_zombie',
     WinMusic: 'pvz:winmusic',
+    ZombieEnteringWater: 'pvz:zombie_entering_water',
     ZombieFalling1: 'pvz:zombie_falling_1',
     ZombieFalling2: 'pvz:zombie_falling_2',
+    /** As foley, FOLEY_ZOMBIESPLASH: a zombie going into water, by either of its sounds (the presentation's foley). */
+    ZombieSplash: 'pvz:zombiesplash',
 } as const
 
 export type SoundEffect = (typeof SoundEffect)[keyof typeof SoundEffect]

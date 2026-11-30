@@ -2,7 +2,7 @@ import type { EntityList, World } from '@/server/state/World'
 import type { LayerState } from '@/shared/content/animation'
 import { LEVEL_AWARD, MOWER_READY_X, mowerY, parseProjectile as parseProjectileDefinition, PLANT_BLINK_LAYER, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
 import { zombieClip } from '@/shared/content/zombieAnimation'
-import { ZOMBIE_STATES } from '@/shared/content/zombieStates'
+import { POOL_HEIGHTS, ZOMBIE_STATES } from '@/shared/content/zombieStates'
 import { PLANT_STATES } from '@/shared/content/plantKinds'
 import { jsonRoundTrip, parseGridItem, TEAMS, type JsonObject } from '@/shared/protocol/index'
 import { array, boolean, exact, finite, integer, nonEmptyString, nonNegativeFinite, nonNegativeInteger, oneOf, positiveInteger, record, trueFlag } from '@/shared/validate'
@@ -94,7 +94,8 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining',
                 'walkClip', 'animations', 'hasHead', 'hasArm',
                 'hasTongue', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed'])
+            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed', 'sunk', 'poolHeight', 'tube'])
+            if (source.poolHeight !== undefined && source.sunk === undefined) throw new TypeError(`${name}.poolHeight needs sunk`)
             const maxHealth = positiveInteger(source.maxHealth, `${name}.maxHealth`)
             const health = nonNegativeInteger(source.health, `${name}.health`)
             if (health > maxHealth) throw new TypeError(`${name}.health must not exceed maxHealth`)
@@ -118,6 +119,9 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 chilledTicks: nonNegativeInteger(source.chilledTicks, `${name}.chilledTicks`),
                 ...(source.frozenTicks === undefined ? {} : { frozenTicks: positiveInteger(source.frozenTicks, `${name}.frozenTicks`) }),
                 riseTicks: nonNegativeInteger(source.riseTicks, `${name}.riseTicks`),
+                ...(source.sunk === undefined ? {} : { sunk: nonNegativeInteger(source.sunk, `${name}.sunk`) }),
+                ...(source.poolHeight === undefined ? {} : { poolHeight: oneOf(source.poolHeight, POOL_HEIGHTS, `${name}.poolHeight`) }),
+                ...(source.tube === undefined ? {} : { tube: trueFlag(source.tube, `${name}.tube`) }),
                 ...(source.slowed === undefined ? {} : { slowed: trueFlag(source.slowed, `${name}.slowed`) }),
                 ...(source.droppedLoot === undefined ? {} : { droppedLoot: trueFlag(source.droppedLoot, `${name}.droppedLoot`) }),
                 ...(source.team === undefined ? {} : { team: oneOf(source.team, TEAMS, `${name}.team`) }),
@@ -128,13 +132,14 @@ export const SAVED_LISTS: readonly SavedList[] = [
             const { content: { definitions }, entity } = context
             const zombie = definitions.zombies[saved.typeId]
             if (!zombie) throw new Error(`Unknown saved zombie: ${saved.typeId}`)
-            if (!onBoardRow(context) || saved.helmHealth > (zombie.helm?.health ?? 0) || saved.shieldHealth > (zombie.shield?.health ?? 0)) {
+            if (!onBoardRow(context) || saved.helmHealth > (zombie.helm?.health ?? 0) || saved.shieldHealth > (zombie.shield?.health ?? 0) || saved.tube && !zombie.tube) {
                 throw new Error(`Saved zombie ${entity.id} is invalid for the level`)
             }
             const body = saved.animations[ZOMBIE_BODY_LAYER]
+            // It dies on a clip that marks its fall, or on its water death, which has none to mark.
             if (!body || Object.keys(saved.animations).some(layer => !Object.hasOwn(zombie.animation.layers, layer)) || !zombie.animation.clips[saved.walkClip]?.ground ||
                 (saved.state === 'mowered') !== (body.clip === ZOMBIE_CLIPS.mowered) || !zombieClip(zombie.animation, body.clip) ||
-                saved.state === 'dying' && !zombie.animation.clips[body.clip].marks) {
+                saved.state === 'dying' && body.clip !== ZOMBIE_CLIPS.waterDeath && !zombie.animation.clips[body.clip].marks) {
                 throw new Error(`Saved zombie ${entity.id} has an invalid animation state`)
             }
         },

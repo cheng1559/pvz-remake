@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[2] / 'tools'))
 from pvz.pak import extracted_pak, PAK_MAGIC, XOR_KEY
 from pvz.fonts import convert_font
 from pvz.images import convert_images, sprite_trim
-from pvz.particles import build_particle, write_particle
+from pvz.particles import build_particle, pool_version, write_particle
 from pvz.pe import RT_GROUP_ICON, RT_ICON, icon
 
 
@@ -201,6 +201,23 @@ SetDefaultPointSize 2;
                 {'time': 0, 'low': 0, 'high': 0}, {'time': .4, 'low': 1, 'high': 1},
                 {'time': 1, 'low': 0, 'high': 0},
             ])
+
+    def test_a_pool_version_takes_what_the_plain_heads_pool_version_changes_and_keeps_the_rest(self):
+        # The plain head lies on the ground for 180 and bounces; its pool version falls through for 50, shifted 5.
+        plain = {'emitters': [{'sprite': 'pvz:head', 'fields': ['ground'], 'collisionSpin': 1, 'systemDuration': 180, 'launchSpeed': 330}]}
+        pool = {'emitters': [{'sprite': 'pvz:head', 'name': 'HeadPool', 'fields': [], 'systemDuration': 50, 'emitterOffsetX': 5, 'launchSpeed': 330}]}
+        effect = {'id': 'pvz:paperhead', 'emitters': [
+            {'sprite': 'pvz:head', 'name': 'Head', 'fields': ['ground'], 'collisionSpin': 1, 'launchSpeed': 330},
+            {'sprite': 'pvz:glasses', 'name': 'Glasses', 'fields': ['ground'], 'collisionSpin': 300, 'launchSpeed': 500},
+        ]}
+        made = pool_version(effect, plain, pool, 'pvz:paperheadpool')
+        self.assertEqual(made, {'id': 'pvz:paperheadpool', 'emitters': [
+            {'sprite': 'pvz:head', 'name': 'Head', 'fields': [], 'systemDuration': 50, 'emitterOffsetX': 5, 'launchSpeed': 330},
+            {'sprite': 'pvz:glasses', 'name': 'Glasses', 'fields': [], 'systemDuration': 50, 'emitterOffsetX': 5, 'launchSpeed': 500},
+        ]})
+        # Glasses flying off faster last longer, the head as long as the pool version's.
+        longer = pool_version(effect, plain, pool, 'pvz:paperheadpool', {'Glasses': 70})
+        self.assertEqual([emitter['systemDuration'] for emitter in longer['emitters']], [50, {'nodes': [{'time': 0, 'low': 70, 'high': 70}]}])
 
     def test_full_screen_flash_keeps_its_white_pixel(self):
         # IceTrap's IceFlash: a FullScreen emitter on IMAGE_WHITEPIXEL fills the screen in its color.

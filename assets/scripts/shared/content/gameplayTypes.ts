@@ -152,12 +152,21 @@ export interface BoardDefinition {
     columns: number
     origin: Point
     cell: { width: number; height: number }
-    /** Its rows that are water, every column of them (Board::mPlantRow's PLANTROW_POOL, IsPoolSquare): none when left out. */
-    waterRows?: number[]
+    /** Where it is water (BoardWater): nowhere when left out. */
+    water?: BoardWater
     /** How a zombie comes up out of a grave on it (Zombie::UpdateZombieRiseFromGrave). */
     riseFromGrave: ZombieRise
     /** Its times of day by name (`day`, `night`): what of it changes with the time. */
     times: Record<string, BoardTime>
+}
+
+/**
+ * A board's water (Board::IsPoolSquare's GRIDSQUARE_POOL): whole `rows` of it, and `cells` of their own. A row all of
+ * whose cells are water is a pool row (isPoolRow: PLANTROW_POOL), as the pool's two are; the original has no other water.
+ */
+export interface BoardWater {
+    rows: number[]
+    cells: Array<{ row: number; column: number }>
 }
 
 /** A board at a time of day (BoardDefinition.times). */
@@ -565,6 +574,11 @@ export interface ZombieDefinition {
     walk2Chance: number
     targetingInsets?: Record<string, number>
     /**
+     * It can wear a ducky tube (Zombie::LoadPlainZombieReanim): each one that comes on wears one or not (spawnZombie), and
+     * only one that does swims (zombieSwims). Absent, it swims without one, where its animation has a `swim`.
+     */
+    tube?: true
+    /**
      * ZombieDefinition: mZombieValue, mPickWeight and mFirstAllowedWave, the defaults of a level's zombiePool entry.
      * Every zombie has them: its value also sets the odds of the loot it drops (Zombie::DropLoot).
      */
@@ -587,6 +601,12 @@ export interface ZombieDefinition {
          * the potato mine's (Plant::FindTargetZombie). None when omitted.
          */
         evades?: string[]
+        /**
+         * Not in the original, whose pole vaulter never goes into water: how far through its jump it leaves the water it
+         * jumps in, heard and without its foam from then, and how far its feet come down into it again, splashing. None of
+         * it is heard nor seen when omitted.
+         */
+        water?: { leaves: number; lands: number }
     }
     /**
      * Zombie::mScaleZombie: the size its body is drawn at, 1 when omitted. Its walk takes it over its ground at this
@@ -669,13 +689,14 @@ export const ZOMBIE_FLAG_LAYER = 'flag'
 /**
  * The clips the server has a zombie play, by what it does (Zombie::PlayZombieReanim): its animation has those it can
  * come to. `walk`, and `run` for a vaulter, walk on their ground; `eat` marks its bites and each death its fall;
+ * `swim`, walking on its ground too, and `waterDeath`, which marks no fall, are what one that can does in water;
  * `standing` and `standing2` are how it stands off the board; `mowered` is the mower's own for every zombie
  * (zombieAnimation's MOWERED_CLIP), so no animation has it.
  */
 export const ZOMBIE_CLIPS = {
     standing: 'idle', standing2: 'idle2', walk: 'walk', walk2: 'walk2', run: 'run', jump: 'jump', eat: 'eat', gasp: 'gasp',
-    death: 'death', death2: 'death2', superLongDeath: 'superLongDeath', mowered: 'mowered',
-    moonwalk: 'moonwalk', point: 'point', raise: 'raise',
+    swim: 'swim', death: 'death', death2: 'death2', superLongDeath: 'superLongDeath', waterDeath: 'waterDeath', mowered: 'mowered',
+    swimEat: 'swimEat', moonwalk: 'moonwalk', point: 'point', raise: 'raise',
 } as const
 
 /**

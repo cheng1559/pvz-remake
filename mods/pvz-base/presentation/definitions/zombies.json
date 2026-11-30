@@ -4,7 +4,7 @@
     "portrait": {"x": 21, "y": 14, "scale": 0.5},
     "nameKey": "ZOMBIE",
     "shadow": {"x": 23, "y": -92, "backwardsX": 11},
-    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": []},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": [], "pool": {"tube": ["Zombie_duckytube"], "unclipped": ["Zombie_duckytube", "Zombie_outerarm_hand"], "water": ["Zombie_whitewater", "Zombie_whitewater2"]}},
     "damagedArmSprite": "pvz:zombie_outerarm_upper2",
     "clips": {
       "idle": {"reanimId": "pvz:zombie", "x": 15, "y": 8},
@@ -12,9 +12,12 @@
       "walk": {"reanimId": "pvz:zombie_walk", "x": 15, "y": 8},
       "walk2": {"reanimId": "pvz:zombie_walk2", "x": 15, "y": 8},
       "eat": {"reanimId": "pvz:zombie_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:zombie_swim", "x": 15, "y": 8},
+      "swimEat": {"reanimId": "pvz:zombie_swim_eat", "x": 15, "y": 8},
       "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
       "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
       "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
     },
     "drops": {
@@ -23,6 +26,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
       "arm": {
@@ -40,7 +44,7 @@
     "portrait": {"x": 23, "y": 24, "scale": 0.5},
     "nameKey": "FLAG_ZOMBIE",
     "shadow": {"x": 23, "y": -92, "backwardsX": 11},
-    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": [], "flagArm": {"holding": ["Zombie_flaghand", "Zombie_innerarm_screendoor"], "free": ["anim_innerarm3", "anim_innerarm2", "anim_innerarm1"], "front": "Zombie_innerarm_screendoor"}},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": [], "flagArm": {"holding": ["Zombie_flaghand", "Zombie_innerarm_screendoor"], "free": ["anim_innerarm3", "anim_innerarm2", "anim_innerarm1"], "front": "Zombie_innerarm_screendoor"}, "pool": {"tube": ["Zombie_duckytube"], "unclipped": ["Zombie_duckytube", "Zombie_outerarm_hand"], "water": ["Zombie_whitewater", "Zombie_whitewater2"]}},
     "damagedArmSprite": "pvz:zombie_outerarm_upper2",
     "clips": {
       "idle": {"reanimId": "pvz:flag_idle", "x": 15, "y": 8},
@@ -48,9 +52,12 @@
       "walk": {"reanimId": "pvz:flag_walk", "x": 15, "y": 8},
       "walk2": {"reanimId": "pvz:flag_walk2", "x": 15, "y": 8},
       "eat": {"reanimId": "pvz:flag_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:flag_swim", "x": 15, "y": 8},
+      "swimEat": {"reanimId": "pvz:flag_swim_eat", "x": 15, "y": 8},
       "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
       "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
       "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"},
       "flag": {"reanimId": "pvz:zombie_flag", "x": 15, "y": 8, "attachmentTrackId": "Zombie_flaghand"}
     },
@@ -60,6 +67,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
       "arm": {
@@ -77,7 +85,7 @@
     "portrait": {"x": 21, "y": 26, "scale": 0.5},
     "nameKey": "CONEHEAD_ZOMBIE",
     "shadow": {"x": 23, "y": -92, "backwardsX": 11},
-    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": ["anim_cone", "anim_bucket"]},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": ["anim_cone", "anim_bucket"], "pool": {"tube": ["Zombie_duckytube"], "unclipped": ["Zombie_duckytube", "Zombie_outerarm_hand"], "water": ["Zombie_whitewater", "Zombie_whitewater2"]}},
     "damagedArmSprite": "pvz:zombie_outerarm_upper2",
     "clips": {
       "idle": {"reanimId": "pvz:helm_zombie_idle", "x": 15, "y": 8},
@@ -85,9 +93,12 @@
       "walk": {"reanimId": "pvz:helm_zombie_walk", "x": 15, "y": 8},
       "walk2": {"reanimId": "pvz:helm_zombie_walk2", "x": 15, "y": 8},
       "eat": {"reanimId": "pvz:helm_zombie_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:helm_zombie_swim", "x": 15, "y": 8},
+      "swimEat": {"reanimId": "pvz:helm_zombie_swim_eat", "x": 15, "y": 8},
       "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
       "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
       "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
     },
     "drops": {
@@ -96,6 +107,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
       "arm": {
@@ -120,7 +132,7 @@
     "portrait": {"x": 21, "y": 23, "scale": 0.5},
     "nameKey": "BUCKETHEAD_ZOMBIE",
     "shadow": {"x": 23, "y": -92, "backwardsX": 11},
-    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": ["anim_cone", "anim_bucket"]},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": ["anim_cone", "anim_bucket"], "pool": {"tube": ["Zombie_duckytube"], "unclipped": ["Zombie_duckytube", "Zombie_outerarm_hand"], "water": ["Zombie_whitewater", "Zombie_whitewater2"]}},
     "damagedArmSprite": "pvz:zombie_outerarm_upper2",
     "clips": {
       "idle": {"reanimId": "pvz:helm_zombie_idle", "x": 15, "y": 8},
@@ -128,9 +140,12 @@
       "walk": {"reanimId": "pvz:helm_zombie_walk", "x": 15, "y": 8},
       "walk2": {"reanimId": "pvz:helm_zombie_walk2", "x": 15, "y": 8},
       "eat": {"reanimId": "pvz:helm_zombie_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:helm_zombie_swim", "x": 15, "y": 8},
+      "swimEat": {"reanimId": "pvz:helm_zombie_swim_eat", "x": 15, "y": 8},
       "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
       "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
       "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
     },
     "drops": {
@@ -139,6 +154,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
       "arm": {
@@ -168,6 +184,7 @@
       {"column": 0, "row": 3}, {"column": 0, "row": 4}, {"column": 1, "row": 0}
     ],
     "shadow": {"x": 30, "y": -92, "backwardsX": -11},
+    "water": {"foamX": 6, "vaultTrack": "Zombie_polevaulter_innerleg_upper"},
     "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": [], "arm": ["Zombie_polevaulter_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_polevaulter_outerarm_upper", "ground": "_ground", "helms": [], "held": ["Zombie_polevaulter_innerarm_upper", "Zombie_polevaulter_innerarm_lower", "Zombie_polevaulter_innerhand", "Zombie_polevaulter_pole2", "Zombie_polevaulter_pole"]},
     "damagedArmSprite": "pvz:zombie_polevaulter_outerarm_upper2",
     "clips": {
@@ -185,6 +202,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "image": "pvz:zombiepolevaulterhead",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
@@ -219,11 +237,12 @@
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
     },
     "drops": {
-      "head": {"track": "anim_head1", "effect": "pvz:zombienewspaperhead", "offset": [58, -30], "moweredEffect": "pvz:moweredzombiehead", "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]},
+      "head": {"track": "anim_head1", "effect": "pvz:zombienewspaperhead", "offset": [58, -30], "moweredEffect": "pvz:moweredzombiehead", "poolEffect": "pvz:zombienewspaperheadpool", "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]},
       "arm": {"track": "Zombie_paper_leftarm_lower", "effect": "pvz:zombiearm", "offset": [25, -55], "moweredEffect": "pvz:moweredzombiearm", "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}], "image": "pvz:zombie_paper_leftarm_lower"}
     },
     "shield": {
       "track": "Zombie_paper_paper",
+      "waterFoam": true,
       "effect": "pvz:zombienewspaper",
       "offset": [0, 0],
       "impactSounds": [],
@@ -238,6 +257,7 @@
     "nameKey": "SCREEN_DOOR_ZOMBIE",
     "shadow": {"x": 23, "y": -92, "backwardsX": 11},
     "parts": {
+      "pool": {"tube": ["Zombie_duckytube"], "unclipped": ["Zombie_duckytube", "Zombie_outerarm_hand"], "water": ["Zombie_whitewater", "Zombie_whitewater2"]},
       "head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"],
       "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground",
       "helms": ["anim_screendoor"],
@@ -253,9 +273,12 @@
       "walk": {"reanimId": "pvz:door_zombie_walk", "x": 15, "y": 8},
       "walk2": {"reanimId": "pvz:door_zombie_walk2", "x": 15, "y": 8},
       "eat": {"reanimId": "pvz:door_zombie_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:door_zombie_swim", "x": 15, "y": 8},
+      "swimEat": {"reanimId": "pvz:door_zombie_swim_eat", "x": 15, "y": 8},
       "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
       "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
       "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
     },
     "drops": {
@@ -264,6 +287,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
       "arm": {
@@ -276,6 +300,7 @@
     },
     "shield": {
       "track": "anim_screendoor",
+      "waterFoam": true,
       "effect": "pvz:zombiedoor",
       "offset": [46, -71],
       "impactSounds": [{"audio": "pvz:shieldhit", "foley": true}],
@@ -289,11 +314,13 @@
     "almanacOffset": [-10, 0],
     "nameKey": "FOOTBALL_ZOMBIE",
     "shadow": {"x": 41, "y": -92, "backwardsX": -11},
+    "water": {"foamX": 21.5},
     "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": [], "arm": ["zombie_football_leftarm_lower", "zombie_football_leftarm_hand"], "upperArm": "zombie_football_leftarm_upper", "ground": "_ground", "helms": ["zombie_football_helmet"]},
     "damagedArmSprite": "pvz:zombie_football_leftarm_upper2",
     "clips": {
       "idle": {"reanimId": "pvz:football_idle", "x": 15, "y": 24},
       "walk": {"reanimId": "pvz:football_walk", "x": 15, "y": 24},
+      "swim": {"reanimId": "pvz:football_swim", "x": 15, "y": 24},
       "eat": {"reanimId": "pvz:football_eat", "x": 15, "y": 24},
       "death": {"reanimId": "pvz:football_death", "x": 15, "y": 24},
       "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
@@ -305,6 +332,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "image": "pvz:zombiefootballhead",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },
@@ -352,6 +380,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "image": "pvz:zombiedancerhead_disco",
         "behind": true,
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
@@ -403,6 +432,7 @@
         "effect": "pvz:zombiehead",
         "offset": [58, -30],
         "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
         "image": "pvz:zombiebackupdancerhead_disco",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       },

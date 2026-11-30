@@ -323,7 +323,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
         // (PlantDrawHeightOffset, which Plant::DrawShadow is drawn by too).
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
         const board = this.board ??= this.context.content.definitions.boards[this.context.stage!.level.board]
-        const float = board.waterRows ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0
+        const float = board.water ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0
         node.setPosition(at.x, at.y - float)
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)

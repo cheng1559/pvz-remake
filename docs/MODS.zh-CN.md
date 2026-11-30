@@ -255,7 +255,7 @@ my-mod/
 
 关卡还要写明所在场景（`board`）和进行的时段（`time`），时段必须是该场景 `times` 中的一个。
 
-- 玩法场景写一次布局（`rows`、`columns`、`origin`、`cell`、`bounds`、`riseFromGrave`，以及水行 `waterRows`，这些行整行是水），在 `times.<名称>` 下写随时段变化的部分：`night`、`graveZombies`、`skySun`。
+- 玩法场景写一次布局（`rows`、`columns`、`origin`、`cell`、`bounds`、`riseFromGrave`，以及水域 `water: { rows?, cells? }`：整行的水和单独的水格；一行全是水格时就是泳池行），在 `times.<名称>` 下写随时段变化的部分：`night`、`graveZombies`、`skySun`。
 - 表现场景写一次失败演出（`gameOver`：标题图 `title`、门内 `interior` 和门框 `doorway` 的位置、`clipX`、`winnerY`、`panX`），在 `times.<名称>` 下写各时段的 `background`、`backgroundX`、`lawn`、`plantShadow`、`music`、`door`（门内、门框两张图），泳池还有 `water`（图片 `image`，左上角在场地坐标 `x`、`y`；可选的 `animated`：底色 `base`、阴影 `shading` 和焦散 `caustics` 三张图，在图片的位置上按开启 3D 加速时的样子绘制水面；可选的 `sparkle`：粒子 `particle`，位于场地坐标 `x`、`y`，画在第 `row` 行的地面层）。
 - 同一场景各时段的门图大小必须相同，每个像素要么完整绘制，要么不绘制。模组自带的前院门图可用 `python3 -m tools.pvz.doors` 处理。
 - 要给其他命名空间的场景加时段，写在那个场景的 `times` 下。
@@ -288,7 +288,7 @@ my-mod/
 每个模组加载时，内容组装会检查：
 
 - 玩法定义中的每个植物、僵尸、子弹和掉落物都有表现，且其视图已安装；
-- 每个植物和僵尸的表现为其玩法动画播放的每个片段都提供了对应片段（僵尸还需要 `mowered`），并且植物只在其类型拥有的阶段中绘制；
+- 每个植物和僵尸的表现为其玩法动画播放的每个片段都提供了对应片段（僵尸还需要 `mowered`；`idle2`、`superLongDeath`、`swim` 和 `waterDeath` 可以没有），并且植物只在其类型拥有的阶段中绘制；
 - 每个格子物品表现的视图都已安装；
 - 每个工具在表现 `tools` 中都有外观；
 - 每个关卡的奖励都有图片：种子奖励使用对应植物的表现，`note` 还需要 `pageImages`；
@@ -347,7 +347,7 @@ my-mod/
 #### 叠放和水格
 
 - `layer: "under"` 表示垫在格子自己的植物下面的植物（莲叶）。一格里每层各一株。不管槽位先后，上层那株先被啃、先被打中、先被铲。
-- 在水格上（场景的 `waterRows`），`water` 种子只能种进空格子，其他植物只能种在 `under` 植物上。
+- 在水格上（场景的 `water`），`water` 种子只能种进空格子，其他植物只能种在 `under` 植物上。
 - `inedibleTicks` 让植物种下后的前若干逻辑步里，只要醒着，僵尸啃它就不掉血（莲叶为 100）。
 
 #### 射手
@@ -398,6 +398,17 @@ my-mod/
 - 之后静止 `holdTicks`。伴舞不全时先等待 `summonTicks`，再在其 x 进入 `summonBeforeX` 以内后的举手拍上再次召唤。
 - `dance.rise` 是伴舞被召唤时升起的方式（见[从地下升起](#从地下升起)）；没有时按从墓碑爬出的方式升起。
 
+#### 游泳
+
+所有僵尸都会进出场景的水域，具体见[水里的僵尸](GAMEPLAY.zh-CN.md#水里的僵尸)。僵尸的玩法动画可以有：
+
+- `swim`：在水里游泳用的片段，和 `walk` 一样按速度沿地面轨迹走（有 `ground`，没有 `fps`）。没有它时，僵尸在水里用行走动画。
+- `waterDeath`：死在水里用的片段（有 `fps` 和 `hold`，没有 `marks`，不发出倒地声）。没有它时，用其他死亡动画。
+
+僵尸定义可以有 `tube: true`，表示可以戴游泳圈，动画里必须有 `swim`。在泳池行出场的戴游泳圈；只有戴着时才用 `swim`、`waterDeath` 和 `swimEat`。没有 `tube` 的僵尸总是用它们。游泳圈的样子由表现的 `parts.pool` 决定（见[僵尸表现](#僵尸表现)）。
+
+普通僵尸的动画两者都有，用 `from` 继承它的僵尸也就有了。僵尸的表现里没有这两个片段时，`swim` 用 `walk` 代替，`waterDeath` 用 `death` 代替。表现里还可以有 `swimEat`，在水里代替 `eat` 显示（见[僵尸表现](#僵尸表现)）。
+
 #### 从地下升起
 
 从墓碑爬出的僵尸按所在场地的 `riseFromGrave: { depth, riseTicks, settleTicks }` 升起，被召唤的伴舞按自己的 `dance.rise` 升起，字段相同。身体起初在地下 `depth` 处，在升起的最后 `riseTicks` 内升上来。地面遮住的高度等于它在地下的深度，再加上还剩的升起步数，后者最多 `settleTicks`。身体框和攻击框随身体下移，并减去地面遮住的高度。表现定义的 `graves.zombie.clip`（伴舞为 `dance.rise.clip`）是升起时绘制身体的区域。从墓碑爬出哪些僵尸由关卡的 `graveZombies` 决定；关卡未指定时，取所在时段 `graveZombies` 中本关波次或出怪池出现过的僵尸，关卡完全没有写僵尸时取全部。
@@ -418,7 +429,11 @@ my-mod/
 - `turnedOffsetX` 使僵尸转身（面朝右）时身体再向右绘制这么多，按僵尸的 `scale` 计。原版把每个僵尸转身后向右移 90；舞者僵尸与伴舞僵尸的 −6 使它们停在原版 0.8 所得的位置。
 - `held: { x, y, scale? }` 先按 `scale`（默认 1）缩放手持时的缓存图像，再平移 (`x`, `y`)（原版 `Plant::DrawSeedType`；舞者僵尸的 (6, 10)）。
 - `portrait` 可以有 `clip`，图鉴小窗绘制它的第一帧（默认 `idle`，按僵尸的 `scale` 绘制）。种子包的 `packet.clip` 和手持图像按 Reanim 自身尺寸绘制。
-- `drops` 中的部件可以有 `behind: true`，在掉落时绘制在僵尸后面一层（舞者僵尸的头）；也可以有 `scale`，在特效和僵尸尺寸之外进一步放大。
+- `drops` 中的部件可以有 `behind: true`，在掉落时绘制在僵尸后面一层（舞者僵尸的头）；也可以有 `scale`，在特效和僵尸尺寸之外进一步放大。`poolEffect` 是它在水里掉落时的特效，被小推车碾过时除外（头的 `pvz:zombieheadpool`）。在水里掉落的手臂不播放特效，只有音效。
+- `water: { foamX?, vaultTrack? }` 决定没戴游泳圈的僵尸在水里怎么画。它沉到底后身上有普通僵尸的水沫（`pvz:zombie-foam` 片段），贴着水面线，不受裁剪、不染色；`foamX` 是它在身体坐标里比普通僵尸的水沫再往右多少（撑杆僵尸 6，橄榄球僵尸 21.5；默认 0）。`vaultTrack` 是撑杆僵尸跳跃动画里的一条轨道，它在水里时水沫跟着这条轨道走；不写时它在空中没有水沫。它啃食时水面线不像原版游泳的僵尸那样上移 7 像素，碰撞框仍然少这 7 像素。
+- `clips.swimEat` 是僵尸沉到底后在水里啃食时用的片段，代替 `eat`（戴游泳圈的僵尸：啃食动作去掉腿，游泳圈换成水中的图片，再加上游泳时的水花）。有它时，啃食时水面线不上移 7 像素，碰撞框仍然少这 7 像素。
+- `shield.waterFoam: true` 让盾牌在水里有自己的水沫：普通僵尸的水沫，画在盾牌中间的下方，只在盾牌还在、身体也有水沫时出现（身体的 `water` 水沫，或片段里 `parts.pool.water` 的水花）。子弹打中水里的盾牌时，命中效果按身体在水里下沉的深度往下画。
+- `parts.pool: { tube, unclipped, water }` 是僵尸的游泳圈，和普通僵尸那几种一样：戴着游泳圈时显示 `tube`，不戴时隐藏。戴着游泳圈在水里时，`unclipped`（游泳圈、扶着它的手）和 `water`（周围的水花）不受水面裁剪，`water` 也不染色、不闪白；僵尸死后游泳圈也会被裁剪。
 - 带 `dance` 的僵尸，其表现可以有 `dance: { music?, spotlight?, rise? }`：
   - `music` 在领舞者第一次打响指时播放（场上僵尸不超过 15 个时），场上没有领舞者时停止。
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` 是领舞者第一次打响指后的聚光灯：`floor` 画在它下方，`beam` 画在它上方，颜色随时间在 `colors` 中循环。
@@ -769,7 +784,7 @@ const regenerating = (Base) => class extends Base {
 - 用 `registry.zombies.register(assets.id, kind, Class)` 注册，然后在僵尸定义中写上 `kind`。
 - 要向客户端展示自己的内容，覆写 `snapshotOwn()` 返回一个 JSON 对象。它出现在快照的 `own` 中，客户端对应的视图类用 `this.own(zombie, field, validate)` 读取。
 - 每个僵尸都是其类的实例，位于世界的 `zombies` 列表中。实例的字段原样保存，因此只能是普通数据（引用其他僵尸时使用其实体 id）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn(fields, name)` 从存档中读回：取出并校验自己的字段，把其余字段交给 `super.restoreOwn`。
-- 类自己的定义字段（`vault`、`dance`、`enrage`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.evades` 列出它持杆期间不会被哪些瞄准键选中。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
+- 类自己的定义字段（`vault`、`dance`、`enrage`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.evades` 列出它持杆期间不会被哪些瞄准键选中。`vault.water: { leaves, lands }` 是它在水里跳跃时离开水面（此时有出水声，此后没有水沫）和落回水里（此时溅水花）的时刻，按跳跃动画的比例。不写时这些都没有。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
 
 #### 子弹类型
 

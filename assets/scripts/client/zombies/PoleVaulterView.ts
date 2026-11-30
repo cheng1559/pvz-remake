@@ -1,4 +1,5 @@
-import { type Rect, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
+import { overWater, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
+import { teamDirection, zombieTeam } from '@/shared/content/teams'
 import { vaultAttack } from '@/shared/content/hitRects'
 import type { ZombieSnapshot } from '@/shared/protocol/index'
 import { boolean } from '@/shared/validate'
@@ -30,8 +31,31 @@ export class PoleVaulterView extends ZombieView {
         return this.own(zombie, 'hasPole', boolean) === false && this.bodyClip === ZOMBIE_CLIPS.jump
     }
 
-    /** Zombie::UpdateZombiePolevaulter: the vault, and the step of its landing. */
+    /**
+     * Jumping in water (`vault.water`), it is in it until it leaves it, and again once its feet come down into it, if it
+     * lands in water: its foam goes along with its leg (ZombiePresentationDefinition.water's `vaultTrack`), from where it
+     * was as it ran and, by the time it lands, to where it is as it walks on.
+     */
+    protected foamShift(zombie: ZombieSnapshot): number | undefined {
+        if (zombie.state !== 'airborne') return super.foamShift(zombie)
+        const { content, stage } = this.context, player = this.body, track = this.presentation.water?.vaultTrack
+        const { vault, animation } = content.definitions.zombies[zombie.typeId], { water, landingOffset } = vault!
+        if (!water || !track || !stage || player.loadedId !== this.clip(ZOMBIE_CLIPS.jump).reanimId) return undefined
+        const part = zombie.animations[ZOMBIE_BODY_LAYER].time / animation.clips[ZOMBIE_CLIPS.jump].frames, landing = part >= water.lands
+        if (part >= water.leaves && !landing) return undefined
+        const x = Math.trunc(zombie.x) + teamDirection(zombieTeam(zombie)) * landingOffset
+        if (landing && !overWater(content.definitions.boards[stage.level.board], zombie.row, x)) return undefined
+        const from = player.sampleTrack(track, 0), now = player.sampleTrack(track), end = player.sampleTrack(track, player.lastFrameTimeSeconds)
+        if (!from || !now || !end) return undefined
+        // Its leg comes a little short of where it walks on from: made up for as it lands.
+        const short = landing ? -landingOffset / this.scale - (end.x - from.x) : 0
+        return now.x - from.x + short * (part - water.lands) / (1 - water.lands || 1)
+    }
+
+    /** Zombie::UpdateZombiePolevaulter: the vault, and the step it takes; in water, that of leaving it (FOLEY_PLANT_WATER). */
     static readonly vaulted: StageEvent = (_stage, event) => {
-        void SoundSystem.play(event.data.sound === 'polevault' ? SoundEffect.PoleVault : SoundEffect.Grassstep, { foley: true })
+        const { sound } = event.data
+        const heard = sound === 'water' ? SoundEffect.PlantWater : sound === 'polevault' ? SoundEffect.PoleVault : SoundEffect.Grassstep
+        void SoundSystem.play(heard, { foley: true })
     }
 }

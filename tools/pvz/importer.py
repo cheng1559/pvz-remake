@@ -78,11 +78,14 @@ def import_assets(raw: Path, cursors: dict[str, Image.Image]) -> None:
     nodes, clips = {}, {}
     for name, definitions in configs.items():
         for node, settings in definitions.items():
-            for clip, id in settings.get('exports', {}).items():
+            # A node's exported clips, then the clips made from them (build_reanim_clip's `made`).
+            builds = [(clip, id, None) for clip, id in settings.get('exports', {}).items()]
+            builds += [(made['from'], id, made) for id, made in settings.get('madeClips', {}).items()]
+            for clip, id, made in builds:
                 source = raw / f'reanim/{name}.reanim'
                 if name not in nodes:
                     nodes[name] = get_anim_nodes(name, definitions, load_anim_xml(source.parent, name))
-                clips[id] = (name, build_reanim_clip(source, definitions, node, clip, id, sprites, nodes=nodes[name]))
+                clips[id] = (name, build_reanim_clip(source, definitions, node, clip, id, sprites, nodes=nodes[name], made=made))
     shrunk = normalize_dancers(clips, images, particle_images)
     for file in images + particle_images:
         register_sprite(file)

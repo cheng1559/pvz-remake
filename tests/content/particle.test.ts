@@ -67,6 +67,38 @@ test('particle replay is deterministic across tick batching, seeds and emitter o
 })
 
 
+test("the newspaper zombie's glasses go under as its head does: they start to fade as far down, and end no higher", () => {
+    const file = readBaseContent().resources.particles['pvz:zombienewspaperheadpool']
+    const source = JSON.parse(readFileSync(`mods/pvz-base/${file}`, 'utf8'))
+    // How far down from where it starts each is as it starts to fade, on average, and the least it is as it is gone.
+    const [head, glasses] = ['Head', 'Glasses'].map(name => {
+        const emitters = source.emitters.filter((emitter: { name: string }) => emitter.name === name)
+        const data = packParticleEmitters(parseParticle({ ...source, emitters }).emitters)
+        let fades = 0, gone = Infinity
+        for (let seed = 1; seed <= 50; seed++) {
+            const system = new KernelParticles(data, seed, 1)
+            try {
+                let first: number | undefined, down = 0, faded = false
+                for (let tick = 0; tick < 100; tick++) {
+                    system.step()
+                    const [particle] = render(system)
+                    if (!particle) break
+                    down = (first ??= particle.y) - particle.y
+                    if (!faded && particle.alpha < 255) {
+                        faded = true
+                        fades += down / 50
+                    }
+                }
+                assert.ok(faded, name)
+                gone = Math.min(gone, down)
+            } finally { system.dispose() }
+        }
+        return { fades, gone }
+    })
+    assert.ok(Math.abs(glasses.fades - head.fades) < 5, `${glasses.fades} and ${head.fades}`)
+    assert.ok(glasses.gone >= head.gone, `${glasses.gone} and ${head.gone}`)
+})
+
 test('original particle easing, bounce and random distributions reach the shared kernel', () => {
     const definition = (curve: string, distribution?: string) => parseParticle({ schemaVersion: 3, id: 'pvz:curve', emitters: [{
         sprite: 'pvz:star', systemDuration: track(101), particleDuration: track(201),

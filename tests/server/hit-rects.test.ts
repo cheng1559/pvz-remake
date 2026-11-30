@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseGameplayDefinitions } from '@/shared/content/gameplay'
-import { plantAttack, plantRectAt, risen, vaultAttack, zombieRectAt, zombieRise } from '@/shared/content/hitRects'
+import { plantAttack, plantRectAt, risen, swum, vaultAttack, zombieRectAt, zombieRise, zombieSink } from '@/shared/content/hitRects'
 import { shooterFront } from '@/shared/content/teams'
 import { readGameplaySource } from '../../tools/mod/content'
 
@@ -36,7 +36,7 @@ test('a zombie rising from a grave sits as far down and as hidden as Zombie::Get
 })
 
 test("a rising zombie's rects come down with its body and are as much shorter, never below none (GetZombieRect)", () => {
-    const at = (ticks: number) => zombieRectAt(normal.body, 'zombies', 300, 100, { rise: board.riseFromGrave, ticks })
+    const at = (ticks: number) => zombieRectAt(normal.body, 'zombies', 300, 100, risen(board.riseFromGrave, ticks))
     assert.deepEqual(at(20), { x: 336, y: 180, width: 42, height: 15 })
     assert.deepEqual(at(50), { x: 336, y: 300, width: 42, height: 0 }, 'all of it under the ground')
     assert.deepEqual(zombieRectAt(normal.body, 'zombies', 300, 100), { x: 336, y: 100, width: 42, height: 115 }, 'up, it stands where it is')
@@ -45,7 +45,21 @@ test("a rising zombie's rects come down with its body and are as much shorter, n
     assert.equal(zombieRise(backup, board, true), backup.dance!.rise)
     assert.equal(zombieRise(backup, board, false), board.riseFromGrave, 'out of a grave like any other')
     assert.equal(zombieRise(normal, board, true), board.riseFromGrave)
-    assert.deepEqual(zombieRectAt(backup.body, 'zombies', 400, 100, { rise: backup.dance!.rise!, ticks: 75 }), { x: 436, y: 200, width: 42, height: 15 })
+    assert.deepEqual(zombieRectAt(backup.body, 'zombies', 400, 100, risen(backup.dance!.rise!, 75)), { x: 436, y: 200, width: 42, height: 15 })
+})
+
+test("a zombie in water sits as far down as it has sunk, the water hiding 7 less of it, or as much while it eats (GetDrawPos)", () => {
+    // mBodyY is -mAltitude; mClipHeight -mAltitude - 7, 10 more for each whole its size is short of 1, 7 more eating.
+    assert.deepEqual(swum(40, 1, false), { sunk: 40, hidden: 33 })
+    assert.deepEqual(swum(40, 1, true), { sunk: 40, hidden: 40 })
+    assert.deepEqual(swum(0, 1, false), { sunk: 0, hidden: -7 }, 'just in, the rect is 7 longer')
+    assert.deepEqual(swum(20, 0.5, false), { sunk: 20, hidden: 18 })
+    // GetZombieRect: (mX + 36, mY + 40, 42, 82) swimming, as the original's.
+    assert.deepEqual(zombieRectAt(normal.body, 'zombies', 300, 100, swum(40, 1, false)), { x: 336, y: 140, width: 42, height: 82 })
+    const swimming = { sunk: 40, state: 'walking' as const }
+    assert.deepEqual(zombieSink(swimming, normal, board, false), { sunk: 40, hidden: 33 })
+    assert.deepEqual(zombieSink({ state: 'walking', riseTicks: 20 }, normal, board, false), risen(board.riseFromGrave, 20))
+    assert.equal(zombieSink({ state: 'walking' }, normal, board, false), undefined, 'on the ground')
 })
 
 test("a pole vaulter's attack rect goes by its vault: holding its pole, in the air, landed (GetZombieAttackRect)", () => {

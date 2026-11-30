@@ -83,141 +83,144 @@ import * as m79 from '@/client/level/adventure/AdventureIntro'
 import * as m80 from '@/client/level/boards/BoardWater'
 import * as m81 from '@/client/level/boards/PoolEffect'
 import * as m82 from '@/client/level/boards/definitions'
-import * as m83 from '@/client/level/rules'
-import * as m84 from '@/client/level/rules/LevelRuleView'
-import * as m85 from '@/client/level/rules/WhackAZombieView'
-import * as m86 from '@/client/level/tutorialArrow'
-import * as m87 from '@/client/mowers/MowerView'
-import * as m88 from '@/client/mowers/MowerViewRegistry'
-import * as m89 from '@/client/music/FileTune'
-import * as m90 from '@/client/music/ModuleMusicWorklet'
-import * as m91 from '@/client/music/ModulePlayer'
-import * as m92 from '@/client/music/ModuleTune'
-import * as m93 from '@/client/music/MusicPlaybackSnapshot'
-import * as m94 from '@/client/music/MusicSystem'
-import * as m95 from '@/client/music/Tune'
-import * as m96 from '@/client/particle/ParticleAssets'
-import * as m97 from '@/client/particle/ParticlePlayer'
-import * as m98 from '@/client/particle/ParticlePlayerSnapshot'
-import * as m99 from '@/client/plants/BowlingNutView'
-import * as m100 from '@/client/plants/ChomperView'
-import * as m101 from '@/client/plants/FusePlantView'
-import * as m102 from '@/client/plants/GraveBusterView'
-import * as m103 from '@/client/plants/HypnoShroomView'
-import * as m104 from '@/client/plants/PlantView'
-import * as m105 from '@/client/plants/PlantViewRegistry'
-import * as m106 from '@/client/plants/PotatoMineView'
-import * as m107 from '@/client/plants/ProducerView'
-import * as m108 from '@/client/plants/ScaredyShroomView'
-import * as m109 from '@/client/plants/ShooterView'
-import * as m110 from '@/client/plants/SunShroomView'
-import * as m111 from '@/client/plants/WallNutView'
-import * as m112 from '@/client/plants/definitions'
-import * as m113 from '@/client/projectiles/MowingProjectileView'
-import * as m114 from '@/client/projectiles/ProjectileView'
-import * as m115 from '@/client/projectiles/ProjectileViewRegistry'
-import * as m116 from '@/client/reanim/ReanimAssets'
-import * as m117 from '@/client/reanim/ReanimPlaybackSnapshot'
-import * as m118 from '@/client/reanim/ReanimPlayer'
-import * as m119 from '@/client/reanim/clips'
-import * as m120 from '@/client/render/AnimationAtlas'
-import * as m121 from '@/client/render/KernelBatch'
-import * as m122 from '@/client/render/atlasFrame'
-import * as m123 from '@/client/screens/AchievementScreen'
-import * as m124 from '@/client/screens/AlmanacEntityView'
-import * as m125 from '@/client/screens/AlmanacScreen'
-import * as m126 from '@/client/screens/AlmanacText'
-import * as m127 from '@/client/screens/AlmanacZombiePortrait'
-import * as m128 from '@/client/screens/AwardAchievements'
-import * as m129 from '@/client/screens/AwardScreen'
-import * as m130 from '@/client/screens/ChallengeScreen'
-import * as m131 from '@/client/screens/MainMenuScreen'
-import * as m132 from '@/client/screens/MenuPageControls'
-import * as m133 from '@/client/screens/MenuPages'
-import * as m134 from '@/client/screens/MenuScreen'
-import * as m135 from '@/client/screens/PageFade'
-import * as m136 from '@/client/screens/ScreenAnimations'
-import * as m137 from '@/client/screens/ScreenTransition'
-import * as m138 from '@/client/screens/StartupScreen'
-import * as m139 from '@/client/screens/StoreScreen'
-import * as m140 from '@/client/sound/SoundSystem'
-import * as m141 from '@/client/ui/UI'
-import * as m142 from '@/client/ui/UIAssets'
-import * as m143 from '@/client/ui/UIButton'
-import * as m144 from '@/client/ui/UIDialog'
-import * as m145 from '@/client/ui/UIInput'
-import * as m146 from '@/client/ui/UILabel'
-import * as m147 from '@/client/ui/UIScroll'
-import * as m148 from '@/client/ui/UISlider'
-import * as m149 from '@/client/ui/UITooltip'
-import * as m150 from '@/client/ui/WheelPageTurner'
-import * as m151 from '@/client/ui/formatMoney'
-import * as m152 from '@/client/view/ClientViewport'
-import * as m153 from '@/client/view/EntityAttachments'
-import * as m154 from '@/client/view/FpsDisplay'
-import * as m155 from '@/client/view/IceTrapView'
-import * as m156 from '@/client/view/OriginalResolution'
-import * as m157 from '@/client/view/SpriteBlend'
-import * as m158 from '@/client/view/bakeSprite'
-import * as m159 from '@/client/view/layerPlayback'
-import * as m160 from '@/client/view/offBoard'
-import * as m161 from '@/client/view/tints'
-import * as m162 from '@/client/view/uiNode'
-import * as m163 from '@/client/zombies/DancerView'
-import * as m164 from '@/client/zombies/FlagZombieView'
-import * as m165 from '@/client/zombies/NewspaperView'
-import * as m166 from '@/client/zombies/PoleVaulterView'
-import * as m167 from '@/client/zombies/ZombieView'
-import * as m168 from '@/client/zombies/ZombieViewRegistry'
-import * as m169 from '@/client/zombies/definitions'
-import * as m170 from '@/client/zombies/zombieParts'
-import * as m171 from '@/core/GameClock'
-import * as m172 from '@/core/GameTween'
-import * as m173 from '@/platform/Haptics'
-import * as m174 from '@/platform/OptionsSettings'
-import * as m175 from '@/platform/debug/DebugCliCommands'
-import * as m176 from '@/platform/debug/GameDebugSettings'
-import * as m177 from '@/shared/channel'
-import * as m178 from '@/shared/content/DefinitionRegistry'
-import * as m179 from '@/shared/content/animation'
-import * as m180 from '@/shared/content/chooserPages'
-import * as m181 from '@/shared/content/craters'
-import * as m182 from '@/shared/content/font'
-import * as m183 from '@/shared/content/from'
-import * as m184 from '@/shared/content/gameplay'
-import * as m185 from '@/shared/content/gameplayTypes'
-import * as m186 from '@/shared/content/graves'
-import * as m187 from '@/shared/content/hitRects'
-import * as m188 from '@/shared/content/levelHelpers'
-import * as m189 from '@/shared/content/music'
-import * as m190 from '@/shared/content/parseGameplay'
-import * as m191 from '@/shared/content/particle'
-import * as m192 from '@/shared/content/plantAnimation'
-import * as m193 from '@/shared/content/plantKinds'
-import * as m194 from '@/shared/content/planting'
-import * as m195 from '@/shared/content/presentation'
-import * as m196 from '@/shared/content/reanim'
-import * as m197 from '@/shared/content/renderOrder'
-import * as m198 from '@/shared/content/seedGroups'
-import * as m199 from '@/shared/content/strings'
-import * as m200 from '@/shared/content/teams'
-import * as m201 from '@/shared/content/zombieAnimation'
-import * as m202 from '@/shared/content/zombieStates'
-import * as m203 from '@/shared/debug/DebugCli'
-import * as m204 from '@/shared/kernel'
-import * as m205 from '@/shared/kernel/binary'
-import * as m206 from '@/shared/kernel/particles'
-import * as m207 from '@/shared/menu'
-import * as m208 from '@/shared/mod'
-import * as m209 from '@/shared/mod/ModAssets'
-import * as m210 from '@/shared/mod/ModHost'
-import * as m211 from '@/shared/mod/content'
-import * as m212 from '@/shared/protocol'
-import * as m213 from '@/shared/protocol/json'
-import * as m214 from '@/shared/protocol/packets'
-import * as m215 from '@/shared/protocol/snapshot'
-import * as m216 from '@/shared/random'
-import * as m217 from '@/shared/validate'
+import * as m83 from '@/client/level/remains'
+import * as m84 from '@/client/level/rules'
+import * as m85 from '@/client/level/rules/LevelRuleView'
+import * as m86 from '@/client/level/rules/WhackAZombieView'
+import * as m87 from '@/client/level/tutorialArrow'
+import * as m88 from '@/client/level/waterSplash'
+import * as m89 from '@/client/mowers/MowerView'
+import * as m90 from '@/client/mowers/MowerViewRegistry'
+import * as m91 from '@/client/music/FileTune'
+import * as m92 from '@/client/music/ModuleMusicWorklet'
+import * as m93 from '@/client/music/ModulePlayer'
+import * as m94 from '@/client/music/ModuleTune'
+import * as m95 from '@/client/music/MusicPlaybackSnapshot'
+import * as m96 from '@/client/music/MusicSystem'
+import * as m97 from '@/client/music/Tune'
+import * as m98 from '@/client/particle/ParticleAssets'
+import * as m99 from '@/client/particle/ParticlePlayer'
+import * as m100 from '@/client/particle/ParticlePlayerSnapshot'
+import * as m101 from '@/client/plants/BowlingNutView'
+import * as m102 from '@/client/plants/ChomperView'
+import * as m103 from '@/client/plants/FusePlantView'
+import * as m104 from '@/client/plants/GraveBusterView'
+import * as m105 from '@/client/plants/HypnoShroomView'
+import * as m106 from '@/client/plants/PlantView'
+import * as m107 from '@/client/plants/PlantViewRegistry'
+import * as m108 from '@/client/plants/PotatoMineView'
+import * as m109 from '@/client/plants/ProducerView'
+import * as m110 from '@/client/plants/ScaredyShroomView'
+import * as m111 from '@/client/plants/ShooterView'
+import * as m112 from '@/client/plants/SunShroomView'
+import * as m113 from '@/client/plants/WallNutView'
+import * as m114 from '@/client/plants/definitions'
+import * as m115 from '@/client/projectiles/MowingProjectileView'
+import * as m116 from '@/client/projectiles/ProjectileView'
+import * as m117 from '@/client/projectiles/ProjectileViewRegistry'
+import * as m118 from '@/client/reanim/ReanimAssets'
+import * as m119 from '@/client/reanim/ReanimPlaybackSnapshot'
+import * as m120 from '@/client/reanim/ReanimPlayer'
+import * as m121 from '@/client/reanim/clips'
+import * as m122 from '@/client/render/AnimationAtlas'
+import * as m123 from '@/client/render/KernelBatch'
+import * as m124 from '@/client/render/atlasFrame'
+import * as m125 from '@/client/screens/AchievementScreen'
+import * as m126 from '@/client/screens/AlmanacEntityView'
+import * as m127 from '@/client/screens/AlmanacScreen'
+import * as m128 from '@/client/screens/AlmanacText'
+import * as m129 from '@/client/screens/AlmanacZombiePortrait'
+import * as m130 from '@/client/screens/AwardAchievements'
+import * as m131 from '@/client/screens/AwardScreen'
+import * as m132 from '@/client/screens/ChallengeScreen'
+import * as m133 from '@/client/screens/MainMenuScreen'
+import * as m134 from '@/client/screens/MenuPageControls'
+import * as m135 from '@/client/screens/MenuPages'
+import * as m136 from '@/client/screens/MenuScreen'
+import * as m137 from '@/client/screens/PageFade'
+import * as m138 from '@/client/screens/ScreenAnimations'
+import * as m139 from '@/client/screens/ScreenTransition'
+import * as m140 from '@/client/screens/StartupScreen'
+import * as m141 from '@/client/screens/StoreScreen'
+import * as m142 from '@/client/sound/SoundSystem'
+import * as m143 from '@/client/ui/UI'
+import * as m144 from '@/client/ui/UIAssets'
+import * as m145 from '@/client/ui/UIButton'
+import * as m146 from '@/client/ui/UIDialog'
+import * as m147 from '@/client/ui/UIInput'
+import * as m148 from '@/client/ui/UILabel'
+import * as m149 from '@/client/ui/UIScroll'
+import * as m150 from '@/client/ui/UISlider'
+import * as m151 from '@/client/ui/UITooltip'
+import * as m152 from '@/client/ui/WheelPageTurner'
+import * as m153 from '@/client/ui/formatMoney'
+import * as m154 from '@/client/view/ClientViewport'
+import * as m155 from '@/client/view/EntityAttachments'
+import * as m156 from '@/client/view/FpsDisplay'
+import * as m157 from '@/client/view/IceTrapView'
+import * as m158 from '@/client/view/OriginalResolution'
+import * as m159 from '@/client/view/SpriteBlend'
+import * as m160 from '@/client/view/bakeSprite'
+import * as m161 from '@/client/view/layerPlayback'
+import * as m162 from '@/client/view/offBoard'
+import * as m163 from '@/client/view/tints'
+import * as m164 from '@/client/view/uiNode'
+import * as m165 from '@/client/view/waterFoam'
+import * as m166 from '@/client/zombies/DancerView'
+import * as m167 from '@/client/zombies/FlagZombieView'
+import * as m168 from '@/client/zombies/NewspaperView'
+import * as m169 from '@/client/zombies/PoleVaulterView'
+import * as m170 from '@/client/zombies/ZombieView'
+import * as m171 from '@/client/zombies/ZombieViewRegistry'
+import * as m172 from '@/client/zombies/definitions'
+import * as m173 from '@/client/zombies/zombieParts'
+import * as m174 from '@/core/GameClock'
+import * as m175 from '@/core/GameTween'
+import * as m176 from '@/platform/Haptics'
+import * as m177 from '@/platform/OptionsSettings'
+import * as m178 from '@/platform/debug/DebugCliCommands'
+import * as m179 from '@/platform/debug/GameDebugSettings'
+import * as m180 from '@/shared/channel'
+import * as m181 from '@/shared/content/DefinitionRegistry'
+import * as m182 from '@/shared/content/animation'
+import * as m183 from '@/shared/content/chooserPages'
+import * as m184 from '@/shared/content/craters'
+import * as m185 from '@/shared/content/font'
+import * as m186 from '@/shared/content/from'
+import * as m187 from '@/shared/content/gameplay'
+import * as m188 from '@/shared/content/gameplayTypes'
+import * as m189 from '@/shared/content/graves'
+import * as m190 from '@/shared/content/hitRects'
+import * as m191 from '@/shared/content/levelHelpers'
+import * as m192 from '@/shared/content/music'
+import * as m193 from '@/shared/content/parseGameplay'
+import * as m194 from '@/shared/content/particle'
+import * as m195 from '@/shared/content/plantAnimation'
+import * as m196 from '@/shared/content/plantKinds'
+import * as m197 from '@/shared/content/planting'
+import * as m198 from '@/shared/content/presentation'
+import * as m199 from '@/shared/content/reanim'
+import * as m200 from '@/shared/content/renderOrder'
+import * as m201 from '@/shared/content/seedGroups'
+import * as m202 from '@/shared/content/strings'
+import * as m203 from '@/shared/content/teams'
+import * as m204 from '@/shared/content/zombieAnimation'
+import * as m205 from '@/shared/content/zombieStates'
+import * as m206 from '@/shared/debug/DebugCli'
+import * as m207 from '@/shared/kernel'
+import * as m208 from '@/shared/kernel/binary'
+import * as m209 from '@/shared/kernel/particles'
+import * as m210 from '@/shared/menu'
+import * as m211 from '@/shared/mod'
+import * as m212 from '@/shared/mod/ModAssets'
+import * as m213 from '@/shared/mod/ModHost'
+import * as m214 from '@/shared/mod/content'
+import * as m215 from '@/shared/protocol'
+import * as m216 from '@/shared/protocol/json'
+import * as m217 from '@/shared/protocol/packets'
+import * as m218 from '@/shared/protocol/snapshot'
+import * as m219 from '@/shared/random'
+import * as m220 from '@/shared/validate'
 
 /** Every module a client Mod may get from its host, by its path under assets/scripts. */
 export const CLIENT_HOST_MODULES: Readonly<Record<string, unknown>> = {
@@ -304,139 +307,142 @@ export const CLIENT_HOST_MODULES: Readonly<Record<string, unknown>> = {
     'client/level/boards/BoardWater': m80,
     'client/level/boards/PoolEffect': m81,
     'client/level/boards/definitions': m82,
-    'client/level/rules': m83,
-    'client/level/rules/LevelRuleView': m84,
-    'client/level/rules/WhackAZombieView': m85,
-    'client/level/tutorialArrow': m86,
-    'client/mowers/MowerView': m87,
-    'client/mowers/MowerViewRegistry': m88,
-    'client/music/FileTune': m89,
-    'client/music/ModuleMusicWorklet': m90,
-    'client/music/ModulePlayer': m91,
-    'client/music/ModuleTune': m92,
-    'client/music/MusicPlaybackSnapshot': m93,
-    'client/music/MusicSystem': m94,
-    'client/music/Tune': m95,
-    'client/particle/ParticleAssets': m96,
-    'client/particle/ParticlePlayer': m97,
-    'client/particle/ParticlePlayerSnapshot': m98,
-    'client/plants/BowlingNutView': m99,
-    'client/plants/ChomperView': m100,
-    'client/plants/FusePlantView': m101,
-    'client/plants/GraveBusterView': m102,
-    'client/plants/HypnoShroomView': m103,
-    'client/plants/PlantView': m104,
-    'client/plants/PlantViewRegistry': m105,
-    'client/plants/PotatoMineView': m106,
-    'client/plants/ProducerView': m107,
-    'client/plants/ScaredyShroomView': m108,
-    'client/plants/ShooterView': m109,
-    'client/plants/SunShroomView': m110,
-    'client/plants/WallNutView': m111,
-    'client/plants/definitions': m112,
-    'client/projectiles/MowingProjectileView': m113,
-    'client/projectiles/ProjectileView': m114,
-    'client/projectiles/ProjectileViewRegistry': m115,
-    'client/reanim/ReanimAssets': m116,
-    'client/reanim/ReanimPlaybackSnapshot': m117,
-    'client/reanim/ReanimPlayer': m118,
-    'client/reanim/clips': m119,
-    'client/render/AnimationAtlas': m120,
-    'client/render/KernelBatch': m121,
-    'client/render/atlasFrame': m122,
-    'client/screens/AchievementScreen': m123,
-    'client/screens/AlmanacEntityView': m124,
-    'client/screens/AlmanacScreen': m125,
-    'client/screens/AlmanacText': m126,
-    'client/screens/AlmanacZombiePortrait': m127,
-    'client/screens/AwardAchievements': m128,
-    'client/screens/AwardScreen': m129,
-    'client/screens/ChallengeScreen': m130,
-    'client/screens/MainMenuScreen': m131,
-    'client/screens/MenuPageControls': m132,
-    'client/screens/MenuPages': m133,
-    'client/screens/MenuScreen': m134,
-    'client/screens/PageFade': m135,
-    'client/screens/ScreenAnimations': m136,
-    'client/screens/ScreenTransition': m137,
-    'client/screens/StartupScreen': m138,
-    'client/screens/StoreScreen': m139,
-    'client/sound/SoundSystem': m140,
-    'client/ui/UI': m141,
-    'client/ui/UIAssets': m142,
-    'client/ui/UIButton': m143,
-    'client/ui/UIDialog': m144,
-    'client/ui/UIInput': m145,
-    'client/ui/UILabel': m146,
-    'client/ui/UIScroll': m147,
-    'client/ui/UISlider': m148,
-    'client/ui/UITooltip': m149,
-    'client/ui/WheelPageTurner': m150,
-    'client/ui/formatMoney': m151,
-    'client/view/ClientViewport': m152,
-    'client/view/EntityAttachments': m153,
-    'client/view/FpsDisplay': m154,
-    'client/view/IceTrapView': m155,
-    'client/view/OriginalResolution': m156,
-    'client/view/SpriteBlend': m157,
-    'client/view/bakeSprite': m158,
-    'client/view/layerPlayback': m159,
-    'client/view/offBoard': m160,
-    'client/view/tints': m161,
-    'client/view/uiNode': m162,
-    'client/zombies/DancerView': m163,
-    'client/zombies/FlagZombieView': m164,
-    'client/zombies/NewspaperView': m165,
-    'client/zombies/PoleVaulterView': m166,
-    'client/zombies/ZombieView': m167,
-    'client/zombies/ZombieViewRegistry': m168,
-    'client/zombies/definitions': m169,
-    'client/zombies/zombieParts': m170,
-    'core/GameClock': m171,
-    'core/GameTween': m172,
-    'platform/Haptics': m173,
-    'platform/OptionsSettings': m174,
-    'platform/debug/DebugCliCommands': m175,
-    'platform/debug/GameDebugSettings': m176,
-    'shared/channel': m177,
-    'shared/content/DefinitionRegistry': m178,
-    'shared/content/animation': m179,
-    'shared/content/chooserPages': m180,
-    'shared/content/craters': m181,
-    'shared/content/font': m182,
-    'shared/content/from': m183,
-    'shared/content/gameplay': m184,
-    'shared/content/gameplayTypes': m185,
-    'shared/content/graves': m186,
-    'shared/content/hitRects': m187,
-    'shared/content/levelHelpers': m188,
-    'shared/content/music': m189,
-    'shared/content/parseGameplay': m190,
-    'shared/content/particle': m191,
-    'shared/content/plantAnimation': m192,
-    'shared/content/plantKinds': m193,
-    'shared/content/planting': m194,
-    'shared/content/presentation': m195,
-    'shared/content/reanim': m196,
-    'shared/content/renderOrder': m197,
-    'shared/content/seedGroups': m198,
-    'shared/content/strings': m199,
-    'shared/content/teams': m200,
-    'shared/content/zombieAnimation': m201,
-    'shared/content/zombieStates': m202,
-    'shared/debug/DebugCli': m203,
-    'shared/kernel': m204,
-    'shared/kernel/binary': m205,
-    'shared/kernel/particles': m206,
-    'shared/menu': m207,
-    'shared/mod': m208,
-    'shared/mod/ModAssets': m209,
-    'shared/mod/ModHost': m210,
-    'shared/mod/content': m211,
-    'shared/protocol': m212,
-    'shared/protocol/json': m213,
-    'shared/protocol/packets': m214,
-    'shared/protocol/snapshot': m215,
-    'shared/random': m216,
-    'shared/validate': m217,
+    'client/level/remains': m83,
+    'client/level/rules': m84,
+    'client/level/rules/LevelRuleView': m85,
+    'client/level/rules/WhackAZombieView': m86,
+    'client/level/tutorialArrow': m87,
+    'client/level/waterSplash': m88,
+    'client/mowers/MowerView': m89,
+    'client/mowers/MowerViewRegistry': m90,
+    'client/music/FileTune': m91,
+    'client/music/ModuleMusicWorklet': m92,
+    'client/music/ModulePlayer': m93,
+    'client/music/ModuleTune': m94,
+    'client/music/MusicPlaybackSnapshot': m95,
+    'client/music/MusicSystem': m96,
+    'client/music/Tune': m97,
+    'client/particle/ParticleAssets': m98,
+    'client/particle/ParticlePlayer': m99,
+    'client/particle/ParticlePlayerSnapshot': m100,
+    'client/plants/BowlingNutView': m101,
+    'client/plants/ChomperView': m102,
+    'client/plants/FusePlantView': m103,
+    'client/plants/GraveBusterView': m104,
+    'client/plants/HypnoShroomView': m105,
+    'client/plants/PlantView': m106,
+    'client/plants/PlantViewRegistry': m107,
+    'client/plants/PotatoMineView': m108,
+    'client/plants/ProducerView': m109,
+    'client/plants/ScaredyShroomView': m110,
+    'client/plants/ShooterView': m111,
+    'client/plants/SunShroomView': m112,
+    'client/plants/WallNutView': m113,
+    'client/plants/definitions': m114,
+    'client/projectiles/MowingProjectileView': m115,
+    'client/projectiles/ProjectileView': m116,
+    'client/projectiles/ProjectileViewRegistry': m117,
+    'client/reanim/ReanimAssets': m118,
+    'client/reanim/ReanimPlaybackSnapshot': m119,
+    'client/reanim/ReanimPlayer': m120,
+    'client/reanim/clips': m121,
+    'client/render/AnimationAtlas': m122,
+    'client/render/KernelBatch': m123,
+    'client/render/atlasFrame': m124,
+    'client/screens/AchievementScreen': m125,
+    'client/screens/AlmanacEntityView': m126,
+    'client/screens/AlmanacScreen': m127,
+    'client/screens/AlmanacText': m128,
+    'client/screens/AlmanacZombiePortrait': m129,
+    'client/screens/AwardAchievements': m130,
+    'client/screens/AwardScreen': m131,
+    'client/screens/ChallengeScreen': m132,
+    'client/screens/MainMenuScreen': m133,
+    'client/screens/MenuPageControls': m134,
+    'client/screens/MenuPages': m135,
+    'client/screens/MenuScreen': m136,
+    'client/screens/PageFade': m137,
+    'client/screens/ScreenAnimations': m138,
+    'client/screens/ScreenTransition': m139,
+    'client/screens/StartupScreen': m140,
+    'client/screens/StoreScreen': m141,
+    'client/sound/SoundSystem': m142,
+    'client/ui/UI': m143,
+    'client/ui/UIAssets': m144,
+    'client/ui/UIButton': m145,
+    'client/ui/UIDialog': m146,
+    'client/ui/UIInput': m147,
+    'client/ui/UILabel': m148,
+    'client/ui/UIScroll': m149,
+    'client/ui/UISlider': m150,
+    'client/ui/UITooltip': m151,
+    'client/ui/WheelPageTurner': m152,
+    'client/ui/formatMoney': m153,
+    'client/view/ClientViewport': m154,
+    'client/view/EntityAttachments': m155,
+    'client/view/FpsDisplay': m156,
+    'client/view/IceTrapView': m157,
+    'client/view/OriginalResolution': m158,
+    'client/view/SpriteBlend': m159,
+    'client/view/bakeSprite': m160,
+    'client/view/layerPlayback': m161,
+    'client/view/offBoard': m162,
+    'client/view/tints': m163,
+    'client/view/uiNode': m164,
+    'client/view/waterFoam': m165,
+    'client/zombies/DancerView': m166,
+    'client/zombies/FlagZombieView': m167,
+    'client/zombies/NewspaperView': m168,
+    'client/zombies/PoleVaulterView': m169,
+    'client/zombies/ZombieView': m170,
+    'client/zombies/ZombieViewRegistry': m171,
+    'client/zombies/definitions': m172,
+    'client/zombies/zombieParts': m173,
+    'core/GameClock': m174,
+    'core/GameTween': m175,
+    'platform/Haptics': m176,
+    'platform/OptionsSettings': m177,
+    'platform/debug/DebugCliCommands': m178,
+    'platform/debug/GameDebugSettings': m179,
+    'shared/channel': m180,
+    'shared/content/DefinitionRegistry': m181,
+    'shared/content/animation': m182,
+    'shared/content/chooserPages': m183,
+    'shared/content/craters': m184,
+    'shared/content/font': m185,
+    'shared/content/from': m186,
+    'shared/content/gameplay': m187,
+    'shared/content/gameplayTypes': m188,
+    'shared/content/graves': m189,
+    'shared/content/hitRects': m190,
+    'shared/content/levelHelpers': m191,
+    'shared/content/music': m192,
+    'shared/content/parseGameplay': m193,
+    'shared/content/particle': m194,
+    'shared/content/plantAnimation': m195,
+    'shared/content/plantKinds': m196,
+    'shared/content/planting': m197,
+    'shared/content/presentation': m198,
+    'shared/content/reanim': m199,
+    'shared/content/renderOrder': m200,
+    'shared/content/seedGroups': m201,
+    'shared/content/strings': m202,
+    'shared/content/teams': m203,
+    'shared/content/zombieAnimation': m204,
+    'shared/content/zombieStates': m205,
+    'shared/debug/DebugCli': m206,
+    'shared/kernel': m207,
+    'shared/kernel/binary': m208,
+    'shared/kernel/particles': m209,
+    'shared/menu': m210,
+    'shared/mod': m211,
+    'shared/mod/ModAssets': m212,
+    'shared/mod/ModHost': m213,
+    'shared/mod/content': m214,
+    'shared/protocol': m215,
+    'shared/protocol/json': m216,
+    'shared/protocol/packets': m217,
+    'shared/protocol/snapshot': m218,
+    'shared/random': m219,
+    'shared/validate': m220,
 }

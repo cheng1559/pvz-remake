@@ -1,5 +1,5 @@
 import type { EntityId, SystemContext, World } from '@/server/state/World'
-import { type AnimationClip, DANCE_BEAT, type DanceLead, type GameplayDefinitions, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type AnimationClip, DANCE_BEAT, type DanceLead, type GameplayDefinitions, overWater, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { zombieRowY } from '@/shared/content/levelHelpers'
 import { teamDirection, zombieTeam } from '@/shared/content/teams'
 import { DANCE_PHASES, type DancePhase, isSummoning } from '@/shared/content/zombieStates'
@@ -141,6 +141,9 @@ export class Dancer extends Zombie {
         if (!danceWalks(this.phase)) zombieBody(this).rate = pace(this.definition.animation.clips[ZOMBIE_CLIPS.raise], random)
     }
 
+    /** Into the water or out of it, it dances on: its phase's clip changes only with the beat (moonwalking on, say). */
+    walkAgainAtWater(): void {}
+
     /** Zombie::ZombieNotWalking: it walks on its walking phases alone, while none of its troupe stands still. */
     walks(world: World): boolean {
         return danceWalks(this.phase) && !this.troupeOf(world).some(member => member.state === 'eating' || member.frozenTicks !== undefined)
@@ -257,24 +260,30 @@ export class Dancer extends Zombie {
         else if (phase === 'raise' || phase === 'raise2') playZombie(this, animation, ZOMBIE_CLIPS.raise, random)
     }
 
-    /** Where a place of its troupe is (DanceLead.troupe): its row, and its x, turned round on the plants' side. */
+    /**
+     * Where a place of its troupe is (DanceLead.troupe): its row, and its x, turned round on the plants' side; none where
+     * no dancer is called up. Board::RowCanHaveZombieType: only a row zombies walk, and not over water (overWater, as a
+     * zombie there goes in). The original keeps them off a whole pool row; every zombie goes into water here, so a place
+     * on a pool row's deck has its dancer, and a leader in water calls up those on dry ground.
+     */
     private troupePlace(world: World, index: number): { row: number, x: number } | undefined {
         const at = this.position
         const place = this.lead!.troupe[index], row = at.row + place.row
-        // Board::RowCanHaveZombieType: only a row zombies walk.
-        if (!world.resources.get(LevelStateResource).definition.activeRows.includes(row)) return undefined
-        return { row, x: Math.trunc(at.x) + (teamDirection(zombieTeam(this)) > 0 ? -place.x : place.x) }
+        const { definition, board } = world.resources.get(LevelStateResource)
+        if (!definition.activeRows.includes(row)) return undefined
+        const x = Math.trunc(at.x) + (teamDirection(zombieTeam(this)) > 0 ? -place.x : place.x)
+        return overWater(board, row, x) ? undefined : { row, x }
     }
 
-    /** Zombie::NeedsMoreBackupDancers: an empty place of its troupe in a row zombies walk. */
+    /** Zombie::NeedsMoreBackupDancers: an empty place of its troupe that it calls one up into (troupePlace). */
     private missingTroupe(world: World): boolean {
         return this.troupe!.some((id, index) => (id === null || !world.hasEntity(id)) && this.troupePlace(world, index) !== undefined)
     }
 
     /**
-     * Zombie::SummonBackupDancers: with its head, a leader calls up its `backup` into each empty place of its troupe in a
-     * row zombies walk (SummonBackupDancer), on its side and mind-controlled as it is. Each comes up out of the ground
-     * over the lead's `riseTicks`, standing as it came (its body still), and is heard and seen as it starts
+     * Zombie::SummonBackupDancers: with its head, a leader calls up its `backup` into each empty place of its troupe that
+     * it calls one up into (troupePlace, SummonBackupDancer), on its side and mind-controlled as it is. Each comes up out
+     * of the ground over the lead's `riseTicks`, standing as it came (its body still), and is heard and seen as it starts
      * (`dancerCalledUp`: PARTICLE_DANCER_RISE and FOLEY_GRAVESTONE_RUMBLE). It counts against no wave
      * (Board::TotalZombiesHealthInWave leaves out one with a leader).
      */

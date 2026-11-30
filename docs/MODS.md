@@ -253,7 +253,7 @@ A new level must be registered in both the gameplay `levels` (rules and waves) a
 
 A level also names its board (`board`) and the time of day it is played at (`time`), one of the board's `times`.
 
-- A gameplay board gives its layout once (`rows`, `columns`, `origin`, `cell`, `bounds`, `riseFromGrave`, and its water rows `waterRows`, every column of them water) and, under `times.<name>`, what changes with the time: `night`, `graveZombies`, `skySun`.
+- A gameplay board gives its layout once (`rows`, `columns`, `origin`, `cell`, `bounds`, `riseFromGrave`, and its water `water: { rows?, cells? }`: whole rows of it and cells of their own; a row all of whose cells are water is a pool row) and, under `times.<name>`, what changes with the time: `night`, `graveZombies`, `skySun`.
 - A presentation board gives the game over once (`gameOver`: the `title` image, the places of the door's `interior` and `doorway`, `clipX`, `winnerY`, `panX`) and, under `times.<name>`, each time's `background`, `backgroundX`, `lawn`, `plantShadow`, `music`, `door` (its `interior` and `doorway` images) and a pool's `water` (its `image` with its top left at board `x`, `y`; an optional `animated` with the `base`, `shading` and `caustics` pictures of the water drawn in the image's place as with 3D acceleration; and an optional `sparkle`: a `particle` at board `x`, `y` on the ground layer of row `row`).
 - A board's door images must be the same size at every time, each pixel drawn whole or not at all. `python3 -m tools.pvz.doors` makes a Mod's own front yard door images so.
 - To add a time to another namespace's board, write it under that board's `times`.
@@ -286,7 +286,7 @@ A presentation `plants` table can remove a field with `null`:
 When each Mod loads, content assembly checks that:
 
 - every plant, zombie, projectile and dropped item in the gameplay definitions has a presentation, and its view is installed;
-- every plant and zombie presentation has a clip for each clip its gameplay animation plays (zombies also need `mowered`), and a plant is drawn only in phases its kind has;
+- every plant and zombie presentation has a clip for each clip its gameplay animation plays (zombies also need `mowered`; they may leave out `idle2`, `superLongDeath`, `swim` and `waterDeath`), and a plant is drawn only in phases its kind has;
 - every grid item presentation's view is installed;
 - every tool has a look in the presentation `tools`;
 - every level's award has a picture: a seed award uses its plant's presentation, and a `note` also needs `pageImages`;
@@ -345,7 +345,7 @@ Every zombie definition must have `wave: { points, weight, firstWave? }`: the or
 #### Stacking and water
 
 - `layer: "under"` makes a plant that lies under the cell's own plant (the Lily Pad). A cell holds one plant of each layer. The one over it is eaten, hit and dug up first, whatever their slots.
-- On a water cell (the board's `waterRows`), a `water` seed goes only into an empty cell, and any other plant only onto an `under` plant.
+- On a water cell (the board's `water`), a `water` seed goes only into an empty cell, and any other plant only onto an `under` plant.
 - `inedibleTicks` lets zombies chew the plant without hurting it for its first ticks in play, while it is awake (the Lily Pad's 100).
 
 #### Shooters
@@ -396,6 +396,17 @@ A zombie's `dance` makes it dance to the board's shared beat (`DANCE_BEAT`): on 
 - After that it holds still for `holdTicks`. When backup dancers are missing it waits `summonTicks`, then summons again on the arm-raising beat once its x is within `summonBeforeX`.
 - `dance.rise` is how a backup dancer comes up when it is summoned (see [Rising out of the ground](#rising-out-of-the-ground)); without it, it comes up as from a grave.
 
+#### Swimming
+
+Any zombie goes into a board's water and comes out of it as [Zombies in water](GAMEPLAY.md#zombies-in-water) describes. Its gameplay animation can have:
+
+- `swim`, which it swims on in water, walking on its ground track at its speed like `walk` (a `ground`, no `fps`). Without it, it walks in the water on its walk.
+- `waterDeath`, which it dies on in water (an `fps` and a `hold`, without `marks`: it makes no fall sound). Without it, it dies on its other deaths.
+
+A zombie definition can have `tube: true`, for one that can wear a ducky tube; its animation must have `swim`. It wears one if it comes on in a pool row, and only then does it use `swim`, `waterDeath` and `swimEat`. A zombie without `tube` always does. Its presentation's `parts.pool` is what the tube looks like (see [Zombie presentation](#zombie-presentation)).
+
+The plain zombie's animation has both, so a zombie that takes it with `from` has them too. A zombie presentation without these clips shows `walk` for `swim` and `death` for `waterDeath`. Its presentation may also have `swimEat`, which it shows in place of `eat` in water (see [Zombie presentation](#zombie-presentation)).
+
 #### Rising out of the ground
 
 A zombie rising out of a grave comes up as its board's `riseFromGrave: { depth, riseTicks, settleTicks }` has it, and a summoned backup dancer as its `dance.rise` has it, with the same fields. Its body sits `depth` below and comes up over the last `riseTicks` of its rise. The ground hides as much of it as it sits below, plus the ticks it has still to rise, at most `settleTicks`. Its body and attack rects come down with it, less the height the ground hides. The presentation's `graves.zombie.clip` (a backup dancer's `dance.rise.clip`) is the area its body is drawn in as it rises. Which zombies rise from graves is the level's `graveZombies`, or else its time of day's `graveZombies` that the level's waves or pool bring, all of them on a level that names no zombies.
@@ -416,7 +427,11 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `turnedOffsetX` draws its body that much further right when it is turned round (facing right), at the zombie's `scale`. The original turns every zombie 90 further right; the dancers' −6 keeps them where the original's 0.8 puts them.
 - `held: { x, y, scale? }` scales the cached picture held in hand by `scale` (1 by default), then moves it by (`x`, `y`) (the original's `Plant::DrawSeedType`; the Dancing Zombie's (6, 10)).
 - `portrait` can have a `clip`, whose first frame the almanac's small window draws (`idle` by default, drawn at the zombie's `scale`). The seed packet's `packet.clip` and the held picture are drawn at the Reanim's own size.
-- A part in `drops` can have `behind: true`, to be drawn one layer behind the zombie when it falls (the Dancing Zombie's head), and a `scale`, to enlarge it beyond the effect's and the zombie's size.
+- A part in `drops` can have `behind: true`, to be drawn one layer behind the zombie when it falls (the Dancing Zombie's head), and a `scale`, to enlarge it beyond the effect's and the zombie's size. A `poolEffect` is its effect in water, unless it is mowed (the heads' `pvz:zombieheadpool`). An arm that drops in water plays no effect, only its sounds.
+- `water: { foamX?, vaultTrack? }` is how a zombie without a ducky tube on is drawn in water. Once all the way in, it has the plain swimmer's foam round it (the `pvz:zombie-foam` clip), drawn whole and untinted at the water's line, `foamX` further right in its body's pixels than the plain swimmer's foam (the Pole Vaulting Zombie's 6, the Football Zombie's 21.5; 0 by default). `vaultTrack` is the track of a pole vaulter's jump its foam goes along with while it is in the water; without it, it has no foam in the air. As it eats, its line does not go up the 7 px the original's swimmers' does; its rects still lose them.
+- `clips.swimEat` is the clip a zombie eats on once all the way in water, in place of `eat` (the ducky tube swimmers' eat without legs, with the tube's in-water picture and the swim's foam). With it, the water's line does not go up the 7 px as it eats; its rects still lose them.
+- `shield.waterFoam: true` gives its shield foam of its own in water, the plain swimmer's under the shield's middle, while the shield is worn and the body has foam (its `water` foam, or its clip's `parts.pool.water`). A projectile's splat on a shield in water is drawn as far lower as the body sits in it.
+- `parts.pool: { tube, unclipped, water }` is its ducky tube, as the plain zombie's types have it: `tube` is shown on a zombie that wears one and hidden on one that does not. In water, with it on, the water's line does not cut off `unclipped` (the tube, the hand on it) nor `water`, which is also drawn untinted and unlit (the water round it); once it dies the tube is cut off too.
 - The presentation of a zombie with a `dance` can have `dance: { music?, spotlight?, rise? }`:
   - `music` is played when a leader first snaps its fingers (with no more than 15 zombies on the board), and stopped when no leading dancer is left on the board.
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` is the leader's spotlight after its first snap: `floor` is drawn under it and `beam` over it, its color cycling through `colors` by age.
@@ -767,7 +782,7 @@ Zombies are divided by the gameplay definition's `kind` (`zombie` by default; th
 - Register it with `registry.zombies.register(assets.id, kind, Class)`, then write `kind` in the zombie definition.
 - To show the client something of its own, override `snapshotOwn()` to return a JSON object. It appears in the snapshot's `own`, and the client's matching view class reads it with `this.own(zombie, field, validate)`.
 - Each zombie is an instance of its class, in the world's `zombies` list. The instance's fields are saved as they are, so they can only be plain data (refer to another zombie by its entity id). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn(fields, name)` to read them back from the save, taking and validating its own and passing the rest to `super.restoreOwn`.
-- A class's own definition fields (`vault`, `dance`, `enrage`) may only be written with the class that takes them, and the class's static `config` lists which ones it takes. The pole vaulter's `vault.evades` lists the targeting keys that leave it out while it holds its pole. Its attack rect is `vault.attack` while it holds its pole, `vault.airborneAttack` in the air and `vault.landedAttack` once it is down.
+- A class's own definition fields (`vault`, `dance`, `enrage`) may only be written with the class that takes them, and the class's static `config` lists which ones it takes. The pole vaulter's `vault.evades` lists the targeting keys that leave it out while it holds its pole. Its `vault.water: { leaves, lands }` are the parts of its jump at which it leaves the water it jumps in (heard, and its foam gone) and comes down into it again (splashing). Without it, none of it is heard nor seen. Its attack rect is `vault.attack` while it holds its pole, `vault.airborneAttack` in the air and `vault.landedAttack` once it is down.
 
 #### Projectile kinds
 

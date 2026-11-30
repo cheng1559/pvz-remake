@@ -6,9 +6,9 @@ import { boardToLayer, type Content, type EntityView, type LevelStage, plantShad
 import { zombieDefinition } from './definitions'
 import { renderOrder } from '@/shared/content/renderOrder'
 import { mirrorX, ZOMBIE_WIDTH, zombieTeam } from '@/shared/content/teams'
-import { risen, zombieRectAt, zombieRise } from '@/shared/content/hitRects'
+import { swum, zombieRectAt, type ZombieSink, zombieSink } from '@/shared/content/hitRects'
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
-import { clipNamed, prepareClips, showClip } from '@/client/reanim/clips'
+import { prepareClips, showClip } from '@/client/reanim/clips'
 import { entityTint } from '@/client/view/tints'
 import { uiNode } from '@/client/view/uiNode'
 import type { ClientAnimationClip } from '@/client/content/ClientAnimationRegistry'
@@ -17,15 +17,19 @@ import { graveAt } from '@/shared/content/graves'
 import { type LevelEntitySnapshot, parseSavedPlayback } from '@/client/level/LevelPresentationSnapshot'
 import { exact } from '@/shared/validate'
 import { attachmentTrack, type GraveZombiePresentation, type ZombiePresentationDefinition } from '@/shared/content/presentation'
-import { type AnimationDefinition, damageIndex, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplay'
+import { type AnimationDefinition, damageIndex, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { ASSET_FPS, passedMark } from '@/shared/content/animation'
 import { zombieClip } from '@/shared/content/zombieAnimation'
+import { zombieSwims } from '@/shared/content/zombieStates'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
 import { type LayerClips, layerPlayback, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import type { ZombieFlash } from '@/client/level/EntityFlashes'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
-import { MIRRORED_SHIFT, riseDirt, ZOMBIE_PIVOT, zombiePartVisibility } from './zombieParts'
+import { MIRRORED_SHIFT, riseDirt, ZOMBIE_PIVOT, ZOMBIE_REANIM_OFFSET, zombiePartVisibility } from './zombieParts'
 import { IceTrapView } from '@/client/view/IceTrapView'
+import { foamPlayer, seekFoam } from '@/client/view/waterFoam'
+import { playRemains } from '@/client/level/remains'
+import { JUMP_SPLASH, POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 
 /** Sprites a zombie swaps in as it takes damage, by ID: dented helms and shields, the bare arm, the enraged head. */
 export type ZombieViewSprites = Readonly<Record<string, SpriteFrame>>
@@ -99,8 +103,13 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     protected latestZombie: ShownZombie | null = null
     /** Its hit flashes in the frame being drawn: its body's (Zombie::mJustGotShotCounter), its shield's and the shield's recoil. */
     protected flash = NO_FLASH
-    /** Its body is coming up out of a grave (syncRise). */
-    private rising = false
+    /** Its body sits down, coming up out of a grave or in water, and hidden in part (syncSink). */
+    private sinking = false
+    /** In water, how much higher than any other's its image is drawn, which the water's line does not go by (syncSink). */
+    private imageUp = 0
+    /** The plain swimmer's foam round it in water, and under its shield's middle (syncFoam); each made the first time it shows. */
+    private foam?: ReanimPlayer
+    private shieldFoam?: ReanimPlayer
     /** How far the game over has gone at its last syncGameOverWalk, in ticks: its blend goes on by what has gone since. */
     private gameOverTicks = 0
     /** Where its walk into the house had it on the board at the last syncGameOverWalk, which the server no longer moves. */
@@ -119,7 +128,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     /** Its type, whose clips it draws. */
     readonly typeId: string
     /** Its gameplay definition: the helm and shield for their full health. */
-    private readonly gameplay: Pick<ZombieDefinition, 'helm' | 'shield'>
+    private readonly gameplay: Pick<ZombieDefinition, 'helm' | 'shield' | 'tube'>
     /** Zombie::mScaleZombie: the size its body is drawn at (ZombieDefinition.scale). */
     protected readonly scale: number
     private readonly draw: ZombieDraw
@@ -205,11 +214,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         }
         if (zombie.alpha !== this.shownAlpha) uiNode({ node: this.node, opacity: this.shownAlpha = zombie.alpha })
         this.placeShadow()
-        // Zombie::HasShadow hides it while falling, vaulting or coming up. A mowed one keeps it where it stood as its
-        // body is drawn into the mower. A burned one (headless, standing black) has none, as charred remains have
+        // Zombie::HasShadow hides it while falling, vaulting, coming up or in water. A mowed one keeps it where it stood
+        // as its body is drawn into the mower. A burned one (headless, standing black) has none, as charred remains have
         // none; the original's HasShadow keeps it.
         const shadowed = zombie.state !== 'dying' && zombie.state !== 'burned' &&
-            zombie.state !== 'airborne' && !zombie.riseTicks
+            zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined
         if (this.shadow) {
             this.shadow.row = zombie.row
             this.shadow.visible = shadowed
@@ -218,10 +227,70 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         this.applyColor(zombie)
         if (zombie.state === 'mowered') {
             this.syncMowered(zombie)
+            this.syncFoam(zombie, world.gameplayTick)
             return
         }
         this.step(zombie)
         this.onBoard(zombie, world)
+        this.syncFoam(zombie, world.gameplayTick)
+    }
+
+    /**
+     * In water, the plain swimmer's foam (`pvz:zombie-foam`) over the body, whole and untinted, its frame by the level's
+     * ticks as each zombie's own (standing still with them). One without a ducky tube has it round its body
+     * (ZombiePresentationDefinition.water), drawn as its body is: where, at its size, turned or not; at the water's line.
+     * A shield with foam of its own (`waterFoam`) has another under its middle, while it is worn and the body has foam:
+     * that one, or its clip's on a tube (ZombieParts.pool's `water`, a swim's). As one with a tube has its swim, one
+     * without has its foam only all the way in, not as it goes in or comes out (`poolHeight`), nor once it
+     * dies or is mowed, and as its view has it in the air (foamShift).
+     */
+    private syncFoam(zombie: ZombieSnapshot, tick: number): void {
+        // Out of the water its body is not asked for: one off the board may have none yet.
+        const foams = zombie.sunk !== undefined && zombie.poolHeight === undefined && zombie.state !== 'dying' && zombie.state !== 'mowered'
+        const shift = foams ? this.foamShift(zombie) : undefined
+        const body = shift === undefined ? null : this.player
+        const { shield } = this.presentation, pool = this.poolParts(zombie)
+        const own = !!body && !pool
+        const foamed = own || !!body && !!pool && pool.water.some(track => body.trackIds.includes(track))
+        const shielded = foamed && !!shield?.waterFoam && zombie.shieldHealth > 0 && body!.trackIds.includes(shield.track)
+        this.foam = this.syncFoamPlayer(this.foam, own, zombie, tick, shift)
+        this.shieldFoam = this.syncFoamPlayer(this.shieldFoam, shielded, zombie, tick + SHIELD_FOAM_PHASE_TICKS, shift, shield?.track)
+    }
+
+    /**
+     * How much further right in its body's pixels its foam is than where it stands; none (undefined) where it has none: in
+     * the air, its body flying on ahead of where it stands, unless its view has it there.
+     */
+    protected foamShift(zombie: ZombieSnapshot): number | undefined {
+        return zombie.state === 'airborne' ? undefined : 0
+    }
+
+    /**
+     * One foam of syncFoam's, if `shown`: at the body's water line, `shift` on (foamShift), or with its middle under the
+     * middle of `under` (a track of the body's).
+     */
+    private syncFoamPlayer(foam: ReanimPlayer | undefined, shown: boolean, zombie: ZombieSnapshot, tick: number, shift = 0, under?: string): ReanimPlayer | undefined {
+        if (!shown) {
+            if (foam) foam.node.active = false
+            return foam
+        }
+        foam ??= this.foamPlayer()
+        foam.node.active = true
+        const body = this.player!, { position, scale } = body.node
+        foam.node.setPosition(position.x + ((this.presentation.water?.foamX ?? 0) + shift) * scale.x, position.y - this.imageUp)
+        foam.node.setScale(scale)
+        foam.node.setSiblingIndex(this.root.children.length - 1)
+        if (!seekFoam(foam, tick, zombie.entityId)) return foam
+        const track = under && body.getTrackWorldPosition(under), middle = under && foam.getTrackWorldPosition(foam.trackIds[0])
+        if (track && middle) {
+            const over = this.root.inverseTransformPoint(new Vec3(), track).x - this.root.inverseTransformPoint(new Vec3(), middle).x
+            foam.node.setPosition(foam.node.position.x + over, foam.node.position.y)
+        }
+        return foam
+    }
+
+    private foamPlayer(): ReanimPlayer {
+        return foamPlayer(this.root, this.context.content)
     }
 
     /**
@@ -234,8 +303,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const body = zombie.animations[ZOMBIE_BODY_LAYER], last = this.stepped
         this.stepped = body && { clip: body.clip, time: body.time }
         const clip = body && this.animation.clips[body.clip], stage = this.context.stage
-        // Zombie::UpdateZombieWalking, which a zombie rising from a grave does not run yet.
-        if (!stage || !clip?.ground || zombie.state !== 'walking' || zombie.riseTicks || last?.clip !== body.clip) return
+        // Zombie::UpdateZombieWalking, which a zombie rising from a grave does not run yet; one in water kicks up nothing.
+        if (!stage || !clip?.ground || zombie.state !== 'walking' || zombie.riseTicks || zombie.sunk !== undefined || last?.clip !== body.clip) return
         const mirrored = zombie.team === 'plants'
         for (const mark of steps.marks) {
             if (!passedMark(clip, last.time, body.time, mark.at)) continue
@@ -295,7 +364,26 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      */
     protected shown(layer: string, zombie: ShownZombie): LayerShown | undefined {
         const state = zombie.animations[layer]
-        return state && shownLayer(state, zombie.animations, this.layerClips)
+        const shown = state && shownLayer(state, zombie.animations, this.layerClips)
+        if (shown && layer === ZOMBIE_BODY_LAYER) {
+            const name = this.bodyShows(zombie)
+            if (name !== state.clip) {
+                shown.key = name
+                shown.clip = this.clip(name)
+            }
+        }
+        return shown
+    }
+
+    /**
+     * The presentation's clip its body shows for what it plays: all the way in water, its `swimEat` for its eat where it
+     * has one (ZombiePresentationDefinition.clips) and swims (zombieSwims), as the swim is its walk there; going in or
+     * coming out it has its legs.
+     */
+    private bodyShows(zombie: ShownZombie): string {
+        const name = body(zombie).clip
+        const swims = zombie.sunk !== undefined && zombie.poolHeight === undefined && zombieSwims(this.gameplay, zombie)
+        return name === ZOMBIE_CLIPS.eat && swims && this.clips()[ZOMBIE_CLIPS.swimEat] ? ZOMBIE_CLIPS.swimEat : name
     }
 
     /** The zombie's clips, for what a layer shows (shownLayer): made once, as it is asked for every layer every frame. */
@@ -307,7 +395,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     private readonly layerClips: LayerClips = {
         picture: name => this.clip(name),
-        played: name => zombieClip(this.animation, name === ZOMBIE_CLIPS.superLongDeath && !this.clips()[ZOMBIE_CLIPS.superLongDeath] ? ZOMBIE_CLIPS.death : name),
+        played: name => zombieClip(this.animation, this.clips()[name] ? name : CLIP_FALLBACKS[name] ?? name),
         frames: reanimId => ReanimPlayer.frames(reanimId) ?? 0,
     }
 
@@ -349,27 +437,57 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     get players(): ReanimPlayer[] { return this.layers.shown.filter(player => player.node.isValid) }
 
-    private syncRise(zombie: ShownZombie): void {
-        // Only a rise owns this offset; a pending landing keeps its jump-origin compensation.
-        const player = this.player
-        if (!player || !zombie.riseTicks && !this.rising) return
-        const at = this.clip(body(zombie).clip)
-        this.rising = !!zombie.riseTicks
-        if (!zombie.riseTicks) {
+    /**
+     * Zombie::DrawReanim for a body sitting down, coming up out of a grave or in water (zombieSink): it is drawn as far
+     * down, cut off at its rect (its rise's, a grave's in water) as much higher as it is hidden. In water a
+     * tube, the hand on it and the water round it are drawn whole (ZombieParts.pool), the tube cut off once it dies.
+     */
+    private syncSink(zombie: ShownZombie): void {
+        // Only a sink owns this offset; a pending landing keeps its jump-origin compensation.
+        const player = this.player, sink = this.sinkOf(zombie)
+        if (!player || !sink && !this.sinking) return
+        const shows = this.bodyShows(zombie), at = this.clip(shows)
+        this.sinking = !!sink
+        if (!sink) {
             player.setClip(null)
             this.place(player.node, at.x, at.y)
             return
         }
-        const { clip } = this.rise(zombie), { sunk, hidden } = risen(this.riseOf(zombie), zombie.riseTicks)
+        // In water the line of one without a tube does not go up as it eats, nor a swimmer's eating as it swims (`swimEat`),
+        // as their rects' do (sinkOf): GetDrawPos' 7 hides what the original's eat has under the water's line, its legs
+        // and its dry tube.
+        const pool = this.poolParts(zombie), inWater = zombie.sunk !== undefined
+        const steady = inWater && (!pool || shows === ZOMBIE_CLIPS.swimEat)
+        const { sunk, hidden } = steady ? swum(sink.sunk, this.scale, false) : sink
+        const { clip } = zombie.riseTicks ? this.rise(zombie) : this.context.content.presentation.graves.zombie
         this.place(player.node, at.x, at.y - sunk)
-        const top = sunk + clip.y, bottom = sunk + clip.bottom - hidden, { x, y } = player.node.position
+        // DrawReanim's rect is the body's, from its image's own offset (ZOMBIE_REANIM_OFFSET): as high in its Reanim for
+        // the football zombie, drawn 16 higher, as for any other. In water, not as the original's has it, whose others
+        // never go into it, the water's line is one over the board for them all, so that none is cut short as it goes in.
+        const up = at.y - ZOMBIE_REANIM_OFFSET.y
+        this.imageUp = inWater ? up : 0
+        const top = sunk + clip.y, bottom = sunk + clip.bottom - hidden
+        const x = player.node.position.x - (at.x - ZOMBIE_REANIM_OFFSET.x), y = player.node.position.y - (inWater ? 0 : up)
         // DrawReanim clips in board pixels. The mask is local to the scaled, possibly mirrored body.
         player.setClip({
             x: (this.turned ? x - clip.x - clip.width : clip.x - x) / this.scale,
             y: (top + y) / this.scale,
             width: clip.width / this.scale,
             height: Math.max(0, bottom - top) / this.scale,
+            ...pool ? { ignore: [...pool.unclipped.filter(track => zombie.state !== 'dying' || !pool.tube.includes(track)), ...pool.water] } : {},
         })
+    }
+
+    /** How much of it sits down and is hidden (zombieSink): rising or in water, on the board it is on; none off it. */
+    private sinkOf(zombie: ShownZombie): ZombieSink | undefined {
+        const { content, stage } = this.context
+        if (!stage || !zombie.riseTicks && zombie.sunk === undefined) return undefined
+        return zombieSink(zombie as ZombieSnapshot, content.definitions.zombies[zombie.typeId], content.definitions.boards[stage.level.board], this.calledUp(zombie))
+    }
+
+    /** Its ducky tube, as its presentation has it, while it wears one: none without. */
+    private poolParts(zombie: ShownZombie): ZombiePresentationDefinition['parts']['pool'] {
+        return zombie.tube ? this.presentation.parts.pool : undefined
     }
 
     /** How it is drawn coming up while it rises (`riseTicks`): out of a grave, unless its view has it come up otherwise. */
@@ -382,12 +500,6 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         return false
     }
 
-    /** How it comes up while it rises (zombieRise), on the board it is on. */
-    private riseOf(zombie: ShownZombie): ZombieRise {
-        const { content, stage } = this.context
-        return zombieRise(content.definitions.zombies[zombie.typeId], content.definitions.boards[stage!.level.board], this.calledUp(zombie))
-    }
-
     /**
      * Its body and attack rects, the ones the server goes by (zombieRectAt: Zombie::GetZombieRect, GetZombieAttackRect),
      * on the board where `zombie` has it stand as the frame draws it, not in the server's whole pixels, or where its walk
@@ -395,11 +507,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      */
     hitRects(zombie: ZombieSnapshot): { body: Rect, attack: Rect } {
         const definition = this.context.content.definitions.zombies[zombie.typeId], team = zombieTeam(zombie)
-        const rising = zombie.riseTicks ? { rise: this.riseOf(zombie), ticks: zombie.riseTicks } : undefined
+        const sink = this.sinkOf(zombie)
         const { x, y } = this.walkPlace ?? zombie
         return {
-            body: zombieRectAt(definition.body, team, x, y, rising),
-            attack: zombieRectAt(this.attackRect(zombie), team, x, y, rising),
+            body: zombieRectAt(definition.body, team, x, y, sink),
+            attack: zombieRectAt(this.attackRect(zombie), team, x, y, sink),
         }
     }
 
@@ -623,24 +735,34 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             this.applyHitFlash(zombie, true)
             this.applyColor(zombie, true)
         }
-        this.syncRise(zombie)
+        this.syncSink(zombie)
     }
 
     private applyParts(zombie: ShownZombie): void {
         const helmStage = armorStage(zombie.helmHealth, this.gameplay.helm), shieldStage = armorStage(zombie.shieldHealth, this.gameplay.shield)
         // Zombie::ShowDoorArms: an eating zombie lowers the shield arms; a dropped shield takes them away for good.
         const holdingShield = shieldStage >= 0 && zombie.state !== 'eating', own = this.ownParts(zombie)
+        const pool = this.poolParts(zombie)
         // Asked every frame: a number, where a string would be made anew each time. An armor's stage is -1 to 2.
         let signature = (zombie.hasHead ? 1 : 0) + (zombie.hasTongue ? 2 : 0) + (zombie.hasArm ? 4 : 0) + (holdingShield ? 8 : 0) +
-            (helmStage + 1) * 16 + (shieldStage + 1) * 64
+            (helmStage + 1) * 16 + (shieldStage + 1) * 64 + (pool ? 256 : 0)
         for (const [, visible] of own) signature = signature * 2 + (visible ? 1 : 0)
         signature = signature * 32 + own.length
         if (!this.player || signature === this.parts) return
         this.parts = signature
         const presentation = this.presentation, parts = presentation.parts
-        const state = { hasHead: zombie.hasHead, hasTongue: zombie.hasTongue, hasArm: zombie.hasArm, helmStage, shieldStage, holdingShield }
+        const state = { hasHead: zombie.hasHead, hasTongue: zombie.hasTongue, hasArm: zombie.hasArm, helmStage, shieldStage, holdingShield, tube: !!pool }
         // Its kind's own parts first: any zombie's that share a track with them have the last word.
         for (const [tracks, visible] of [...own, ...zombiePartVisibility(presentation, state)]) this.player.setTracksVisible(tracks, visible)
+        // Zombie::SetupWaterTrack (ReanimIgnoreColorOverride, ReanimIgnoreExtraAdditiveColor): the water round one with
+        // its tube is drawn as it is, untinted and unlit.
+        if (pool) {
+            for (const track of pool.water) {
+                if (this.player.trackIds.includes(track)) {
+                    this.player.setTrackRenderOverride(track, { color: Color.WHITE, extraAdditive: false, extraAdditiveColor: Color.WHITE, offsetX: 0 })
+                }
+            }
+        }
         this.player.setTrackSpriteOverride(parts.upperArm, zombie.hasArm ? null
             : this.sprites[presentation.damagedArmSprite])
         // Zombie::TakeHelmDamage and TakeShieldDamage swap in the dented sprite below 2/3 and 1/3 health.
@@ -735,7 +857,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         this.flashPlayer = this.player
         const grayness = Math.min(255, body * 10)
         this.player?.setExtraAdditiveDraw(body > 0, new Color(grayness, grayness, grayness, 255))
-        if (shield && this.player) {
+        // Only where its clip draws the shield: a Mod's clip may leave it out.
+        if (shield && this.player?.trackIds.includes(shield.track)) {
             const gray = Math.min(255, flash * 10)
             this.player.setTrackRenderOverride(shield.track, {
                 color: burned ? Color.BLACK : flash > 0 ? new Color(gray, gray, gray) : Color.WHITE,
@@ -749,9 +872,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /** The presentation's clip of a name, which a view may have its zombie show another in place of. */
     protected clip(name: string): ClientAnimationClip {
-        const clips = this.clips(), { death, superLongDeath } = ZOMBIE_CLIPS
-        // A zombie drawn without `superLongDeath` falls with its `death`.
-        const clip = clips[name] ?? (name === superLongDeath ? clips[death] : undefined)
+        const clips = this.clips(), fallback = CLIP_FALLBACKS[name]
+        const clip = clips[name] ?? (fallback === undefined ? undefined : clips[fallback])
         if (!clip) throw new Error(`${this.typeId} has no ${name} animation`)
         return clip
     }
@@ -838,7 +960,10 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         stage.spawnParticle(stage.zombieOrder(zombie.row, zombie.typeId) + 1, { id: armor.effect, mirrored: zombie.team === 'plants', ...at })
     }
 
-    /** Zombie::DropHead, DropArm and DropFlag: the part flies off from where it is on the body, with its sounds. */
+    /**
+     * Zombie::DropHead, DropArm and DropFlag: the part flies off from where it is on the body, with its sounds; in water
+     * (`inWater`) a head as its drop has it there (`poolEffect`), and an arm only with its sounds (SetupReanimForLostArm).
+     */
     static readonly partDropped: StageEvent = (stage, event, world) => {
         const { entityId, typeId, part } = event.data
         if (typeof entityId !== 'number' || typeof typeId !== 'string' || (part !== 'head' && part !== 'arm' && part !== 'flag')) return
@@ -846,12 +971,17 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const view = stage.view(entityId, ZombieView), zombie = view?.latestZombie
         const drop = zombie && stage.content.presentation.zombies[typeId]?.drops[part]
         if (!view || !zombie || !drop) return
+        const inWater = event.data.inWater === true
+        if (part === 'arm' && inWater) {
+            void SoundSystem.playSounds(drop.sounds)
+            return
+        }
         // A zombie facing right: its part flies off the way it faces, as its body is drawn. (The original keeps the
         // part's flight for a mind-controlled zombie.)
         const mirrored = zombie.team === 'plants', tint = entityTint(!!zombie.mindControlled, isCold(zombie))
         // One above the zombie, or one under it (the dancer's head).
         stage.spawnParticle(stage.zombieOrder(zombie.row, typeId) + (drop.behind ? -1 : 1), {
-            id: event.data.mowered === true ? drop.moweredEffect ?? drop.effect : drop.effect,
+            id: event.data.mowered === true ? drop.moweredEffect ?? drop.effect : inWater ? drop.poolEffect ?? drop.effect : drop.effect,
             ...view.dropPosition(stage.layer, drop.track, drop.offset),
             // The pole vaulter's own head and a bare hand are swapped in.
             spriteOverride: drop.image,
@@ -874,7 +1004,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof rate !== 'number' || typeof entityId !== 'number') return
         const mirrored = event.data.team === 'plants'
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined)
-        ZombieView.remains(stage, 'CharredZombie', 'pvz:charred', x + (mirrored ? CHARRED_MIRRORED_SHIFT : 0), y, order, entityId, rate, mirrored)
+        playRemains(stage, 'CharredZombie', 'pvz:charred', x + (mirrored ? CHARRED_MIRRORED_SHIFT : 0), y, order, entityId, { rateScale: rate, mirrored })
     }
 
     /** Zombie::MowDown for a zombie that is not flattened: REANIM_PUFF two above it and the mower's cloud one above, with the splat. */
@@ -884,27 +1014,21 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         void SoundSystem.play(SoundEffect.Splat, { foley: true })
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined)
         stage.particle('pvz:mowercloud', x + 110, y, order + 1)
-        ZombieView.remains(stage, 'MowerPuff', 'pvz:puff', x, y, order + 2, zombieId, 1, false)
+        playRemains(stage, 'MowerPuff', 'pvz:puff', x, y, order + 2, zombieId)
     }
 
     /**
-     * The presentation's clip `id` played once where a zombie was (`x`, `y` on the board, the clip's own place from there),
-     * at a draw order among what is drawn with that zombie, by the factor the server picked (`rateScale`).
+     * Zombie::PoolSplash, going into water or coming out of it: REANIM_SPLASH at four fifths of its size and
+     * PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER coming out. One
+     * that comes down into it from a jump (`jump`) has UpdateZombieDolphinRider's: a wider splash, with
+     * FOLEY_ZOMBIE_ENTERING_WATER.
      */
-    private static remains(stage: Parameters<StageEvent>[0], name: string, id: string, x: number, y: number, order: number, entityId: number,
-        rateScale: number, mirrored: boolean): void {
-        const clip = clipNamed(stage.content.presentation.clips, id)
-        const node = uiNode({ name, parent: stage.layer, position: boardToLayer(x, y), anchor: { x: 0, y: 1 } }).node
-        if (mirrored) node.setScale(-1, 1, 1)
-        stage.addScenery(node, order, entityId)
-        const end = () => { if (node.isValid) node.destroy() }
-        const player = uiNode({ name: 'Animation', parent: node }).node.addComponent(ReanimPlayer)
-        void prepareClips([clip]).then(() => {
-            if (node.isValid) showClip(player, clip, { rateScale, onFinish: end })
-        }).catch(error => {
-            end()
-            console.error(`[Level] Failed to play ${clip.reanimId}`, error)
-        })
+    static readonly splashed: StageEvent = (stage, event) => {
+        const { x, y, row, entityId, typeId, into, jump } = event.data
+        if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
+        const sound = jump === true ? SoundEffect.ZombieEnteringWater : into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater
+        const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined) + 1
+        waterSplash(stage, jump === true ? JUMP_SPLASH : POOL_SPLASH, sound, x + 60, y, order, entityId)
     }
 }
 
@@ -913,6 +1037,17 @@ const isCold = (zombie: Pick<ShownZombie, 'chilled' | 'frozen'>): boolean => !!z
 
 /** Zombie::ApplyBurn's shift for a charred zombie walking right, drawn mirrored. */
 const CHARRED_MIRRORED_SHIFT = 60
+
+/** How far ahead of its body's the foam under a shield is (17 of its frames, at 12 a second), so that the two do not foam as one. */
+const SHIELD_FOAM_PHASE_TICKS = 142
+
+/**
+ * What a zombie drawn without a clip of its animation shows in its place (assertPresented's SPARED): a fall for the
+ * super long death and one in water, a walk for a swim (a Mod's zombie that takes the plain zombie's animation).
+ */
+const CLIP_FALLBACKS: Readonly<Record<string, string>> = {
+    [ZOMBIE_CLIPS.superLongDeath]: ZOMBIE_CLIPS.death, [ZOMBIE_CLIPS.waterDeath]: ZOMBIE_CLIPS.death, [ZOMBIE_CLIPS.swim]: ZOMBIE_CLIPS.walk,
+}
 
 /** What a zombie's body plays. */
 const body = (zombie: ShownZombie) => zombie.animations[ZOMBIE_BODY_LAYER]

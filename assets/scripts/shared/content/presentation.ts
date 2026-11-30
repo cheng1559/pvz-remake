@@ -293,6 +293,11 @@ export interface ZombieDrop {
     readonly track: string
     readonly effect: string
     readonly moweredEffect?: string
+    /**
+     * Zombie::DropHead in water (mInPool): its effect there, unless it is mowed (PARTICLE_ZOMBIE_HEAD_POOL, a head that
+     * goes under). An arm dropped in water has no effect at all (SetupReanimForLostArm), only its sounds.
+     */
+    readonly poolEffect?: string
     readonly offset: readonly [number, number]
     readonly image?: string
     readonly sounds?: readonly PresentationSound[]
@@ -355,6 +360,13 @@ export interface ZombiePresentationDefinition {
      */
     readonly turnedOffsetX?: number
     /**
+     * Not in the original, whose zombies of other bodies never go into water: one without a ducky tube (parts.pool) has
+     * the plain swimmer's foam round it there (the `pvz:zombie-foam` clip), drawn whole and untinted at the water's line,
+     * `foamX` further right in its body's pixels than the plain swimmer's. `vaultTrack`: the track of a pole vaulter's
+     * jump its foam goes along with while it is in the water still or again (PoleVaulterView.foamShift).
+     */
+    readonly water?: { readonly foamX?: number; readonly vaultTrack?: string }
+    /**
      * Its zombie seed's packet (SeedPacket::DrawSeedPacket for SEED_ZOMBIE_*): where the original has the cached
      * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation whose first frame
      * it shows, `idle` unless the original's cache takes another (the pole vaulter's anim_walk,
@@ -399,7 +411,14 @@ export interface ZombiePresentationDefinition {
         readonly showsHair?: boolean
     }
     /** The gameplay `shield`, held in front; it flashes and recoils on its own track. */
-    readonly shield?: ZombieArmorPresentation
+    readonly shield?: ZombieArmorPresentation & {
+        /**
+         * Not in the original, whose zombies with a shield never go into water: in water, while its body has foam round
+         * it (its own `water`'s, or its clip's on a ducky tube), another of the plain swimmer's under the shield's middle
+         * where it goes into the water (the screen door's door, the newspaper).
+         */
+        readonly waterFoam?: true
+    }
     readonly dance?: DancePresentation
 }
 
@@ -451,6 +470,14 @@ export interface ZombieParts {
      * is not eating (StartEating and DetachShield bring the free arms back).
      */
     readonly shieldArms?: { readonly holding: readonly string[]; readonly free: readonly string[] }
+    /**
+     * Zombie::LoadPlainZombieReanim: the ducky `tube`, shown on one that wears it (ReanimShowPrefix; ZombieSnapshot.tube),
+     * in water or not, and hidden on one that does not; what the water's line leaves whole in water
+     * (ReanimIgnoreClipRect: the tube, the hand on it), and the `water` round it, whole and neither tinted nor lit
+     * (SetupWaterTrack). One without a tube has the plain swimmer's foam round it (ZombiePresentationDefinition.water); eating, its line does not go up 7 as a
+     * swimmer's does (hitRects' swum), which its rects still do.
+     */
+    readonly pool?: { readonly tube: readonly string[]; readonly unclipped: readonly string[]; readonly water: readonly string[] }
 }
 
 /** A level's intro. Its switches, each on (`true`) when its part plays, turn the original's parts off one by one. */
@@ -1193,7 +1220,8 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
     type Zombie = ZombiePresentationDefinition
     const cell = (value: unknown, name: string) => integerInRange(value, 0, 4, name)
     const drop = (value: unknown, name: string) => fields<ZombieDrop>(value, name, ['track', 'effect', 'offset'], {
-        track: nonEmptyString, effect: nonEmptyString, moweredEffect: nonEmptyString, offset: pair, image: nonEmptyString, sounds, behind: trueFlag, scale: positiveFinite,
+        track: nonEmptyString, effect: nonEmptyString, moweredEffect: nonEmptyString, poolEffect: nonEmptyString, offset: pair, image: nonEmptyString,
+        sounds, behind: trueFlag, scale: positiveFinite,
     })
     const zombie = fields<Zombie>(value, name, ['nameKey', 'clips', 'shadow', 'parts', 'damagedArmSprite', 'drops'], {
         nameKey: nonEmptyString,
@@ -1203,6 +1231,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         clips: layerClips,
         shadow: (value, name) => fields<Zombie['shadow']>(value, name, ['x', 'y'], { x: finite, y: finite, backwardsX: finite, scale: positiveFinite }),
         turnedOffsetX: finite,
+        water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, vaultTrack: nonEmptyString }),
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
             x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString,
         }),
@@ -1225,7 +1254,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
                 allFields<NonNullable<Zombie['steps']>['marks'][number]>(entry, `${name}[${index}]`, { at: fraction, x: finite, y: finite })),
         }),
         helm: (value, name) => fields<NonNullable<Zombie['helm']>>(value, name, ARMOR_REQUIRED, { ...ARMOR_FIELDS, showsHair: boolean }),
-        shield: (value, name) => fields<ZombieArmorPresentation>(value, name, ARMOR_REQUIRED, ARMOR_FIELDS),
+        shield: (value, name) => fields<NonNullable<Zombie['shield']>>(value, name, ARMOR_REQUIRED, { ...ARMOR_FIELDS, waterFoam: trueFlag }),
         dance: (value, name) => fields<DancePresentation>(value, name, [], {
             music: nonEmptyString,
             spotlight: (value, name) => allFields<DanceSpotlight>(value, name, {
@@ -1260,6 +1289,7 @@ function parseZombieParts(value: unknown, name: string): ZombieParts {
             holding: nonEmptyStrings, free: nonEmptyStrings, front: nonEmptyString,
         }),
         shieldArms: (value, name) => allFields<NonNullable<ZombieParts['shieldArms']>>(value, name, { holding: nonEmptyStrings, free: nonEmptyStrings }),
+        pool: (value, name) => allFields<NonNullable<ZombieParts['pool']>>(value, name, { tube: nonEmptyStrings, unclipped: nonEmptyStrings, water: nonEmptyStrings }),
     })
 }
 

@@ -10,6 +10,18 @@ export type ZombieState = 'walking' | 'eating' | 'airborne' | 'dying' | 'burned'
 
 export const ZOMBIE_STATES: readonly ZombieState[] = ['walking', 'eating', 'airborne', 'dying', 'burned', 'mowered']
 
+/** Zombie::mZombieHeight in water: going into it (HEIGHT_IN_TO_POOL) or coming out of it (HEIGHT_OUT_OF_POOL). */
+export const POOL_HEIGHTS = ['in', 'out'] as const
+export type PoolHeight = (typeof POOL_HEIGHTS)[number]
+
+/**
+ * Whether it does in water what its animation has for it (`swim`, `waterDeath`, `swimEat`): a zombie that can wear a
+ * ducky tube only with it on. The original's that can (the plain zombie's) have one in every row of water.
+ */
+export function zombieSwims(definition: { readonly tube?: true }, zombie: { readonly tube?: true }): boolean {
+    return !definition.tube || zombie.tube === true
+}
+
 /** Zombie::IsDeadOrDying: falling, burned or flattened. */
 export function isDeadOrDying(zombie: { readonly state: ZombieState }): boolean {
     return zombie.state === 'dying' || zombie.state === 'burned' || zombie.state === 'mowered'

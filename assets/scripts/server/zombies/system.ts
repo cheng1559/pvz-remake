@@ -18,13 +18,16 @@ import { mindControl } from './mindControl'
 import { meltIce } from '../combat/ice'
 import { plantsInPlay } from '../level/lawn'
 import { liesOver, plantLayer, type PlantLayer } from '@/shared/content/planting'
+import { isWaterCell } from '@/shared/content/levelHelpers'
+import { checkForPool, updatePool } from './swim'
 
 const CHILLED_BITE_CADENCE_FACTOR = 2
 /**
  * A plant's body span on its row; plants do not move during a run. `rolling`: a plant off the grid (a rolling nut),
  * which a pole vaulter vaults over (`vault.bowlingAttack`) but no zombie bites. `layer`: its layer of its cell (plantLayer).
+ * `water`: its cell is water (Board::IsPoolSquare), where only a zombie in water reaches it.
  */
-interface PlantTarget { plant: Plant, left: number, right: number, rolling: boolean, layer: PlantLayer }
+interface PlantTarget { plant: Plant, left: number, right: number, rolling: boolean, layer: PlantLayer, water: boolean }
 
 export function createZombieSystem(definitions: GameplayDefinitions): GameSystem { return new ZombieSystem(definitions) }
 
@@ -66,6 +69,7 @@ export class ZombieSystem implements GameSystem {
             const { position } = plant, type = definitions.plants[plant.typeId], body = plantRect(definitions, plant)
             ;(this.plantRows[position.row] ??= []).push({
                 plant, left: body.x, right: body.x + body.width, rolling: type.occupiesCell === false, layer: plantLayer(type),
+                water: isWaterCell(level.board, position.row, plant.column),
             })
         }
 
@@ -108,7 +112,8 @@ export class ZombieSystem implements GameSystem {
             if (zombie.state === 'dying') {
                 const body = zombieBody(zombie), death = animation.clips[body.clip], previous = body.time
                 stepZombie(zombie, animation, random)
-                if (passedMark(death, previous, body.time, death.marks![0])) {
+                // Zombie::UpdateDeath: in water its fall is not heard (mInPool), and a `waterDeath` has none to mark.
+                if (death.marks && zombie.sunk === undefined && passedMark(death, previous, body.time, death.marks[0])) {
                     emitServerEvent(this.events, 'zombieDying', {
                         entityId: entity,
                         typeId: zombie.typeId,
@@ -160,16 +165,20 @@ export class ZombieSystem implements GameSystem {
         const hostilePlants = rows[position.row] ??= (this.plantRows[position.row] ?? []).filter(target => isHostile(plantTeam(target.plant), team))
         // Zombie::mX: where it stood as the tick began, in whole pixels, which its attack reaches from all the tick.
         const x = Math.trunc(position.x)
-
-        // Zombie::UpdateActions: what its kind does of its own, which may take the tick (a pole vaulter's vault).
-        if (!zombie.act(context, (attack, rollingAttack) => findPlantTarget(world, hostilePlants, x, attack, rollingAttack))) {
+        // Zombie::UpdateActions: going into the water or out of it (UpdateZombiePool), then what its kind does of its
+        // own, which may take the tick (a pole vaulter's vault).
+        if (zombie.sunk !== undefined) updatePool(zombie, definition, random)
+        // Zombie::CanTargetPlant: out of the water it reaches no plant in water.
+        const inWater = zombie.sunk !== undefined
+        if (!zombie.act(context, (attack, rollingAttack) => findPlantTarget(world, hostilePlants, x, attack, inWater, rollingAttack))) {
             // Zombie::CheckIfPreyCaught: on every `cadenceTicks`-th tick of its age, twice as far apart while it is chilled,
-            // it looks for an enemy zombie, then a plant, to bite; between, it goes on as it was.
+            // it looks for an enemy zombie, then a plant, to bite; between, it goes on as it was. It does not look while
+            // it goes into the water or comes out of it.
             const attack = zombieFacingRect(zombie.attackRect(), team)
             const cadence = definition.bite.cadenceTicks * (zombie.chilledTicks > 0 ? CHILLED_BITE_CADENCE_FACTOR : 1)
-            const looks = zombie.age % cadence === 0 && zombie.eats()
+            const looks = zombie.age % cadence === 0 && zombie.eats() && zombie.poolHeight === undefined
             const prey = looks && this.bothSides ? findZombieTarget(world, definitions, zombie, x, attack) : undefined
-            let target = looks && prey === undefined ? findPlantTarget(world, hostilePlants, x, attack)?.plant : undefined
+            let target = looks && prey === undefined ? findPlantTarget(world, hostilePlants, x, attack, inWater)?.plant : undefined
             // Zombie::EatPlant: a plant its kind does not bite (it ends a leader's moonwalk).
             if (target !== undefined && zombie.passesPlant()) target = undefined
             const caught = prey !== undefined || target !== undefined
@@ -211,7 +220,7 @@ export class ZombieSystem implements GameSystem {
                     let chewed = false
                     for (let i = 0; i < marks.length && !chewed; i++) chewed = passedMark(eat, previous, time, marks[i])
                     if (chewed) {
-                        const plant = findPlantTarget(world, hostilePlants, x, attack)?.plant
+                        const plant = findPlantTarget(world, hostilePlants, x, attack, inWater)?.plant
                         // An awake hypno-shroom turns the zombie as it chews, in place of the chew, whatever it bites.
                         if (plant?.mindControls(world)) {
                             mindControl(world, definitions, entity, plant.id, commands)
@@ -227,6 +236,9 @@ export class ZombieSystem implements GameSystem {
                 }
             }
         }
+
+        // Zombie::CheckForPool: into the water or out of it, from where it stood as the tick began.
+        checkForPool(world, definitions, zombie, x, random)
 
         // Zombie::CheckForBoardEdge: only headed zombies win; headless bodies die 70px earlier. Zombies walking right
         // left the lawn before this.
@@ -275,8 +287,8 @@ function findZombieTarget(
 /**
  * Zombie::FindPlantTarget: the first of the row's plants, in slot order (EntityList), that `attack` overlaps by 20
  * from `x`, where the zombie stood as its tick began in whole pixels (Zombie::mX); a rolling nut by `rollingAttack`, and
- * none without it. Of plants stacked on one cell it takes the top one (Zombie::CanTargetPlant, Board::GetTopPlantAt:
- * liesOver), while that one is reached too: a lily pad last.
+ * none without it; none in water but for a zombie `inWater` (Zombie::CanTargetPlant). Of plants stacked on one cell it
+ * takes the top one (CanTargetPlant, Board::GetTopPlantAt: liesOver), while that one is reached too: a lily pad last.
  */
 function findPlantTarget(
     world: World,
@@ -284,13 +296,14 @@ function findPlantTarget(
     plants: readonly PlantTarget[],
     x: number,
     attack: { x: number, width: number },
+    inWater: boolean,
     rollingAttack?: { x: number, width: number },
 ): PlantTarget | undefined {
     const left = x + attack.x, right = left + attack.width, rolls = !!rollingAttack
     const rollingLeft = rollingAttack ? x + rollingAttack.x : 0, rollingRight = rollingAttack ? rollingLeft + rollingAttack.width : 0
     for (let i = 0; i < plants.length; i++) {
         const candidate = plants[i]
-        if (!reaches(world, candidate, left, right, rolls, rollingLeft, rollingRight)) continue
+        if (candidate.water && !inWater || !reaches(world, candidate, left, right, rolls, rollingLeft, rollingRight)) continue
         if (!candidate.rolling) {
             const { column } = candidate.plant
             let covered = false

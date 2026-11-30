@@ -62,6 +62,7 @@ function loadClientModule(path: string, modules: Record<string, unknown>) {
 }
 clientStubs['@/client/view/EntityAttachments'] = loadClientModule('view/EntityAttachments', {})
 clientStubs['@/client/reanim/clips'] = loadClientModule('reanim/clips', {})
+clientStubs['@/client/view/waterFoam'] = loadClientModule('view/waterFoam', {})
 clientStubs['./EntityFlashes'] = loadClientModule('level/EntityFlashes', {})
 clientStubs['./BoardShadows'] = clientStubs['@/client/level/BoardShadows'] = loadClientModule('level/BoardShadows', {})
 clientStubs['./LevelStage'] = clientStubs['@/client/level/LevelStage'] = loadClientModule('level/LevelStage', {})
@@ -474,13 +475,16 @@ test('a mowed zombie keeps its shadow; one falling, vaulting, coming up or burne
         context: { content: {} }, node: new Node(), shadowNode: new Node(), attachments: new EntityAttachments(), mirrored: false,
         turned: false, scale: 1, shadowSize: { width: 0, height: 0 }, presentation: presentationFixture.zombies['pvz:normal'],
         applyHitFlash() {}, applyColor() {}, syncMowered() {}, step() {}, onBoard() {},
+        syncFoam: ({ state }: { state: string }) => foamed.push(state),
     })
+    const foamed: string[] = []
     const shadow = (state: string, riseTicks?: number) => {
         view.sync({ state, riseTicks, x: 100, y: 200, animations: { body: { clip: 'walk', time: 0, rate: 12 } }, hasHead: true }, { result: 'playing' })
         return view.shadowNode.active
     }
     assert.deepEqual([shadow('walking'), shadow('mowered'), shadow('dying'), shadow('airborne'), shadow('walking', 50), shadow('burned')],
         [true, true, false, false, false, false])
+    assert.deepEqual(foamed, ['walking', 'mowered', 'dying', 'airborne', 'walking', 'burned'], 'the foam of each is kept up, a mowed one put away too')
 })
 
 test('the presentation is built once from the base archive and the running Mods, its foley goes to the sound system and its particle limits to the particle players', async () => {
@@ -568,6 +572,236 @@ test('body colors reach players attached to its tracks, including nested ones, b
         'a player moved to another parent keeps that parent\'s colors')
 })
 
+test("every zombie in water is cut at one line over the board, however high its image is drawn (mImageOffsetY)", () => {
+    const shared = { '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule, '@/shared/content/zombieStates': zombieStatesModule }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...shared, './zombieParts': loadClientModule('zombies/zombieParts', shared) })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const graves = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/graves.json', 'utf8'))
+    const definitions = gameplayModule.parseGameplayDefinitions(readGameplaySource('definitions'))
+    // Where its body is drawn and where its cut ends in its body, swimming 40 down, with its tube on or not, walking or
+    // eating, and what the cut leaves whole; on its own presentation or another.
+    const drawn = (typeId: string, state = 'walking', tube = false, presentation = zombies[typeId], poolHeight?: string, riseTicks?: number, sunk = 40) => {
+        let rect: { y: number, height: number, ignore?: string[] } | undefined
+        const node = { position: { x: 0, y: 0 }, setPosition(x: number, y: number) { this.position = { x, y } }, setScale() {} }
+        const view = Object.assign(Object.create(ZombieView.prototype), {
+            typeId, presentation, gameplay: definitions.zombies[typeId], scale: 1, turned: false, layers: { player: () => ({ loadedId: 'pvz:walk', node, setClip(value: typeof rect) { rect = value } }) },
+            context: { stage: { level: { board: 'pvz:pool' } }, content: { definitions, presentation: { graves }, animations: { resolve: () => presentation.clips } } },
+        })
+        const zombie = { typeId, state, row: 2, sunk, poolHeight, riseTicks, ...(tube ? { tube } : {}), animations: { body: { clip: state === 'eating' ? 'eat' : 'walk', time: 0, rate: 12 } } }
+        view.syncSink(zombie)
+        const cut = rect!.y + rect!.height
+        return { cut, line: cut - node.position.y, imageUp: view.imageUp, y: node.position.y - presentation.clips.walk.y, shows: view.bodyShows(zombie), whole: rect!.ignore }
+    }
+    const normal = drawn('pvz:normal')
+    // 120 below where it stands, 88 down the plain zombie's Reanim and further down one's drawn higher; its body as far down.
+    const others = ['pvz:newspaper', 'pvz:dancer', 'pvz:pole_vaulter', 'pvz:football'].map(id => drawn(id))
+    assert.deepEqual([normal, ...others].map(({ line, cut, imageUp }) => [line, cut, imageUp]),
+        [[120, 88, 0], [120, 88, 0], [120, 88, 0], [120, 99, 11], [120, 104, 16]])
+    assert.deepEqual(others.map(({ y }) => y), Array(4).fill(normal.y))
+    // The same all the way in and out: none is cut short as it meets the water.
+    for (const typeId of ['pvz:normal', 'pvz:pole_vaulter', 'pvz:football']) {
+        const lines = [0, 20, 40].flatMap(sunk => ['in', 'out'].map(height => drawn(typeId, 'walking', false, zombies[typeId], height, undefined, sunk).line))
+        assert.deepEqual([...lines], Array(6).fill(120), typeId)
+    }
+    const football = drawn('pvz:football')
+    // GetDrawPos' 7 while it eats: the tube's swimmers' line goes 7 up, unless it eats as it swims (`swimEat`, without
+    // the legs the 7 hides); one without a tube keeps its line.
+    const swimmer = drawn('pvz:normal', 'walking', true).cut, eating = drawn('pvz:normal', 'eating', true)
+    assert.deepEqual([eating.cut, eating.shows], [swimmer, 'swimEat'])
+    assert.deepEqual([...eating.whole!], ['Zombie_duckytube', 'Zombie_outerarm_hand', 'Zombie_whitewater', 'Zombie_whitewater2'], 'its tube and what is on it and round it are whole')
+    // One that can wear a tube and has none eats in water on its eat, as any without: its line where it was, all of it cut.
+    const bare = drawn('pvz:normal', 'eating')
+    assert.deepEqual([bare.cut, bare.shows, bare.whole], [normal.cut, 'eat', undefined])
+    // One that began to eat as it went in, or as it came out, eats on its legs until it is all the way in or out.
+    for (const height of ['in', 'out']) {
+        const { cut, shows } = drawn('pvz:normal', 'eating', true, zombies['pvz:normal'], height)
+        assert.deepEqual([cut, shows], [swimmer - 7, 'eat'], height)
+    }
+    const { swimEat: _, ...clips } = zombies['pvz:normal'].clips
+    assert.equal(drawn('pvz:normal', 'eating', true, { ...zombies['pvz:normal'], clips }).cut, swimmer - 7)
+    assert.equal(drawn('pvz:football', 'eating').cut, football.cut)
+})
+
+test('a shield goes into water with foam of its own under its middle, while it is worn and the body foams; none going in or out, nor in the air', () => {
+    class Vec3 { constructor(public x = 0, public y = 0, public z = 0) {} }
+    const shared = { '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule, cc: { Vec3 } }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...shared, './zombieParts': loadClientModule('zombies/zombieParts', shared) })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const node = (x = 0, y = 0) => ({ active: false, position: { x, y }, scale: { x: 1, y: 1 },
+        setPosition(x: number, y: number) { this.position = { x, y } }, setScale(scale: { x: number, y: number }) { this.scale = scale }, setSiblingIndex() {} })
+    // Where its foams are drawn, of a body at (10, -40) whose clip has `tracks`, its shield's middle at 80 on the board's
+    // own layer, and a foam's middle 50 right of where it is put.
+    const foams = (typeId: string, tracks: string[], zombie: object = {}) => {
+        const shield = zombies[typeId].shield.track
+        const body = { loadedId: 'body', node: node(10, -40), trackIds: tracks, getTrackWorldPosition: (track: string) => track === shield ? new Vec3(80, 0) : null }
+        const view = Object.assign(Object.create(ZombieView.prototype), {
+            typeId, imageUp: 0, presentation: zombies[typeId], layers: { player: () => body },
+            root: { children: [], inverseTransformPoint: (out: Vec3, point: Vec3) => Object.assign(out, point) },
+            foamPlayer: () => ({ node: node(), loadedId: 'foam', durationSeconds: 3.5, trackIds: ['Zombie_whitewater'], seek() {},
+                getTrackWorldPosition() { return new Vec3(this.node.position.x + 50, 0) } }),
+        })
+        view.syncFoam({ entityId: 1, state: 'walking', shieldHealth: 1100, sunk: 40, ...zombie }, 0)
+        return [view.foam, view.shieldFoam].map(foam => foam?.node.active ? foam.node.position : undefined)
+    }
+    // The screen door zombie on its tube: its swim has the body's foam, so its door has its own; its eat on land has none.
+    const tube = true
+    assert.deepEqual(foams('pvz:screendoor', ['anim_screendoor', 'Zombie_whitewater'], { tube }), [undefined, { x: 30, y: -40 }])
+    assert.deepEqual(foams('pvz:screendoor', ['anim_screendoor'], { tube }), [undefined, undefined])
+    assert.deepEqual(foams('pvz:screendoor', ['anim_screendoor', 'Zombie_whitewater'], { tube, shieldHealth: 0 }), [undefined, undefined], 'its door dropped')
+    // Without its tube, as any without: foam round its body, and under its door.
+    assert.deepEqual(foams('pvz:screendoor', ['anim_screendoor']), [{ x: 10, y: -40 }, { x: 30, y: -40 }])
+    // The newspaper zombie without a tube: the plain swimmer's foam round its body, and another under its paper.
+    assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper']), [{ x: 10, y: -40 }, { x: 30, y: -40 }])
+    assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper'], { sunk: undefined }), [undefined, undefined], 'out of the water')
+    assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper'], { sunk: 20, poolHeight: 'in' }), [undefined, undefined], 'going in')
+    assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper'], { poolHeight: 'out' }), [undefined, undefined], 'coming out')
+    assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper'], { state: 'airborne' }), [undefined, undefined], 'in the air')
+    for (const state of ['dying', 'mowered']) assert.deepEqual(foams('pvz:newspaper', ['Zombie_paper_paper'], { state }), [undefined, undefined], state)
+})
+
+test("the foam of a zombie without a tube goes with its body, as far on as its presentation has it (water.foamX), turned with it", () => {
+    const shared = { '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...shared, './zombieParts': loadClientModule('zombies/zombieParts', shared) })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    // Where its foam is put, of a body at (10, -40), facing left or turned round.
+    const foam = (typeId: string, turned = false, imageUp = 0) => {
+        const body = { loadedId: 'body', node: { position: { x: 10, y: -40 }, scale: { x: turned ? -1 : 1, y: 1 } }, trackIds: [] }
+        const node = { active: false, at: {}, setPosition(x: number, y: number) { this.at = { x, y } }, setScale() {}, setSiblingIndex() {} }
+        const view = Object.assign(Object.create(ZombieView.prototype), {
+            typeId, imageUp, presentation: zombies[typeId], layers: { player: () => body }, root: { children: [] }, foamPlayer: () => ({ node, loadedId: null }),
+        })
+        view.syncFoam({ entityId: 1, state: 'walking', shieldHealth: 0, sunk: 40 }, 0)
+        return node.at
+    }
+    assert.deepEqual(['pvz:newspaper', 'pvz:dancer', 'pvz:backup_dancer'].map(id => foam(id)), Array(3).fill({ x: 10, y: -40 }))
+    assert.deepEqual([foam('pvz:pole_vaulter'), foam('pvz:football')], [{ x: 16, y: -40 }, { x: 31.5, y: -40 }])
+    assert.deepEqual([foam('pvz:pole_vaulter', true), foam('pvz:football', true)], [{ x: 4, y: -40 }, { x: -11.5, y: -40 }])
+    assert.deepEqual(foam('pvz:football', false, 16), { x: 31.5, y: -56 }, "at the water's line, below where it is in a body drawn higher")
+})
+
+test("a pole vaulter's foam as it jumps in water goes with its leg until it leaves it, and again once it comes down into it", () => {
+    const base = loadClientModule('zombies/ZombieView', {})
+    const { PoleVaulterView } = loadClientModule('zombies/PoleVaulterView', { './ZombieView': base, '@/shared/content/teams': teamsModule })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const definitions = gameplayModule.parseGameplayDefinitions(readGameplaySource('definitions'))
+    const jump = JSON.parse(readFileSync('mods/pvz-base/assets/reanim/pole_vaulter_jump.json', 'utf8'))
+    const { vaultTrack } = zombies['pvz:pole_vaulter'].water, keys = jump.tracks.find(({ id }: { id: string }) => id === vaultTrack).keyframes
+    // Where its leg is `part` of the way through its jump, its pictures spread over it (Reanimation::GetFrameTime).
+    const leg = (part: number) => {
+        const at = Math.min(1, part) * (keys.length - 1), index = Math.min(keys.length - 2, Math.floor(at))
+        return keys[index].x + (keys[index + 1].x - keys[index].x) * (at - index)
+    }
+    const shift = (part: number, x = 439, zombie: object = {}) => {
+        const player = { loadedId: 'pvz:pole_vaulter_jump', lastFrameTimeSeconds: 1, sampleTrack: (track: string, seconds?: number) => track === vaultTrack ? { x: leg(seconds ?? part) } : null }
+        const view = Object.assign(Object.create(PoleVaulterView.prototype), {
+            presentation: zombies['pvz:pole_vaulter'], scale: 1, layers: { player: () => player }, clip: () => ({ reanimId: 'pvz:pole_vaulter_jump' }),
+            context: { content: { definitions }, stage: { level: { board: 'pvz:pool' } } },
+        })
+        return view.foamShift({ typeId: 'pvz:pole_vaulter', state: 'airborne', row: 2, x, animations: { body: { clip: 'jump', time: part * 43, rate: 24 } }, ...zombie })
+    }
+    assert.equal(shift(0), 0, 'where it was as it ran')
+    assert.ok(Math.abs(shift(0.35)! - (leg(0.35) - leg(0))) < 1e-9)
+    assert.deepEqual([shift(0.36), shift(0.6), shift(0.73)], [undefined, undefined, undefined], 'in the air')
+    assert.ok(Math.abs(shift(0.74)! - (leg(0.74) - leg(0))) < 1e-9)
+    assert.ok(Math.abs(shift(1)! - -150) < 1e-9, 'where it is as it walks on')
+    assert.equal(shift(0.8, 119), undefined, 'none where it comes down off the water')
+    assert.equal(shift(0.2, 119), leg(0.2) - leg(0))
+    assert.equal(shift(0.6, 439, { state: 'walking' }), 0)
+    assert.equal(base.ZombieView.prototype.foamShift.call({}, { state: 'airborne' }), undefined, 'any other has none in the air')
+})
+
+test('a zombie that swims has in its swim what it wears and holds: its helm, its shield, the arms that hold them, its tube', () => {
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const content = readBaseContent()
+    const trackIds = (reanimId: string): string[] => JSON.parse(readFileSync(`mods/pvz-base/${content.resources.reanim[reanimId]}`, 'utf8'))
+        .tracks.map((track: { id: string }) => track.id)
+    const swimmers = Object.entries<any>(zombies).filter(([, zombie]) => zombie.clips.swim)
+    // The plain zombie's five; the screen door zombie's door is made for its swim from its walk (anim-defs' madeTracks).
+    // The football zombie's swim is made from its run whole (madeClips), without a tube.
+    assert.deepEqual(swimmers.map(([id]) => id).sort(),
+        ['pvz:buckethead', 'pvz:conehead', 'pvz:flag', 'pvz:football', 'pvz:normal', 'pvz:screendoor'])
+    for (const [id, zombie] of swimmers) {
+        const tracks = new Set(trackIds(zombie.clips.swim.reanimId))
+        const { shieldArms, flagArm, pool } = zombie.parts
+        for (const track of [zombie.helm?.track, zombie.shield?.track, ...shieldArms?.holding ?? [], ...flagArm?.holding ?? [], ...pool?.tube ?? []]) {
+            if (track) assert.ok(tracks.has(track), `${id} swims without ${track}`)
+        }
+    }
+})
+
+test("a tube's swimmer eats in water as it swims: its eat without legs, its tube's wet picture and the swim's foam", () => {
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const content = readBaseContent()
+    const reanim = (reanimId: string): { tracks: { id: string, keyframes: { sprite: string | null }[] }[] } =>
+        JSON.parse(readFileSync(`mods/pvz-base/${content.resources.reanim[reanimId]}`, 'utf8'))
+    const eaters = Object.entries<any>(zombies).filter(([, zombie]) => zombie.clips.swimEat)
+    assert.deepEqual(eaters.map(([id]) => id).sort(), Object.keys(zombies).filter(id => zombies[id].parts.pool).sort(), 'those with a tube')
+    for (const [id, zombie] of eaters) {
+        const eat = reanim(zombie.clips.eat.reanimId).tracks.map(track => track.id), made = reanim(zombie.clips.swimEat.reanimId).tracks
+        const legs = eat.filter(track => /^Zombie_(inner|outer)leg/.test(track))
+        assert.ok(legs.length, `${id}'s eat has legs`)
+        assert.deepEqual(made.map(track => track.id).sort(), [...eat.filter(track => !legs.includes(track)), 'Zombie_whitewater'].sort(), id)
+        const sprites = (track: string) => new Set(made.find(candidate => candidate.id === track)!.keyframes.map(key => key.sprite))
+        assert.deepEqual([...sprites(zombie.parts.pool.tube[0])], ['pvz:zombie_duckytube_inwater'], id)
+        assert.deepEqual([...sprites('Zombie_whitewater')].sort(), ['pvz:zombie_whitewater1', 'pvz:zombie_whitewater2', 'pvz:zombie_whitewater3'], id)
+    }
+})
+
+test("the football zombie's swim has the run's arms and time, its body part of the run's motion, its hips and each leg on their joints", () => {
+    const content = readBaseContent()
+    const reanim = (id: string): { tracks: { id: string, keyframes: any[] }[] } => JSON.parse(readFileSync(`mods/pvz-base/${content.resources.reanim[id]}`, 'utf8'))
+    const [swim, run, idle] = ['swim', 'walk', 'idle'].map(clip => reanim(`pvz:football_${clip}`).tracks)
+    const part = (name: string) => `zombie_football_${name}`, body = part('upperbody')
+    const track = (tracks: typeof swim, id: string) => tracks.find(candidate => candidate.id === id)!.keyframes
+    const matrix = (key: any) => {
+        const kx = -key.skewX * Math.PI / 180, ky = -key.skewY * Math.PI / 180
+        return [Math.cos(kx) * key.scaleX, -Math.sin(kx) * key.scaleX, Math.sin(ky) * key.scaleY, Math.cos(ky) * key.scaleY, key.x, key.y]
+    }
+    // A point of the board's, on `base`; where `key` is against it, and a point of `key`'s picture.
+    const on = (base: any, x: number, y: number) => {
+        const [a, b, c, d, e, f] = matrix(base), det = a * d - b * c
+        return [(d * (x - e) - c * (y - f)) / det, (a * (y - f) - b * (x - e)) / det]
+    }
+    const point = (key: any, u: number, v: number) => { const [a, b, c, d, e, f] = matrix(key); return [a * u + c * v + e, b * u + d * v + f] }
+    const against = (base: any, key: any) => [[0, 0], [50, 0], [0, 50]].flatMap(([u, v]) => { const [x, y] = point(key, u, v); return on(base, x, y) })
+    const turn = (base: any, key: any) => { const [a, b] = [point(key, 0, 0), point(key, 50, 0)].map(([x, y]) => on(base, x, y)); return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }
+    const near = (left: number[], right: number[], what: string, by = 0.01) => left.forEach((value, index) => assert.ok(Math.abs(value - right[index]) < by, `${what}: ${left} and ${right}`))
+    const span = (values: number[]) => Math.max(...values) - Math.min(...values)
+
+    assert.deepEqual(swim.map(({ id }) => id).sort(), run.map(({ id }) => id).sort())
+    assert.deepEqual(track(swim, '_ground'), track(run, '_ground'), "its steps are its run's")
+    const frames = Array.from({ length: 30 }, (_, frame) => frame)
+    for (const frame of frames) {
+        const base = track(swim, body)[frame]
+        for (const { id } of swim.filter(({ id }) => /^zombie_football_(left|right)arm/.test(id))) {
+            near(against(base, track(swim, id)[frame]), against(track(run, body)[frame], track(run, id)[frame]), `${id} ${frame}`)
+        }
+        for (const id of ['upperbody2', 'upperbody3'].map(part)) near(against(base, track(swim, id)[frame]), against(track(idle, body)[5], track(idle, id)[5]), `${id} ${frame}`)
+        // Its hips are on its body as the run has them, squashed and sheared as they are there.
+        near(against(base, track(swim, part('lowerbody'))[frame]), against(track(run, body)[frame], track(run, part('lowerbody'))[frame]), `hips ${frame}`)
+        // The head is one piece; each thigh is on the body and every part of a leg on the one before, where the run has it.
+        for (const id of ['anim_head2', 'anim_hair', part('helmet')]) {
+            near(against(track(swim, 'anim_head1')[frame], track(swim, id)[frame]), against(track(idle, 'anim_head1')[5], track(idle, id)[5]), `${id} ${frame}`)
+        }
+        for (const [id, to, u, v] of [['leftleg_upper', 'upperbody', 31.945, -3.593], ['leftleg_lower', 'leftleg_upper', 2.981, 0.707], ['leftleg_foot', 'leftleg_lower', 27.823, 10.499],
+            ['rightleg_upper', 'upperbody', 24.144, 5.412], ['rightleg_lower', 'rightleg_upper', 4.332, -0.779], ['rightleg_foot', 'rightleg_lower', 35.772, 2.938]] as [string, string, number, number][]) {
+            const joint = (tracks: typeof swim) => { const [x, y] = point(track(tracks, part(id))[frame], u, v); return on(track(tracks, part(to))[frame], x, y) }
+            near(joint(swim), joint(run), `${id} on ${to} ${frame}`, 0.05)
+        }
+    }
+    // Its feet do not turn on its shins, which keep how they stand.
+    for (const side of ['left', 'right']) {
+        const [foot, shin] = ['foot', 'lower'].map(name => part(`${side}leg_${name}`)), stands = turn(track(idle, shin)[5], track(idle, foot)[5])
+        for (const frame of frames) assert.ok(Math.abs((turn(track(swim, shin)[frame], track(swim, foot)[frame]) - stands + 540) % 360 - 180) < 0.01, `${foot} ${frame}`)
+    }
+    const turns = (tracks: typeof swim, id: string, base?: string) => frames.map(frame => base ? turn(track(tracks, base)[frame], track(tracks, id)[frame]) : Math.atan2(matrix(track(tracks, id)[frame])[1], matrix(track(tracks, id)[frame])[0]) * 180 / Math.PI)
+    near([span(turns(swim, body))], [span(turns(run, body)) * 0.7], 'its lean')
+    near([span(turns(swim, 'anim_head1', body))], [span(turns(run, 'anim_head1', body)) * 0.5], 'its head against its body')
+    // The legs go each their own way: one forward while the other is back, and the other way round.
+    const [left, right] = ['leftleg_upper', 'rightleg_upper'].map(id => turns(swim, part(id)))
+    assert.ok(frames.some(frame => left[frame] - right[frame] > 20) && frames.some(frame => right[frame] - left[frame] > 20), `${left} and ${right}`)
+})
+
 test('presentation track lists name exact tracks that exist in their clips; losing the newspaper arm keeps the other hand', () => {
     const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
     const content = readBaseContent()
@@ -575,9 +809,11 @@ test('presentation track lists name exact tracks that exist in their clips; losi
         .tracks.map((track: { id: string }) => track.id)
     for (const [id, zombie] of Object.entries<any>(zombies)) {
         const tracks = new Set(Object.values<any>(zombie.clips).flatMap(clip => trackIds(clip.reanimId)))
-        const { flagArm, shieldArms, upperArm, ...lists } = zombie.parts
-        const flag = [...flagArm ? [...flagArm.holding, ...flagArm.free, flagArm.front] : [], ...shieldArms ? [...shieldArms.holding, ...shieldArms.free] : []]
-        for (const track of [upperArm, ...Object.values<string[]>(lists).flat(), ...flag, ...zombie.enragedHead ? [zombie.enragedHead.track] : []]) {
+        const { flagArm, shieldArms, pool, upperArm, ...lists } = zombie.parts
+        const flag = [...flagArm ? [...flagArm.holding, ...flagArm.free, flagArm.front] : [], ...shieldArms ? [...shieldArms.holding, ...shieldArms.free] : [],
+            ...pool ? [...pool.tube, ...pool.unclipped, ...pool.water] : []]
+        for (const track of [upperArm, ...Object.values<string[]>(lists).flat(), ...flag, ...zombie.enragedHead ? [zombie.enragedHead.track] : [],
+            ...zombie.water?.vaultTrack ? [zombie.water.vaultTrack] : []]) {
             assert.ok(tracks.has(track), `${id} lists ${track}, which none of its clips has`)
         }
     }
@@ -788,8 +1024,9 @@ test('a screen door zombie holds its door with the door arms, lowers them to eat
     const presentation = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))['pvz:screendoor']
     const shown = new Map<string, boolean>()
     const player = { loadedId: 'pvz:door_zombie_walk', setTracksVisible(tracks: string[], visible: boolean) { for (const track of tracks) shown.set(track, visible) }, setTrackSpriteOverride() {} }
+    // Off the board: no pool row, so no ducky tube.
     const view = Object.assign(Object.create(ZombieView.prototype), {
-        layers: { player: () => player }, presentation, parts: '', gameplay: { shield: { type: 'door', health: 1100 } }, sprites: {},
+        layers: { player: () => player }, presentation, parts: '', gameplay: { shield: { type: 'door', health: 1100 } }, sprites: {}, context: {},
     })
     const zombie = { hasHead: true, hasTongue: false, hasArm: true, helmHealth: 0, shieldHealth: 1100, state: 'walking', animations: { body: { clip: 'walk', time: 0, rate: 12 } } }
     const visible = (...tracks: string[]) => tracks.map(track => shown.get(track))
@@ -813,13 +1050,17 @@ test('a screen door zombie sets its shield\'s colors once for a flash, and again
     const { ZombieView } = loadClientModule('zombies/ZombieView', { cc: { Color } })
     const presentation = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))['pvz:screendoor']
     const overrides: string[] = []
-    const player = { loadedId: 'pvz:door_zombie_eat', setExtraAdditiveDraw() {}, setTrackRenderOverride(track: string) { overrides.push(track) } }
+    const player = { loadedId: 'pvz:door_zombie_eat', trackIds: ['anim_screendoor'], setExtraAdditiveDraw() {}, setTrackRenderOverride(track: string) { overrides.push(track) } }
     const view = Object.assign(Object.create(ZombieView.prototype), { layers: { player: () => player }, presentation, flash: { body: 0, shield: 0, recoil: 0 } })
     const zombie = { shieldHealth: 1100, state: 'eating' }
     view.applyHitFlash(zombie)
     view.applyHitFlash(zombie)
     assert.deepEqual(overrides, ['anim_screendoor'], 'the same flash is not set again')
     // The body's new Reanim has its tracks anew, without the override (ZombieView.pose).
+    view.applyHitFlash(zombie, true)
+    assert.deepEqual(overrides, ['anim_screendoor', 'anim_screendoor'])
+    // A clip without the shield's track (a Mod's) leaves it be.
+    player.trackIds = []
     view.applyHitFlash(zombie, true)
     assert.deepEqual(overrides, ['anim_screendoor', 'anim_screendoor'])
 })
@@ -1088,6 +1329,92 @@ test("a projectile's impact sounds and splats without a view of the projectile, 
     impact({ projectileId: 5, typeId: 'test:pea', x: 290, y: 120, targetId: 7, row: 1, through: true })
     assert.equal(spawned.length, 3, 'one that flies on through does not splat')
     assert.deepEqual(sounds, ['splat', 'thud', 'splat', 'splat'])
+})
+
+test('a part dropped in water: a head goes under as the pool has it, mowed as a mowed one, the newspaper\'s with its glasses; an arm is only heard', () => {
+    const spawned: string[] = [], sounds: unknown[] = []
+    const { ZombieView } = loadClientModule('zombies/ZombieView', {
+        '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule,
+        '@/client/view/tints': { entityTint: () => undefined },
+        '@/client/sound/SoundSystem': { SoundSystem: { playSounds(value: unknown) { if (value) sounds.push(value) } }, SoundEffect: {} },
+    })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const view = Object.assign(Object.create(ZombieView.prototype), { latestZombie: { row: 2 }, scale: 1, dropPosition: () => ({ x: 0, y: 0 }) })
+    const stage = { view: () => view, zombieOrder: () => 100, spawnParticle: (_order: number, args: { id: string }) => spawned.push(args.id), content: { presentation: { zombies } } }
+    const drop = (typeId: string, part: string, data: object = {}) => {
+        ZombieView.partDropped(stage, { eventId: 1, type: 'zombiePartDropped', data: { entityId: 1, typeId, part, ...data } }, {})
+        return spawned.splice(0)
+    }
+    assert.deepEqual(drop('pvz:normal', 'head'), ['pvz:zombiehead'])
+    assert.deepEqual(drop('pvz:normal', 'head', { inWater: true }), ['pvz:zombieheadpool'])
+    assert.deepEqual(drop('pvz:normal', 'head', { inWater: true, mowered: true }), ['pvz:moweredzombiehead'])
+    assert.deepEqual(drop('pvz:newspaper', 'head', { inWater: true }), ['pvz:zombienewspaperheadpool'], 'its head and glasses as the pool has them')
+    sounds.length = 0
+    assert.deepEqual(drop('pvz:normal', 'arm', { inWater: true }), [])
+    assert.equal(sounds.length, 1, 'heard all the same')
+    assert.deepEqual(drop('pvz:normal', 'arm'), ['pvz:zombiearm'])
+})
+
+/** A node whose place and size a view sets, with the space of its board's layer. */
+class PlacedNode {
+    isValid = true
+    active = true
+    name = ''
+    children: PlacedNode[] = []
+    position = { x: 0, y: 0 }
+    scale = { x: 1, y: 1 }
+    size = { width: 0, height: 0 }
+    setPosition(x: number, y: number) { this.position = { x, y } }
+    setScale(x: number, y: number) { this.scale = { x, y } }
+    inverseTransformPoint(out: object, point: object) { return Object.assign(out, point) }
+}
+
+test("a zombie's splash: going in or out about where it stands; down from a jump wider and heard as the dolphin rider's", () => {
+    const played: string[] = [], drawn: unknown[] = []
+    const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { ZombieEnteringWater: 'entering', ZombieSplash: 'splash', PlantWater: 'water' } } }
+    const remains = { playRemains(_stage: object, _name: string, _id: string, x: number, y: number, _order: number, _entity: number, { scaleX, scaleY }: { scaleX: number, scaleY: number }) {
+        drawn.push([Math.round(x * 10) / 10, y, scaleX, scaleY])
+    } }
+    const splashes = { '@/client/level/waterSplash': loadClientModule('level/waterSplash', { ...sounds, './remains': remains }), '@/client/level/remains': remains }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...sounds, ...splashes })
+    const stage = { zombieOrder: () => 100, particle: (_id: string, x: number, y: number) => drawn.push([x, y]) }
+    const splash = (data: object) => {
+        drawn.length = 0
+        ZombieView.splashed(stage, { eventId: 1, type: 'zombieSplashed', data: { entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2, ...data } }, {})
+        return [played.pop(), ...drawn]
+    }
+    assert.deepEqual(splash({ into: true }), ['splash', [160, 320], [123, 278, 0.8, 0.8]], 'Zombie::PoolSplash')
+    assert.deepEqual(splash({ into: false }), ['water', [160, 320], [123, 278, 0.8, 0.8]])
+    assert.deepEqual(splash({ into: true, jump: true }), ['entering', [160, 315], [104.5, 273, 1.2, 0.8]])
+})
+
+test('a splat on a shield in water goes down as far as the body is drawn; one on the body or the helm splats as on land', () => {
+    const spawned: any[] = []
+    const { ProjectileView } = loadClientModule('projectiles/ProjectileView', {
+        cc: { Sprite: { SizeMode: { RAW: 0 } } },
+        '@/client/particle/ParticlePlayer': { ParticlePlayer: { spawn(args: unknown) { spawned.push(args) } } },
+        '@/client/level/LevelStage': loadClientModule('level/LevelStage', {}),
+        '@/client/sound/SoundSystem': { SoundSystem: { playSounds() {} } },
+        '@/shared/content/teams': teamsModule,
+    })
+    const zombies = { 'test:door': { parts: { pool: {} }, shield: { impactSounds: [] } } }
+    const stage = {
+        node: () => ({}),
+        content: {
+            definitions: { projectiles: { 'test:pea': { hitbox: { x: 0, y: 0, width: 28, height: 28 } } } },
+            presentation: { zombies, projectiles: { 'test:pea': { impact: { id: 'test:splat', yRange: [20, 100] }, impactSounds: [] } } },
+        },
+    }
+    const splat = (targetTypeId: string, hit: object, zombie: object = { sunk: 40 }) => {
+        const data = { projectileId: 3, typeId: 'test:pea', x: 290, y: 120, targetId: 7, row: 2, targetTypeId, ...hit }
+        ProjectileView.impact(stage, { eventId: 1, type: 'projectileImpact', data }, { zombies: [{ entityId: 7, x: 300, y: 100, ...zombie }] })
+        return spawned.pop().y
+    }
+    const dry = -(120 + 14 - 2 - 100)
+    assert.equal(splat('test:door', {}), dry, 'on the body, as the original on its swimmers')
+    assert.equal(splat('test:door', { helm: true }), dry)
+    assert.equal(splat('test:door', { shield: true }, {}), dry, 'on a shield out of the water')
+    assert.equal(splat('test:door', { shield: true }), dry - 40, 'on a door 40 down in water, 40 lower')
 })
 
 test('a clip that ends plays over its own pictures and goes on where they end; a clip that fits its time is stretched', () => {
@@ -1398,7 +1725,7 @@ test('the grave rise effect faces the same way as the zombie it raises, under th
     })
     const particles: unknown[][] = []
     const stage = { graveRise: { particle: 'pvz:zombierise', sounds: [] }, particle: (...args: unknown[]) => particles.push(args),
-        content: { presentation: presentationFixture } }
+        level: { board: 'pvz:day' }, content: { presentation: presentationFixture, definitions: { boards: { 'pvz:day': { columns: 9 } } } } }
     const gridItems = [{ entityId: 5, typeId: 'pvz:grave', row: 2, column: 3, offsetX: 3 }]
     for (const team of [undefined, 'plants']) {
         ZombieView.rose(stage, { data: { entityId: 1, row: 2, column: 3 } },

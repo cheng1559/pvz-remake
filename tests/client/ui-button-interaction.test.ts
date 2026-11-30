@@ -103,9 +103,9 @@ function setup() {
     modules['@/client/input/UIHoverManager'] = { UIHoverManager: hover }
     const Button = load('assets/scripts/client/ui/UIButton.ts').UIButton
     modules['@/client/ui/UIButton'] = { UIButton: Button }
-    modules['./LevelGeometry'] = load('assets/scripts/client/level/LevelGeometry.ts')
-    // The hit test the server collects by, which the presenter asks where a press goes.
+    // The hit test the server collects by, which the presenter asks where a press goes, and the board's columns.
     modules['@/shared/content/gameplay'] = load('assets/scripts/shared/content/levelHelpers.ts')
+    modules['./LevelGeometry'] = load('assets/scripts/client/level/LevelGeometry.ts')
     modules['@/client/plants/definitions'] = plantDefinitions
     modules['@/client/hud/SeedPacketView'] = { SeedPacketView: class {
         node: FakeNode; labels: FakeNode; options: unknown

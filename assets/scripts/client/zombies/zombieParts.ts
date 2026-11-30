@@ -15,6 +15,13 @@ export const MIRRORED_SHIFT = 90
 export const ZOMBIE_PIVOT = { x: 30, y: 120 } as const
 
 /**
+ * Zombie::UpdateReanim: a zombie's body is drawn 15 right of where it stands and 8 up, further by its image's own offset
+ * (GetDrawPos's mImageOffsetX and Y: the pole vaulter's 6 left and 11 up, the football zombie's 16 up), which a clip's
+ * place has in it (LayerClip x and y). DrawReanim's clip goes by that offset too, out of the ground (ZombieView.syncSink).
+ */
+export const ZOMBIE_REANIM_OFFSET = { x: 15, y: 8 } as const
+
+/**
  * Zombie::RiseFromGrave's PARTICLE_ZOMBIE_RISE and Zombie::SummonBackupDancer's PARTICLE_DANCER_RISE: the dirt of a
  * zombie coming up, (60, 110) from it, turned round with one walking right. One out of a grave (`graveOffsetX`: the
  * grave's own offset in its cell) comes up through the grave's dirt, turned round with a stone of the plants' side
@@ -43,6 +50,8 @@ export interface ZombiePartState {
     shieldStage: number
     /** Zombie::ShowDoorArms: the shield is worn and the zombie is not eating. */
     holdingShield: boolean
+    /** It wears its ducky tube (ZombieParts.pool). */
+    tube: boolean
 }
 
 /**
@@ -66,5 +75,6 @@ export function zombiePartVisibility(presentation: ZombiePresentationDefinition,
     for (const track of parts.helms) {
         result.push([[track], helm?.track === track && state.helmStage >= 0 || shield?.track === track && state.shieldStage >= 0])
     }
+    if (parts.pool) result.push([parts.pool.tube, state.tube])
     return result
 }

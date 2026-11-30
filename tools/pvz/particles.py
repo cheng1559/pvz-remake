@@ -223,15 +223,48 @@ def build_particle(source: Path, content_id: str, namespace: str = "pvz",
 def write_particle(source: Path, output: Path, content_id: str, namespace: str = "pvz",
                    image_grids: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
     data = build_particle(source, content_id, namespace, image_grids)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+    _write(output, data)
     return data
+
+
+def _write(output: Path, data: dict[str, Any]) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+
+
+#: Effects made for water where the original has none: (the effect, the plain one, its pool version, the effect made, the
+#: ticks emitters of it last, by name, where not the pool version's). The Newspaper Zombie's head and glasses going under
+#: (the original never lets it into water, and Zombie::DropHead gives it PARTICLE_ZOMBIE_NEWSPAPER_HEAD wherever it is):
+#: the glasses fly off faster, so they take 70 ticks to start to fade as far down as the head does in 50, and go under.
+POOL_VERSIONS = [("zombienewspaperhead", "zombiehead", "zombieheadpool", "zombienewspaperheadpool", {"Glasses": 70})]
+
+
+def pool_version(effect: dict[str, Any], plain: dict[str, Any], pool: dict[str, Any], content_id: str,
+                 durations: dict[str, int] | None = None) -> dict[str, Any]:
+    """
+    `effect` as it is in water, made as the original makes `pool` of `plain` (PARTICLE_ZOMBIE_HEAD_POOL of
+    PARTICLE_ZOMBIE_HEAD, of one emitter each): every emitter of it takes the pool one's settings where the two differ
+    (no ground nor bounce, a shorter life, a fade, a shift), leaving those out the pool one has not, and keeps its own
+    picture, name and the rest (the glasses flying off faster than the head). One named in `durations` lasts that long.
+    """
+    [plain_emitter], [pool_emitter] = plain["emitters"], pool["emitters"]
+    changed = {key for key in (plain_emitter.keys() | pool_emitter.keys()) - {"name", "sprite"}
+               if plain_emitter.get(key) != pool_emitter.get(key)}
+    emitters = [{**{key: value for key, value in emitter.items() if key not in changed},
+                 **{key: pool_emitter[key] for key in changed if key in pool_emitter}} for emitter in effect["emitters"]]
+    for emitter in emitters:
+        if emitter.get("name") in (durations or {}):
+            emitter["systemDuration"] = parse_pvz_track(str(durations[emitter["name"]]))
+    return {**effect, "id": content_id, "emitters": emitters}
 
 
 def convert_directory(src_dir: Path, dst_dir: Path,
                       resources_xml: Path | None = None) -> int:
     grids = load_image_grid_metadata(resources_xml or src_dir.parent / "properties/resources.xml")
     sources = sorted(src_dir.glob("*.xml"))
+    built = {}
     for source in sources:
-        write_particle(source, dst_dir / (source.stem.lower() + ".json"), "pvz:" + source.stem.lower(), image_grids=grids)
-    return len(sources)
+        built[source.stem.lower()] = write_particle(source, dst_dir / (source.stem.lower() + ".json"), "pvz:" + source.stem.lower(), image_grids=grids)
+    for name, plain, pool, made, durations in POOL_VERSIONS:
+        _write(dst_dir / f"{made}.json", pool_version(built[name], built[plain], built[pool], f"pvz:{made}", durations))
+    return len(sources) + len(POOL_VERSIONS)

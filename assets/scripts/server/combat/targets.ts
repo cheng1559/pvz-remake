@@ -3,19 +3,19 @@ import type { GameplayDefinitions, Rect } from '@/shared/content/gameplay'
 import type { Plant } from '../plants/Plant'
 import type { Zombie } from '../zombies/Zombie'
 import { isHostile, plantTeam, type Team, zombieTeam } from '@/shared/content/teams'
-import { plantRectAt, zombieRectAt, zombieRise } from '@/shared/content/hitRects'
+import { plantRectAt, zombieRectAt, zombieSink } from '@/shared/content/hitRects'
 import { plantsInPlay } from '../level/lawn'
 import { LevelStateResource } from '../state/resources'
 
 /**
  * Zombie::GetZombieRect: a zombie's body (or `rect`, its attack: GetZombieAttackRect) as it faces, where it stands in
- * whole pixels (Zombie::mX and mY, which Zombie::Update leaves as it ends), down and cut short while it rises
- * (zombieRectAt): as plants find it, which act before the zombies, and projectiles meet it, after.
+ * whole pixels (Zombie::mX and mY, which Zombie::Update leaves as it ends), down and cut short while it rises or is in
+ * water (zombieSink): as plants find it, which act before the zombies, and projectiles meet it, after.
  */
 export function zombieRect(world: World, definitions: GameplayDefinitions, zombie: Zombie, rect = definitions.zombies[zombie.typeId].body): Rect {
-    const { position, riseTicks } = zombie, definition = definitions.zombies[zombie.typeId]
-    const rising = riseTicks ? { rise: zombieRise(definition, world.resources.get(LevelStateResource).board, zombie.calledUp()), ticks: riseTicks } : undefined
-    return zombieRectAt(rect, zombieTeam(zombie), Math.trunc(position.x), Math.trunc(position.y), rising)
+    const { position } = zombie, definition = definitions.zombies[zombie.typeId]
+    const sink = zombieSink(zombie, definition, world.resources.get(LevelStateResource).board, zombie.calledUp())
+    return zombieRectAt(rect, zombieTeam(zombie), Math.trunc(position.x), Math.trunc(position.y), sink)
 }
 
 /** Plant::GetPlantRect: a plant's body (or `rect`, its attack) as it faces, where it stands in whole pixels (Plant::mX, mY). */

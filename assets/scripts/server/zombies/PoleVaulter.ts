@@ -1,13 +1,14 @@
-import type { Position, SystemContext } from '@/server/state/World'
-import { type AnimationClip, type GameplayDefinitions, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import type { Position, SystemContext, World } from '@/server/state/World'
+import { type AnimationClip, type GameplayDefinitions, overWater, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, passedMark } from '@/shared/content/animation'
 import type { JsonObject } from '@/shared/protocol'
 import { boolean } from '@/shared/validate'
 import { PLANT_WIDTH, teamDirection, ZOMBIE_WIDTH, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
 import { vaultAttack } from '@/shared/content/hitRects'
-import { RandomResource } from '../state/resources'
+import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { TICKS_PER_SECOND, playZombie, stepZombie, zombieBody, zombiePace } from './animation'
+import { poolSplash } from './swim'
 import { type PlantFinder, Zombie, type ZombieConfig } from './Zombie'
 
 const POLE_VAULT_STEP_TIME = 0.2
@@ -52,7 +53,10 @@ export class PoleVaulter extends Zombie {
 
     /**
      * In the air, a tick of its jump, landing it walking (StartWalkAnim(0)); holding its pole, with its head, it jumps
-     * over the first plant its vault reaches, a rolling nut from much further and where it stands.
+     * over the first plant its vault reaches, a rolling nut from much further and where it stands, neither going into
+     * water nor coming out of it (HEIGHT_ZOMBIE_NORMAL). Not in the original, whose pole vaulter never goes into water:
+     * in it, it jumps as the dolphin rider does (UpdateZombieDolphinRider), splashing where it comes down in it, and heard
+     * leaving it as it vaults (updateVault).
      */
     act(context: SystemContext, plants: PlantFinder): boolean {
         const { world } = context, random = world.resources.get(RandomResource)
@@ -60,7 +64,7 @@ export class PoleVaulter extends Zombie {
             if (this.updateVault(context)) this.walkAgain(random)
             return true
         }
-        if (!this.hasPole || !this.hasHead || this.state !== 'walking') return false
+        if (!this.hasPole || !this.hasHead || this.state !== 'walking' || this.poolHeight !== undefined) return false
         const team = zombieTeam(this), attack = this.attackRect()
         const target = plants(zombieFacingRect(attack, team), zombieFacingRect(this.vault.bowlingAttack ?? attack, team))
         if (!target) return false
@@ -131,12 +135,23 @@ export class PoleVaulter extends Zombie {
         // A zombie facing right vaults right.
         const direction = teamDirection(zombieTeam(this))
         position.x += direction * this.speedPerTick * pace
-        const events = world.resources.get(EventQueueResource)
-        if (passedMark(clip, previous, jump.time, POLE_VAULT_STEP_TIME)) emitServerEvent(events, 'zombieVaultSound', { entityId: this.id, sound: 'grassstep' })
-        if (passedMark(clip, previous, jump.time, POLE_VAULT_SOUND_TIME)) emitServerEvent(events, 'zombieVaultSound', { entityId: this.id, sound: 'polevault' })
+        const inWater = this.sunk !== undefined, { water, landingOffset } = this.vault
+        // In water no grass is stepped on.
+        if (!inWater && passedMark(clip, previous, jump.time, POLE_VAULT_STEP_TIME)) this.vaultSound(world, 'grassstep')
+        if (passedMark(clip, previous, jump.time, POLE_VAULT_SOUND_TIME)) this.vaultSound(world, 'polevault')
+        if (inWater && water) {
+            if (passedMark(clip, previous, jump.time, water.leaves)) this.vaultSound(world, 'water')
+            // It splashes where it lands, if that is water too (PARTICLE_PLANTING_POOL).
+            const x = Math.trunc(position.x) + direction * landingOffset, { board } = world.resources.get(LevelStateResource)
+            if (passedMark(clip, previous, jump.time, water.lands) && overWater(board, position.row, x)) poolSplash(world, this, x, true, true)
+        }
         if (jump.time < clip.frames) return false
-        position.x += direction * this.vault.landingOffset
+        position.x += direction * landingOffset
         this.state = 'walking'
         return true
+    }
+
+    private vaultSound(world: World, sound: 'grassstep' | 'polevault' | 'water'): void {
+        emitServerEvent(world.resources.get(EventQueueResource), 'zombieVaultSound', { entityId: this.id, sound })
     }
 }

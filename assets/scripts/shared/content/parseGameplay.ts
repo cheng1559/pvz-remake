@@ -5,7 +5,7 @@ import { withFrom } from './from'
 import { jsonRoundTrip, type JsonObject } from '@/shared/protocol'
 import { plantKindPhases } from './plantKinds'
 import { ZOMBIE_STATES } from './zombieStates'
-import { CHOOSER_PLACES, PLANT_ATTACKS, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantAttack, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
+import { CHOOSER_PLACES, PLANT_ATTACKS, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT_BLINK_TICKS, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type AchievementDefinition, type AchievementTrigger, type AlmanacZombieEntry, type AnimationClip, type AnimationDefinition, type AwardOpens, type BoardDefinition, type BoardTime, type BoardWater, type ExplosionDefinition, type FreezeDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type LevelRule, type LevelWave, type ModField, type PlantAnimationDefinition, type PlantAttack, type PlantDefinition, type PlantTargeting, type ProjectileDefinition, type ProjectileOverrides, type Rect, type SeedDefinition, type StoreItemDefinition, type StorePageDefinition, type StorePurchase, type ToolDefinition, type UnlockedEntry, type ZenGardenPlant, type ZombieDefinition, type ZombieRise } from '@/shared/content/gameplayTypes'
 
 /** Reading the gameplay definitions and levels from content, each checked as it is read (and against the rest). */
 
@@ -130,7 +130,7 @@ export function parseGameplayLevels(
 const UNLOCKED_ENTRIES: readonly string[] = ['almanac', 'store', 'garden'] satisfies UnlockedEntry[]
 
 function parseBoard(value: unknown, name: string, zombies: Record<string, ZombieDefinition>): BoardDefinition {
-    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name, ['waterRows'])
+    const source = exact(value, ['rows', 'columns', 'origin', 'cell', 'bounds', 'riseFromGrave', 'times'], name, ['water'])
     const times = Object.fromEntries(Object.entries(record(source.times, `${name}.times`))
         .map(([time, value]) => [time, parseBoardTime(value, `${name}.times.${time}`, zombies)]))
     if (!Object.keys(times).length) throw new Error(`${name}.times must not be empty`)
@@ -138,24 +138,40 @@ function parseBoard(value: unknown, name: string, zombies: Record<string, Zombie
     const left = finite(bounds.left, `${name}.bounds.left`), right = finite(bounds.right, `${name}.bounds.right`)
     if (left >= right) throw new Error(`${name}.bounds must be ordered`)
     const cell = exact(source.cell, ['width', 'height'], `${name}.cell`)
-    const rows = positiveInteger(source.rows, `${name}.rows`)
-    const waterRows = source.waterRows === undefined ? undefined : boardRows(source.waterRows, `${name}.waterRows`, rows)
+    const rows = positiveInteger(source.rows, `${name}.rows`), columns = positiveInteger(source.columns, `${name}.columns`)
+    const water = source.water === undefined ? undefined : boardWater(source.water, `${name}.water`, rows, columns)
     return {
         bounds: { left, right },
         rows,
-        columns: positiveInteger(source.columns, `${name}.columns`),
+        columns,
         origin: point(source.origin, `${name}.origin`),
         cell: {
             width: positiveFinite(cell.width, `${name}.cell.width`),
             height: positiveFinite(cell.height, `${name}.cell.height`),
         },
-        ...(waterRows ? { waterRows } : {}),
+        ...(water ? { water } : {}),
         riseFromGrave: zombieRise(source.riseFromGrave, `${name}.riseFromGrave`),
         times,
     }
 }
 
-/** Rows of a board of `rows` (a board's waterRows, a level's activeRows): each one of them, none twice. */
+/** A board's water: its whole `rows` and its `cells` of their own, at least one of either, each on the board and once. */
+function boardWater(value: unknown, name: string, rows: number, columns: number): BoardWater {
+    const source = exact(value, [], name, ['rows', 'cells'])
+    const waterRows = source.rows === undefined ? [] : boardRows(source.rows, `${name}.rows`, rows)
+    const cells = source.cells === undefined ? [] : array(source.cells, `${name}.cells`).map((cell, index) => {
+        const at = exact(cell, ['row', 'column'], `${name}.cells[${index}]`)
+        const row = nonNegativeInteger(at.row, `${name}.cells[${index}].row`), column = nonNegativeInteger(at.column, `${name}.cells[${index}].column`)
+        if (row >= rows || column >= columns) throw new Error(`${name}.cells[${index}] is outside the board`)
+        if (waterRows.includes(row)) throw new Error(`${name}.cells[${index}] is in one of its rows`)
+        return { row, column }
+    })
+    if (new Set(cells.map(({ row, column }) => `${row},${column}`)).size !== cells.length) throw new Error(`${name}.cells must not contain duplicates`)
+    if (!waterRows.length && !cells.length) throw new Error(`${name} must have rows or cells`)
+    return { rows: waterRows, cells }
+}
+
+/** Rows of a board of `rows` (a board's water rows, a level's activeRows): each one of them, none twice. */
 function boardRows(value: unknown, name: string, rows: number): number[] {
     const list = array(value, name).map((row, index) => {
         const parsed = nonNegativeInteger(row, `${name}[${index}]`)
@@ -451,7 +467,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'targetingInsets', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'targetingInsets', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance', 'tube'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`)
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -503,7 +519,10 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     if (source.vault !== undefined) {
         const vault = exact(source.vault,
             ['runSpeedPerTick', 'attack', 'airborneAttack', 'landedAttack', 'landingOffset'], `${name}.vault`,
-            ['bowlingAttack', 'evades'])
+            ['bowlingAttack', 'evades', 'water'])
+        const water = vault.water === undefined ? undefined : exact(vault.water, ['leaves', 'lands'], `${name}.vault.water`)
+        const [leaves, lands] = water ? ([water.leaves, water.lands]).map((value, index) => fraction(value, `${name}.vault.water.${index ? 'lands' : 'leaves'}`)) : []
+        if (water && leaves > lands) throw new Error(`${name}.vault.water.leaves must not be past its lands`)
         result.vault = {
             runSpeedPerTick: speedRange(vault.runSpeedPerTick, `${name}.vault.runSpeedPerTick`),
             attack: rect(vault.attack, `${name}.vault.attack`),
@@ -512,9 +531,11 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
             landedAttack: rect(vault.landedAttack, `${name}.vault.landedAttack`),
             landingOffset: finite(vault.landingOffset, `${name}.vault.landingOffset`),
             ...vault.evades === undefined ? {} : { evades: qualifiedIdArray(vault.evades, `${name}.vault.evades`) },
+            ...water ? { water: { leaves, lands } } : {},
         }
     }
     if (source.scale !== undefined) result.scale = positiveFinite(source.scale, `${name}.scale`)
+    if (source.tube !== undefined) result.tube = trueFlag(source.tube, `${name}.tube`)
     if (source.dance !== undefined) {
         const dance = exact(source.dance, [], `${name}.dance`, ['lead', 'rise'])
         if (result.vault || result.enrage) throw new Error(`${name}.dance cannot go with vault or enrage`)
@@ -550,6 +571,10 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     for (const id of [clip.death, clip.death2, clip.superLongDeath]) {
         if (id === clip.death || clips[id]) needs(id, death => death.fps && death.hold && death.marks?.length === 1, 'is held, has fps and marks its fall')
     }
+    // In water it swims, if it can (Zombie::StartWalkAnim's anim_swim), and dies down into it, with no fall to mark.
+    if (clips[clip.swim]) needs(clip.swim, swum => swum.ground && !swum.fps, 'swims on its ground at its speed, without fps')
+    if (result.tube && !clips[clip.swim]) throw new Error(`${name}.tube needs a swim`)
+    if (clips[clip.waterDeath]) needs(clip.waterDeath, death => death.fps && death.hold && !death.marks, 'is held and has fps, without marks')
     for (const id of [...(result.vault ? [clip.jump] : []), ...(result.enrage ? [clip.gasp] : [])]) needs(id, once => once.fps && once.hold, 'is held and has fps')
     for (const id of [clip.standing, clip.standing2]) if (clips[id]) needs(id, standing => standing.fps, 'has fps')
     if (result.dance) needs(clip.raise, raised => raised.fps && !raised.ground, 'has fps, without a ground')

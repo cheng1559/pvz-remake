@@ -6,5 +6,7 @@
   "pvz:advice-leave": {"reanimId": "pvz:textfadeon_leave", "fps": 40, "hold": true},
   "pvz:mowered": {"reanimId": "pvz:lawnmowered_zombie"},
   "pvz:puff": {"reanimId": "pvz:puff", "x": -73, "y": 56},
+  "pvz:splash": {"reanimId": "pvz:splash"},
+  "pvz:zombie-foam": {"reanimId": "pvz:zombie_foam"},
   "pvz:charred": {"reanimId": "pvz:zombie_charred"}
 }

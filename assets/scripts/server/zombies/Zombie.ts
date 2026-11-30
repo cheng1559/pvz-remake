@@ -1,7 +1,7 @@
 import { defineResource, type EntityId, type Position, type SystemContext, type World } from '@/server/state/World'
 import { type AnimationClip, type GameplayDefinitions, type ModField, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, type LayerState, pacedLayers } from '@/shared/content/animation'
-import type { ZombieState } from '@/shared/content/zombieStates'
+import { type PoolHeight, zombieSwims, type ZombieState } from '@/shared/content/zombieStates'
 import { jsonRoundTrip, type JsonObject, type Team, type ZombieSnapshot } from '@/shared/protocol'
 import type { Plant } from '../plants/Plant'
 import { pickWalkClip, startWalk, zombiePace } from './animation'
@@ -46,6 +46,15 @@ export interface ZombieFields {
     /** Grave emergence progress. */
     riseTicks: number
     /**
+     * Zombie::mInPool and -mAltitude: in water (CheckForPool), how far below where it stands its body sits, from the
+     * tick it goes in until it is all the way out (swim.ts). Absent on the ground.
+     */
+    sunk?: number
+    /** Zombie::mZombieHeight's HEIGHT_IN_TO_POOL and HEIGHT_OUT_OF_POOL: going down into the water, or up out of it. */
+    poolHeight?: PoolHeight
+    /** It wears a ducky tube (ZombieDefinition.tube), as it has from where it came on (spawnZombie). */
+    tube?: true
+    /**
      * Zombie::IsMovingAtChilledSpeed without its own chill: it goes at a chilled one's pace (zombiePace), not tinted (a
      * dancer whose troupe has one chilled). Its kind sets it as the zombies' tick starts.
      */
@@ -63,7 +72,7 @@ export interface ZombieFields {
 export const ZOMBIE_FIELDS = [
     'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining', 'walkClip', 'animations', 'hasHead',
     'hasTongue', 'hasArm', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled',
+    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled', 'sunk', 'poolHeight', 'tube',
 ] as const satisfies readonly (keyof ZombieFields)[]
 
 /** A zombie as its save has it: every zombie's fields, and its kind's own beside them (Zombie.restore). */
@@ -179,13 +188,32 @@ export class Zombie {
     }
 
     /**
-     * Zombie::StartWalkAnim, as it sets off walking again (after eating, after a vault, out of a gasp): its speed picked
-     * again, then which of its walks it takes (picksWalk), then off on its clip (setOffClip).
+     * Zombie::StartWalkAnim, as it sets off walking again (after eating, after a vault, out of a gasp, all the way into
+     * the water or out of it): its speed picked again, then which of its walks it takes (picksWalk), then off on its
+     * clip (setOffClip). In water, not going in or out, one whose body has a `swim` swims, taking neither walk, unless it
+     * could wear a ducky tube and has none (zombieSwims).
      */
     walkAgain(random: AnimationRandom): void {
         this.speedPerTick = this.pickSpeed(random)
+        if (this.sunk !== undefined && this.poolHeight === undefined && this.swimsOn(ZOMBIE_CLIPS.swim)) {
+            startWalk(this, this.definition, ZOMBIE_CLIPS.swim, random)
+            return
+        }
         if (this.picksWalk()) this.walkClip = pickWalkClip(this.definition, random)
         startWalk(this, this.definition, this.setOffClip(), random)
+    }
+
+    /** In water it plays `clip`: its animation has it, and it swims (zombieSwims). */
+    swimsOn(clip: string): boolean {
+        return this.definition.animation.clips[clip] !== undefined && zombieSwims(this.definition, this)
+    }
+
+    /**
+     * Walking all the way into the water, or out of it (swim.ts' StartWalkAnim): it sets off again (walkAgain), unless
+     * its kind goes on as it was (a dancer, whose dance is not the original's to break: it never goes into water).
+     */
+    walkAgainAtWater(random: AnimationRandom): void {
+        this.walkAgain(random)
     }
 
     /** As the zombies' tick starts, before any of them acts (a dancer's troupe's pace). */
@@ -298,6 +326,9 @@ export class Zombie {
         if (this.team === 'plants') snapshot.team = 'plants'
         if (this.mindControlled) snapshot.mindControlled = true
         if (this.riseTicks) snapshot.riseTicks = this.riseTicks
+        if (this.sunk !== undefined) snapshot.sunk = this.sunk
+        if (this.poolHeight) snapshot.poolHeight = this.poolHeight
+        if (this.tube) snapshot.tube = true
         if (own) snapshot.own = own
         return snapshot
     }

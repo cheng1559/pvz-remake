@@ -12,6 +12,8 @@ import { isHostile, type Team, zombieTeam } from '@/shared/content/teams'
 import { isDeadOrDying, isZombieOnScreen } from '@/shared/content/zombieStates'
 
 const ZOMBIE_DEATH_HOLD_TICKS = 100
+/** Zombie::UpdateDeath's mZombieFade for one dead in water: it fades as its death ends. */
+const ZOMBIE_WATER_DEATH_HOLD_TICKS = 10
 
 export interface ZombieHit {
     /** Boundary cleanup damages the zombie without a hit flash. */
@@ -176,16 +178,20 @@ export function startZombieDeath(world: World, definitions: GameplayDefinitions,
     // Zombie::PlayDeathAnim drops a shield still held with DropShield(1U).
     dropZombieShield(world, definitions, zombie, true)
     const random = world.resources.get(RandomResource)
-    const animation = definitions.zombies[zombie.typeId].animation, { superLongDeath, death2 } = ZOMBIE_CLIPS
-    const roll = random.integer(0, 99)
-    // Zombie::PlayDeathAnim: a 99 plays the super long death from level 6 (or after the adventure), unchilled, with at
-    // most five zombies on screen; above 50 is anim_death2. Each for a zombie whose animation has it.
-    const clip = roll === 99 && animation.clips[superLongDeath] && canDoSuperLongDeath(world) && zombie.chilledTicks === 0 && countZombiesOnScreen(world, zombie.id) <= 5
-        ? superLongDeath : roll > 50 && animation.clips[death2] ? death2 : ZOMBIE_CLIPS.death
+    const animation = definitions.zombies[zombie.typeId].animation, { superLongDeath, death2, waterDeath } = ZOMBIE_CLIPS
+    const roll = random.integer(0, 99), inWater = zombie.sunk !== undefined
+    // Zombie::PlayDeathAnim: in water one whose animation has it goes down into it, the roll taken all the same;
+    // otherwise a 99 plays the super long death from level 6 (or after the adventure), unchilled, with at most five
+    // zombies on screen, and above 50 is anim_death2. Each for a zombie whose animation has it.
+    const clip = inWater && zombie.swimsOn(waterDeath) ? waterDeath
+        : roll === 99 && animation.clips[superLongDeath] && canDoSuperLongDeath(world) && zombie.chilledTicks === 0 && countZombiesOnScreen(world, zombie.id) <= 5
+            ? superLongDeath : roll > 50 && animation.clips[death2] ? death2 : ZOMBIE_CLIPS.death
     zombie.state = 'dying'
-    // The clip's pace is drawn for it; a chilled zombie stays chilled, and so slowed, while it falls.
+    // The clip's pace is drawn for it; a chilled zombie stays chilled, and so slowed, while it falls. Zombie::UpdateDeath
+    // then has one in water fade at once (mZombieFade 10), one on the ground lie a while first (100).
     const body = playZombie(zombie, animation, clip, random)
-    zombie.deathTicksRemaining = Math.ceil(animation.clips[clip].frames / (body.rate * zombiePace(zombie)) * TICKS_PER_SECOND) + ZOMBIE_DEATH_HOLD_TICKS
+    zombie.deathTicksRemaining = Math.ceil(animation.clips[clip].frames / (body.rate * zombiePace(zombie)) * TICKS_PER_SECOND)
+        + (inWater ? ZOMBIE_WATER_DEATH_HOLD_TICKS : ZOMBIE_DEATH_HOLD_TICKS)
 }
 
 export function updateHeadlessZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {

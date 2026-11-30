@@ -1067,7 +1067,6 @@
         "anim_bucket",
         "anim_screendoor",
         "Zombie_flaghand",
-        "Zombie_duckytube",
         "Zombie_mustache",
         "Zombie_innerarm_screendoor",
         "Zombie_outerarm_screendoor"
@@ -1092,7 +1091,29 @@
         "anim_eat": "pvz:zombie_eat",
         "anim_death": "pvz:zombie_death",
         "anim_death2": "pvz:zombie_death2",
-        "anim_superlongdeath": "pvz:zombie_superlongdeath"
+        "anim_superlongdeath": "pvz:zombie_superlongdeath",
+        "anim_swim": "pvz:zombie_swim",
+        "anim_waterdeath": "pvz:zombie_waterdeath"
+      },
+      "madeClips": {
+        "pvz:zombie_swim_eat": {
+          "from": "anim_eat",
+          "hiddenTrackPrefixes": [
+            "Zombie_innerleg",
+            "Zombie_outerleg"
+          ],
+          "sprites": {
+            "zombie_duckytube": "zombie_duckytube_inwater"
+          },
+          "borrowedTracks": {
+            "from": "anim_swim",
+            "every": 3,
+            "against": "Zombie_duckytube",
+            "tracks": [
+              "Zombie_whitewater"
+            ]
+          }
+        }
       }
     },
     "helmbody": {
@@ -1102,7 +1123,6 @@
       "hiddenTrackPrefixes": [
         "anim_screendoor",
         "Zombie_flaghand",
-        "Zombie_duckytube",
         "Zombie_mustache",
         "Zombie_innerarm_screendoor",
         "Zombie_outerarm_screendoor"
@@ -1113,6 +1133,7 @@
         "anim_walk",
         "anim_walk2",
         "anim_eat",
+        "anim_swim",
         "anim_death",
         "anim_death2"
       ],
@@ -1121,7 +1142,28 @@
         "anim_idle2": "pvz:helm_zombie_idle2",
         "anim_walk": "pvz:helm_zombie_walk",
         "anim_walk2": "pvz:helm_zombie_walk2",
-        "anim_eat": "pvz:helm_zombie_eat"
+        "anim_eat": "pvz:helm_zombie_eat",
+        "anim_swim": "pvz:helm_zombie_swim"
+      },
+      "madeClips": {
+        "pvz:helm_zombie_swim_eat": {
+          "from": "anim_eat",
+          "hiddenTrackPrefixes": [
+            "Zombie_innerleg",
+            "Zombie_outerleg"
+          ],
+          "sprites": {
+            "zombie_duckytube": "zombie_duckytube_inwater"
+          },
+          "borrowedTracks": {
+            "from": "anim_swim",
+            "every": 3,
+            "against": "Zombie_duckytube",
+            "tracks": [
+              "Zombie_whitewater"
+            ]
+          }
+        }
       }
     },
     "doorbody": {
@@ -1132,19 +1174,31 @@
         "anim_cone",
         "anim_bucket",
         "Zombie_flaghand",
-        "Zombie_duckytube",
         "Zombie_mustache"
       ],
       "drawLastTracks": [
         "anim_screendoor",
         "Zombie_outerarm_screendoor"
       ],
+      "madeTracks": {
+        "anim_swim": {
+          "from": "anim_walk",
+          "against": "Zombie_body",
+          "tracks": [
+            "anim_screendoor",
+            "Zombie_outerarm_screendoor",
+            "Zombie_innerarm_screendoor",
+            "Zombie_innerarm_screendoor_hand"
+          ]
+        }
+      },
       "animations": [
         "anim_idle",
         "anim_idle2",
         "anim_walk",
         "anim_walk2",
         "anim_eat",
+        "anim_swim",
         "anim_death",
         "anim_death2"
       ],
@@ -1153,7 +1207,28 @@
         "anim_idle2": "pvz:door_zombie_idle2",
         "anim_walk": "pvz:door_zombie_walk",
         "anim_walk2": "pvz:door_zombie_walk2",
-        "anim_eat": "pvz:door_zombie_eat"
+        "anim_eat": "pvz:door_zombie_eat",
+        "anim_swim": "pvz:door_zombie_swim"
+      },
+      "madeClips": {
+        "pvz:door_zombie_swim_eat": {
+          "from": "anim_eat",
+          "hiddenTrackPrefixes": [
+            "Zombie_innerleg",
+            "Zombie_outerleg"
+          ],
+          "sprites": {
+            "zombie_duckytube": "zombie_duckytube_inwater"
+          },
+          "borrowedTracks": {
+            "from": "anim_swim",
+            "every": 3,
+            "against": "Zombie_duckytube",
+            "tracks": [
+              "Zombie_whitewater"
+            ]
+          }
+        }
       }
     },
     "flagbody": {
@@ -1164,7 +1239,6 @@
         "anim_cone",
         "anim_bucket",
         "anim_screendoor",
-        "Zombie_duckytube",
         "Zombie_mustache",
         "Zombie_outerarm_screendoor",
         "Zombie_innerarm_screendoor_hand"
@@ -1186,7 +1260,39 @@
         "anim_idle2": "pvz:flag_idle2",
         "anim_walk": "pvz:flag_walk",
         "anim_walk2": "pvz:flag_walk2",
-        "anim_eat": "pvz:flag_eat"
+        "anim_eat": "pvz:flag_eat",
+        "anim_swim": "pvz:flag_swim"
+      },
+      "madeClips": {
+        "pvz:flag_swim_eat": {
+          "from": "anim_eat",
+          "hiddenTrackPrefixes": [
+            "Zombie_innerleg",
+            "Zombie_outerleg"
+          ],
+          "sprites": {
+            "zombie_duckytube": "zombie_duckytube_inwater"
+          },
+          "borrowedTracks": {
+            "from": "anim_swim",
+            "every": 3,
+            "against": "Zombie_duckytube",
+            "tracks": [
+              "Zombie_whitewater"
+            ]
+          }
+        }
+      }
+    },
+    "foam": {
+      "onlyTracks": [
+        "Zombie_whitewater"
+      ],
+      "animations": [
+        "anim_swim"
+      ],
+      "exports": {
+        "anim_swim": "pvz:zombie_foam"
       }
     }
   },
@@ -1262,6 +1368,32 @@
         "anim_walk": "pvz:football_walk",
         "anim_eat": "pvz:football_eat",
         "anim_death": "pvz:football_death"
+      },
+      "madeClips": {
+        "pvz:football_swim": {
+          "from": "anim_walk",
+          "still": {
+            "from": "anim_idle",
+            "frame": 5,
+            "against": "zombie_football_upperbody",
+            "middle": [66.5, 42],
+            "moving": ["zombie_football_leftarm", "zombie_football_rightarm", "zombie_football_lowerbody"],
+            "about": [62, 88],
+            "surge": 0.7,
+            "bob": 0.5,
+            "lean": 0.7,
+            "joints": [
+              {"track": "anim_head1", "with": ["anim_head2", "anim_hair", "zombie_football_helmet"], "on": "zombie_football_upperbody",
+                "at": [32, 37], "keep": 0.5, "rest": "average"},
+              {"track": "zombie_football_leftleg_upper", "on": "zombie_football_upperbody", "at": [31.945, -3.593], "keep": 0.4, "slides": true},
+              {"track": "zombie_football_leftleg_lower", "on": "zombie_football_leftleg_upper", "at": [2.981, 0.707], "keep": 0.45, "slides": true},
+              {"track": "zombie_football_leftleg_foot", "on": "zombie_football_leftleg_lower", "at": [27.823, 10.499], "keep": 0, "slides": true},
+              {"track": "zombie_football_rightleg_upper", "on": "zombie_football_upperbody", "at": [24.144, 5.412], "keep": 0.4, "slides": true},
+              {"track": "zombie_football_rightleg_lower", "on": "zombie_football_rightleg_upper", "at": [4.332, -0.779], "keep": 0.45, "slides": true},
+              {"track": "zombie_football_rightleg_foot", "on": "zombie_football_rightleg_lower", "at": [35.772, 2.938], "keep": 0, "slides": true}
+            ]
+          }
+        }
       }
     }
   },
@@ -1437,6 +1569,13 @@
       ],
       "exports": {
         "anim_puff": "pvz:puff"
+      }
+    }
+  },
+  "splash": {
+    "default": {
+      "exports": {
+        "default": "pvz:splash"
       }
     }
   },

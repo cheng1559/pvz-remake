@@ -50532,7 +50532,19 @@
       "pvz:backup_dancer_armraise": "assets/reanim/backup_dancer_armraise.json",
       "pvz:backup_dancer_eat": "assets/reanim/backup_dancer_eat.json",
       "pvz:backup_dancer_death": "assets/reanim/backup_dancer_death.json",
-      "pvz:sunshroom_bigsleep": "assets/reanim/sunshroom_bigsleep.json"
+      "pvz:sunshroom_bigsleep": "assets/reanim/sunshroom_bigsleep.json",
+      "pvz:splash": "assets/reanim/splash.json",
+      "pvz:zombie_swim": "assets/reanim/zombie_swim.json",
+      "pvz:zombie_waterdeath": "assets/reanim/zombie_waterdeath.json",
+      "pvz:helm_zombie_swim": "assets/reanim/helm_zombie_swim.json",
+      "pvz:door_zombie_swim": "assets/reanim/door_zombie_swim.json",
+      "pvz:flag_swim": "assets/reanim/flag_swim.json",
+      "pvz:zombie_foam": "assets/reanim/zombie_foam.json",
+      "pvz:zombie_swim_eat": "assets/reanim/zombie_swim_eat.json",
+      "pvz:helm_zombie_swim_eat": "assets/reanim/helm_zombie_swim_eat.json",
+      "pvz:door_zombie_swim_eat": "assets/reanim/door_zombie_swim_eat.json",
+      "pvz:flag_swim_eat": "assets/reanim/flag_swim_eat.json",
+      "pvz:football_swim": "assets/reanim/football_swim.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",
@@ -50646,7 +50658,8 @@
       "pvz:zombiepogo": "assets/particles/zombiepogo.json",
       "pvz:zombiepogohead": "assets/particles/zombiepogohead.json",
       "pvz:zombierise": "assets/particles/zombierise.json",
-      "pvz:zombietrafficcone": "assets/particles/zombietrafficcone.json"
+      "pvz:zombietrafficcone": "assets/particles/zombietrafficcone.json",
+      "pvz:zombienewspaperheadpool": "assets/particles/zombienewspaperheadpool.json"
     },
     "music": {
       "pvz:day_grasswalk": "assets/music/day_grasswalk.json",

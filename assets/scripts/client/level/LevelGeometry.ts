@@ -1,4 +1,4 @@
-import { type BoardDefinition, levelAwardSize } from '@/shared/content/gameplay'
+import { type BoardDefinition, levelAwardSize, pixelColumn } from '@/shared/content/gameplay'
 
 export { levelAwardSize }
 
@@ -45,8 +45,7 @@ export function boardCell(board: BoardDefinition, x: number, y: number) {
  */
 export function plantingCell(board: BoardDefinition, x: number, y: number): { row: number, column: number } | undefined {
     if (x < board.origin.x || y < board.origin.y || x >= board.bounds.right) return undefined
-    const { row, column } = boardCell(board, x, y)
-    return { row: Math.min(board.rows - 1, row), column: Math.min(board.columns - 1, column) }
+    return { row: Math.min(board.rows - 1, boardCell(board, x, y).row), column: pixelColumn(board, x) }
 }
 
 /** LawnApp::GetStageString: the area-level number, shown after [LEVEL]. */

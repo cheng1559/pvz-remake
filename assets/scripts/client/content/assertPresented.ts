@@ -5,8 +5,11 @@ import type { PresentationDefinitions } from '@/shared/content/presentation'
 /** A registry of views (EntityViewRegistry): whether it draws a type, by the kind its presentation names. */
 interface Views { draws(presentation: PresentationDefinitions, typeId: string): boolean }
 
-/** A zombie drawn without these still stands and falls: its first way, and with its plain death. */
-const SPARED: readonly string[] = [ZOMBIE_CLIPS.standing2, ZOMBIE_CLIPS.superLongDeath]
+/**
+ * A zombie drawn without these still stands, falls and swims: its first way, with its plain death, and on its walk
+ * (ZombieView's fallbacks), as a Mod's zombie that takes the plain zombie's animation may be.
+ */
+const SPARED: readonly string[] = [ZOMBIE_CLIPS.standing2, ZOMBIE_CLIPS.superLongDeath, ZOMBIE_CLIPS.swim, ZOMBIE_CLIPS.waterDeath]
 
 /**
  * Everything the gameplay defines can be drawn: each plant, zombie, projectile and item has a presentation whose view

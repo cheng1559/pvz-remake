@@ -1,0 +1,375 @@
+import { readGameplaySource } from '../../tools/mod/content'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
+import type { Session } from '@/server/session/session'
+import { planting } from '@/server/seeds/planting'
+import { executeDebugGameCommand } from '@/server/debug/debugCommands'
+import { LevelStateResource } from '@/server/state/resources'
+import type { Dancer } from '@/server/zombies/Dancer'
+import type { PoleVaulter } from '@/server/zombies/PoleVaulter'
+import type { Zombie } from '@/server/zombies/Zombie'
+import { zombieBody } from '@/server/zombies/animation'
+import { zombiePartDropped } from '@/server/zombies/parts'
+import { spawnZombie } from '@/server/zombies/spawn'
+import { explode } from '@/server/combat/explosions'
+import { freezeHostiles } from '@/server/combat/freeze'
+import { isTargetableZombie } from '@/server/zombies/damage'
+import { isPoolRow, isWaterCell, parseGameplayDefinitions, parseGameplayLevels, ZOMBIE_CLIPS, zombieRowY } from '@/shared/content/gameplay'
+import type { JsonValue, StartSessionPacket } from '@/shared/protocol'
+import { adventureSeeds } from './adventure-seeds'
+import { runCommand } from './run-command'
+
+const definitions = parseGameplayDefinitions(readGameplaySource('definitions'))
+const levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
+const pool = definitions.boards['pvz:pool']
+const options: StartSessionPacket = { type: 'startSession', protocolVersion: 1, sequence: 1, levelId: 'pvz:sandbox-pool',
+    randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [], ownedSeeds: adventureSeeds(levels, 'pvz:adventure-1-4') }
+const session = (server: IntegratedGameServer) => (server as unknown as { session: Session }).session
+
+/** The pool sandbox in play, and a zombie of `typeId` come on in row `row` (from 0) at x `x`, its tube as it is said (`/zombie`'s). */
+function swimmer(typeId = 'normal', row = 2, x = 700, tube = ''): { server: IntegratedGameServer, zombie: () => Zombie } {
+    const server = new IntegratedGameServer(definitions, levels)
+    server.start(options)
+    assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
+    const world = session(server).world, id = spawnZombie(world, definitions, `pvz:${typeId}`, row, x, zombieRowY(pool, row), tube ? tube === 'tube' : undefined)
+    // No mower to run it over as it comes out of the water at the house's end.
+    for (const mower of [...world.mowers]) world.destroyEntity(mower.id)
+    server.tick()
+    server.drainEvents()
+    return { server, zombie: () => session(server).world.zombies.get(id)! }
+}
+
+const splashes = (server: IntegratedGameServer) => server.drainEvents().filter(event => event.type === 'zombieSplashed').map(event => event.data.into)
+
+test('a pool row is one all of whose cells are water, and the pool board has its two', () => {
+    assert.deepEqual(pool.water, { rows: [2, 3], cells: [] })
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map(row => isPoolRow(pool, row)), [false, false, true, true, false, false])
+    const cells = { ...pool, water: { rows: [], cells: [{ row: 1, column: 4 }] } }
+    assert.deepEqual([isWaterCell(cells, 1, 4), isWaterCell(cells, 1, 5), isPoolRow(cells, 1)], [true, false, false], 'a cell of water makes no pool row')
+    assert.throws(() => parseGameplayDefinitions({ ...readGameplaySource('definitions'),
+        boards: { 'pvz:pool': { ...readGameplaySource('definitions').boards['pvz:pool'], water: {} } } }), /must have rows or cells/)
+})
+
+test('Zombie::CheckForPool and UpdateZombiePool: in left of 680 a pixel a tick for 40, swimming there, and out as it reaches dry cells', () => {
+    const { server, zombie } = swimmer()
+    for (let tick = 0; tick < 1000 && zombie().sunk === undefined; tick++) server.tick()
+    // Both x + 45 and x + 75 over water, x below 680: the tick it went in it stood at 679.
+    assert.equal(zombie().poolHeight, 'in')
+    assert.equal(zombie().sunk, 0)
+    assert.deepEqual([server.snapshot().zombies[0].sunk, server.snapshot().zombies[0].poolHeight], [0, 'in'], 'its view sees it go in')
+    assert.deepEqual(splashes(server), [true])
+    assert.ok([ZOMBIE_CLIPS.walk, ZOMBIE_CLIPS.walk2].includes(zombieBody(zombie()).clip as 'walk'), 'it walks on as it goes down')
+    const sunk: number[] = []
+    for (let tick = 0; tick < 40; tick++) { server.tick(); sunk.push(zombie().sunk!) }
+    assert.deepEqual(sunk, Array.from({ length: 40 }, (_, index) => index + 1))
+    assert.equal(zombie().poolHeight, undefined)
+    assert.equal(zombieBody(zombie()).clip, ZOMBIE_CLIPS.swim, 'all the way in, it swims')
+    // The water hides its bottom: its rect is 40 down and 33 shorter (GetZombieRect).
+    assert.deepEqual([server.snapshot().zombies[0].sunk, server.snapshot().zombies[0].poolHeight], [40, undefined])
+
+    // A save keeps it in the water.
+    const restored = new IntegratedGameServer(definitions, levels)
+    restored.start({ ...options, save: server.save() as unknown as JsonValue })
+    const again = [...session(restored).world.zombies][0]
+    assert.deepEqual([again.sunk, again.poolHeight], [40, undefined])
+
+    // Out at the left of the pool, by the same two points: a splash, its walk again, and a pixel up a tick.
+    zombie().position.x = -4
+    for (let tick = 0; tick < 100 && zombie().poolHeight !== 'out'; tick++) server.tick()
+    assert.equal(zombie().poolHeight, 'out')
+    assert.equal(server.snapshot().zombies[0].poolHeight, 'out')
+    assert.deepEqual(splashes(server), [false])
+    assert.notEqual(zombieBody(zombie()).clip, ZOMBIE_CLIPS.swim)
+    for (let tick = 0; tick < 39; tick++) server.tick()
+    assert.equal(zombie().sunk, 1)
+    server.tick()
+    assert.deepEqual([zombie().sunk, zombie().poolHeight], [undefined, undefined])
+})
+
+test('Zombie::CanTargetPlant and CheckIfPreyCaught: out of the water it reaches no plant in water, going in it does not eat', () => {
+    const { server, zombie } = swimmer()
+    const game = session(server), pad = planting.createPlant(game, 'pvz:lilypad', 2, 8)
+    const states: string[] = []
+    for (let tick = 0; tick < 1000 && zombie().state !== 'eating'; tick++) {
+        server.tick()
+        if (!states.includes(`${zombie().state}:${zombie().poolHeight ?? (zombie().sunk === undefined ? 'dry' : 'in water')}`)) {
+            states.push(`${zombie().state}:${zombie().poolHeight ?? (zombie().sunk === undefined ? 'dry' : 'in water')}`)
+        }
+    }
+    // On the deck it walks past the pad its bite reaches, going down it still walks, and once in it eats the pad.
+    assert.deepEqual(states, ['walking:dry', 'walking:in', 'walking:in water', 'eating:in water'])
+    assert.equal(zombie().sunk, 40)
+    for (let tick = 0; tick < 200; tick++) server.tick()
+    assert.ok((game.world.plants.get(pad)?.health ?? 0) < 300)
+})
+
+test('Zombie::CheckForPool with the board frozen: the zombie freezes on the edge as long and is chilled, and goes in after', () => {
+    const { server, zombie } = swimmer()
+    const level = session(server).world.resources.get(LevelStateResource)
+    for (let tick = 0; tick < 1000 && Math.trunc(zombie().position.x) > 680; tick++) server.tick()
+    level.iceTrap = { zombies: 250 }
+    for (let tick = 0; tick < 10 && zombie().frozenTicks === undefined; tick++) server.tick()
+    assert.equal(zombie().sunk, undefined)
+    assert.ok(zombie().frozenTicks! > 240, 'frozen as long as the board')
+    assert.equal(zombie().chilledTicks > 1900, true, 'ApplyChill(true)')
+    assert.deepEqual(splashes(server), [])
+    for (let tick = 0; tick < 400 && zombie().sunk === undefined; tick++) server.tick()
+    assert.equal(zombie().poolHeight, 'in', 'it goes in once the ice is gone')
+})
+
+test('Zombie::PlayDeathAnim in water: anim_waterdeath, its roll taken all the same, no fall, faded at once', () => {
+    const { server, zombie } = swimmer()
+    for (let tick = 0; tick < 1000 && !(zombie().sunk === 40 && zombie().poolHeight === undefined); tick++) server.tick()
+    zombie().health = 0
+    server.tick()
+    const body = zombieBody(zombie()), clip = definitions.zombies['pvz:normal'].animation.clips.waterDeath
+    assert.deepEqual([zombie().state, body.clip], ['dying', ZOMBIE_CLIPS.waterDeath])
+    // Zombie::UpdateDeath: mZombieFade 10 in water, not 100.
+    assert.equal(zombie().deathTicksRemaining, Math.ceil(clip.frames / body.rate * 100) + 10)
+    const events: string[] = [], id = zombie().id
+    for (let tick = 0; tick < 200 && session(server).world.zombies.get(id); tick++) {
+        server.tick()
+        events.push(...server.drainEvents().map(event => event.type))
+    }
+    assert.ok(!events.includes('zombieDying'), 'it marks no fall')
+    // Saved as it goes down, it goes on from there; a clip that is no death of its own is none to have been saved on.
+    const dying = swimmer()
+    for (let tick = 0; tick < 1000 && !(dying.zombie().sunk === 40 && dying.zombie().poolHeight === undefined); tick++) dying.server.tick()
+    dying.zombie().health = 0
+    for (let tick = 0; tick < 20; tick++) dying.server.tick()
+    const save = dying.server.save() as unknown as { zombies: Array<{ animations: Record<string, object> }> }, restored = new IntegratedGameServer(definitions, levels)
+    restored.start({ ...options, save: save as unknown as JsonValue })
+    for (let tick = 0; tick < 120; tick++) {
+        dying.server.tick()
+        restored.tick()
+        assert.deepEqual(restored.snapshot().zombies, dying.server.snapshot().zombies)
+    }
+    assert.equal(restored.snapshot().zombies.length, 0)
+    const zombies = save.zombies.map(zombie => ({ ...zombie, animations: { body: { clip: 'swim', time: 1, rate: 12 } } }))
+    assert.throws(() => new IntegratedGameServer(definitions, levels).start({ ...options, save: { ...save, zombies } as unknown as JsonValue }), /invalid animation state/)
+})
+
+test('Zombie::ApplyBurn in water (mInPool): a burning blast takes a zombie out at once with its loot, leaving no charred remains', () => {
+    const { server, zombie } = swimmer()
+    for (let tick = 0; tick < 1000 && zombie().sunk === undefined; tick++) server.tick()
+    server.drainEvents()
+    const world = session(server).world, burned = zombie(), { position } = burned
+    explode(world, definitions, { x: position.x, y: position.y, row: position.row }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
+    assert.equal(world.hasEntity(burned.id), false)
+    assert.equal(burned.droppedLoot, true, 'DieWithLoot')
+    assert.deepEqual(server.drainEvents().filter(event => event.type === 'zombieCharred' || event.type === 'zombieBurned'), [])
+})
+
+test('Zombie::DropHead and DropArm in water (mInPool): its parts drop in water from the tick it goes in', () => {
+    const { server, zombie } = swimmer()
+    const dropped = () => {
+        zombiePartDropped(session(server).world, zombie().id, 'arm')
+        return server.drainEvents().filter(event => event.type === 'zombiePartDropped').map(event => event.data.inWater)
+    }
+    assert.deepEqual(dropped(), [undefined], 'on the deck')
+    for (let tick = 0; tick < 1000 && zombie().sunk === undefined; tick++) server.tick()
+    server.drainEvents()
+    assert.deepEqual(dropped(), [true], 'going in')
+})
+
+/** A pole vaulter over a lily pad in column `column` of a pool row: what is heard and seen of its jump, by the ticks since it took off. */
+function vaulted(column: number): { heard: unknown[], from: number, sunk: Array<number | undefined> } {
+    const { server, zombie } = swimmer('pole_vaulter')
+    planting.createPlant(session(server), 'pvz:lilypad', 2, column)
+    for (let tick = 0; tick < 3000 && zombie().state !== 'airborne'; tick++) {
+        server.drainEvents()
+        server.tick()
+    }
+    const heard: unknown[] = [], sunk: Array<number | undefined> = [], from = Math.trunc(zombie().position.x)
+    for (let tick = 0; tick <= 240; tick++) {
+        for (const { type, data } of server.drainEvents()) {
+            if (type === 'zombieVaultSound') heard.push([tick, data.sound])
+            if (type === 'zombieSplashed') heard.push([tick, data.jump ? 'lands' : data.into ? 'in' : 'out', data.x])
+        }
+        if (zombie().state === 'airborne') sunk.push(zombie().sunk)
+        server.tick()
+    }
+    assert.equal(zombie().state, 'walking')
+    return { heard, from, sunk }
+}
+
+test('Zombie::UpdateZombieDolphinRider: a pole vaulter in water is heard leaving it, and splashes where it lands as it comes down into it', () => {
+    const { heard, from, sunk } = vaulted(4)
+    assert.equal(from, 439)
+    assert.deepEqual([...new Set(sunk)], [40], 'it stays as far down through its jump')
+    // Its jump is 43 frames at 24 a second: leaving the water at 0.36 of them, its pole at 0.4, its feet in it at 0.74.
+    assert.deepEqual(heard, [[65, 'water'], [72, 'polevault'], [133, 'lands', from - 150]], 'no step on grass, no splash as it leaves')
+    // Over the first column's pad it lands past the pool: it comes out of the water there as any zombie does.
+    const last = vaulted(0)
+    assert.deepEqual(last.heard.map(event => (event as unknown[])[1]), ['water', 'polevault', 'out'])
+})
+
+test("a vault's times in water are parts of its jump, leaving it before it lands", () => {
+    const source = readGameplaySource('definitions'), vault = (water: object) => () => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies,
+        'pvz:pole_vaulter': { ...source.zombies['pvz:pole_vaulter'], vault: { ...source.zombies['pvz:pole_vaulter'].vault, water } } } })
+    assert.deepEqual(definitions.zombies['pvz:pole_vaulter'].vault!.water, { leaves: 0.36, lands: 0.74 })
+    assert.throws(vault({ leaves: 0.8, lands: 0.71 }), /leaves must not be past its lands/)
+    assert.throws(vault({ leaves: 0.4, lands: 1.2 }), /lands must be between 0 and 1/)
+    assert.throws(vault({ leaves: 0.4 }), /lands/)
+})
+
+test('a pole vaulter jumps in water only once all the way in (HEIGHT_ZOMBIE_NORMAL): it runs past the last column, its pole kept', () => {
+    const { server, zombie } = swimmer('pole_vaulter'), vaulter = zombie() as PoleVaulter
+    const pad = planting.createPlant(session(server), 'pvz:lilypad', 2, 8)
+    planting.createPlant(session(server), 'pvz:lilypad', 2, 4)
+    for (let tick = 0; tick < 3000 && vaulter.state !== 'airborne'; tick++) {
+        server.tick()
+        if (vaulter.poolHeight !== undefined) assert.deepEqual([vaulter.state, vaulter.hasPole], ['walking', true])
+    }
+    assert.equal(Math.trunc(vaulter.position.x), 439, 'it jumps over the next one')
+    assert.equal(session(server).world.plants.get(pad)!.health, 300)
+})
+
+test('a dancer goes into the water dancing on: neither in nor out does it change what it plays', () => {
+    const { server, zombie } = swimmer('dancer')
+    const played: string[] = []
+    for (let tick = 0; tick < 3000 && !(zombie().sunk === 40 && zombie().poolHeight === undefined); tick++) {
+        const before = zombieBody(zombie())
+        server.tick()
+        if (zombie().poolHeight === undefined && zombie().sunk === 40) played.push(before.clip, zombieBody(zombie()).clip)
+    }
+    assert.deepEqual(played, [ZOMBIE_CLIPS.moonwalk, ZOMBIE_CLIPS.moonwalk], 'it moonwalks on as it is all the way in')
+})
+
+test('a dancer calls up no backup dancer where one would be over water, from dry ground or from the water', () => {
+    // The rows of the troupe it first calls up, from row `row` at x 600 (rows 2 and 3 are the pool's).
+    const calledUp = (row: number) => {
+        const { server } = swimmer('dancer', row, 600)
+        for (let tick = 0; tick < 3000; tick++) {
+            server.tick()
+            const ids = server.drainEvents().filter(event => event.type === 'dancerCalledUp').map(event => Number(event.data.entityId))
+            if (!ids.length) continue
+            return ids.map(id => session(server).world.zombies.get(id)!.position.row).sort()
+        }
+        return undefined
+    }
+    assert.deepEqual(calledUp(1), [0, 1, 1], 'on dry ground; none into the pool row below')
+    assert.deepEqual(calledUp(2), [1], 'in water, only the one above on dry ground')
+})
+
+test('a dancer calls up a backup dancer on the deck of a pool row, and waits for none where one would be over water', () => {
+    const calledUp = (row: number, x: number) => {
+        const { server, zombie } = swimmer('dancer', row, x), dancer = zombie() as Dancer
+        // It snaps its fingers here and now.
+        dancer.phaseTicks = 1
+        const places: number[][] = []
+        for (let tick = 0; tick < 1500 && !places.length; tick++) {
+            server.tick()
+            for (const event of server.drainEvents().filter(event => event.type === 'dancerCalledUp')) {
+                const { position } = session(server).world.zombies.get(Number(event.data.entityId))!
+                places.push([position.row, position.x])
+            }
+        }
+        // Past its hold, it goes by the beat, calling up what its troupe is missing (NeedsMoreBackupDancers).
+        for (let tick = 0; tick < 250; tick++) server.tick()
+        assert.notEqual(dancer.phase, 'hold')
+        return { places, missing: dancer.troupe!.filter(id => id === null).length, waits: dancer.summonTicks !== undefined }
+    }
+    assert.deepEqual(calledUp(1, 760), { places: [[0, 760], [2, 760], [1, 660], [1, 860]], missing: 0, waits: false }, 'one on the deck of the pool row below')
+    assert.deepEqual(calledUp(2, 760), { places: [[1, 760], [3, 760], [2, 860]], missing: 1, waits: false }, 'from the deck, none into the water ahead')
+    assert.deepEqual(calledUp(2, 600), { places: [[1, 600], [2, 700]], missing: 2, waits: false }, 'from the water, one on the deck behind')
+})
+
+test('any zombie goes into the water, one without a swim on its walk; a dancer and a pole vaulter too', () => {
+    for (const typeId of ['pole_vaulter', 'newspaper', 'dancer']) {
+        const { server, zombie } = swimmer(typeId)
+        for (let tick = 0; tick < 3000 && !(zombie().sunk === 40 && zombie().poolHeight === undefined); tick++) server.tick()
+        assert.equal(zombie().sunk, 40, typeId)
+        assert.notEqual(zombieBody(zombie()).clip, ZOMBIE_CLIPS.swim, typeId)
+    }
+})
+
+/** The zombie of `swimmer`, all the way into the water. */
+function swum(...args: Parameters<typeof swimmer>): ReturnType<typeof swimmer> {
+    const game = swimmer(...args)
+    for (let tick = 0; tick < 3000 && !(game.zombie().sunk === 40 && game.zombie().poolHeight === undefined); tick++) game.server.tick()
+    assert.equal(game.zombie().sunk, 40)
+    game.server.drainEvents()
+    return game
+}
+
+const TUBED = ['normal', 'flag', 'conehead', 'buckethead', 'screendoor']
+
+test('Zombie::LoadPlainZombieReanim: the plain zombies that come on in a pool row wear a ducky tube, no others and nowhere else', () => {
+    assert.deepEqual(Object.keys(definitions.zombies).filter(id => definitions.zombies[id].tube).sort(), TUBED.map(id => `pvz:${id}`).sort())
+    for (const typeId of Object.keys(definitions.zombies).map(id => id.slice(4))) {
+        const { server, zombie } = swimmer(typeId), worn = TUBED.includes(typeId) ? true : undefined
+        assert.deepEqual([zombie().tube, server.snapshot().zombies[0].tube], [worn, worn], `${typeId} in a pool row`)
+        assert.deepEqual([swimmer(typeId, 1).zombie().tube, swimmer(typeId, 5).zombie().tube], [undefined, undefined], `${typeId} elsewhere`)
+    }
+})
+
+test('one that can wear a ducky tube and has none walks, eats and dies in water as any without one', () => {
+    const { server, zombie } = swum('normal', 2, 700, 'notube'), clip = () => zombieBody(zombie()).clip
+    assert.ok(['walk', 'walk2'].includes(clip()), 'on its walk')
+    const pad = planting.createPlant(session(server), 'pvz:lilypad', 2, 7)
+    for (let tick = 0; tick < 1000 && zombie().state !== 'eating'; tick++) server.tick()
+    session(server).world.destroyEntity(pad)
+    for (let tick = 0; tick < 10 && zombie().state === 'eating'; tick++) server.tick()
+    assert.ok(['walk', 'walk2'].includes(clip()), 'and walks on after eating')
+    zombie().health = 0
+    server.tick()
+    assert.ok([ZOMBIE_CLIPS.death, ZOMBIE_CLIPS.death2, ZOMBIE_CLIPS.superLongDeath].includes(clip() as 'death'), clip())
+    // Zombie::UpdateDeath: its fall is heard on land alone (mInPool).
+    const falls = (game: IntegratedGameServer) => {
+        const heard: string[] = []
+        for (let tick = 0; tick < 1200 && [...session(game).world.zombies].length; tick++) {
+            game.tick()
+            heard.push(...game.drainEvents().map(event => event.type))
+        }
+        return heard.filter(type => type === 'zombieDying').length
+    }
+    server.drainEvents()
+    assert.equal(falls(server), 0)
+    const dry = swimmer('normal', 1)
+    dry.zombie().health = 0
+    assert.equal(falls(dry.server), 1)
+    const tubed = swum('normal', 2, 700, 'tube')
+    assert.equal(zombieBody(tubed.zombie()).clip, ZOMBIE_CLIPS.swim)
+    // A tube on land changes nothing it does there.
+    const land = swimmer('normal', 1, 700, 'tube')
+    assert.equal(land.zombie().tube, true)
+    for (let tick = 0; tick < 300; tick++) land.server.tick()
+    assert.deepEqual([land.zombie().sunk, ['walk', 'walk2'].includes(zombieBody(land.zombie()).clip)], [undefined, true])
+})
+
+test('a save keeps a ducky tube, and only on a zombie that can wear one', () => {
+    const { server } = swimmer('normal', 1, 700, 'tube')
+    const save = server.save() as unknown as { zombies: Array<{ typeId: string, tube?: unknown }> }
+    const restored = new IntegratedGameServer(definitions, levels)
+    restored.start({ ...options, save: save as unknown as JsonValue })
+    assert.equal(restored.snapshot().zombies[0].tube, true)
+    const start = (zombie: object) => new IntegratedGameServer(definitions, levels)
+        .start({ ...options, save: { ...save, zombies: save.zombies.map(saved => ({ ...saved, ...zombie })) } as unknown as JsonValue })
+    start({})
+    assert.throws(() => start({ tube: false }), /tube must be true/)
+    assert.throws(() => start({ typeId: 'pvz:newspaper' }), /invalid for the level/)
+})
+
+test('the football zombie swims all the way in, on a swim made from its run, as fast, and runs again as it comes out', () => {
+    const { clips } = definitions.zombies['pvz:football'].animation
+    assert.deepEqual([clips.swim.frames, clips.swim.ground], [clips.walk.frames, clips.walk.ground])
+    const { server, zombie } = swimmer('football'), clip = () => zombieBody(zombie()).clip
+    for (let tick = 0; tick < 1000 && zombie().sunk === undefined; tick++) server.tick()
+    assert.equal(clip(), ZOMBIE_CLIPS.walk, 'it runs as it goes down')
+    for (let tick = 0; tick < 40; tick++) server.tick()
+    assert.deepEqual([zombie().sunk, zombie().poolHeight, clip()], [40, undefined, ZOMBIE_CLIPS.swim])
+    // As fast as it runs on land: how far each goes over three rounds of its clip (30 frames at some 31.6 a second).
+    const land = swimmer('football', 1)
+    const goes = (game: typeof land) => {
+        const from = game.zombie().position.x
+        for (let tick = 0; tick < 285; tick++) game.server.tick()
+        return from - game.zombie().position.x
+    }
+    const swum = goes({ server, zombie }), run = goes(land)
+    assert.ok(swum > 90 && Math.abs(swum - run) < 3, `${swum} and ${run}`)
+    zombie().position.x = -4
+    for (let tick = 0; tick < 100 && zombie().poolHeight !== 'out'; tick++) server.tick()
+    assert.equal(clip(), ZOMBIE_CLIPS.walk)
+})

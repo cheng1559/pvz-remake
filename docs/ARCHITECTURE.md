@@ -531,7 +531,7 @@ The rest of the game asks the zombie what only its kind knows, knowing no kind:
 
 | Question | Methods | Examples |
 | --- | --- | --- |
-| How it comes on and sets off walking | constructor, `start`, `pickSpeed`, `setOffClip`, `walkAgain` | A pole vaulter runs holding its pole; an enraged newspaper zombie walks on its own walk. |
+| How it comes on and sets off walking | constructor, `start`, `pickSpeed`, `setOffClip`, `walkAgain`, `walkAgainAtWater` | A pole vaulter runs holding its pole; an enraged newspaper zombie walks on its own walk; a dancer dances on as it goes into water or comes out of it. |
 | What it does of its own each tick | `beforeTick`, `count`, `pauses`, `act` | A dancer's troupe's pace, its age and its dance; a newspaper zombie's gasp; a pole vaulter's vault. |
 | Whether and with what it eats | `eats`, `attackRect`, `passesPlant` | |
 | How it stops eating, walks and walks into the house | `stopEating`, `walks`, `intoHouse` | |
@@ -700,7 +700,7 @@ It draws a zombie's layers by its gameplay `animation`:
 | --- | --- | --- |
 | `FlagZombieView` | `flag` | The arm that holds its flag while it carries it (`parts.flagArm`), shown before any zombie's parts by `ownParts` |
 | `DancerView` | `dancer` | Moonwalking turned round, the leader's spotlight, coming up into a troupe, the disco music and the dirt of one called up |
-| `PoleVaulterView` | `polevaulter` | Taking its walk at once as it lands, mowed as it lands, the vault's sounds |
+| `PoleVaulterView` | `polevaulter` | Taking its walk at once as it lands, mowed as it lands, its foam as it jumps in water, the vault's sounds |
 | `NewspaperView` | `newspaper` | Its enraged clips and head, its roar |
 
 Numbers, movement and ability states stay with the server.

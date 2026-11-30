@@ -1,0 +1,80 @@
+import type { World } from '@/server/state/World'
+import type { AnimationRandom } from '@/shared/content/animation'
+import { type GameplayDefinitions, overWater, type ZombieDefinition } from '@/shared/content/gameplay'
+import { zombieTeam } from '@/shared/content/teams'
+import { EventQueueResource, emitServerEvent } from '../state/events'
+import { LevelStateResource } from '../state/resources'
+import { chillZombie } from './damage'
+import type { Zombie } from './Zombie'
+
+/**
+ * A zombie in water (Zombie::mInPool), which any zombie goes into, though the original's waves send only those of
+ * ZombieTypeCanGoInPool down a pool row: it sinks into it a pixel a tick, swims there if its body has a `swim`
+ * (Zombie.walkAgainAtWater), and comes up out of it as it reaches dry cells. Its body sits `sunk` below where it stands, the
+ * water hiding the rest (hitRects' swum).
+ */
+
+/** Zombie::UpdateZombiePool: how far a zombie of its full size goes down into the water (40, times its scale). */
+const POOL_DEPTH = 40
+const poolDepth = (definition: ZombieDefinition) => Math.trunc(POOL_DEPTH * (definition.scale ?? 1))
+
+/** Zombie::ApplyChill(true): how long a zombie frozen at the water's edge stays chilled, whatever froze its side. */
+const ICE_TRAP_CHILL_TICKS = 2000
+
+/**
+ * Zombie::UpdateZombiePool, as its tick's actions start: going in, it goes a pixel further down a tick to its depth,
+ * where it sets off swimming (StartWalkAnim); coming out, a pixel up a tick until it is out of the water.
+ */
+export function updatePool(zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
+    if (zombie.poolHeight === 'out') {
+        if (--zombie.sunk! > 0) return
+        delete zombie.sunk
+        delete zombie.poolHeight
+    } else if (zombie.poolHeight === 'in') {
+        const depth = poolDepth(definition)
+        if (++zombie.sunk! < depth) return
+        zombie.sunk = depth
+        delete zombie.poolHeight
+        // Going in it walked, never ate (CheckIfPreyCaught waits); a kind's own move (a vault) sets it off as it ends.
+        if (zombie.state === 'walking') zombie.walkAgainAtWater(random)
+    }
+}
+
+/**
+ * Zombie::CheckForPool, once it has walked or eaten, from `x` (Zombie::mX, where it stood as its tick began): over
+ * water (overWater), neither going in nor out already, nor in the air, it goes in with a splash
+ * (`zombieSplashed`), unless its side is frozen (LevelState.iceTrap), which freezes it on the edge as long as that and
+ * chills it; out of water it comes up out of it, walking again (StartWalkAnim), with a splash too.
+ */
+export function checkForPool(world: World, definitions: GameplayDefinitions, zombie: Zombie, x: number, random: AnimationRandom): void {
+    if (zombie.poolHeight !== undefined || zombie.state === 'airborne') return
+    const level = world.resources.get(LevelStateResource), water = overWater(level.board, zombie.position.row, x)
+    if (zombie.sunk === undefined && water) {
+        const frozen = level.iceTrap?.[zombieTeam(zombie)]
+        if (frozen) {
+            zombie.frozenTicks = frozen
+            chillZombie(world, definitions, zombie, ICE_TRAP_CHILL_TICKS)
+            return
+        }
+        zombie.poolHeight = 'in'
+        zombie.sunk = 0
+        poolSplash(world, zombie, x, true)
+    } else if (zombie.sunk !== undefined && !water) {
+        zombie.poolHeight = 'out'
+        if (zombie.state === 'walking') zombie.walkAgainAtWater(random)
+        poolSplash(world, zombie, x, false)
+    }
+}
+
+/**
+ * Zombie::PoolSplash: REANIM_SPLASH and PARTICLE_PLANTING_POOL where it is (Zombie::mX, mY), with FOLEY_ZOMBIESPLASH
+ * going `into` the water and FOLEY_PLANT_WATER coming out (`zombieSplashed`). Coming down into it from a `jump`, it
+ * splashes at its landing's `x` as the dolphin rider does (UpdateZombieDolphinRider).
+ */
+export function poolSplash(world: World, zombie: Zombie, x: number, into: boolean, jump = false): void {
+    const { position } = zombie
+    emitServerEvent(world.resources.get(EventQueueResource), 'zombieSplashed', {
+        entityId: zombie.id, typeId: zombie.typeId, x, y: Math.trunc(position.y), row: position.row, into,
+        ...jump ? { jump: true } : {},
+    })
+}

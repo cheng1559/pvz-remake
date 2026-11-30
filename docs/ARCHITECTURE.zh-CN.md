@@ -533,7 +533,7 @@ flowchart LR
 
 | 问题 | 方法 | 示例 |
 | --- | --- | --- |
-| 如何登场、如何开始行走 | 构造函数、`start`、`pickSpeed`、`setOffClip`、`walkAgain` | 撑杆僵尸持杆奔跑；暴怒的读报僵尸使用自己的行走片段。 |
+| 如何登场、如何开始行走 | 构造函数、`start`、`pickSpeed`、`setOffClip`、`walkAgain`、`walkAgainAtWater` | 撑杆僵尸持杆奔跑；暴怒的读报僵尸使用自己的行走片段；舞者下水或上岸时继续跳舞。 |
 | 每个逻辑步自己做什么 | `beforeTick`、`count`、`pauses`、`act` | 舞者僵尸伴舞队的节奏、它的年龄和舞蹈；读报僵尸的喘息；撑杆僵尸的撑杆跳。 |
 | 是否啃食、用什么范围啃食 | `eats`、`attackRect`、`passesPlant` | |
 | 如何停止啃食、如何行走、如何走进房子 | `stopEating`、`walks`、`intoHouse` | |
@@ -702,7 +702,7 @@ flowchart LR
 | --- | --- | --- |
 | `FlagZombieView` | `flag` | 举旗期间握旗的手臂（`parts.flagArm`），通过 `ownParts` 先于所有僵尸共有的部件显示 |
 | `DancerView` | `dancer` | 朝向相反的太空步、领舞者的聚光灯、伴舞从地下钻出加入队伍、迪斯科音乐，以及被召唤者钻出时的泥土 |
-| `PoleVaulterView` | `polevaulter` | 落地时立即切换为行走、落地时被碾压、撑杆跳的音效 |
+| `PoleVaulterView` | `polevaulter` | 落地时立即切换为行走、落地时被碾压、在水里跳跃时的水沫、撑杆跳的音效 |
 | `NewspaperView` | `newspaper` | 暴怒时的片段和头部、怒吼声 |
 
 数值、移动和能力状态都留在服务端。

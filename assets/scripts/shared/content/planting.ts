@@ -72,7 +72,7 @@ export function canShovel(plants: GameplayDefinitions['plants'], plant: { readon
 /** What a planting decision reads of a lawn: the server builds one over its World, the client over a WorldSnapshot (snapshotLawn). */
 export interface PlantingLawn {
     readonly level: LevelDefinition
-    readonly board: Pick<BoardDefinition, 'rows' | 'columns' | 'waterRows'>
+    readonly board: Pick<BoardDefinition, 'rows' | 'columns' | 'water'>
     /** The level's rule, for its share of the decision. */
     readonly rule?: LevelPlantingRule
     /** `/plantanywhere` (DebugRules.plantAnywhere): any seed goes into any cell of the board. */

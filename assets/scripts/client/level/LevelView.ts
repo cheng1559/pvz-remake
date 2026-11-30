@@ -320,7 +320,7 @@ export class LevelView {
             if (content.definitions.plants[seed.id].nocturnal && !boardDefinition.times[view?.time ?? time].night) return 'NOCTURNAL_WARNING'
             if (seed.placement === 'grave' && !level.graves?.length) return 'NOT_RECOMMENDED_FOR_LEVEL'
             // StageHasPool: a board with water.
-            if (seed.placement === 'water' && !boardDefinition.waterRows?.length) return 'NOT_RECOMMENDED_FOR_LEVEL'
+            if (seed.placement === 'water' && !boardDefinition.water) return 'NOT_RECOMMENDED_FOR_LEVEL'
             return undefined
         }, { almanac: player.almanacZombies !== undefined, store: player.store }, cheatSeedEntries(content.definitions, everySeed), true)
         chooser.placeBefore(cursorLayer)
