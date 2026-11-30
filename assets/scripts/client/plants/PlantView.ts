@@ -19,6 +19,7 @@ import { PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect, type Terra
 import { animateCurveFloat } from '@/shared/content/animation'
 import { PLANT_WAKE_TICKS } from '@/shared/content/plantKinds'
 import { plantAttack, plantRectAt } from '@/shared/content/hitRects'
+import { plantInWater } from '@/shared/content/planting'
 import { type ReanimKeyframe, sampleReanimTrack } from '@/shared/content/reanim'
 export type { LayerShown } from '@/client/view/layerPlayback'
 import { isAboveRows, renderOrder } from '@/shared/content/renderOrder'
@@ -316,7 +317,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
     sync(plant: PlantSnapshot, world: WorldSnapshot): void {
         const { node } = this.context
         this.flash = this.flashed(plant, world.gameplayTick)
-        this.syncFrozen(plant)
+        this.syncFrozen(plant, world)
         // A mowed plant stays as it stood.
         if (plant.state === 'mowered') { this.squash(plant); return }
         // A plant on the zombies' side faces left, mirrored across its width. In water it floats, its shadow with it
@@ -345,13 +346,14 @@ export class PlantView implements EntityView<PlantSnapshot> {
     }
 
     /**
-     * A frozen plant in its ice, which is in its node, so it turns with it (a mowed plant has none); what plays on it
+     * A frozen plant in its ice, which is in its node, so it turns with it (a mowed plant has none, nor one in water,
+     * plantInWater, as a zombie there: Zombie::DrawIceTrap); what plays on it
      * stands still with it, as its animation does on the server: the particles that belong to it (a grave buster's
      * chewing, a Mod's), looked at every frame it is frozen and once more as it thaws.
      */
-    private syncFrozen(plant: PlantSnapshot): void {
-        const frozen = !!plant.frozen
-        this.ice?.sync(frozen)
+    private syncFrozen(plant: PlantSnapshot, world: WorldSnapshot): void {
+        const frozen = !!plant.frozen, { content, stage } = this.context
+        this.ice?.sync(frozen && !plantInWater(content.definitions.plants, stage!.terrain, world.plants, plant))
         if (!frozen && !this.particlesPaused) return
         for (const player of this.context.node.getComponentsInChildren(ParticlePlayer)) player.setPaused(frozen)
         this.particlesPaused = frozen

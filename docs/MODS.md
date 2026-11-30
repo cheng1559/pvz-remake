@@ -367,7 +367,7 @@ The `scaredyshroom` kind is a shooter with a `fright` ability as well (`Plant::U
 `fuse: { ticks, explosion or freeze }` takes one of the two:
 
 - `explosion` is the Cherry Bomb's blast. It can add `crater: { ticks }`, which leaves a crater lasting `ticks` in the plant's cell after the blast (the Doom-shroom); the crater belongs to the plant's side.
-- `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` is the Ice-shroom's freeze. When the fuse burns out, it freezes every hostile plant and zombie for a time within the `ticks` range (`coldTicks` for those already chilled or frozen; a zombie in water for `waterTicks` either way, when given), chills them for `chillTicks`, and deals `damage` (through zombies' shields); the board records the frozen side for `boardTicks`.
+- `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` is the Ice-shroom's freeze. When the fuse burns out, it freezes every hostile plant and zombie for a time within the `ticks` range (`coldTicks` for those already chilled or frozen; a zombie in water and a plant there, not on a Lily Pad, for `waterTicks` either way, when given), chills them for `chillTicks`, and deals `damage` (through zombies' shields); the board records the frozen side for `boardTicks`.
 - A nocturnal plant's fuse does not burn while it sleeps, and zombies eat it as usual.
 
 #### Chill and freeze immunity

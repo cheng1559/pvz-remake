@@ -19,6 +19,7 @@ import * as renderOrderModule from '@/shared/content/renderOrder'
 import * as zombieAnimationModule from '@/shared/content/zombieAnimation'
 import * as teamsModule from '@/shared/content/teams'
 import * as hitRectsModule from '@/shared/content/hitRects'
+import * as plantingModule from '@/shared/content/planting'
 import * as zombieStatesModule from '@/shared/content/zombieStates'
 import * as presentationModule from '@/shared/content/presentation'
 import { readBaseContent, readGameplaySource } from '../../tools/mod/content'
@@ -1553,6 +1554,21 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
     assert.deepEqual([at(GraveBusterView, 2, 4, [grave]), at(GraveBusterView, 2), at(GraveBusterView, 2, 8), at(GraveBusterView, 2, 0), at(GraveBusterView, 1, 8, [{ ...grave, row: 1 }])],
         [[0, 35], [0, 35], [-5, 35], [5, 35], [0, 0]])
     assert.deepEqual([at(plants.PlantView, 2, 4, [grave]), at(plants.PlantView, 2, 8)], [[0, 1.5], [0, 1.5]])
+})
+
+test('a frozen plant in water is drawn without its block of ice, as a zombie there; one on a lily pad or on land in it', () => {
+    const { PlantView } = loadClientModule('plants/PlantView', { '@/shared/content/planting': plantingModule })
+    const plants = { 'test:pad': { layer: 'under' }, 'test:shooter': {}, 'test:nut': { occupiesCell: false } }
+    const plant = (typeId: string, row: number, column: number, more: object = {}) => ({ typeId: `test:${typeId}`, state: 'idle', row, column, frozen: true, ...more })
+    const pad = plant('pad', 2, 1), held = plant('pad', 2, 2), shooter = plant('shooter', 2, 2), bare = plant('shooter', 3, 4), dry = plant('pad', 1, 1), land = plant('shooter', 0, 1)
+    const world = { plants: [pad, held, shooter, bare, dry, land] }, shown: boolean[] = [], paused: boolean[] = []
+    const view = Object.assign(Object.create(PlantView.prototype), { ice: { sync: (on: boolean) => shown.push(on) }, context: {
+        content: { definitions: { plants } }, stage: { terrain: waterRows(2, 3) }, node: { getComponentsInChildren: () => [{ setPaused: (on: boolean) => paused.push(on) }] } } })
+    for (const each of world.plants) view.syncFrozen(each, world)
+    assert.deepEqual(shown.splice(0), [false, false, true, false, true, true])
+    assert.deepEqual(paused, world.plants.map(() => true), 'what plays on it stands still all the same')
+    for (const each of world.plants) view.syncFrozen({ ...each, frozen: undefined }, world)
+    assert.ok(shown.every(on => !on))
 })
 
 test("a seed over the pool is previewed as far off its edges as its grave or grave buster goes, only the buster as low", () => {

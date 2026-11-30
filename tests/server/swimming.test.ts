@@ -481,6 +481,32 @@ function graves(cells: Array<[number, number, string?]>): IntegratedGameServer {
     return server
 }
 
+test('an ice-shroom freezes a plant in water as a zombie there, for 300 whatever it was; one on a lily pad as on land', () => {
+    const freeze = definitions.plants['pvz:iceshroom'].fuse!.freeze!, between = (ticks: number, { min, max }: { min: number, max: number }) => ticks >= min && ticks <= max
+    const server = swimmer().server, game = session(server), { world } = game
+    const put = (id: string, row: number, column: number, team?: 'zombies') => planting.createPlant(game, `pvz:${id}`, row, column, team)
+    const pad = put('lilypad', 2, 1), held = put('lilypad', 2, 2), shooter = put('peashooter', 2, 2), dying = put('lilypad', 3, 4), onDying = put('wallnut', 3, 4)
+    const cold = put('lilypad', 3, 1), coldShooter = put('peashooter', 1, 1), dry = put('lilypad', 1, 2), bare = put('peashooter', 2, 5), bomb = put('cherrybomb', 2, 6)
+    const theirs = put('lilypad', 2, 7, 'zombies')
+    for (const id of [cold, coldShooter]) world.plants.get(id)!.chilledTicks = 500
+    world.plants.get(dying)!.health = freeze.damage
+    freezeHostiles(world, definitions, 'zombies', freeze, world)
+    const frozen = (id: number) => world.plants.get(id)?.frozenTicks
+    assert.deepEqual([pad, held, cold, bare].map(frozen), [300, 300, 300, 300], 'in water, and one put there with no pad under it')
+    for (const id of [shooter, onDying, dry]) assert.ok(between(frozen(id)!, freeze.ticks), `on a pad, or a pad on land: ${frozen(id)}`)
+    assert.ok(between(frozen(coldShooter)!, freeze.coldTicks))
+    assert.equal(world.plants.get(dying), undefined, 'the ice took the pad, which held it as it froze')
+    assert.deepEqual([frozen(bomb), world.plants.get(bomb)!.chilledTicks], [undefined, freeze.chillTicks], 'kept from the ice, in water too')
+    assert.equal(frozen(theirs), undefined, 'of its own side')
+    for (const id of [pad, shooter, bare]) assert.equal(world.plants.get(id)!.chilledTicks, freeze.chillTicks)
+    assert.equal(world.plants.get(pad)!.health, 300 - freeze.damage)
+    // A freeze that says nothing of water freezes it as on land.
+    const { waterTicks: _, ...anywhere } = freeze, other = swimmer().server
+    const lone = planting.createPlant(session(other), 'pvz:lilypad', 2, 1)
+    freezeHostiles(session(other).world, definitions, 'zombies', anywhere, session(other).world)
+    assert.ok(between(session(other).world.plants.get(lone)!.frozenTicks!, freeze.ticks))
+})
+
 test('Zombie::RiseFromGrave in the pool: out of a grave in water it comes up swimming, over 50 ticks, with seaweed, and splashes but once', () => {
     const server = graves([[2, 4], [1, 4]]), { world } = session(server)
     assert.equal(executeDebugGameCommand(session(server), { name: 'gravezombies', args: [] }).ok, true)

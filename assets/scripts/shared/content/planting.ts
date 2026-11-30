@@ -64,6 +64,16 @@ export function cellPlant<T extends CellPlant>(plants: GameplayDefinitions['plan
     return layer === undefined ? under : undefined
 }
 
+/**
+ * A plant in water itself, holding a cell of water with no lily pad under it: the pad, and what is planted in water. One on
+ * a pad is on the pad.
+ */
+export function plantInWater(plants: GameplayDefinitions['plants'], terrain: TerrainTable, lawn: readonly CellPlant[], plant: CellPlant): boolean {
+    const { row, column } = plant
+    return isWaterCell(terrain, row, column) && holdsCell(plants, plant, row, column)
+        && (plantLayer(plants[plant.typeId]) === 'under' || !cellPlant(plants, lawn, row, column, 'under'))
+}
+
 /** Board::ToolHitTestHelper: the shovel digs up a cell's plant, but neither a grave buster nor a plant on the zombies' side. */
 export function canShovel(plants: GameplayDefinitions['plants'], plant: { readonly typeId: string, readonly team?: Team }): boolean {
     return !plants[plant.typeId].graveBuster && plantTeam(plant) === 'plants'

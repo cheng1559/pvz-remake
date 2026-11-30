@@ -1,5 +1,6 @@
 import type { EntityRemover, GameSystem, World } from '@/server/state/World'
 import type { FreezeDefinition, GameplayDefinitions } from '@/shared/content/gameplay'
+import { plantInWater } from '@/shared/content/planting'
 import { isHostile, plantTeam, type Team, zombieTeam } from '@/shared/content/teams'
 import { plantCanBeChilled, plantCanBeFrozen, zombieCanBeChilled, zombieCanBeFrozen } from './cold'
 import { TEAMS } from '@/shared/protocol'
@@ -10,7 +11,7 @@ import { EventQueueResource, emitServerEvent } from '../state/events'
 import { chillZombie, damageZombie } from '../zombies/damage'
 import { chillPlant } from '../plants/chill'
 import { damagePlant } from '../plants/damage'
-import { plantInPlay, plantsInPlay } from '../level/lawn'
+import { lawnPlants, plantInPlay } from '../level/lawn'
 
 /**
  * Plant::DoSpecial for a plant that freezes (the ice-shroom): FOLEY_FROZEN and PARTICLE_ICE_TRAP where it stands
@@ -35,11 +36,15 @@ export function freezeHostiles(world: World, definitions: GameplayDefinitions, t
     for (const zombie of world.zombies) {
         if (isHostile(zombieTeam(zombie), team)) freezeZombie(world, definitions, zombie, freeze, remover)
     }
-    for (const plant of plantsInPlay(world)) {
-        if (isHostile(plantTeam(plant), team)) freezePlant(world, definitions, plant, freeze, remover)
+    const level = world.resources.get(LevelStateResource)
+    // As they stood: a lily pad the ice takes holds what is on it up to the last.
+    const lawn = lawnPlants(world)
+    for (const cell of lawn) {
+        const plant = plantInPlay(world, cell.id)
+        if (!plant || !isHostile(plantTeam(plant), team)) continue
+        freezePlant(world, definitions, plant, freeze, plantInWater(definitions.plants, level.terrain, lawn, cell), remover)
     }
     if (freeze.boardTicks <= 0) return
-    const level = world.resources.get(LevelStateResource)
     level.iceTrap = { ...level.iceTrap }
     for (const side of TEAMS) if (isHostile(side, team)) level.iceTrap[side] = freeze.boardTicks
 }
@@ -55,25 +60,27 @@ function freezeZombie(world: World, definitions: GameplayDefinitions, zombie: Zo
     const cold = zombie.chilledTicks > 0 || zombie.frozenTicks !== undefined
     if (freeze.chillTicks > 0) chillZombie(world, definitions, zombie, freeze.chillTicks)
     if (!zombieCanBeFrozen(zombie, definition)) return
-    zombie.frozenTicks = (zombie.sunk !== undefined ? freeze.waterTicks : undefined) ?? frozenTicks(world, freeze, cold)
+    zombie.frozenTicks = frozenTicks(world, freeze, cold, zombie.sunk !== undefined)
     if (freeze.damage > 0) damageZombie(world, definitions, zombie.id, freeze.damage, { bypassShield: true }, remover)
 }
 
 /**
- * Not in the original: a plant frozen as a zombie is, chilled for as long, frozen for as long and hurt as much (flashing
- * as a hostile plant's hit does); frozen, it does nothing (plants/chill.ts). One its type keeps from the ice is only
- * chilled, and one kept from the cold not even that (server/combat/cold.ts).
+ * Not in the original: a plant frozen as a zombie is, chilled for as long, frozen for as long, one in water (plantInWater)
+ * as a zombie there, and hurt as much (flashing as a hostile plant's hit does); frozen, it does nothing
+ * (plants/chill.ts). One its type keeps from the ice is only chilled, and one kept from the cold not even that
+ * (server/combat/cold.ts).
  */
-function freezePlant(world: World, definitions: GameplayDefinitions, plant: Plant, freeze: FreezeDefinition, remover: EntityRemover): void {
+function freezePlant(world: World, definitions: GameplayDefinitions, plant: Plant, freeze: FreezeDefinition, inWater: boolean, remover: EntityRemover): void {
     if (!plantCanBeChilled(plant)) return
     const cold = plant.chilledTicks > 0 || plant.frozenTicks !== undefined
     if (freeze.chillTicks > 0) chillPlant(world, definitions, plant, freeze.chillTicks)
     if (!plantCanBeFrozen(plant)) return
-    plant.frozenTicks = frozenTicks(world, freeze, cold)
+    plant.frozenTicks = frozenTicks(world, freeze, cold, inWater)
     if (freeze.damage > 0) damagePlant(world, definitions, plant.id, freeze.damage, remover)
 }
 
-function frozenTicks(world: World, freeze: FreezeDefinition, cold: boolean): number {
+function frozenTicks(world: World, freeze: FreezeDefinition, cold: boolean, inWater: boolean): number {
+    if (inWater && freeze.waterTicks !== undefined) return freeze.waterTicks
     const { min, max } = cold ? freeze.coldTicks : freeze.ticks
     return world.resources.get(RandomResource).integer(min, max)
 }
