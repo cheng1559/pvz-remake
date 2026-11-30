@@ -202,11 +202,11 @@ export function updateHeadlessZombie(world: World, definitions: GameplayDefiniti
 }
 
 /**
- * Zombie::MowDown: a mower flattens a zombie standing on the lawn; one dying, burned, in the air (`airborne`) or still
- * rising from a grave cannot be flattened as it stands, and goes in a puff instead.
+ * Zombie::MowDown: a mower flattens a zombie standing on the lawn; one dying, burned, in the air (`airborne`), still
+ * rising from a grave or in water (mInPool) cannot be flattened as it stands, and goes in a puff instead.
  */
 export function isFlattenableZombie(zombie: Zombie): boolean {
-    return zombie.state !== 'dying' && zombie.state !== 'burned' && zombie.state !== 'airborne' && !zombie.riseTicks
+    return zombie.state !== 'dying' && zombie.state !== 'burned' && zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined
 }
 
 /**

@@ -263,13 +263,14 @@ export interface ExplosionDefinition {
 
 /**
  * Plant::IceZombies and Zombie::HitIceTrap: every plant and zombie hostile to the plant is frozen where it is, for
- * `ticks`, or `coldTicks` if it was chilled or frozen already, chilled for `chillTicks` (or what it had left, if longer)
- * and takes `damage` (through a zombie's shield); the board keeps the side frozen for `boardTicks`
- * (Board::mIceTrapCounter).
+ * `ticks`, or `coldTicks` if it was chilled or frozen already, a zombie in water for `waterTicks` either way (as on land
+ * when left out), chilled for `chillTicks` (or what it had left, if longer) and takes `damage` (through a zombie's
+ * shield); the board keeps the side frozen for `boardTicks` (Board::mIceTrapCounter).
  */
 export interface FreezeDefinition {
     ticks: { min: number; max: number }
     coldTicks: { min: number; max: number }
+    waterTicks?: number
     chillTicks: number
     damage: number
     boardTicks: number

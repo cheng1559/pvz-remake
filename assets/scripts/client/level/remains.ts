@@ -2,7 +2,18 @@ import type { StageEvent } from '@/client/level/LevelStage'
 import { boardToLayer } from '@/client/level/LevelStage'
 import { clipNamed, prepareClips, showClip } from '@/client/reanim/clips'
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
+import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { uiNode } from '@/client/view/uiNode'
+
+/**
+ * What a mower takes without flattening it (Zombie::MowDown): REANIM_PUFF two above it and the mower's cloud one above,
+ * with the splat, for a zombie at (`x`, `y`), among what is drawn with `entityId`.
+ */
+export function mowerPuff(stage: Parameters<StageEvent>[0], x: number, y: number, order: number, entityId: number): void {
+    void SoundSystem.play(SoundEffect.Splat, { foley: true })
+    stage.particle('pvz:mowercloud', x + 110, y, order + 1)
+    playRemains(stage, 'MowerPuff', 'pvz:puff', x, y, order + 2, entityId)
+}
 
 /** How a clip of playRemains is drawn: faster or slower by a factor, turned round, at its size or another. */
 export interface RemainsLook { rateScale?: number, mirrored?: boolean, scaleX?: number, scaleY?: number }

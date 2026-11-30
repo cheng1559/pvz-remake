@@ -45,8 +45,8 @@ export function freezeHostiles(world: World, definitions: GameplayDefinitions, t
 }
 
 /**
- * Zombie::HitIceTrap: chilled (ApplyChill), then frozen for its time, shorter for one cold already, and hurt through
- * its shield. Zombie::CanBeChilled spares one dying or rising from a grave, or kept from the cold by its type; one its
+ * Zombie::HitIceTrap: chilled (ApplyChill), then frozen for its time, shorter for one cold already and a set one in water
+ * (mInPool), and hurt through its shield. Zombie::CanBeChilled spares one dying or rising from a grave, or kept from the cold by its type; one its
  * type keeps from the ice (CanBeFrozen: a pole vaulter in the air) is only chilled (server/combat/cold.ts).
  */
 function freezeZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie, freeze: FreezeDefinition, remover: EntityRemover): void {
@@ -55,7 +55,7 @@ function freezeZombie(world: World, definitions: GameplayDefinitions, zombie: Zo
     const cold = zombie.chilledTicks > 0 || zombie.frozenTicks !== undefined
     if (freeze.chillTicks > 0) chillZombie(world, definitions, zombie, freeze.chillTicks)
     if (!zombieCanBeFrozen(zombie, definition)) return
-    zombie.frozenTicks = frozenTicks(world, freeze, cold)
+    zombie.frozenTicks = (zombie.sunk !== undefined ? freeze.waterTicks : undefined) ?? frozenTicks(world, freeze, cold)
     if (freeze.damage > 0) damageZombie(world, definitions, zombie.id, freeze.damage, { bypassShield: true }, remover)
 }
 

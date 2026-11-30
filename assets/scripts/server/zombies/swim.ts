@@ -16,7 +16,7 @@ import type { Zombie } from './Zombie'
  */
 
 /** Zombie::UpdateZombiePool: how far a zombie of its full size goes down into the water (40, times its scale). */
-const POOL_DEPTH = 40
+export const POOL_DEPTH = 40
 const poolDepth = (definition: ZombieDefinition) => Math.trunc(POOL_DEPTH * (definition.scale ?? 1))
 
 /** Zombie::ApplyChill(true): how long a zombie frozen at the water's edge stays chilled, whatever froze its side. */

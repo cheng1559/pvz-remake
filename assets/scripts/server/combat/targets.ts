@@ -45,6 +45,12 @@ export function hostilePlants(world: World, definitions: GameplayDefinitions, te
     return targets
 }
 
+/** The plants stacked on a plant's cell, itself among them; one that holds no cell (a rolling nut) is stacked with none. */
+export function stackOf(world: World, plants: GameplayDefinitions['plants'], plant: Plant): Plant[] {
+    const holds = (other: Plant) => plants[other.typeId].occupiesCell !== false && other.position.row === plant.position.row && other.column === plant.column
+    return holds(plant) ? [...plantsInPlay(world)].filter(holds) : [plant]
+}
+
 /**
  * Board::GetTopPlantAt: an attack that meets a plant on a row takes the top one (liesOver) of those stacked on its cell,
  * reached or not, of the row's `candidates` in slot order, that it `takes`. One that holds no cell (a rolling nut) is

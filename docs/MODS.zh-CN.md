@@ -369,7 +369,7 @@ my-mod/
 `fuse: { ticks, explosion or freeze }` 二者取其一：
 
 - `explosion` 是樱桃炸弹的爆炸。可以附加 `crater: { ticks }`，爆炸后在植物所在格子留下持续 `ticks` 的弹坑（末日菇）；弹坑属于植物所在的阵营。
-- `freeze: { ticks, coldTicks, chillTicks, damage, boardTicks }` 是冰川菇的冰冻。引信燃尽时，所有敌对植物和僵尸被冰冻 `ticks` 区间内的一段时间（已减速或已冰冻者为 `coldTicks`），随后减速 `chillTicks`，并受到 `damage` 伤害（穿透僵尸的护具）；场地会在 `boardTicks` 内记录被冰冻的一方。
+- `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` 是冰川菇的冰冻。引信燃尽时，所有敌对植物和僵尸被冰冻 `ticks` 区间内的一段时间（已减速或已冰冻者为 `coldTicks`；写了 `waterTicks` 时，水里的僵尸一律冻这么久），随后减速 `chillTicks`，并受到 `damage` 伤害（穿透僵尸的护具）；场地会在 `boardTicks` 内记录被冰冻的一方。
 - 夜间植物睡着时引信不会燃烧，僵尸照常啃食它。
 
 #### 减速与冰冻免疫

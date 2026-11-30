@@ -94,8 +94,9 @@ export interface LevelState {
     result: 'playing' | 'won' | 'lost'
     paused: boolean
     /**
-     * Board::mIceTrapCounter: ticks left since an ice-shroom froze a side, by the side frozen (see combat/freeze.ts).
-     * What waits on it (the original's zombies from the pool and the sky, a zombie stepping into the pool) is not yet in.
+     * Board::mIceTrapCounter: ticks left since an ice-shroom froze a side, by the side frozen (see combat/freeze.ts),
+     * which a zombie stepping into the pool waits on (checkForPool). The original's zombies from the pool and the sky,
+     * which do too, are not yet in.
      */
     iceTrap?: Partial<Record<Team, number>>
 }

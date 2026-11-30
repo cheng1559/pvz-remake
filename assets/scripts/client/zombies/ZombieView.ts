@@ -29,7 +29,7 @@ import { MIRRORED_SHIFT, riseDirt, ZOMBIE_PIVOT, ZOMBIE_REANIM_OFFSET, zombiePar
 import { IceTrapView } from '@/client/view/IceTrapView'
 import { foamPlayer, seekFoam } from '@/client/view/waterFoam'
 import { ZombieSeaweed } from './ZombieSeaweed'
-import { playRemains } from '@/client/level/remains'
+import { mowerPuff, playRemains } from '@/client/level/remains'
 import { JUMP_SPLASH, POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 
 /** Sprites a zombie swaps in as it takes damage, by ID: dented helms and shields, the bare arm, the enraged head. */
@@ -110,6 +110,9 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     private imageUp = 0
     /** The plain swimmer's foam round it in water, and under its shield's middle (syncFoam); each made the first time it shows. */
     private foam?: ReanimPlayer
+    /** The tick its foam was last shown at, and the ticks it stood still (syncFoam). */
+    private foamSeen?: number
+    private foamStill = 0
     private shieldFoam?: ReanimPlayer
     /** The seaweed on it, once it is drawn with it (syncSeaweed). */
     private seaweed?: ZombieSeaweed
@@ -207,8 +210,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         this.latestZombie = zombie
         this.flash = this.context.stage?.flashes.zombie(zombie.entityId, world.gameplayTick) ?? NO_FLASH
         this.syncFacing(zombie)
-        // Its ice turns with it, across its width as what falls off it does.
-        this.ice?.sync(!!zombie.frozen, this.mirrored ? ZOMBIE_WIDTH : undefined)
+        // Its ice turns with it, across its width as what falls off it does; none in water (Zombie::DrawIceTrap, mInPool).
+        this.ice?.sync(!!zombie.frozen && zombie.sunk === undefined, this.mirrored ? ZOMBIE_WIDTH : undefined)
         // Zombie::PlayDeathAnim removes the surprise mark (AttachmentReanimTypeDie).
         if (zombie.state === 'dying' || zombie.state === 'mowered') {
             for (const armor of [this.presentation.helm, this.presentation.shield]) {
@@ -250,7 +253,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /**
      * In water, the plain swimmer's foam (`pvz:zombie-foam`) over the body, whole and untinted, its frame by the level's
-     * ticks as each zombie's own (standing still with them). One without a ducky tube has it round its body
+     * ticks as each zombie's own (standing still with them, and with the zombie frozen, as a swim's does). One without a ducky tube has it round its body
      * (ZombiePresentationDefinition.water), drawn as its body is: where, at its size, turned or not; at the water's line.
      * A shield with foam of its own (`waterFoam`) has another under its middle, while it is worn and the body has foam:
      * that one, or its clip's on a tube (ZombieParts.pool's `water`, a swim's). As one with a tube has its swim, one
@@ -266,8 +269,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const own = !!body && !pool
         const foamed = own || !!body && !!pool && pool.water.some(track => body.trackIds.includes(track))
         const shielded = foamed && !!shield?.waterFoam && zombie.shieldHealth > 0 && body!.trackIds.includes(shield.track)
-        this.foam = this.syncFoamPlayer(this.foam, own, zombie, tick, shift)
-        this.shieldFoam = this.syncFoamPlayer(this.shieldFoam, shielded, zombie, tick + SHIELD_FOAM_PHASE_TICKS, shift, shield?.track)
+        if (zombie.frozen && this.foamSeen !== undefined) this.foamStill += tick - this.foamSeen
+        this.foamSeen = tick
+        const at = tick - this.foamStill
+        this.foam = this.syncFoamPlayer(this.foam, own, zombie, at, shift)
+        this.shieldFoam = this.syncFoamPlayer(this.shieldFoam, shielded, zombie, at + SHIELD_FOAM_PHASE_TICKS, shift, shield?.track)
     }
 
     /**
@@ -1026,14 +1032,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         playRemains(stage, 'CharredZombie', 'pvz:charred', x + (mirrored ? CHARRED_MIRRORED_SHIFT : 0), y, order, entityId, { rateScale: rate, mirrored })
     }
 
-    /** Zombie::MowDown for a zombie that is not flattened: REANIM_PUFF two above it and the mower's cloud one above, with the splat. */
+    /** Zombie::MowDown for a zombie that is not flattened (mowerPuff). */
     static readonly puffed: StageEvent = (stage, event) => {
         const { x, y, row, zombieId, typeId } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof zombieId !== 'number') return
-        void SoundSystem.play(SoundEffect.Splat, { foley: true })
-        const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined)
-        stage.particle('pvz:mowercloud', x + 110, y, order + 1)
-        playRemains(stage, 'MowerPuff', 'pvz:puff', x, y, order + 2, zombieId)
+        mowerPuff(stage, x, y, stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined), zombieId)
     }
 
     /**

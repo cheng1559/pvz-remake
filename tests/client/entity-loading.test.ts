@@ -481,6 +481,11 @@ test('a mowed zombie keeps its shadow; one falling, vaulting, coming up or burne
         syncFoam: ({ state }: { state: string }) => foamed.push(state),
     })
     const foamed: string[] = []
+    const iced: boolean[] = []
+    const ice = (zombie: object) => {
+        view.sync({ state: 'walking', x: 100, y: 200, animations: { body: { clip: 'walk', time: 0, rate: 12 } }, hasHead: true, ...zombie }, { result: 'playing' })
+        return iced.pop()
+    }
     const shadow = (state: string, riseTicks?: number) => {
         view.sync({ state, riseTicks, x: 100, y: 200, animations: { body: { clip: 'walk', time: 0, rate: 12 } }, hasHead: true }, { result: 'playing' })
         return view.shadowNode.active
@@ -488,6 +493,9 @@ test('a mowed zombie keeps its shadow; one falling, vaulting, coming up or burne
     assert.deepEqual([shadow('walking'), shadow('mowered'), shadow('dying'), shadow('airborne'), shadow('walking', 50), shadow('burned')],
         [true, true, false, false, false, false])
     assert.deepEqual(foamed, ['walking', 'mowered', 'dying', 'airborne', 'walking', 'burned'], 'the foam of each is kept up, a mowed one put away too')
+    // Zombie::DrawIceTrap: the ice of a frozen one, but none in water.
+    Object.assign(view, { ice: { sync: (frozen: boolean) => iced.push(frozen) } })
+    assert.deepEqual([ice({}), ice({ frozen: true }), ice({ frozen: true, sunk: 40 }), ice({ frozen: true, sunk: 3, poolHeight: 'out' })], [false, true, false, false])
 })
 
 test('the presentation is built once from the base archive and the running Mods, its foley goes to the sound system and its particle limits to the particle players', async () => {
@@ -687,6 +695,27 @@ test("the foam of a zombie without a tube goes with its body, as far on as its p
     assert.deepEqual([foam('pvz:pole_vaulter'), foam('pvz:football')], [{ x: 16, y: -40 }, { x: 31.5, y: -40 }])
     assert.deepEqual([foam('pvz:pole_vaulter', true), foam('pvz:football', true)], [{ x: 4, y: -40 }, { x: -11.5, y: -40 }])
     assert.deepEqual(foam('pvz:football', false, 16), { x: 31.5, y: -56 }, "at the water's line, below where it is in a body drawn higher")
+})
+
+test('the foam of a zombie frozen in water stands still with it, its shield\'s too, and goes on from there as it thaws', () => {
+    const shared = { '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule }
+    const at: number[] = []
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...shared, './zombieParts': loadClientModule('zombies/zombieParts', shared),
+        '@/client/view/waterFoam': { seekFoam: (_foam: object, tick: number) => { at.push(tick); return false } } })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const body = { loadedId: 'body', node: { position: { x: 10, y: -40 }, scale: { x: 1, y: 1 } }, trackIds: ['Zombie_paper_paper'] }
+    const view = Object.assign(Object.create(ZombieView.prototype), {
+        typeId: 'pvz:newspaper', imageUp: 0, foamStill: 0, presentation: zombies['pvz:newspaper'], layers: { player: () => body }, root: { children: [] },
+        foamPlayer: () => ({ node: { active: false, setPosition() {}, setScale() {}, setSiblingIndex() {} } }),
+    })
+    const foam = (tick: number, frozen?: true) => {
+        view.syncFoam({ entityId: 1, state: 'walking', shieldHealth: 100, sunk: 40, frozen }, tick)
+        const [own, shield] = at.splice(0)
+        assert.equal(shield - own, shieldPhase ??= shield - own)
+        return own
+    }
+    let shieldPhase: number | undefined
+    assert.deepEqual([foam(100), foam(101), foam(102, true), foam(350, true), foam(351), foam(360)], [100, 101, 101, 101, 102, 111])
 })
 
 test("a pole vaulter's foam as it jumps in water goes with its leg until it leaves it, and again once it comes down into it", () => {
@@ -1583,6 +1612,28 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
         { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
     assert.deepEqual([played.splice(0), ...drawn], [['water'], [160, 320], [123, 278, 0.8, 0.8]])
+})
+
+test("a plant a mower takes in water goes in a zombie's puff, about its own middle, one puff heard as one splat", () => {
+    const played: string[] = [], drawn: unknown[] = []
+    const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { Splat: 'splat' } } }
+    const remains = { mowerPuff: (_stage: object, ...puff: unknown[]) => drawn.push(puff) }
+    const { PlantView } = loadClientModule('plants/PlantView', { ...sounds, '@/client/level/remains': remains, '@/shared/content/teams': teamsModule })
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...sounds, '@/client/level/remains': remains })
+    const stage = { plantOrder: () => 50, zombieOrder: () => 80 }
+    PlantView.puffed(stage, { eventId: 1, type: 'plantPuffed', data: { mowerId: 9, plantId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2 } }, {})
+    // A zombie in that cell, its middle there too.
+    ZombieView.puffed(stage, { eventId: 2, type: 'zombiePuffed', data: { mowerId: 9, zombieId: 3, typeId: 'pvz:normal', x: 100, y: 200, row: 2 } }, {})
+    assert.deepEqual(drawn, [[100, 200, 50, 2], [100, 200, 80, 3]])
+    const puffs: unknown[] = []
+    const { mowerPuff } = loadClientModule('level/remains', { ...sounds, '@/client/level/LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
+        '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: () => new Promise(() => {}) },
+        '@/client/view/uiNode': { uiNode: (options: { name: string, position?: object }) => {
+            if (options.position) puffs.push([options.name, options.position])
+            return { node: { addComponent: () => ({}) } }
+        } } })
+    mowerPuff({ content: { presentation: {} }, particle: (...cloud: unknown[]) => puffs.push(cloud), addScenery: (_node: object, order: number, id: number) => puffs.push([order, id]) }, 100, 200, 50, 2)
+    assert.deepEqual([played, puffs], [['splat'], [['pvz:mowercloud', 210, 200, 51], ['MowerPuff', { x: 100, y: 200 }], [52, 2]]])
 })
 
 test('a splat on a shield in water goes down as far as the body is drawn; one on the body or the helm splats as on land', () => {

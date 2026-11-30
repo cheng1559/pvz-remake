@@ -16,6 +16,8 @@ import { LevelStateResource, RandomResource } from '@/server/state/resources'
 import { DeterministicRng } from '@/server/state/DeterministicRng'
 import { EventQueueResource, createEventQueue } from '@/server/state/events'
 import { spawnZombie } from '@/server/zombies/spawn'
+import { planting } from '@/server/seeds/planting'
+import type { Session } from '@/server/session/session'
 import { startFromSave } from './start-from-save'
 import { withZombieTypes } from '../zombieTypes'
 
@@ -194,6 +196,38 @@ test('whether a hit uses a projectile up is its own (pierce): a piercing pea hit
     for (let tick = 1; tick < 1000 && world.hasEntity(pea); tick++) schedule.run(world, tick)
     const impacts = world.resources.get(EventQueueResource).events.filter(event => event.type === 'projectileImpact')
     assert.deepEqual([health(zombie), ...impacts.map(event => [event.data.targetId, event.data.through])], [250, [zombie, true], [undefined, undefined]])
+})
+
+test('Projectile::CheckForCollision: what is thrown hits a zombie 40 lower in a pool row, and over any water; a plant as on land', () => {
+    // How high over its row's ground one thrown at a zombie (or a plant) there hits it.
+    const height = (row: number, at: 'zombie' | 'plant', cells: number[] = [], typeId = 'pvz:cabbage') => {
+        const definitions = parseGameplayDefinitions(readGameplaySource('definitions')), levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
+        const board = definitions.boards['pvz:pool'], server = new IntegratedGameServer(definitions, levels)
+        server.start({ type: 'startSession', protocolVersion: 1, sequence: 1, levelId: 'pvz:sandbox-pool', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] })
+        const { world } = (server as unknown as { session: { world: World } }).session, level = world.resources.get(LevelStateResource)
+        level.phase = 'gameplay'
+        level.terrain = board.terrain.map((own, index) => own.map((cell, column) => index === row && cells.includes(column) ? 'water' : cell))
+        const ground = rowGroundY(board, row), y = board.origin.y + row * board.cell.height
+        const target = at === 'zombie' ? spawnZombie(world, definitions, 'pvz:normal', row, 500, y - 30)
+            : planting.createPlant((server as unknown as { session: Session }).session, 'pvz:wallnut', row, 6, 'zombies')
+        const { health } = (world.zombies.get(target) ?? world.plants.get(target))!
+        const thrown = launchProjectile(world, definitions, world, { typeId, position: { x: 100, y: y + 10, row }, motion: LOB, target })
+        const schedule = new Schedule(), { hitbox } = definitions.projectiles[typeId], { position } = world.projectiles.get(thrown)!
+        schedule.add('projectile', createProjectileSystem(definitions))
+        for (let tick = 1; tick < 1000 && world.hasEntity(thrown); tick++) schedule.run(world, tick)
+        assert.ok((world.zombies.get(target) ?? world.plants.get(target))!.health < health)
+        return ground - position.y - hitbox.y - hitbox.height
+    }
+    // It has come down to 105 for a zombie (a melon to 144), and in a pool row to 65 (104), the step it takes a tick apart.
+    const about = (found: number, line: number, what: string) => assert.ok(found < line && found > line - 12, `${what}: ${found}`)
+    about(height(1, 'zombie'), 105, 'land')
+    about(height(2, 'zombie'), 65, 'a pool row')
+    about(height(1, 'zombie', [5, 6, 7]), 65, 'water in another row')
+    about(height(1, 'zombie', [0, 1, 2]), 105, 'land in a row with water')
+    about(height(1, 'zombie', [], 'pvz:melon'), 144, 'a melon on land')
+    about(height(2, 'zombie', [], 'pvz:melon'), 104, 'a melon in a pool row')
+    about(height(1, 'plant'), 77, 'a plant')
+    about(height(2, 'plant'), 77, 'a plant in a pool row')
 })
 
 test('a melon splashes what else its hitbox reaches on its row and the rows next to it, for a third of its damage', () => {

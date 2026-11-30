@@ -8,6 +8,7 @@ import { boardToLayer, type Content, type EntityView, type LevelStage, plantShad
 import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { entityTint } from '@/client/view/tints'
 import { IceTrapView } from '@/client/view/IceTrapView'
+import { mowerPuff } from '@/client/level/remains'
 import { POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
@@ -500,6 +501,13 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const { x, y, row, entityId, typeId } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number' || typeof typeId !== 'string') return
         waterSplash(stage, POOL_SPLASH, SoundEffect.ZombieSplash, x + PLANT_WIDTH / 2, y - 30, stage.plantOrder({ typeId, row, x }) + 1, entityId)
+    }
+
+    /** Taken by a mower in water, in a zombie's puff about its own middle: a zombie's is 60 right of it, and it stands 30 higher. */
+    static readonly puffed: StageEvent = (stage, event) => {
+        const { x, y, row, plantId, typeId } = event.data
+        if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof plantId !== 'number' || typeof typeId !== 'string') return
+        mowerPuff(stage, x + PLANT_WIDTH / 2 - 60, y - 30, stage.plantOrder({ typeId, row, x }), plantId)
     }
 
     /** Crushed by a mower, as a zombie is (FOLEY_SPLAT). */

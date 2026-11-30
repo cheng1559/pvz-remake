@@ -1,12 +1,13 @@
 import { exact, finite } from '@/shared/validate'
 import { defineResource, type World } from '@/server/state/World'
-import { PLANT_ATTACKS, rowGroundY, type GameplayDefinitions } from '@/shared/content/gameplay'
+import { isPoolRow, isWaterCell, pixelColumn, PLANT_ATTACKS, rowGroundY, type GameplayDefinitions } from '@/shared/content/gameplay'
 import { BASE_MOD_ID, isModId, isQualifiedId, Registry } from '@/shared/mod'
 import { isHostile, plantTeam, projectileTeam, type Team, teamDirection, zombieTeam } from '@/shared/content/teams'
 import { plantRect, zombieRect } from '../combat/targets'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import type { Projectile } from './Projectile'
 import { isTargetableZombie } from '../zombies/damage'
+import { POOL_DEPTH } from '../zombies/swim'
 import { plantInPlay, plantsInPlay } from '../level/lawn'
 
 /**
@@ -221,7 +222,12 @@ const lob: ProjectileMotionDefinition<LobState> = {
         if (state.age <= LOB.collisionDelayTicks) return 'row'
         if (state.velocityZ < 0) return 'none'
         const height = heightOverRow(world, projectile) - (projectile.definition.landingOffset ?? 0)
-        const zombies = height < LOB.zombieLandingHeight, plants = height < LOB.plantLandingHeight
+        // Projectile::CheckForCollision: in a pool row lower by as far as a zombie goes down, for one on its deck too. Not
+        // the original's, which has no other water: over a cell of it in another row as well; and a plant, which does not
+        // sink, as on land.
+        const { board, terrain } = world.resources.get(LevelStateResource), { position, definition: { hitbox } } = projectile
+        const overWater = isPoolRow(terrain, position.row) || isWaterCell(terrain, position.row, pixelColumn(board, position.x + hitbox.x + hitbox.width / 2))
+        const zombies = height < LOB.zombieLandingHeight - (overWater ? POOL_DEPTH : 0), plants = height < LOB.plantLandingHeight
         return zombies && plants ? 'row' : zombies ? 'zombies' : plants ? 'plants' : 'none'
     },
     lift: state => -state.z,

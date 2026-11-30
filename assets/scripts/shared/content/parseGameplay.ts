@@ -444,10 +444,11 @@ function coldStates<S extends string>(value: unknown, name: string, states: read
 }
 
 function freeze(value: unknown, name: string): FreezeDefinition {
-    const source = exact(value, ['ticks', 'coldTicks', 'chillTicks', 'damage', 'boardTicks'], name)
+    const source = exact(value, ['ticks', 'coldTicks', 'chillTicks', 'damage', 'boardTicks'], name, ['waterTicks'])
     return {
         ticks: tickRange(source.ticks, `${name}.ticks`, 1),
         coldTicks: tickRange(source.coldTicks, `${name}.coldTicks`, 1),
+        ...(source.waterTicks === undefined ? {} : { waterTicks: positiveInteger(source.waterTicks, `${name}.waterTicks`) }),
         chillTicks: nonNegativeInteger(source.chillTicks, `${name}.chillTicks`),
         damage: nonNegativeInteger(source.damage, `${name}.damage`),
         boardTicks: nonNegativeInteger(source.boardTicks, `${name}.boardTicks`),

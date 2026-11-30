@@ -321,7 +321,7 @@
     "unfreezable": true,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "nocturnal": true,
-    "fuse": {"ticks": 100, "freeze": {"ticks": {"min": 400, "max": 600}, "coldTicks": {"min": 300, "max": 400}, "chillTicks": 2000, "damage": 20, "boardTicks": 300}},
+    "fuse": {"ticks": 100, "freeze": {"ticks": {"min": 400, "max": 600}, "coldTicks": {"min": 300, "max": 400}, "waterTicks": 300, "chillTicks": 2000, "damage": 20, "boardTicks": 300}},
     "animation": {
       "clips": {
         "body": {"frames": 17, "fps": [10, 15]},

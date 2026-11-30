@@ -1,13 +1,15 @@
 import type { World } from '@/server/state/World'
 import { animateCurveFloat, startLayer } from '@/shared/content/animation'
-import { type GameplayDefinitions, type ProjectileDefinition, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
-import { isHostile, plantTeam, projectileTeam, type Team, zombieTeam } from '@/shared/content/teams'
+import { type GameplayDefinitions, isPoolRow, isWaterCell, pixelColumn, type ProjectileDefinition, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
+import { isHostile, PLANT_WIDTH, plantTeam, projectileTeam, type Team, zombieTeam } from '@/shared/content/teams'
 import { MOWERED_ANIMATION } from '@/shared/content/zombieAnimation'
 import { nonNegativeInteger } from '@/shared/validate'
+import { stackOf } from '../combat/targets'
 import { getDebugRules } from '../debug/debugRules'
+import { plantInPlay } from '../level/lawn'
 import { dropZombieLoot } from '../level/loot'
 import type { Plant } from '../plants/Plant'
-import { RandomResource } from '../state/resources'
+import { LevelStateResource, RandomResource } from '../state/resources'
 import type { Zombie } from '../zombies/Zombie'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { destroyZombie, dropZombieHelm, dropZombieShield, flattenZombie, isFlattenableZombie } from '../zombies/damage'
@@ -58,7 +60,7 @@ export class MowingProjectile extends Projectile {
 
     strike({ world, definitions }: ProjectileHit, target: ProjectileTarget): void {
         if ('zombie' in target) this.mowZombie(world, definitions, target.zombie)
-        else this.mowPlant(world, target.plant)
+        else this.mowPlant(world, definitions, target.plant)
     }
 
     /** LawnMower::StartMower: as it sets off, it crushes the zombie that set it off, chewing on it for less. */
@@ -69,8 +71,8 @@ export class MowingProjectile extends Projectile {
 
     /**
      * Zombie::MowDown, and it chews on it: DropShield(0U) and DropHelm(0U), then the flag; it drops loot like any other
-     * death. One that cannot be flattened as it stands (dying, burned, in its vault, rising from a grave) goes in a
-     * puff instead: its head, arm and armor drop, and it is gone at once (DieWithLoot).
+     * death. One that cannot be flattened as it stands (isFlattenableZombie) goes in a puff instead: its head, arm and
+     * armor drop, but not in a pool row, and it is gone at once (DieWithLoot).
      */
     private mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
         const { id: entity, position } = zombie
@@ -78,14 +80,16 @@ export class MowingProjectile extends Projectile {
         const events = world.resources.get(EventQueueResource)
         if (!isFlattenableZombie(zombie)) {
             emitServerEvent(events, 'zombiePuffed', { mowerId: this.id, zombieId: entity, typeId: zombie.typeId, x: position.x, y: position.y, row: position.row })
-            for (const part of ['head', 'arm'] as const) {
-                const has = part === 'head' ? 'hasHead' : 'hasArm'
-                if (!zombie[has]) continue
-                zombie[has] = false
-                zombiePartDropped(world, entity, part)
+            if (!isPoolRow(world.resources.get(LevelStateResource).terrain, position.row)) {
+                for (const part of ['head', 'arm'] as const) {
+                    const has = part === 'head' ? 'hasHead' : 'hasArm'
+                    if (!zombie[has]) continue
+                    zombie[has] = false
+                    zombiePartDropped(world, entity, part)
+                }
+                dropZombieHelm(world, definitions, zombie)
+                dropZombieShield(world, definitions, zombie)
             }
-            dropZombieHelm(world, definitions, zombie)
-            dropZombieShield(world, definitions, zombie)
             destroyZombie(world, definitions, entity, world)
             return
         }
@@ -99,11 +103,21 @@ export class MowingProjectile extends Projectile {
 
     /**
      * It crushes a plant past its own end (an explode-o-nut does not go off): it is out of play at once (`mowered`) and
-     * stays for its squashing, as a mowed zombie does, tipped the way it runs (`team`).
+     * stays for its squashing, as a mowed zombie does, tipped the way it runs (`team`). In water, where nothing is
+     * flattened, it goes in a puff as a zombie does (`plantPuffed`), and what else of its side stands on its cell with it
+     * the same tick, in the one puff: a lily pad with the plant on it, whichever of them it met first.
      */
-    private mowPlant(world: World, plant: Plant): void {
-        const team = projectileTeam(this)
+    private mowPlant(world: World, definitions: GameplayDefinitions, plant: Plant): void {
+        // One of a stack it met may have gone with another of it.
+        if (plantInPlay(world, plant.id) !== plant) return
+        const team = projectileTeam(this), { board, terrain } = world.resources.get(LevelStateResource), { position } = plant
         this.chompCounter = CHOMP_ACTIVE_TICKS
+        if (isWaterCell(terrain, position.row, pixelColumn(board, position.x + PLANT_WIDTH / 2))) {
+            emitServerEvent(world.resources.get(EventQueueResource), 'plantPuffed',
+                { mowerId: this.id, plantId: plant.id, typeId: plant.typeId, x: position.x, y: position.y, row: position.row })
+            for (const other of stackOf(world, definitions.plants, plant)) if (isHostile(plantTeam(other), team)) world.destroyEntity(other.id)
+            return
+        }
         // Its ice goes with it, breaking nothing off, as a mowed zombie's (Zombie::MowDown).
         delete plant.frozenTicks
         const squash = startLayer(MOWERED_ANIMATION, {}, ZOMBIE_CLIPS.mowered, world.resources.get(RandomResource))
