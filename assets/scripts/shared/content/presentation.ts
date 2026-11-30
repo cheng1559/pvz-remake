@@ -248,8 +248,11 @@ export interface ProjectilePresentationDefinition {
     /** Its view's own settings, which that view (a Mod's) reads and checks itself: kept as written. */
     readonly viewConfig?: Readonly<JsonObject>
     readonly sprite?: string
-    /** Its animation (`fly`) in place of a picture, from its corner: a running mower's (LawnMower::StartMower's 70 a second). */
-    readonly clips?: { readonly fly: ClientAnimationClip }
+    /**
+     * Its animation (`fly`) in place of a picture, from its corner: a running mower's (LawnMower::StartMower's 70 a second),
+     * which a waiting one is held on. A pool cleaner's in `water`, and as it sucks something up there and on land.
+     */
+    readonly clips?: { readonly fly: ClientAnimationClip; readonly water?: ClientAnimationClip; readonly suck?: ClientAnimationClip; readonly landSuck?: ClientAnimationClip }
     /**
      * The board's plant shadow (the darker one at night) on the ground under it, a mower's: its middle this far from
      * the projectile's corner, down positive, and as far down again as the projectile flies above the ground.
@@ -288,6 +291,9 @@ export interface ProjectilePresentationDefinition {
     }
     readonly fireSounds: readonly PresentationSound[]
     readonly impactSounds: readonly PresentationSound[]
+    /** A mower's as it sets off, which end with it as it sinks (the lawn mower's when left out); a pool cleaner's as it sucks something up. */
+    readonly startSounds?: readonly PresentationSound[]
+    readonly suckSounds?: readonly PresentationSound[]
     /** Its impact sounds are heard on armor that muffles (ZombieArmorPresentation.muffles), as a melon's. */
     readonly loud?: true
 }
@@ -1338,7 +1344,7 @@ function parseProjectile(value: unknown, name: string): ProjectilePresentationDe
         view: nonEmptyString,
         viewConfig,
         sprite: nonEmptyString,
-        clips: (value, name) => allFields<NonNullable<Projectile['clips']>>(value, name, { fly: parseClip }),
+        clips: (value, name) => fields<NonNullable<Projectile['clips']>>(value, name, ['fly'], { fly: parseClip, water: parseClip, suck: parseClip, landSuck: parseClip }),
         plantShadow: point,
         layer,
         shadow(value, name) {
@@ -1360,6 +1366,8 @@ function parseProjectile(value: unknown, name: string): ProjectilePresentationDe
         },
         fireSounds: sounds,
         impactSounds: sounds,
+        startSounds: sounds,
+        suckSounds: sounds,
         loud: trueFlag,
     })
     if ((projectile.sprite === undefined) === (projectile.clips === undefined)) throw new TypeError(`${name} needs exactly one of sprite and clips`)

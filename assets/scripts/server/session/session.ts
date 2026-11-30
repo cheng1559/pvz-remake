@@ -13,7 +13,7 @@ import { createItemSystem } from '../items/items'
 import { createLevelProgressSystem, initializeLevel } from '../level/level'
 import { chooserOffer, seedBankStart } from '../seeds/seedChooser'
 import { levelTutorial, TutorialsResource } from '../tutorials'
-import { createMower, createMowerSystem } from '../mowers/mowers'
+import { createMower, createMowerSystem, OwnedItemsResource } from '../mowers/mowers'
 import { planting } from '../seeds/planting'
 import { createPlantAbilitySystem } from '../plants/abilities'
 import { createPlantChillSystem } from '../plants/chill'
@@ -205,7 +205,8 @@ export function startSession(content: ServerContent, packet: StartSessionPacket)
     for (const plant of level.initialPlants ?? []) planting.createPlant(session, plant.seedId, plant.row, plant.column, plant.team)
     if (packet.firstAdventure) for (const plant of levelTutorial(world)?.introPlants ?? []) planting.createPlant(session, plant.seedId, plant.row, plant.column)
     // CutScene::PlaceLawnItems: a mower for every row in play (Board::InitLawnMowers), which the intro rolls in.
-    for (const row of level.activeRows) createMower(world, row)
+    if (packet.ownedItems) world.resources.set(OwnedItemsResource, [...packet.ownedItems])
+    for (const row of level.activeRows) createMower(world, definitions, row)
     // CutScene::PlaceStreetZombies: the street's zombies, which only the client draws, hold slots of the zombies' list
     // until the intro is over (completeIntro), as the original's do.
     world.zombies.reserve(streetZombies(level, waveZombieCounts(world), definitions.flagWave.zombie).length)

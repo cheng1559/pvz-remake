@@ -792,13 +792,14 @@ Zombies are divided by the gameplay definition's `kind` (`zombie` by default; th
 
 #### Projectile kinds
 
-Projectiles are divided by the gameplay definition's `kind` (`projectile` by default; the base game also has `mowing`, a lawn mower once it has set off). It matches the presentation definition's `view` one to one (`Projectile` and `ProjectileView`, `MowingProjectile` and `MowingProjectileView`).
+Projectiles are divided by the gameplay definition's `kind` (`projectile` by default; the base game also has `mowing`, a lawn mower once it has set off, and `poolcleaner`, a mower that goes through water and sucks up what it meets). It matches the presentation definition's `view` one to one (`Projectile` and `ProjectileView`, `MowingProjectile` and `MowingProjectileView`, `PoolCleaner` and `PoolCleanerView`).
 
 - Each projectile is an instance of its class, in the world's `projectiles` list, with an `id` and a `position`, and its fields are saved as they are.
-- A custom class extends `Projectile` from `server/projectiles/Projectile` or `MowingProjectile` from `server/projectiles/MowingProjectile`, and overrides `canHit` (whether it can hit this target), `strike` (what it does on a hit) and `speedScale` (its speed multiplier this tick).
+- A custom class extends `Projectile` from `server/projectiles/Projectile` or `MowingProjectile` from `server/projectiles/MowingProjectile`, and overrides `canHit` (whether it can hit this target), `strike` (what it does on a hit) and `speedScale` (its speed multiplier this tick). A mowing one also has `ride`, what it does each tick it has moved: along the ground a lawn mower sinks over water.
 - Register it with `registry.projectiles.register(assets.id, kind, Class)`, then write `kind` in the projectile definition.
-- The `projectile` kind must have `damage`, and `mowing` must not. A shooter's `shooter.projectile` override cannot write fields its projectile's kind does not take. A level's `lawnMower` must be of a kind that mows (`MowingProjectile` or a subclass of it).
-- The lawn mower waiting at the end of a row is another class, `Mower` (`server/mowers/Mower.ts`), which on setting off fires a projectile of the level's `lawnMower` type and itself disappears from the row.
+- The `projectile` kind must have `damage`, and `mowing` and `poolcleaner` must not. A shooter's `shooter.projectile` override cannot write fields its projectile's kind does not take. A level's `lawnMower` must be of a kind that mows (`MowingProjectile` or a subclass of it).
+- The lawn mower waiting at the end of a row is another class, `Mower` (`server/mowers/Mower.ts`), which on setting off fires a projectile of its type and itself disappears from the row. A row's is the level's `lawnMower`; a pool row's is the gameplay settings' `poolMower: { id, item }` (a projectile that mows) once the player has bought the store item `item`.
+- A mower's presentation can have `startSounds` as it sets off, which end as it sinks (the lawn mower's when left out). A pool cleaner's has `suckSounds`, and beside its `fly` clip on land a `water`, a `suck` and a `landSuck`.
 
 ### Views
 
@@ -994,7 +995,7 @@ The base game's `assets/resources/base.zip` shares `manifest.json`, `content.jso
 
 - The base package always loads first and cannot be disabled or uninstalled.
 - Its source, `mods/pvz-base/content.json`, indexes categorized JSON as a Mod does, merged into `assets/gameplay.json` and `assets/presentation.json` when packed.
-- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
+- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave`, the pool rows' mower `poolMower` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
 - Every resource (particles included) is registered explicitly in the source `content.json`'s `resources`; packing does not scan for missing ones.
 
 Packing and publishing:

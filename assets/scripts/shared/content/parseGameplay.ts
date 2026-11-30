@@ -35,8 +35,9 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
     const source = exact(value, [
         'schemaVersion', 'economy', 'boards', 'seeds', 'plants', 'zombies',
         'projectiles', 'items', 'achievements', 'seedBank', 'flagWave', 'tools', 'store', 'storePages', 'almanac', 'zenGarden',
-    ], 'gameplay definitions')
+    ], 'gameplay definitions', ['poolMower'])
     const flagWave = exact(source.flagWave, ['zombie', 'plain', 'maxPlain'], 'gameplay definitions.flagWave')
+    const poolMower = source.poolMower === undefined ? undefined : exact(source.poolMower, ['id', 'item'], 'gameplay definitions.poolMower')
     const economy = exact(source.economy, ['maxSun', 'maxMoney'], 'gameplay definitions.economy')
     const seedBank = exact(source.seedBank, ['baseSlots', 'maxSlots', 'startingSeeds'], 'gameplay definitions.seedBank')
     const zenGarden = exact(source.zenGarden, ['columns', 'capacity', 'template'], 'gameplay definitions.zenGarden')
@@ -58,6 +59,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
             startingSeeds: qualifiedIdArray(seedBank.startingSeeds, 'seedBank.startingSeeds') },
         flagWave: { zombie: qualifiedId(flagWave.zombie, 'flagWave.zombie'), plain: qualifiedId(flagWave.plain, 'flagWave.plain'),
             maxPlain: positiveInteger(flagWave.maxPlain, 'flagWave.maxPlain') },
+        ...(poolMower ? { poolMower: { id: qualifiedId(poolMower.id, 'poolMower.id'), item: qualifiedId(poolMower.item, 'poolMower.item') } } : {}),
         tools: mapped(source.tools, 'tools', parseTool),
         store: mapped(source.store, 'store', parseStoreItem),
         storePages: mapped(source.storePages, 'storePages', parseStorePage),
@@ -68,6 +70,10 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
     if (definitions.seedBank.baseSlots > definitions.seedBank.maxSlots) throw new Error('seedBank.baseSlots exceeds maxSlots')
     reference(definitions.flagWave.zombie, definitions.zombies, 'flagWave.zombie')
     reference(definitions.flagWave.plain, definitions.zombies, 'flagWave.plain')
+    if (definitions.poolMower) {
+        reference(definitions.poolMower.id, definitions.projectiles, 'poolMower.id')
+        reference(definitions.poolMower.item, definitions.store, 'poolMower.item')
+    }
     for (const id of definitions.seedBank.startingSeeds) reference(id, definitions.seeds, 'seedBank.startingSeeds')
     for (const [id, board] of Object.entries(definitions.boards)) for (const [time, { skySun }] of Object.entries(board.times)) {
         if (skySun) reference(skySun, definitions.items, `boards.${id}.times.${time}.skySun`)

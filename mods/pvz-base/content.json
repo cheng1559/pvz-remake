@@ -50544,7 +50544,11 @@
       "pvz:helm_zombie_swim_eat": "assets/reanim/helm_zombie_swim_eat.json",
       "pvz:door_zombie_swim_eat": "assets/reanim/door_zombie_swim_eat.json",
       "pvz:flag_swim_eat": "assets/reanim/flag_swim_eat.json",
-      "pvz:football_swim": "assets/reanim/football_swim.json"
+      "pvz:football_swim": "assets/reanim/football_swim.json",
+      "pvz:pool_cleaner_land": "assets/reanim/pool_cleaner_land.json",
+      "pvz:pool_cleaner_water": "assets/reanim/pool_cleaner_water.json",
+      "pvz:pool_cleaner_suck": "assets/reanim/pool_cleaner_suck.json",
+      "pvz:pool_cleaner_landsuck": "assets/reanim/pool_cleaner_landsuck.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

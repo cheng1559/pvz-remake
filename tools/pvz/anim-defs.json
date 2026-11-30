@@ -1555,6 +1555,22 @@
       }
     }
   },
+  "poolcleaner": {
+    "default": {
+      "animations": [
+        "anim_land",
+        "anim_water",
+        "anim_suck",
+        "anim_landsuck"
+      ],
+      "exports": {
+        "anim_land": "pvz:pool_cleaner_land",
+        "anim_water": "pvz:pool_cleaner_water",
+        "anim_suck": "pvz:pool_cleaner_suck",
+        "anim_landsuck": "pvz:pool_cleaner_landsuck"
+      }
+    }
+  },
   "lawnmoweredzombie": {
     "default": {
       "exports": {

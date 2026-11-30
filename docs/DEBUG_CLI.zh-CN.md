@@ -137,7 +137,7 @@
 | `/griditem {grave\|crater} {row} {col} [team]` | 在指定格子放置墓碑或弹坑 |
 | `/terrain {water\|land} {row} [col]` | 把指定格子或整行设为水或陆地 |
 | `/gravezombies` | 让每座墓碑立即召唤一只僵尸 |
-| `/lawnmower {trigger\|reset} [row]` | 启动或重置指定行（或所有启用行）的小推车 |
+| `/mower {trigger\|reset} [row] [mower_name]` | 启动或重置指定行（或所有启用行）的小推车，`reset` 可以指定类型 |
 | `/time {time_of_day}` | 把关卡切换到所在场景的另一个时段，如 `/time night` |
 
 #### `/plant`
@@ -175,7 +175,9 @@
 #### 小推车
 
 - `trigger` 启动该行（或所有启用行）待命的小推车。
-- `reset` 在该行（或所有启用行）中小推车已离开的位置放下一辆新的小推车，无论原来那辆是否仍在行进。
+- `reset` 让一辆新的小推车滚进该行（或所有启用行）中小推车已离开的位置，无论原来那辆是否仍在行进。种类是该行本来的那种：买了泳池清洁车的泳池行是泳池清洁车，其他行是关卡的小推车。
+- `reset` 带类型时滚进一辆指定类型的，如 `/mower reset 3 pool_cleaner`，或 `/mower reset pool_cleaner`（所有启用行），不看是否购买，也不看是什么行。停在那里的其他类型会被换掉。会碾压的子弹都可以（`lawnmower`、`pool_cleaner`、模组的）。
+- 滚进来需要 100 逻辑步，这期间不会启动，`trigger` 也不行。
 - 没有任何小推车发生变化时，提示"No lawn mowers could be changed"。
 
 #### `/time`

@@ -14,7 +14,7 @@ import type { SavedEntity, SavedFields, SavedOfList } from './save'
 import { type Plant, PLANT_FIELDS, PlantFactoryResource, type SavedPlant } from '../plants/Plant'
 import { type SavedZombie, type Zombie, ZOMBIE_FIELDS, ZombieFactoryResource } from '../zombies/Zombie'
 import { type Projectile, PROJECTILE_FIELDS, ProjectileFactoryResource, type SavedProjectile } from '../projectiles/Projectile'
-import { Mower, type MowerFields } from '../mowers/Mower'
+import { Mower, type MowerFields, rollingX } from '../mowers/Mower'
 import type { ServerContent } from './session'
 
 /** The world's typed lists a save keeps, by their name in both. */
@@ -169,11 +169,15 @@ export const SAVED_LISTS: readonly SavedList[] = [
     }),
     savedList({
         key: 'mowers', positioned: true,
-        parse: (value, name): MowerFields => ({ typeId: nonEmptyString(exact(value, ['typeId'], name).typeId, `${name}.typeId`) }),
-        // It waits where every row's does, to set off as the level's mowing projectile.
+        parse: (value, name): MowerFields => {
+            const source = exact(value, ['typeId'], name, ['rolling'])
+            return { typeId: nonEmptyString(source.typeId, `${name}.typeId`), ...(source.rolling === undefined ? {} : { rolling: nonNegativeInteger(source.rolling, `${name}.rolling`) }) }
+        },
+        // It waits where every row's does, or rolls in to there, to set off as a projectile that mows.
         check: (mower, context) => {
-            const { world, entity } = context, level = world.resources.get(LevelStateResource), position = entity.position!
-            if (!onBoardRow(context) || mower.typeId !== level.definition.lawnMower || position.x !== MOWER_READY_X || position.y !== mowerY(level.board, position.row)) {
+            const { world, entity, content: { definitions, gameplay } } = context, { board } = world.resources.get(LevelStateResource), position = entity.position!
+            const x = mower.rolling === undefined ? MOWER_READY_X : rollingX(mower.rolling)
+            if (!onBoardRow(context) || !gameplay.projectiles.mows(definitions, mower.typeId) || position.x !== x || position.y !== mowerY(board, position.row)) {
                 throw new Error(`Saved mower ${entity.id} is invalid for the level`)
             }
         },

@@ -231,17 +231,28 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             } finally { level.paused = paused }
             return debugSuccess(countdown ? 'Huge wave approaching' : name === 'nextflag' ? 'Spawned next flag wave' : 'Spawned next zombie wave')
         }
-        case 'lawnmower': {
-            const row = args[1] === undefined ? undefined : position(args[1])?.row
-            if (args[1] !== undefined && row === undefined) return invalidPosition()
-            // `trigger` sets the rows' waiting mowers off; `reset` puts a new one down where one has gone, whatever that
-            // one is doing.
-            const trigger = args[0].toLowerCase() === 'trigger', level = world.resources.get(LevelStateResource), ready = readyMowers(world)
-            const rows = level.definition.activeRows.filter(active => (row === undefined || active === row) && ready.has(active) === trigger)
+        case 'mower': {
+            // `trigger` sets the rows' waiting mowers off; `reset` has a new one roll in where one has gone, whatever that one
+            // is doing, or of the type it names, last, in place of any other that waits there.
+            const trigger = args[0].toLowerCase() === 'trigger', everyRow = args.length === 2 && debugInteger(args[1]) === null && !trigger
+            const named = everyRow ? args[1] : args[2], row = args.length === 1 || everyRow ? undefined : position(args[1])?.row
+            if (trigger && named !== undefined) return debugSyntax('Usage: /mower trigger [row]')
+            if (args.length > 1 && !everyRow && row === undefined) return invalidPosition()
+            const mows = Object.fromEntries(Object.entries(definitions.projectiles).filter(([id]) => session.gameplay.projectiles.mows(definitions, id)))
+            const typeId = named === undefined ? undefined : findType(mows, named)
+            if (named !== undefined && !typeId) return debugCondition('DEBUG_MOWER_NOT_INSTALLED', named)
+            const ready = readyMowers(world)
+            const rows = level.definition.activeRows.filter(active => {
+                const mower = world.mowers.get(ready.get(active) ?? -1)
+                return (row === undefined || active === row) && (trigger ? !!mower && mower.rolling === undefined : !mower || typeId !== undefined && mower.typeId !== typeId)
+            })
             for (const changed of rows) {
-                const mower = ready.get(changed)
-                if (mower !== undefined) world.mowers.get(mower)!.setOff(world, definitions)
-                else createMower(world, changed)
+                const waiting = ready.get(changed)
+                if (trigger) world.mowers.get(waiting!)!.setOff(world, definitions)
+                else {
+                    if (waiting !== undefined) world.destroyEntity(waiting)
+                    createMower(world, definitions, changed, { ...(typeId ? { typeId } : {}), rolls: true })
+                }
             }
             return rows.length ? debugSuccess(`Changed ${rows.length} lawn mower(s)`) : debugCondition('DEBUG_NO_MOWERS')
         }

@@ -144,7 +144,7 @@ flowchart LR
 | `rules/` | 关卡规则：`registry`，以及内置的 `adventure`、`bowling` 和 `whackAZombie`。 |
 | `seeds/` | 种子栏、选卡界面、种植、光标与工具。 |
 | `combat/` | 目标选择、爆炸、碰撞、减速与冻结（`cold`、`freeze`、`ice`）。 |
-| `projectiles/` | `Projectile`、`MowingProjectile`、`ProjectileRegistry`、`motions`、`projectiles`。 |
+| `projectiles/` | `Projectile`、`MowingProjectile`、`PoolCleaner`、`ProjectileRegistry`、`motions`、`projectiles`。 |
 | `mowers/` | 各行的小推车：`Mower`、`mowers`。 |
 | `items/` | 物品：`items`、`itemSpawn`。 |
 | `gridItems/` | 格子物品：`gridItems`、`graves`、`craters`。 |
@@ -238,9 +238,10 @@ flowchart LR
 
 每行的小推车（原版的 `LawnMower`）在该行尽头等待，直到被触发。
 
-- **等待**：`startSession` 为每个启用的行创建一辆（`Board::InitLawnMowers`；`mowers/mowers.ts` 中的 `createMower`），位于 `MOWER_READY_X`。它是世界 `mowers` 列表中的一个 `Mower`（`mowers/Mower.ts`），其 `typeId` 为关卡的 `lawnMower`。
+- **等待**：`startSession` 为每个启用的行创建一辆（`Board::InitLawnMowers`；`mowers/mowers.ts` 中的 `createMower`），位于 `MOWER_READY_X`。它是世界 `mowers` 列表中的一个 `Mower`（`mowers/Mower.ts`），其 `typeId` 是该行的种类（`rowMower`）：买了商店里那件商品的泳池行是设置的 `poolMower`，其他行是关卡的 `lawnMower`。买过哪些商品由开局数据包和钱包告知（`OwnedItemsResource`），开场结束前会据此重新决定（`settleMowers`）。
 - **触发**：僵尸碰到它时，`Mower.setOff`（`LawnMower::StartMower`）将它从所在行移除，并在原位置发射一个该定义的子弹。这个子弹是一个 `MowingProjectile`（`projectiles/MowingProjectile.ts`，子弹类型为 `mowing`），拥有自己的实体。
-- **行进**：子弹系统在其他子弹之后移动它（`Board::UpdateGameObjects` 最后更新小推车）。它碾过僵尸和植物，并在碾压时减速（`chompCounter`）。
+- **行进**：子弹系统在其他子弹之后移动它（`Board::UpdateGameObjects` 最后更新小推车）。它碾过僵尸和植物，并在碾压时减速（`chompCounter`）。移动之后执行 `ride`：`MowingProjectile` 在水上沉下去（`mowerSunk`）。
+- **泳池清洁车**：`PoolCleaner`（`projectiles/PoolCleaner.ts`，类型 `poolcleaner`）继承它，会下水（`waterHeight`、`sunk`，`mowerSplashed`），并把碰到的东西吸走（`suckTicks`，`mowerSucked`）。
 - **被碾的植物**：被它碾过的植物以 `mowered` 状态（`state`）留在世界的 `plants` 中，直到压扁动画播完。它已不在场上，`level/lawn.ts` 中的 `plantsInPlay` 会跳过它。
 
 两者不是同一个类：等待中的小推车不是子弹，行进中的小推车也不是 `Mower`。
@@ -248,16 +249,16 @@ flowchart LR
 其他规则：
 
 - 关卡胜利后，从最下面一行开始，每辆等待中的小推车每隔 40 个逻辑步在原位变成一枚金币并消失（`level/loot.ts` 中的 `updateMowerCoins`，`Board::UpdateLevelEndSequence`）。
-- 2-1 关的存款上限同时计算等待中和行进中的小推车（`level/lawn.ts` 中的 `lawnMowerCount`，`mLawnMowers.mSize`）。
-- `/lawnmower reset` 会在没有等待中小推车的行放置一辆新的。
+- 2-1 关的存款上限同时计算等待中的和沿行行进的小推车（`level/lawn.ts` 中的 `lawnMowerCount`，`Projectile.ridesRow`，`mLawnMowers.mSize`）。
+- `/mower reset` 让一辆新的小推车滚进没有等待中小推车的行，或等待的不是所指定类型的行（`Mower.roll`，原版的 `MOWER_ROLLING_IN`）。滚进来时不会启动。
 - 现有内容中没有会压坏小推车的东西（`MOWER_SQUISHED`）。
 
-开场时小推车的驶入只是表现。原版的 `MOWER_ROLLING_IN` 只用于额外的小推车（`mBonusLawnMowersRemaining`）；开场的小推车处于 `MOWER_READY`，由 `CutScene::UpdateIntro` 按过场动画自身的时间摆放。本项目中开场的时间属于客户端，因此驶入是小推车视图按该时间绘制实体的结果（见[其他实体视图](#其他实体视图)），不是服务端状态。
+开场时小推车的驶入只是表现。原版的 `MOWER_ROLLING_IN` 只用于额外的小推车（`mBonusLawnMowersRemaining`，1096 中从不大于 0）；开场的小推车处于 `MOWER_READY`，由 `CutScene::UpdateIntro` 按过场动画自身的时间摆放。本项目中开场的时间属于客户端，因此驶入是小推车视图按该时间绘制实体的结果（见[其他实体视图](#其他实体视图)），不是服务端状态。
 
 在协议和存档中：
 
 - 快照的 `mowers` 列出等待中的小推车（`MowerSnapshot`）；行进中的小推车位于 `projectiles` 中。
-- 存档把等待中的小推车保存在 `mowers` 中（`{id, position, typeId}`），把行进中的保存在 `projectiles` 中，连同其 `chompCounter`。
+- 存档把等待中的小推车保存在 `mowers` 中（`{id, position, typeId}`，滚进来时还有 `rolling`），把行进中的保存在 `projectiles` 中，连同其 `chompCounter` 和泳池清洁车自己的字段。等待的可以是任何会碾压的类型。
 
 ### 子弹
 
@@ -272,7 +273,7 @@ flowchart LR
 
 - 每个定义恰好带有其类型接受的字段（`projectile` 带 `damage`，`mowing` 不带任何字段）；
 - 植物的 `shooter.projectile` 不覆盖其子弹类型所没有的字段；
-- 每个关卡的 `lawnMower` 属于会碾压的类型。
+- 每个关卡的 `lawnMower` 和设置的 `poolMower` 属于会碾压的类型。
 
 ### 存档
 
@@ -714,7 +715,7 @@ flowchart LR
 - `client/projectiles/ProjectileView` 绘制子弹的精灵图或循环动画、地面阴影和拖尾，并朝飞行方向旋转。在场地外只绘制精灵图或动画，不带阴影。
 - `client/mowers/MowerView` 绘制每行等待中的小推车（`Mower`，`LawnMower::Draw`），由小推车注册表（`ClientViews.mowers`）创建。它显示该小推车触发后所变成的碾压子弹的动画，停在第一帧、位于原版缓存帧的位置，地面层上有一个阴影，与行进中的子弹相同。
   - 开场期间，它的位置跟随开场进度（`LevelIntro.mowerArrival`；`CutScene::UpdateIntro` 的 `TimeLawnMowerStart` / `TimeLawnMowerDuration`），从 `MOWER_INTRO_X`（-80）缓动到实体的 `MOWER_READY_X`（-21），进度为 0 时隐藏。
-  - 触发之后它的实体消失，发射出的子弹由 `MowingProjectileView`（`mowing` 视图）绘制，在行进的位置播放动画，与植物发射的碾压子弹相同。
+  - 触发之后它的实体消失，发射出的子弹由 `MowingProjectileView`（`mowing` 视图）绘制，在行进的位置播放动画，与植物发射的碾压子弹相同。泳池清洁车由 `PoolCleanerView`（`poolcleaner`）绘制：在水里浮着，下水和上岸时裁到水面，吸东西时播放吸的动作。
 - `client/gridItems`：格子物品（原版的 `GridItem`）是服务端实体，在快照的 `gridItems` 中按 `typeId` 列出。`GraveView` 绘制墓碑升起和被啃掉，`CraterView` 绘制弹坑逐渐消失。它们的绘制顺序由表现定义 `gridItems` 的 `layer` / `offset` 决定，图片左上角相对格子左上角的位置由 `cell` 决定，种子包中的图片由 `packet` 决定。
 - `client/items`：`ItemView` 绘制阳光和金币，`AwardView` 绘制关卡奖励。物品的表现定义可以用 `view` 指定其他视图。
 

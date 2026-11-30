@@ -95,6 +95,7 @@ export class StageEventRegistry {
             plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed,
             bowlingImpact: BowlingNutView.bowled, chomperBit: ChomperView.bit, graveBusted: GraveBusterView.busted,
             projectileFired: ProjectileView.fired, projectileImpact: ProjectileView.impact, mowerActivated: MowerView.activated,
+            mowerSunk: MowerView.sunk, mowerSplashed: MowerView.splashed, mowerSucked: MowerView.sucked,
             zombieChewedPlant: ZombieView.chewed, zombieChewedZombie: ZombieView.chewed, plantEaten: ZombieView.ate, zombieAteZombie: ZombieView.ate,
             mindControlled,
             zombieRoseFromGrave: ZombieView.rose, zombieSplashed: ZombieView.splashed, zombieChilled: ZombieView.chilled, zombieVaultSound: PoleVaulterView.vaulted,

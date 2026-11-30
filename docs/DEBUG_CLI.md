@@ -135,7 +135,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or a crater in a cell |
 | `/terrain {water\|land} {row} [col]` | Makes a cell, or a whole row, water or land |
 | `/gravezombies` | Raises a zombie from every grave at once |
-| `/lawnmower {trigger\|reset} [row]` | Sets off or resets the lawn mower of one row, or of every active row |
+| `/mower {trigger\|reset} [row] [mower_name]` | Sets off or resets the lawn mower of one row, or of every active row; `reset` can name its type |
 | `/time {time_of_day}` | Changes the level to another time of day of its board, such as `/time night` |
 
 #### `/plant`
@@ -173,7 +173,9 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 #### Lawn mowers
 
 - `trigger` sets off the waiting lawn mower of the row, or of every active row.
-- `reset` puts a new lawn mower down in the row, or in every active row, whose mower has gone, whatever that one is still doing.
+- `reset` has a new lawn mower roll in to the row, or to every active row, whose mower has gone, whatever that one is still doing. It is the one the row would have: the Pool Cleaner in a pool row once it is bought, the level's in any other.
+- `reset` with a type, such as `/mower reset 3 pool_cleaner`, or `/mower reset pool_cleaner` for every active row, has one of that type roll in, bought or not and whatever the row is. A mower of another type waiting there is replaced. Any projectile that mows will do (`lawnmower`, `pool_cleaner`, a Mod's).
+- Rolling in takes 100 ticks, during which nothing sets the mower off, `trigger` included.
 - When no mower changes, the command reports "No lawn mowers could be changed".
 
 #### `/time`

@@ -1,6 +1,5 @@
 import type { EntityId, World } from '@/server/state/World'
 import type { CellPlant } from '@/shared/content/planting'
-import { LevelStateResource } from '../state/resources'
 import type { Plant } from '../plants/Plant'
 
 /** What stands on the lawn, as the shared cell rules (shared/content/planting, graveAt) and the level read it. */
@@ -35,10 +34,9 @@ export function readyMowers(world: World): Map<number, EntityId> {
 }
 
 /**
- * Board::mLawnMowers.mSize: the lawn's mowers, waiting or set off: the rows' (Mower), and the level's mowing projectiles
- * (LevelDefinition.lawnMower) they run as.
+ * Board::mLawnMowers.mSize: the lawn's mowers, waiting or set off: the rows' (Mower), and the mowing projectiles they run
+ * as (Projectile.ridesRow).
  */
 export function lawnMowerCount(world: World): number {
-    const running = world.resources.get(LevelStateResource).definition.lawnMower
-    return [...world.mowers].length + [...world.projectiles].filter(projectile => projectile.typeId === running).length
+    return [...world.mowers].length + [...world.projectiles].filter(projectile => projectile.ridesRow(world)).length
 }

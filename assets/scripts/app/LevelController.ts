@@ -133,14 +133,15 @@ export function createLevelController(
             // release build one a second.
             const game = new LocalIntegratedGame(content.definitions, content.levels, gameplay, true, DEBUG ? 1 : PLAYED_FRAME_CHECKS)
             // The tools collected come from the profile, a loaded save's level too. Without a player every one is there.
-            const ownedTools = profile && 'ownedTools' in purse ? { ownedTools: purse.ownedTools } : {}
+            // So do the store's items bought.
+            const owned = profile && 'ownedTools' in purse ? { ownedTools: purse.ownedTools, ownedItems: purse.ownedItems } : {}
             const startOptions = save ? {
-                ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...ownedTools,
+                ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned,
                 randomSeed: save.server.random.state, cheatSeeds: GameDebugSettings.cheatSeedsEnabled,
                 levelId: save.levelId,
                 mods: save.contentSet.mods,
                 save: save.server as unknown as JsonValue,
-            } : { ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...ownedTools,
+            } : { ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned,
                 randomSeed: Math.floor(Math.random() * 0x100000000), cheatSeeds: GameDebugSettings.cheatSeedsEnabled,
                 firstAdventure: profile?.finishedAdventure === 0, levelId, mods: content.enabledMods,
                 // Without a player every seed is there, as on a replay.
@@ -345,7 +346,7 @@ export function createLevelController(
             if (!level?.root.isValid || !await menuApi.getCurrentUser()) return
             const purse = await menuApi.getPurse()
             if (current !== level || !level.root.isValid) return
-            level.game.command({ type: 'syncPurse', money: purse.coins, packetUpgrades: purse.packetUpgrades })
+            level.game.command({ type: 'syncPurse', money: purse.coins, packetUpgrades: purse.packetUpgrades, ownedItems: purse.ownedItems })
             level.game.update(0)
             level.view.sync(level.game.render(), level.game.drainChanges(), level.game.drainEvents())
         },

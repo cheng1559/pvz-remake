@@ -103,7 +103,7 @@ An extension: a producer of the `zombies` team (`server/plants/Producer.ts`; the
 
 ### Lawn mowers
 
-A row's mower is on the `plants` team. Only a zombie of the `zombies` team that still has its head sets it off (`server/mowers/mowers.ts`). A running mower (`MowingProjectile`) does not crush zombies of the `plants` team (the original's `EffectedByDamage(127)`, the same as plant attacks). It crushes hostile plants too: the plant is out of play at once (`mowered`) and is squashed as a mowed zombie is, tipped the way the mower runs, with `plantMowered`. In water it goes in a puff, as a zombie there does (`plantPuffed`), and all of its side on its cell with it the same tick, in one puff: a Lily Pad and the plant on it, whichever of them the mower reached first. An Explode-o-nut does not go off, and `/plantinvincible` keeps plants from it.
+A row's mower is on the `plants` team. Only a zombie of the `zombies` team that still has its head sets it off (`server/mowers/mowers.ts`). A running mower (`MowingProjectile`) does not crush zombies of the `plants` team (the original's `EffectedByDamage(127)`, the same as plant attacks). It crushes hostile plants too: the plant is out of play at once (`mowered`) and is squashed as a mowed zombie is, tipped the way the mower runs, with `plantMowered`. In water it goes in a puff, as a zombie there does (`plantPuffed`), and all of its side on its cell with it the same tick, in one puff: a Lily Pad and the plant on it, whichever of them the mower reached first. The Pool Cleaner sucks them up together, on land too (`mowerSucked`). An Explode-o-nut does not go off, and `/plantinvincible` keeps plants from either.
 
 ### The shovel
 

@@ -2,14 +2,19 @@ import type { StageEvent } from '@/client/level/LevelStage'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { animateCurve } from '@/shared/content/animation'
 import { MOWER_INTRO_X } from '@/shared/content/gameplay'
+import type { PresentationSound } from '@/shared/content/presentation'
 import type { MowerSnapshot } from '@/shared/protocol/index'
+import { mowerSplash } from '../level/waterSplash'
 import { ProjectileView } from '../projectiles/ProjectileView'
 
 /**
- * Where a waiting mower's animation is from its corner. LawnMower::Draw has the cached frame 14 left of it and 19 down,
- * and ReanimatorCache::MakeCachedMowerFrame the animation 10 into that frame: 10 left of where it runs once set off.
+ * How far right of its corner a waiting mower's animation is, as far down as it runs. LawnMower::Draw has the cached frame
+ * 14 left of it and ReanimatorCache::MakeCachedMowerFrame the animation 10 into that frame: 10 left of where a lawn mower
+ * runs once set off, and where a pool cleaner does.
  */
-const WAITING = { x: -4, y: -19 }
+const WAITING_X = -4
+/** The channel of a running mower's start sounds. */
+const engine = (entityId: unknown) => `mower ${String(entityId)}`
 
 /**
  * A row's lawn mower waiting at its house end (Mower), as LawnMower::Draw draws it: as the mowing projectile it sets
@@ -30,12 +35,38 @@ export class MowerView extends ProjectileView {
         const animation = this.animation
         if (this.held || !animation?.node.isValid) return
         this.held = true
-        animation.node.setPosition(WAITING.x, WAITING.y)
+        animation.node.setPosition(WAITING_X, animation.node.position.y)
         // Its first frame, however long it has played since it loaded.
         animation.seek(0)
         animation.pause()
     }
 
     /** LawnMower::StartMower. */
-    static readonly activated: StageEvent = () => { void SoundSystem.play(SoundEffect.Lawnmower, { foley: true }) }
+    static readonly activated: StageEvent = (stage, event) => {
+        const sounds: readonly PresentationSound[] = stage.content.presentation.projectiles[String(event.data.typeId)]?.startSounds
+            ?? [{ audio: SoundEffect.Lawnmower, foley: true }]
+        sounds.forEach((sound, index) => { void SoundSystem.play(sound.audio, { ...sound, ...(index ? {} : { channel: engine(event.data.entityId) }) }) })
+    }
+
+    /** LawnMower::Update for a mower that sinks: a splash, its sound (PlaySample) and no more of its engine's (StopFoley). */
+    static readonly sunk: StageEvent = (stage, event) => {
+        const { entityId, typeId, x, y, row, team } = event.data
+        if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
+        SoundSystem.stopChannel(engine(entityId))
+        void SoundSystem.play(SoundEffect.ZombieEnteringWater)
+        mowerSplash(stage, x, y, 67, team === 'zombies', stage.projectileOrder(String(typeId), row) + 1, entityId)
+    }
+
+    /** LawnMower::UpdatePool: a pool cleaner going into water or out of it. */
+    static readonly splashed: StageEvent = (stage, event) => {
+        const { entityId, typeId, x, y, row, team, into } = event.data
+        if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
+        void SoundSystem.play(into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater, { foley: true })
+        mowerSplash(stage, x, y, 42, team === 'zombies', stage.projectileOrder(String(typeId), row) + 1, entityId)
+    }
+
+    /** LawnMower::MowZombie for a pool cleaner: what it sucks up is heard; its suck is its view's (PoolCleanerView). */
+    static readonly sucked: StageEvent = (stage, event) => {
+        void SoundSystem.playSounds(stage.content.presentation.projectiles[String(event.data.typeId)]?.suckSounds)
+    }
 }

@@ -160,11 +160,11 @@ test('Zombie::HitIceTrap in water (mInPool): frozen for 300 from as it goes in u
     }
 })
 
-/** A mower of its row runs into the zombie: what is heard of it, and the zombie's state after (none once it is gone). */
+/** A lawn mower comes at the zombie, sinking there in water: what is heard of it, and the zombie's state after (none once it is gone). */
 function mowed({ server, zombie }: ReturnType<typeof swimmer>, row = 2): { events: string[], state: string | undefined } {
     const { world } = session(server), { id, position } = zombie()
     server.drainEvents()
-    launchProjectile(world, definitions, world, { typeId: 'pvz:lawnmower', position: { x: position.x - 40, y: mowerY(pool, row), row }, motion: STRAIGHT })
+    launchProjectile(world, definitions, world, { typeId: 'pvz:lawnmower', position: { x: position.x, y: mowerY(pool, row), row }, motion: STRAIGHT })
     const events: string[] = []
     for (let tick = 0; tick < 60 && !events.some(type => type === 'zombiePuffed' || type === 'zombieMowered'); tick++) {
         server.tick()

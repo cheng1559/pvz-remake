@@ -14,6 +14,10 @@
     "plain": "pvz:normal",
     "maxPlain": 8
   },
+  "poolMower": {
+    "id": "pvz:pool_cleaner",
+    "item": "pvz:pool-cleaner"
+  },
   "zenGarden": {
     "columns": 8,
     "capacity": 32,

@@ -103,7 +103,7 @@
 
 ### 小推车
 
-每行的小推车属于 `plants` 阵营。只有仍有头部的 `zombies` 阵营僵尸才会触发它（`server/mowers/mowers.ts`）。启动后的小推车（`MowingProjectile`）不碾压 `plants` 阵营的僵尸（原版的 `EffectedByDamage(127)`，与植物攻击相同）。它也会碾压敌对植物：植物立即退出战斗（`mowered`），像被碾压的僵尸一样被压扁，朝小推车行进的方向倾倒，并发出 `plantMowered`。在水里则和水里的僵尸一样冒一团烟消失（`plantPuffed`），同一格里同一方的植物在同一逻辑步一起消失，只冒一团烟：莲叶和上面的植物不管先碰到哪株都是这样。爆炸坚果不会爆炸，`/plantinvincible` 可以保护植物不被碾压。
+每行的小推车属于 `plants` 阵营。只有仍有头部的 `zombies` 阵营僵尸才会触发它（`server/mowers/mowers.ts`）。启动后的小推车（`MowingProjectile`）不碾压 `plants` 阵营的僵尸（原版的 `EffectedByDamage(127)`，与植物攻击相同）。它也会碾压敌对植物：植物立即退出战斗（`mowered`），像被碾压的僵尸一样被压扁，朝小推车行进的方向倾倒，并发出 `plantMowered`。在水里则和水里的僵尸一样冒一团烟消失（`plantPuffed`），同一格里同一方的植物在同一逻辑步一起消失，只冒一团烟：莲叶和上面的植物不管先碰到哪株都是这样。泳池清洁车在陆地上也是一起吸走（`mowerSucked`）。爆炸坚果不会爆炸，`/plantinvincible` 可以保护植物，两种车都碾不到。
 
 ### 铁铲
 

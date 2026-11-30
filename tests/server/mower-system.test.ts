@@ -33,7 +33,7 @@ function mowerWorld(): World {
         phase: 'gameplay', result: 'playing', paused: false })
     world.resources.set(EventQueueResource, createEventQueue())
     withProjectileMotions(world, definitions).resources.set(RandomResource, new DeterministicRng(1))
-    createMower(world, 2)
+    createMower(world, definitions, 2)
     return world
 }
 /** The running mowers, which run as projectiles. */
@@ -246,7 +246,7 @@ test('a shooter can fire mowing projectiles, each from its mouth on its side, cr
     assert.ok(theirs.render().plants.some(plant => plant.team === 'zombies'), 'it passes its own side')
 
     // A plant put down on a running mower is mowed in the same tick: the client first sees it mowed, and squashes it.
-    const planted = play(['/seed 1 wallnut zombies', '/sun set 1000', '/lawnmower trigger 3'])
+    const planted = play(['/seed 1 wallnut zombies', '/sun set 1000', '/mower trigger 3'])
     run(planted, () => running(planted)[0].x >= 150)
     planted.command({ type: 'selectSeed', seedId: 'pvz:wallnut', slot: 0 })
     planted.command({ type: 'placePlant', row: 2, column: 1 })
@@ -314,8 +314,8 @@ test("a row's mower waits from the level's start until it sets off as a projecti
 
 test("at the level's end each ready mower turns into gold where it waits, the lowest first, and is gone", () => {
     const world = mowerWorld()
-    createMower(world, 0)
-    createMower(world, 4)
+    createMower(world, definitions, 0)
+    createMower(world, definitions, 4)
     const running = setOff(world, readyMowers(world).get(0)!)
     world.resources.set(EconomyStateResource, { sun: 0, money: 0, pendingSunSpend: 0, packetUpgrades: 0, ownedUpgrades: 0, mowerCoinTicks: 1 })
     const commands = new CommandBuffer(world), coins: Array<[number, number]> = []

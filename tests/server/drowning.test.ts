@@ -192,11 +192,12 @@ test('a chomper takes the plant on a pad that stands too far off for it, over th
     }
 })
 
-/** A mower of the row's runs over what is on the pool: the events of plants, each with the tick it came. */
-function mowed(server: IntegratedGameServer, row: number): Array<{ tick: number, type: string, data: Record<string, unknown> }> {
-    executeDebugGameCommand(session(server), { name: 'lawnmower', args: ['trigger', String(row + 1)] })
+/** A lawn mower comes at what is on a cell from its edge, sinking there in water: the events of plants, each with the tick it came. */
+function mowed(server: IntegratedGameServer, row: number, column: number): Array<{ tick: number, type: string, data: Record<string, unknown> }> {
+    const { world } = session(server), board = definitions.boards['pvz:pool']
+    launchProjectile(world, definitions, world, { typeId: 'pvz:lawnmower', position: { x: board.origin.x + column * 80 - 38, y: mowerY(board, row), row }, motion: STRAIGHT })
     const events: ReturnType<typeof mowed> = []
-    for (let tick = 0; tick < 400; tick++) {
+    for (let tick = 0; tick < 100; tick++) {
         server.tick()
         for (const { type, data } of server.drainEvents()) if (type.startsWith('plant') || type === 'iceReleased') events.push({ tick, type, data })
     }
@@ -213,7 +214,7 @@ test('a mower takes what stands on a cell of water at once, in one puff, however
         // The ice one is in goes with it, breaking nothing off.
         top.frozenTicks = 5000
         server.tick()
-        const events = mowed(server, 2)
+        const events = mowed(server, 2, 4)
         assert.deepEqual([events.map(event => event.type), standing(server)], [['plantPuffed'], []], `${typeId} ${off}`)
         assert.deepEqual([ids.includes(Number(events[0].data.plantId)), events[0].data.row], [true, 2])
     }
@@ -221,7 +222,7 @@ test('a mower takes what stands on a cell of water at once, in one puff, however
     for (const typeId of ['lilypad', 'sunflower']) {
         const server = pool()
         put(server, typeId, 3, 6, 'zombies')
-        assert.deepEqual([mowed(server, 3).map(event => [event.type, event.data.typeId]), standing(server)], [[['plantPuffed', `pvz:${typeId}`]], []])
+        assert.deepEqual([mowed(server, 3, 6).map(event => [event.type, event.data.typeId]), standing(server)], [[['plantPuffed', `pvz:${typeId}`]], []])
     }
 })
 
@@ -230,19 +231,19 @@ test('a mower squashes plants on land, spares its own side and what /plantinvinc
     put(land, 'lilypad', 1, 4, 'zombies')
     put(land, 'wallnut', 1, 4, 'zombies')
     put(land, 'sunflower', 1, 6)
-    assert.deepEqual([mowed(land, 1).map(event => event.type), standing(land)], [['plantMowered', 'plantMowered'], ['sunflower']])
+    assert.deepEqual([mowed(land, 1, 4).map(event => event.type), standing(land)], [['plantMowered', 'plantMowered'], ['sunflower']])
     const own = pool()
     put(own, 'lilypad', 2, 2)
     put(own, 'wallnut', 2, 2)
     put(own, 'lilypad', 2, 5, 'zombies')
     put(own, 'sunflower', 2, 5)
     own.tick()
-    assert.deepEqual([mowed(own, 2).map(event => [event.type, event.data.typeId]), standing(own)],
-        [[['plantPuffed', 'pvz:lilypad'], ['plantDrowned', 'pvz:sunflower']], ['lilypad', 'wallnut']])
+    assert.deepEqual([mowed(own, 2, 5).map(event => [event.type, event.data.typeId]), mowed(own, 2, 2), standing(own)],
+        [[['plantPuffed', 'pvz:lilypad'], ['plantDrowned', 'pvz:sunflower']], [], ['lilypad', 'wallnut']])
     const kept = pool()
     executeDebugGameCommand(session(kept), { name: 'plantinvincible', args: [] })
     put(kept, 'lilypad', 2, 4, 'zombies')
-    assert.deepEqual([mowed(kept, 2), standing(kept)], [[], ['lilypad']])
+    assert.deepEqual([mowed(kept, 2, 4), standing(kept)], [[], ['lilypad']])
 })
 
 test('a rolling nut, which holds no cell, goes in a puff of its own, the pad under it in another', () => {

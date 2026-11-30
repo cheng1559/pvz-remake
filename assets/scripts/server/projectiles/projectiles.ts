@@ -41,12 +41,16 @@ export class ProjectileSystem implements GameSystem {
             ;(rows[plant.position.row] ??= []).push({ plant, low: definition.low === true, left: body.x, right: body.x + body.width })
         }
         // Board::UpdateGameObjects: the projectiles, then the lawn mowers, which run as mowing projectiles once set off.
-        const mowers: Projectile[] = []
+        const mowers: MowingProjectile[] = []
         for (const projectile of world.projectiles) {
             if (projectile instanceof MowingProjectile) mowers.push(projectile)
             else this.update(context, projectile)
         }
-        for (const projectile of mowers) this.update(context, projectile)
+        for (const projectile of mowers) {
+            this.update(context, projectile)
+            // Once it has looked and moved on (LawnMower::Update).
+            projectile.ride(world, context.commands)
+        }
     }
     update({ world, commands }: SystemContext, projectile: Projectile): void {
         const definitions = this.definitions

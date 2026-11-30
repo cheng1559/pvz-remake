@@ -120,6 +120,11 @@ export function pixelColumn(board: Pick<BoardDefinition, 'columns' | 'origin' | 
     return Math.min(board.columns - 1, Math.max(0, Math.floor((x - board.origin.x) / board.cell.width)))
 }
 
+/** Water at board `x` of a row, on the lawn: none past either end of it. */
+export function waterAt(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell'>, terrain: TerrainTable, row: number, x: number): boolean {
+    return x < board.origin.x + board.columns * board.cell.width && isWaterCell(terrain, row, pixelColumn(board, x))
+}
+
 /**
  * Zombie::CheckForPool's test: a zombie at `x` in `row` is over water where x + 75 and x + 45 are both over water of the
  * row (Board::PixelToGridX) and x is left of the board's last column (the original's mX < 680).

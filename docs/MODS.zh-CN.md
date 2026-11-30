@@ -794,13 +794,14 @@ const regenerating = (Base) => class extends Base {
 
 #### 子弹类型
 
-子弹按玩法定义的 `kind` 区分（默认为 `projectile`；基础游戏另有 `mowing`，即出动后的小推车）。它与表现定义的 `view` 一一对应（`Projectile` 与 `ProjectileView`、`MowingProjectile` 与 `MowingProjectileView`）。
+子弹按玩法定义的 `kind` 区分（默认为 `projectile`；基础游戏另有 `mowing`，即出动后的小推车，以及 `poolcleaner`，会下水、把碰到的东西吸走的小推车）。它与表现定义的 `view` 一一对应（`Projectile` 与 `ProjectileView`、`MowingProjectile` 与 `MowingProjectileView`、`PoolCleaner` 与 `PoolCleanerView`）。
 
 - 每颗子弹都是其类的实例，位于世界的 `projectiles` 列表中，带有 `id` 和 `position`，字段原样保存。
-- 自定义类继承 `server/projectiles/Projectile` 中的 `Projectile` 或 `server/projectiles/MowingProjectile` 中的 `MowingProjectile`，并覆写 `canHit`（能否击中该目标）、`strike`（击中时做什么）和 `speedScale`（本逻辑步的速度倍数）。
+- 自定义类继承 `server/projectiles/Projectile` 中的 `Projectile` 或 `server/projectiles/MowingProjectile` 中的 `MowingProjectile`，并覆写 `canHit`（能否击中该目标）、`strike`（击中时做什么）和 `speedScale`（本逻辑步的速度倍数）。会碾压的还有 `ride`，即每个逻辑步移动之后做什么：在地上开的普通小推车遇到水会沉。
 - 用 `registry.projectiles.register(assets.id, kind, Class)` 注册，然后在子弹定义中写上 `kind`。
-- `projectile` 类型必须有 `damage`，`mowing` 则不能有。射手的 `shooter.projectile` 覆盖也不能写其子弹类型不接受的字段。关卡的 `lawnMower` 必须是会碾压的类型（`MowingProjectile` 或其子类）。
-- 停在每行末端待命的小推车是另一个类 `Mower`（`server/mowers/Mower.ts`），出动时发射一颗关卡 `lawnMower` 类型的子弹，自身从该行消失。
+- `projectile` 类型必须有 `damage`，`mowing` 和 `poolcleaner` 则不能有。射手的 `shooter.projectile` 覆盖也不能写其子弹类型不接受的字段。关卡的 `lawnMower` 必须是会碾压的类型（`MowingProjectile` 或其子类）。
+- 停在每行末端待命的小推车是另一个类 `Mower`（`server/mowers/Mower.ts`），出动时发射一颗自己类型的子弹，自身从该行消失。每行是关卡的 `lawnMower`；玩家买了商店商品 `item` 后，泳池行是玩法设置的 `poolMower: { id, item }`（`id` 是会碾压的子弹）。
+- 小推车的表现可以写 `startSounds`，启动时播放，沉下去时停止（省略时用普通小推车的）。泳池清洁车还有 `suckSounds`，动画除了地上的 `fly`，还有 `water`、`suck` 和 `landSuck`。
 
 ### 视图
 
@@ -996,7 +997,7 @@ npm run mod:hosts                      # 重新生成宿主模块列表
 
 - 基础内容包总是最先加载，不能禁用或卸载。
 - 其源码 `mods/pvz-base/content.json` 像模组一样索引按类别拆分的 JSON，打包时合并为 `assets/gameplay.json` 和 `assets/presentation.json`。
-- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
+- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave`、泳池行的小推车 `poolMower` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
 - 每个资源（包括粒子）都在源码 `content.json` 的 `resources` 中显式登记；打包时不会扫描遗漏的资源。
 
 打包与发布：

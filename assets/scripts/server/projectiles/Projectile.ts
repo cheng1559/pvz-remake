@@ -115,6 +115,11 @@ export class Projectile {
         else this.motionState = state
     }
 
+    /** A mower running along its row, on the ground (MowingProjectile). */
+    ridesRow(_world: World): boolean {
+        return false
+    }
+
     /** A factor on its own speed this tick, which its motion goes by. */
     speedScale(): number {
         return 1

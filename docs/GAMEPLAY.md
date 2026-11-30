@@ -310,11 +310,20 @@ These presentation settings are `pvz:whack-a-zombie` in `presentation/definition
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it, with a lawn mower in every row. Zombies go into the water (see [Zombies in water](#zombies-in-water)).
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it, with the mower of its kind in every row (see [Lawn mowers in water](#lawn-mowers-in-water)). Zombies go into the water (see [Zombies in water](#zombies-in-water)).
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
 - Once 1-4's sod is laid, the whole lawn is drawn as one picture. **Differs from the original**, which keeps drawing the sod strip over the unsodded lawn.
+
+#### Lawn mowers in water
+
+- A pool row has the Pool Cleaner (`pvz:pool_cleaner`) in place of the level's lawn mower, once the player has bought it in the store (`STORE_ITEM_POOL_CLEANER`; the gameplay settings' `poolMower`). What is bought in the store from the seed chooser counts, as the original's mowers come on only after it (`CutScene::PlaceLawnItems`). A save keeps the mowers it has.
+- A lawn mower sinks where 10 px behind it and its front are both over water: past x 50 in a pool row, as the original's (`LawnMower::Update`). It splashes (`zombie_entering_water`), its engine stops, and it is gone. So it takes only what is in the first column of water it comes to, in a puff (see [Zombies in water](#zombies-in-water)).
+- The Pool Cleaner runs at 2.5 px a tick (a lawn mower at 3.33). It goes into water where 14 and 100 px from its left edge are both over it: from x 26 to 660 in a pool row, as the original's (`LawnMower::UpdatePool`). Going in and coming out takes 14 ticks, 28 px down and up, cut off at the water's line, with a splash each and no shadow in between. On land, in whatever row, it stays on land; a single cell of water it runs over.
+- The Pool Cleaner sucks up what it meets, on land and in water, whatever that is doing (`LawnMower::MowZombie`): a zombie is gone with its loot, and nothing of it drops. **Not in the original**, whose mowers meet no plants: a hostile plant is sucked up with all of its side on its cell.
+- **Differs from the original**: having sucked something up on land, its wheels go on, where the original's stand still.
+- **Differs from the original**, which has no other water: both rules go by the water under the mower, in any row (`/terrain`). A mowing projectile a plant fires over the ground neither sinks nor floats.
 
 `/time` (see [Debug Console](DEBUG_CLI.md#time)) changes a level in play to another time of day of its board. The original has no such change.
 
@@ -616,7 +625,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 - An Ice-shroom freezes a zombie in water for 300 ticks (`waterTicks`), cold already or not, without a draw (`Zombie::HitIceTrap`). It is drawn without its block of ice (`Zombie::DrawIceTrap`), which breaks off as on land all the same. **Differs from the original**: the foam of one without a tube stands still with it, as a swim's does.
 - A lawn mower does not flatten a zombie in water: it goes in a puff, gone at once with its loot (`Zombie::MowDown`). In a pool row a zombie that goes so, on the deck too, drops neither its head and arm nor what it wears.
 - A lobbed projectile comes down 40 px lower in a pool row before it hits a zombie, on the deck too (`Projectile::CheckForCollision`). **Differs from the original**, which has no other water: it does over a water cell of any other row as well. A plant there is hit as on land.
-- **Not yet implemented**: the Squash in water, the pool cleaner and the mowers of pool rows, which zombies waves send down pool rows, and the zombies that rise from the water in the last wave.
+- **Not yet implemented**: the Squash in water, which zombies waves send down pool rows, and the zombies that rise from the water in the last wave.
 
 ### Newspaper Zombie
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { loadScript } from '../loadScript'
 import * as animationModule from '@/shared/content/animation'
@@ -37,18 +38,24 @@ class Player {
     node!: Node
     playing = false
     fps = 0
+    /** The animation last changed to and how long it blended in, where it started, and how it is cut off. */
+    shown: unknown[] = []
+    startedAt = 0
+    clip: unknown = null
+    setClip(clip: unknown) { this.clip = clip }
     /** Where it is in its animation: it has played a while by the time it is held. */
     timeSeconds = 0
-    change() {}
-    play(options: { fps: number }) { this.playing = true; this.fps = options.fps; this.timeSeconds = 0.3 }
+    change(id: string, blend: number) { this.shown = [id, blend] }
+    play(options: { fps: number, timeSeconds?: number }) { this.playing = true; this.fps = options.fps; this.startedAt = options.timeSeconds ?? 0; this.timeSeconds = 0.3 }
     seek(timeSeconds: number) { this.timeSeconds = timeSeconds }
     pause() { this.playing = false }
 }
 
 const MOWER = 'pvz:lawnmower', ROW = 2, Y = 303
+const CLEANER = 'pvz:pool_cleaner', presentations = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/projectiles.json', 'utf8'))
 const content = {
-    definitions: { projectiles: { [MOWER]: { hitbox: { x: 0, y: 0, width: 50, height: 80 } } } },
-    presentation: { projectiles: { [MOWER]: { view: 'mowing', clips: { fly: { reanimId: MOWER, x: 6, y: -19, scale: 0.85, fps: 70, loop: true } }, plantShadow: { x: 36, y: 65 }, layer: 'lawnMower' } } },
+    definitions: { projectiles: { [MOWER]: { hitbox: { x: 0, y: 0, width: 50, height: 80 } }, [CLEANER]: { hitbox: { x: 0, y: 0, width: 50, height: 80 } } } },
+    presentation: { projectiles: { [CLEANER]: presentations[CLEANER], [MOWER]: { view: 'mowing', clips: { fly: { reanimId: MOWER, x: 6, y: -19, scale: 0.85, fps: 70, loop: true } }, plantShadow: { x: 36, y: 65 }, layer: 'lawnMower' } } },
 }
 
 /** A view of `path` (MowerView, MowingProjectileView) on a board whose intro has brought a row's mower `arrival` of its way on. */
@@ -68,7 +75,9 @@ async function projectileView(path: string, name: string, mower: object) {
             return { node }
         } },
     })
-    const View = load(path, { './ProjectileView': ProjectileViewModule, '../projectiles/ProjectileView': ProjectileViewModule })[name]
+    const MowingProjectileViewModule = load('projectiles/MowingProjectileView', { './ProjectileView': ProjectileViewModule })
+    const View = load(path, { './ProjectileView': ProjectileViewModule, '../projectiles/ProjectileView': ProjectileViewModule,
+        './MowingProjectileView': MowingProjectileViewModule, '@/client/reanim/clips': load('reanim/clips', { './ReanimAssets': { prepareReanims: async () => {} } }) })[name]
     const intro = { complete: false, arrival: 0, mowerArrival(row: number) { assert.equal(row, ROW); return this.arrival } }
     // The board holds its shadow, as any plant shadow, to change and fade it with the board's picture.
     const stage = { layer: new Node(), content, intro, shadows: { attach: () => ({ remove() {} }) } }
@@ -141,6 +150,77 @@ test("the board makes a waiting mower's view by the mowers' registry, syncs it w
     assert.ok(orders.includes(renderOrderModule.renderOrder('lawnMower', ROW)))
     board.sync(frame([]), { added: [], removed: [3] }, [])
     assert.deepEqual([destroyed, board.node(3)], [1, undefined], 'gone with its entity, as it sets off')
+})
+
+test('LawnMower::Draw for a pool cleaner: where it waits it runs, afloat in water, cut off at its line going in and out, sucking on either', async () => {
+    const at = { entityId: 1, typeId: CLEANER, x: MOWER_READY_X, y: Y, row: ROW }
+    const waiting = await projectileView('mowers/MowerView', 'MowerView', at)
+    waiting.intro.arrival = 1
+    waiting.view.sync(at)
+    const held = waiting.node.children[0]
+    assert.deepEqual([held.position, held.component!.playing, held.component!.shown[0]], [{ x: -4, y: -11 }, false, 'pvz:pool_cleaner_land'])
+    assert.deepEqual(waiting.stage.layer.children[0].position, { x: MOWER_READY_X + 19 - 400, y: 300 - Y - 57 })
+
+    const { view, node, stage } = await projectileView('projectiles/PoolCleanerView', 'PoolCleanerView', { ...at, entityId: 2 })
+    const [animation] = node.children, player = animation.component!, shadow = stage.layer.children[0]
+    const show = (own?: object) => {
+        view.sync({ ...at, entityId: 2, x: 100, age: 1, ...(own ? { own } : {}) })
+        return { clip: player.shown[0], blend: player.shown[1], at: animation.position.y, cut: player.clip && { ...player.clip as object }, shadow: shadow.active, from: player.startedAt }
+    }
+    const land = show()
+    assert.deepEqual([land.clip, land.at, land.cut, land.shadow, player.fps], ['pvz:pool_cleaner_land', -11, null, true, 35])
+    // Going in: lower by as far as it has sunk, its bottom at 75 below its corner all the way.
+    for (const sunk of [0, 10, 26]) {
+        const { clip, at, cut, shadow } = show({ waterHeight: 'in', sunk }) as { clip: unknown, at: number, cut: { x: number, y: number, width: number, height: number }, shadow: boolean }
+        assert.deepEqual([clip, at, shadow], ['pvz:pool_cleaner_land', -11 - sunk, false])
+        assert.ok(Math.abs(11 + sunk + (cut.y + cut.height) * 0.8 - 75) < 1e-9 && cut.x === -50 / 0.8 && cut.width === 150 / 0.8, JSON.stringify(cut))
+    }
+    const swims = show({ waterHeight: 'swimming' })
+    assert.deepEqual([swims.clip, swims.blend, swims.at, swims.cut, swims.shadow], ['pvz:pool_cleaner_water', 0, -11, null, false])
+    // Sucking from where the server has it, blended into and out of; another suck starts it anew.
+    const suck = show({ waterHeight: 'swimming', suckTicks: 69 })
+    assert.deepEqual([suck.clip, suck.blend, suck.from], ['pvz:pool_cleaner_suck', 0.1, 0])
+    player.startedAt = 9
+    assert.equal(show({ waterHeight: 'swimming', suckTicks: 68 }).from, 9, 'it plays on')
+    assert.equal(show({ waterHeight: 'swimming', suckTicks: 69 }).from, 0, 'another')
+    assert.deepEqual([show({ waterHeight: 'swimming' }).clip, player.shown[1]], ['pvz:pool_cleaner_water', 0.1])
+    assert.deepEqual([show({ waterHeight: 'out', sunk: 28 }).clip, player.shown[1]], ['pvz:pool_cleaner_land', 0], 'coming out, at once')
+    const landSuck = show({ suckTicks: 49 })
+    assert.deepEqual([landSuck.clip, Math.round(landSuck.from * 100), landSuck.shadow], ['pvz:pool_cleaner_landsuck', 20, true], 'as a save left it')
+    assert.deepEqual([show().clip, player.shown[1]], ['pvz:pool_cleaner_land', 0.1], 'its wheels go on after')
+})
+
+test('a mower is heard setting off as its own, sucking something up and splashing; the sound of one that sinks ends with it', () => {
+    const heard: unknown[] = [], drawn: unknown[] = []
+    const { MowerView } = load('mowers/MowerView', {
+        '../projectiles/ProjectileView': { ProjectileView: class {} }, '../level/waterSplash': { mowerSplash: (_stage: object, ...splash: unknown[]) => drawn.push(splash) },
+        '@/client/sound/SoundSystem': { SoundEffect: { Lawnmower: 'pvz:lawnmower', ZombieEnteringWater: 'entering', ZombieSplash: 'splash', PlantWater: 'water' }, SoundSystem: {
+            play: (audio: string, options?: { channel?: string, foley?: boolean }) => heard.push([audio, options?.channel, options?.foley]),
+            playSounds: (sounds: Array<{ audio: string }>) => heard.push(sounds.map(({ audio }) => audio)), stopChannel: (channel: string) => heard.push(['stop', channel]),
+        } },
+    })
+    const stage = { content: { presentation: { projectiles: { ...presentations, 'test:mower': {} } } }, projectileOrder: () => 70 }
+    const event = (name: string, data: object) => {
+        heard.length = drawn.length = 0
+        MowerView[name](stage, { eventId: 1, type: name, data: { entityId: 7, x: 100, y: 303, row: 2, ...data } }, {})
+        return JSON.parse(JSON.stringify([...heard, ...drawn]))
+    }
+    assert.deepEqual(event('activated', { typeId: MOWER }), [['pvz:lawnmower', 'mower 7', true]])
+    assert.deepEqual(event('activated', { typeId: CLEANER }), [['pvz:pool_cleaner', 'mower 7', true]])
+    assert.deepEqual(event('activated', { typeId: 'test:mower' }), [['pvz:lawnmower', 'mower 7', true]], 'one of a Mod without its own')
+    assert.deepEqual(event('sunk', { typeId: MOWER }), [['stop', 'mower 7'], ['entering', null, null], [100, 303, 67, false, 71, 7]])
+    assert.deepEqual(event('splashed', { typeId: CLEANER, into: true }), [['splash', null, true], [100, 303, 42, false, 71, 7]])
+    assert.deepEqual(event('splashed', { typeId: CLEANER, into: false, team: 'zombies' }), [['water', null, true], [100, 303, 42, true, 71, 7]])
+    assert.deepEqual(event('sucked', { typeId: CLEANER }), [['pvz:shoop']])
+    // Where it is drawn: the original's REANIM_SPLASH at the mower's corner, 25 down, its particle 50 right of that; turned round, within its width.
+    const splashes: unknown[] = []
+    const { mowerSplash } = load('level/waterSplash', { './remains': { playRemains: (_stage: object, name: string, id: string, x: number, y: number, order: number, entity: number, look: object) => splashes.push([name, id, Math.round(x), y, order, entity, { ...look }]) } })
+    const board = { particle: (...particle: unknown[]) => splashes.push(particle) }
+    mowerSplash(board, 100, 303, 67, false, 71, 7)
+    mowerSplash(board, 100, 303, 42, true, 71, 7)
+    const look = { scaleX: 1.2, scaleY: 0.8 }
+    assert.deepEqual(splashes, [['pvz:plantingpool', 150, 370, 71], ['MowerSplash', 'pvz:splash', 100, 328, 71, 7, look],
+        ['pvz:plantingpool', 100, 345, 71], ['MowerSplash', 'pvz:splash', 39, 328, 71, 7, look]])
 })
 
 test('rolling sod starts one board-paused loop and stops it when the lawn is unrolled', () => {

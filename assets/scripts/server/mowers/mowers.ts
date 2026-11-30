@@ -1,21 +1,48 @@
-import { type GameplayDefinitions, MOWER_READY_X, mowerY } from '@/shared/content/gameplay'
-import type { GameSystem, World } from '@/server/state/World'
+import { type GameplayDefinitions, isPoolRow, MOWER_READY_X, mowerY } from '@/shared/content/gameplay'
+import { defineResource, type GameSystem, type World } from '@/server/state/World'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { stepLayers } from '@/shared/content/animation'
 import { MOWERED_ANIMATION, squashed } from '@/shared/content/zombieAnimation'
 import { zombieRect } from '../combat/targets'
 import { mowsZombie } from '../projectiles/MowingProjectile'
-import { Mower } from './Mower'
+import { Mower, rollingX } from './Mower'
 
 /**
- * Board::InitLawnMowers (from CutScene::PlaceLawnItems): a row's mower, ready where it waits at the row's house end. The
- * intro rolls it in there on the client (LevelIntro.mowerArrival), which the server, not running the intro's time,
- * does not see; `/lawnmower reset` puts a new one down this way too.
+ * The store's items the player has bought (PlayerInfo::mPurchases), from the start packet and the purse. The profile owns
+ * them, so a save does not keep them. Absent, every item counts as bought.
  */
-export function createMower(world: World, row: number): number {
-    const entity = world.createEntity(), level = world.resources.get(LevelStateResource)
-    world.insert(world.mowers, Object.assign(new Mower(level.definition.lawnMower), { id: entity, position: { x: MOWER_READY_X, y: mowerY(level.board, row), row } }))
+export const OwnedItemsResource = defineResource<readonly string[]>('pvz:owned-items')
+
+/**
+ * LawnMower::LawnMowerInitialize: the mower a row has: in a pool row the settings' `poolMower`, once it is bought
+ * (STORE_ITEM_POOL_CLEANER), and the level's `lawnMower` in any other.
+ */
+export function rowMower(world: World, definitions: GameplayDefinitions, row: number): string {
+    const { definition, terrain } = world.resources.get(LevelStateResource), pool = definitions.poolMower
+    const bought = !world.resources.has(OwnedItemsResource) || !!pool && world.resources.get(OwnedItemsResource).includes(pool.item)
+    return pool && bought && isPoolRow(terrain, row) ? pool.id : definition.lawnMower
+}
+
+/**
+ * Board::InitLawnMowers (from CutScene::PlaceLawnItems): a row's mower (rowMower), ready where it waits at the row's house
+ * end. The intro rolls it in there on the client (LevelIntro.mowerArrival), which the server, not running the intro's
+ * time, does not see. `/mower reset`'s is of the `typeId` it names, and rolls in itself (Mower.roll).
+ */
+export function createMower(world: World, definitions: GameplayDefinitions, row: number, { typeId = rowMower(world, definitions, row), rolls = false } = {}): number {
+    const entity = world.createEntity(), { board } = world.resources.get(LevelStateResource)
+    const mower = Object.assign(new Mower(typeId), { id: entity, position: { x: rolls ? rollingX(0) : MOWER_READY_X, y: mowerY(board, row), row } })
+    if (rolls) mower.rolling = 0
+    world.insert(world.mowers, mower)
     return entity
+}
+
+/** The waiting mowers are their rows' (rowMower) again, as what is bought changes before they come on. */
+export function settleMowers(world: World, definitions: GameplayDefinitions): void {
+    for (const { id, typeId, position: { row } } of [...world.mowers]) {
+        if (typeId === rowMower(world, definitions, row)) continue
+        world.destroyEntity(id)
+        createMower(world, definitions, row)
+    }
 }
 
 /**
@@ -33,6 +60,7 @@ export function createMowerSystem(definitions: GameplayDefinitions): GameSystem 
             // made once a run rather than for each zombie.
             const ready: ({ mower: Mower, left: number, right: number } | undefined)[] = []
             for (const mower of world.mowers) {
+                if (mower.roll()) continue
                 const hitbox = definitions.projectiles[mower.typeId].hitbox, left = Math.trunc(mower.position.x) + hitbox.x
                 ready[mower.position.row] = { mower, left, right: left + hitbox.width }
             }

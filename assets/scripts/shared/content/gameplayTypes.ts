@@ -53,6 +53,11 @@ export interface GameplayDefinitions {
      * (ZOMBIE_NORMAL), which every adventure level's pool has.
      */
     flagWave: { zombie: string; plain: string; maxPlain: number }
+    /**
+     * LawnMower::LawnMowerInitialize: the mower of a pool row (a projectile that mows: the pool cleaner) in place of the
+     * level's `lawnMower`, once the player has bought the store's `item`. None when left out.
+     */
+    poolMower?: { id: string; item: string }
     /** The board's tools by ID (the shovel), for the levels that offer or award them. */
     tools: Record<string, ToolDefinition>
     /** The store's items by ID, the key of their purchase count in the profile; each stands on a place of a page. */
@@ -140,6 +145,8 @@ export interface GameplayLevels {
 export const MOWER_READY_X = -21
 /** Where the intro brings each row's mower on from, rolling it in to MOWER_READY_X (CutScene::UpdateIntro's CalcPosition). */
 export const MOWER_INTRO_X = -80
+/** The ticks a pool cleaner's suck lasts (LawnMower::MowZombie): its 24 frames of it, at 35 a second. */
+export const POOL_CLEANER_SUCK_TICKS = 69
 
 /**
  * A board: a lawn laid out once (a yard: the front yard; a pool's, a roof's), at the times of day it is played at
@@ -719,7 +726,8 @@ export interface ProjectileDefinition {
      * Its kind, the server's class of it and the client's view of it (`projectile` when omitted; ProjectileRegistry):
      * a `projectile` takes its `damage` off what it hits; a `mowing` one, a lawn mower running, crushes what of the
      * other side it hits (Zombie::MowDown, a plant squashed), slowing as it chews (LawnMower::UpdatePlaying): a row's
-     * mower sets off as the level's `lawnMower`, of this kind, when a zombie reaches it (Mower).
+     * mower sets off as the level's `lawnMower`, of this kind, when a zombie reaches it (Mower). A `poolcleaner` is one
+     * that sucks up what it meets and goes through water.
      */
     kind?: string
     /** Taken off what it hits, by a `projectile`. */
@@ -834,7 +842,10 @@ export interface LevelDefinition {
     initialPlants?: Array<{ seedId: string; row: number; column: number; team?: Team }>
     /** Board::CanPlantAt on Wall-nut Bowling: the player plants nothing right of `column` (the red line). */
     plantingLine?: { column: number }
-    /** The mower waiting at each active row's end, set off when a zombie reaches it: a projectile that mows. */
+    /**
+     * The mower waiting at each active row's end, set off when a zombie reaches it: a projectile that mows. A pool row
+     * has the settings' `poolMower` in its place, once that is bought.
+     */
     lawnMower: string
     /**
      * The sun that falls from the sky (Board::UpdateSunSpawning): its time's (BoardTime.skySun) when left out,

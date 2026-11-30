@@ -50,7 +50,7 @@ export type GameCommand =
     | { type: 'answerDialog'; accept: boolean }
     | { type: 'completeIntro' }
     /** The profile's purse after a store visit from the level (the profile owns the coins and seed-slot upgrades). */
-    | { type: 'syncPurse'; money: number; packetUpgrades: number }
+    | { type: 'syncPurse'; money: number; packetUpgrades: number; ownedItems?: string[] }
 
 export interface ClientPacketBase {
     protocolVersion: 1
@@ -74,6 +74,8 @@ export interface StartSessionPacket extends ClientPacketBase {
     ownedSeeds?: string[]
     /** The tools the player has collected from level awards (the profile's); without it every tool counts as collected. */
     ownedTools?: string[]
+    /** The store's items the player has bought (the profile's); without it every item counts as bought. */
+    ownedItems?: string[]
     /** The achievements the player has; the level reports only new ones. */
     earnedAchievements?: string[]
     /**
@@ -188,7 +190,7 @@ export function parseClientPacket(value: unknown): ClientPacket {
                 const offer = record(packet.packetUpgradeOffer, 'startSession.packetUpgradeOffer')
                 nonNegativeInteger(offer.cost, 'startSession.packetUpgradeOffer.cost')
             }
-            for (const key of ['ownedSeeds', 'ownedTools'] as const) {
+            for (const key of ['ownedSeeds', 'ownedTools', 'ownedItems'] as const) {
                 if (packet[key] !== undefined) array(packet[key], `startSession.${key}`).forEach((id, index) => nonEmptyString(id, `startSession.${key}[${index}]`))
             }
             if (packet.earnedAchievements !== undefined) {
@@ -332,6 +334,7 @@ const validateGameCommand = (value: unknown): void => {
         case 'syncPurse':
             nonNegativeInteger(command.money, 'syncPurse.money')
             nonNegativeInteger(command.packetUpgrades, 'syncPurse.packetUpgrades')
+            if (command.ownedItems !== undefined) array(command.ownedItems, 'syncPurse.ownedItems').forEach((id, index) => nonEmptyString(id, `syncPurse.ownedItems[${index}]`))
             return
         case 'clearCursor':
         case 'pause':

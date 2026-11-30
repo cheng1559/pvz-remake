@@ -6,6 +6,8 @@
   "pvz:grassstep": {"pitchRange": 2},
   "pvz:polevault": {"pitchRange": 5},
   "pvz:lawnmower": {"pitchRange": 10},
+  "pvz:pool_cleaner": {"pitchRange": 2},
+  "pvz:shoop": {"pitchRange": -5},
   "pvz:zombiesplash": {"pitchRange": 10, "variants": ["pvz:plant_water", "pvz:zombie_entering_water"]},
   "pvz:throw": {"pitchRange": 10, "variants": ["pvz:throw", "pvz:throw", "pvz:throw", "pvz:throw2"]},
   "pvz:chompsoft": {"pitchRange": 4},

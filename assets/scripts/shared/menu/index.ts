@@ -152,6 +152,8 @@ export interface PurseView {
     ownedSeeds: string[]
     /** The tools the player has collected from level awards, for the level's tool bar. */
     ownedTools: string[]
+    /** The store's items the player has bought, for what a level has for them (its pool rows' mowers). */
+    ownedItems: string[]
 }
 export type MenuMethod = keyof MenuEndpoints
 export type MenuRequest = { [K in MenuMethod]: { method: K, args: MenuEndpoints[K]['args'] } }[MenuMethod]

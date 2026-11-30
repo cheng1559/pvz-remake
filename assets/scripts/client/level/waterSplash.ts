@@ -15,6 +15,16 @@ export const JUMP_SPLASH: SplashLook = { y: 73, particleY: 115, scaleX: 1.2, sca
 const SPLASH_MIDDLE = 37 / 0.8
 
 /**
+ * LawnMower::Update's and UpdatePool's: a mower at board (`x`, `y`) going into water or out of it, turned round (`mirrored`)
+ * within its width of 50: REANIM_SPLASH where it is, PARTICLE_PLANTING_POOL 50 right of that and `particleY` down.
+ */
+export function mowerSplash(stage: Parameters<StageEvent>[0], x: number, y: number, particleY: number, mirrored: boolean, order: number, entityId: number): void {
+    const { scaleX, scaleY } = JUMP_SPLASH
+    stage.particle('pvz:plantingpool', mirrored ? x : x + 50, y + particleY, order)
+    playRemains(stage, 'MowerSplash', 'pvz:splash', mirrored ? x + 50 - 2 * SPLASH_MIDDLE * scaleX : x, y + 25, order, entityId, { scaleX, scaleY })
+}
+
+/**
  * Zombie::PoolSplash: REANIM_SPLASH and PARTICLE_PLANTING_POOL about board `x`, for a zombie at `y` (its mY), heard as
  * `sound` (a foley), among what is drawn with `entityId`.
  */

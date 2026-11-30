@@ -143,7 +143,7 @@ test('the planting preview and the server agree on a cell whose plant a mower is
     assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:peashooter', slot: 0 }), undefined)
     assert.equal(runCommand(server, { type: 'placePlant', row: 2, column: 1 }), 'cell-occupied')
 
-    debug(server, '/lawnmower trigger 3')
+    debug(server, '/mower trigger 3')
     for (let tick = 0; tick < 500 && !server.snapshot().plants.some(plant => plant.state === 'mowered'); tick++) server.tick()
     assert.ok(server.snapshot().plants.some(plant => plant.typeId === 'pvz:wallnut' && plant.state === 'mowered' && plant.mowered), 'the snapshot still shows it, squashed')
     assert.equal(preview(), undefined, 'the preview offers the cell')

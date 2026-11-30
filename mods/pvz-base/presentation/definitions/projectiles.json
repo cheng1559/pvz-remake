@@ -4,6 +4,22 @@
     "clips": {"fly": {"reanimId": "pvz:lawnmower", "x": 6, "y": -19, "scale": 0.85, "fps": 70, "loop": true}},
     "plantShadow": {"x": 36, "y": 65},
     "layer": "lawnMower",
+    "startSounds": [{"audio": "pvz:lawnmower", "foley": true}],
+    "fireSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}],
+    "impactSounds": []
+  },
+  "pvz:pool_cleaner": {
+    "view": "poolcleaner",
+    "clips": {
+      "fly": {"reanimId": "pvz:pool_cleaner_land", "x": -4, "y": -11, "scale": 0.8, "fps": 35, "loop": true},
+      "water": {"reanimId": "pvz:pool_cleaner_water", "x": -4, "y": -11, "scale": 0.8, "fps": 35, "loop": true},
+      "suck": {"reanimId": "pvz:pool_cleaner_suck", "x": -4, "y": -11, "scale": 0.8, "fps": 35, "hold": true, "blend": 0.1},
+      "landSuck": {"reanimId": "pvz:pool_cleaner_landsuck", "x": -4, "y": -11, "scale": 0.8, "fps": 35, "hold": true, "blend": 0.1}
+    },
+    "plantShadow": {"x": 19, "y": 57},
+    "layer": "lawnMower",
+    "startSounds": [{"audio": "pvz:pool_cleaner", "foley": true}],
+    "suckSounds": [{"audio": "pvz:shoop", "foley": true}],
     "fireSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}],
     "impactSounds": []
   },

@@ -75,7 +75,7 @@ export class ProjectileView implements EntityView<ProjectileSnapshot> {
                 ProjectileView.shadows.set(id, getAtlasFrame(atlas, cell, atlas.originalSize.width / columns, atlas.originalSize.height, columns))
             }
             // A mower's animation is ready when the first one sets off.
-            if (definition.clips) await prepareClips([definition.clips.fly])
+            if (definition.clips) await prepareClips(Object.values(definition.clips))
         }))
     }
 

@@ -1,6 +1,6 @@
-import type { World } from '@/server/state/World'
+import type { EntityRemover, World } from '@/server/state/World'
 import { animateCurveFloat, startLayer } from '@/shared/content/animation'
-import { type GameplayDefinitions, isPoolRow, isWaterCell, pixelColumn, type ProjectileDefinition, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, isPoolRow, type ProjectileDefinition, waterAt, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
 import { isHostile, PLANT_WIDTH, plantTeam, projectileTeam, type Team, zombieTeam } from '@/shared/content/teams'
 import { MOWERED_ANIMATION } from '@/shared/content/zombieAnimation'
 import { nonNegativeInteger } from '@/shared/validate'
@@ -14,13 +14,12 @@ import type { Zombie } from '../zombies/Zombie'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { destroyZombie, dropZombieHelm, dropZombieShield, flattenZombie, isFlattenableZombie } from '../zombies/damage'
 import { zombiePartDropped } from '../zombies/parts'
+import { heightOverRow, STRAIGHT, STRAIGHT_SPEED } from './motions'
 import { Projectile, type ProjectileConfig, type ProjectileHit, type ProjectileTarget } from './Projectile'
 
 /** LawnMower::mChompCounter: a mower a zombie sets off chews on it for less than on the ones it runs into after. */
 const CHOMP_READY_TICKS = 25
-const CHOMP_ACTIVE_TICKS = 50
-/** The original's mower slows from its 3.33 a tick to 1 as it chews: this much of its speed. */
-const CHOMP_SPEED_SCALE = 1 / 3.33
+export const CHOMP_ACTIVE_TICKS = 50
 
 export interface MowingProjectile {
     /** LawnMower::mChompCounter: the ticks left chewing, slowed. */
@@ -47,9 +46,34 @@ export class MowingProjectile extends Projectile {
         super.restoreOwn(rest, name)
     }
 
-    /** LawnMower::UpdatePlaying: it slows toward a third of its speed and back as it chews. */
+    /** LawnMower::UpdatePlaying: it slows from its own speed to 1 a tick and back as it chews. */
     speedScale(): number {
-        return this.chompCounter > 0 ? animateCurveFloat(CHOMP_ACTIVE_TICKS, 0, --this.chompCounter, 1, CHOMP_SPEED_SCALE, 'bounce-slow-middle') : 1
+        return this.chompCounter > 0 ? animateCurveFloat(CHOMP_ACTIVE_TICKS, 0, --this.chompCounter, 1, 1 / (this.definition.speed ?? STRAIGHT_SPEED), 'bounce-slow-middle') : 1
+    }
+
+    /** A row's, or one a plant fires along the ground: not one that flies over it. */
+    ridesRow(world: World): boolean {
+        return this.motion === STRAIGHT && heightOverRow(world, this) <= 0
+    }
+
+    /**
+     * Moved on for this tick. LawnMower::Update: along its row (ridesRow), over water it sinks (`mowerSunk`), as the
+     * original's does past x 50 in a pool row: where 10 behind it and its front are both over water.
+     */
+    ride(world: World, remover: EntityRemover): void {
+        if (!this.ridesRow(world) || !this.overWater(world, -10, 50)) return
+        const { id, typeId, position } = this
+        emitServerEvent(world.resources.get(EventQueueResource), 'mowerSunk', {
+            entityId: id, typeId, x: position.x, y: position.y, row: position.row, ...(projectileTeam(this) === 'zombies' ? { team: 'zombies' } : {}),
+        })
+        remover.destroyEntity(id)
+    }
+
+    /** Water under both `rear` and `front` from its corner, forward (turned round on the zombies' side, within its hitbox). */
+    protected overWater(world: World, rear: number, front: number): boolean {
+        const { board, terrain } = world.resources.get(LevelStateResource), { position, definition: { hitbox } } = this
+        const left = projectileTeam(this) === 'zombies', mirror = 2 * hitbox.x + hitbox.width
+        return [rear, front].every(x => waterAt(board, terrain, position.row, position.x + (left ? mirror - x : x)))
     }
 
     /** It takes the other side's zombies (mowsZombie), and their plants unless /plantinvincible keeps them. */
@@ -60,7 +84,8 @@ export class MowingProjectile extends Projectile {
 
     strike({ world, definitions }: ProjectileHit, target: ProjectileTarget): void {
         if ('zombie' in target) this.mowZombie(world, definitions, target.zombie)
-        else this.mowPlant(world, definitions, target.plant)
+        // One of a stack it met may have gone with another of it (takeStack).
+        else if (plantInPlay(world, target.plant.id) === target.plant) this.mowPlant(world, definitions, target.plant)
     }
 
     /** LawnMower::StartMower: as it sets off, it crushes the zombie that set it off, chewing on it for less. */
@@ -74,7 +99,7 @@ export class MowingProjectile extends Projectile {
      * death. One that cannot be flattened as it stands (isFlattenableZombie) goes in a puff instead: its head, arm and
      * armor drop, but not in a pool row, and it is gone at once (DieWithLoot).
      */
-    private mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
+    protected mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
         const { id: entity, position } = zombie
         this.chompCounter = CHOMP_ACTIVE_TICKS
         const events = world.resources.get(EventQueueResource)
@@ -107,15 +132,13 @@ export class MowingProjectile extends Projectile {
      * flattened, it goes in a puff as a zombie does (`plantPuffed`), and what else of its side stands on its cell with it
      * the same tick, in the one puff: a lily pad with the plant on it, whichever of them it met first.
      */
-    private mowPlant(world: World, definitions: GameplayDefinitions, plant: Plant): void {
-        // One of a stack it met may have gone with another of it.
-        if (plantInPlay(world, plant.id) !== plant) return
+    protected mowPlant(world: World, definitions: GameplayDefinitions, plant: Plant): void {
         const team = projectileTeam(this), { board, terrain } = world.resources.get(LevelStateResource), { position } = plant
         this.chompCounter = CHOMP_ACTIVE_TICKS
-        if (isWaterCell(terrain, position.row, pixelColumn(board, position.x + PLANT_WIDTH / 2))) {
+        if (waterAt(board, terrain, position.row, position.x + PLANT_WIDTH / 2)) {
             emitServerEvent(world.resources.get(EventQueueResource), 'plantPuffed',
                 { mowerId: this.id, plantId: plant.id, typeId: plant.typeId, x: position.x, y: position.y, row: position.row })
-            for (const other of stackOf(world, definitions.plants, plant)) if (isHostile(plantTeam(other), team)) world.destroyEntity(other.id)
+            this.takeStack(world, definitions, plant)
             return
         }
         // Its ice goes with it, breaking nothing off, as a mowed zombie's (Zombie::MowDown).
@@ -124,6 +147,11 @@ export class MowingProjectile extends Projectile {
         plant.state = 'mowered'
         plant.mowered = { squash, ...(team === 'zombies' ? { left: true as const } : {}) }
         emitServerEvent(world.resources.get(EventQueueResource), 'plantMowered', { mowerId: this.id, plantId: plant.id })
+    }
+
+    /** A plant it takes whole, with what else of its side stands on its cell. */
+    protected takeStack(world: World, definitions: GameplayDefinitions, plant: Plant): void {
+        for (const other of stackOf(world, definitions.plants, plant)) if (isHostile(plantTeam(other), projectileTeam(this))) world.destroyEntity(other.id)
     }
 }
 

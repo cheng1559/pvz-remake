@@ -9,6 +9,7 @@ import { EventQueueResource, drainServerEvents } from '../state/events'
 import { items } from '../items/items'
 import { restoreSession, saveSession } from './persistence'
 import type { ServerSaveSnapshot } from './save'
+import { OwnedItemsResource } from '../mowers/mowers'
 import { startSession, type CommandResult, type ServerContent, type Session } from './session'
 import { snapshot } from './snapshot'
 import { getActiveTutorial } from '../tutorials/index'
@@ -39,6 +40,7 @@ export class IntegratedGameServer {
         this.session.world.resources.get(AchievementsResource).earned = new Set(packet.earnedAchievements)
         if (packet.ownedTools) this.session.world.resources.set(OwnedToolsResource, [...packet.ownedTools])
         if (packet.save === undefined) return this.snapshot()
+        if (packet.ownedItems) this.session.world.resources.set(OwnedItemsResource, [...packet.ownedItems])
         // The purse lives in the profile and may have changed in the store since this save; take it from the session.
         const economy = this.session.world.resources.get(EconomyStateResource)
         economy.money = packet.initialMoney

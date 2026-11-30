@@ -1,3 +1,4 @@
+import { OwnedItemsResource, settleMowers } from '../mowers/mowers'
 import type { GameCommand } from '@/shared/protocol/index'
 import { parseDebugCliCommand } from '@/shared/debug/DebugCli'
 import { EconomyStateResource, LevelStateResource, SeedBankResource, TutorialResource } from '../state/resources'
@@ -45,6 +46,11 @@ export const commands = {
             const bank = world.resources.get(SeedBankResource)
             if (bank.choosing === true && !bank.repick && command.packetUpgrades > economy.packetUpgrades) {
                 economy.packetUpgrades = command.packetUpgrades
+            }
+            // CutScene::PlaceLawnItems, once the seeds are chosen: a mower bought meanwhile comes on in this level.
+            if (command.ownedItems) {
+                world.resources.set(OwnedItemsResource, [...command.ownedItems])
+                if (level.phase === 'intro') settleMowers(world, session.definitions)
             }
             return
         }

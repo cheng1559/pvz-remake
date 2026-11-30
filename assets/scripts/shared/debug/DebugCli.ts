@@ -3,9 +3,10 @@ import { type GameplayDefinitions, type GameplayLevels, TERRAINS, type ZombieSee
 
 /**
  * `plants`: the plant seeds, which /plant takes; `seeds`: every seed, zombie seeds too, which /seed takes; `zombies`: the
- * zombies and the ducky tube seeds (tubeSeeds), which /zombie takes.
+ * zombies and the ducky tube seeds (tubeSeeds), which /zombie takes; `mowers`: the levels' mowers and the pool rows',
+ * which /mower reset takes.
  */
-export interface DebugCliCatalog { plants: string[], seeds: string[], zombies: string[], items: string[], levels: string[], times: string[] }
+export interface DebugCliCatalog { plants: string[], seeds: string[], zombies: string[], items: string[], levels: string[], times: string[], mowers: string[] }
 
 /** The seeds that put their zombie down with its ducky tube on, as /zombie does by their IDs. */
 export function tubeSeeds(definitions: Pick<GameplayDefinitions, 'seeds'>): Record<string, ZombieSeedDefinition> {
@@ -21,6 +22,8 @@ export function debugCliCatalog(definitions: GameplayDefinitions, levels: Gamepl
         items: [...Object.keys(definitions.items).map(id => id.replace(/^pvz:/, '')), 'award'],
         levels: Object.keys(levels.levels).map(id => id.replace(/^pvz:adventure-/, '')),
         times: [...new Set(Object.values(definitions.boards).flatMap(board => Object.keys(board.times)))],
+        mowers: [...new Set([...Object.values(levels.levels).map(level => level.lawnMower), ...definitions.poolMower ? [definitions.poolMower.id] : []])]
+            .map(id => id.replace(/^pvz:/, '')),
     }
 }
 interface DebugCliOutcome {
@@ -75,7 +78,7 @@ const builtins: CommandSpec[] = [
     { name: 'sharpness', parameters: ['{0-1}'], minimum: 1 },
     { name: 'mod', parameters: [], minimum: 0 },
     { name: 'perf', parameters: ['{plants|zombies|particles|sfx|logic}'], minimum: 1, values: { 0: DEBUG_PERF_SWITCHES } },
-    { name: 'lawnmower', parameters: ['{trigger|reset}', '[row]'], minimum: 1, values: { 0: ['trigger', 'reset'] } },
+    { name: 'mower', parameters: ['{trigger|reset}', '[row]', '[mower_name]'], minimum: 1, values: { 0: ['trigger', 'reset'] } },
     ...['sun', 'money'].map(name => ({ name, parameters: ['{add|set}', '{number}'], minimum: 2, values: { 0: ['add', 'set'] } })),
     { name: 'collect', parameters: ['{auto|click|move}'], minimum: 1, values: { 0: ['auto', 'click', 'move'] } },
     { name: 'achievement', parameters: ['{give|reset}', '[achievement]'], minimum: 1, values: { 0: ['give', 'reset'] } },
@@ -153,7 +156,8 @@ export function getDebugCliCompletions(value: string, catalog?: DebugCliCatalog,
     }
     if (!token && !allowEmpty) return []
     const spec = commands.find(spec => spec.name === name)
-    const dynamic = name === 'seed' && index === 2 ? catalog?.seeds : index !== 1 ? undefined : name === 'plant' ? catalog?.plants : name === 'zombie' ? catalog?.zombies
+    const reset = name === 'mower' && tokens[1]?.[0].toLowerCase() === 'reset'
+    const dynamic = name === 'seed' && index === 2 ? catalog?.seeds : reset && (index === 2 || index === 3) ? catalog?.mowers : index !== 1 ? undefined : name === 'plant' ? catalog?.plants : name === 'zombie' ? catalog?.zombies
         : name === 'item' ? catalog?.items : name === 'level' ? catalog?.levels : name === 'time' ? catalog?.times : undefined
     const values = dynamic ?? spec?.values?.[index - 1] ?? []
     return values.filter(option => option.toLowerCase().startsWith(token.toLowerCase()))

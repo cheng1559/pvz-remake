@@ -248,6 +248,7 @@ export class MenuService {
             coins: profile.coins, packetUpgrades: owned, packetUpgradeCost: this.storeCatalog.itemCost(upgrade, profile),
             nextPacketUpgradeCost: this.storeCatalog.itemCost(upgrade, next), declinedPacketUpgrades: profile.declinedPacketUpgrades,
             ownedSeeds: this.ownedSeeds(profile), ownedTools: [...profile.tools],
+            ownedItems: Object.keys(profile.purchases).filter(id => profile.purchases[id] > 0),
         }
     }
 

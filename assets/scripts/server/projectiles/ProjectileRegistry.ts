@@ -2,6 +2,7 @@ import { BASE_MOD_ID, baseQualified, Registry } from '@/shared/mod'
 import type { GameplayDefinitions, GameplayLevels, ProjectileDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
 import { MowingProjectile } from './MowingProjectile'
+import { PoolCleaner } from './PoolCleaner'
 import { Projectile, type ProjectileConfig, ProjectileFactory } from './Projectile'
 
 /** A kind of projectile: Projectile or a class that extends it. */
@@ -26,7 +27,7 @@ export class ProjectileRegistry {
     private readonly kinds = new Registry<ProjectileKind>('projectile kind')
 
     constructor() {
-        const kinds: Record<string, ProjectileClass> = { projectile: Projectile, mowing: MowingProjectile }
+        const kinds: Record<string, ProjectileClass> = { projectile: Projectile, mowing: MowingProjectile, poolcleaner: PoolCleaner }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)
     }
 
@@ -64,10 +65,17 @@ export class ProjectileRegistry {
                 }
             }
         }
-        // A row's mower sets off as the level's `lawnMower` (Mower.setOff).
+        // A row's mower sets off as the level's `lawnMower`, or a pool row's as the settings' `poolMower` (Mower.setOff).
+        if (definitions.poolMower && !this.mows(definitions, definitions.poolMower.id)) throw new Error('poolMower.id must be a projectile that mows')
         for (const [id, level] of Object.entries(levels.levels)) {
-            if (!this.kindOf(level.lawnMower, definitions.projectiles[level.lawnMower]).mows) throw new Error(`levels.${id}.lawnMower must be a projectile that mows`)
+            if (!this.mows(definitions, level.lawnMower)) throw new Error(`levels.${id}.lawnMower must be a projectile that mows`)
         }
+    }
+
+    /** Whether a type of the definitions mows (MowingProjectile), as a row's mower does. */
+    mows(definitions: Pick<GameplayDefinitions, 'projectiles'>, typeId: string): boolean {
+        const definition = definitions.projectiles[typeId]
+        return !!definition && this.kindOf(typeId, definition).mows
     }
 
     /** How a level's world makes its projectiles, each of its type's kind (ProjectileFactoryResource). */

@@ -352,12 +352,12 @@ test('CLI game mutations go through the channel while paused and preserve valid 
     assert.equal(game.render().zombies[0].health, 250)
     const [waiting] = game.render().mowers
     const running = () => game.render().projectiles.filter(projectile => projectile.typeId === 'pvz:lawnmower')
-    assert.equal(game.debugCommand('/lawnmower trigger 3').ok, true)
+    assert.equal(game.debugCommand('/mower trigger 3').ok, true)
     assert.deepEqual(game.render().mowers, [], 'the mower is gone from its row')
     assert.deepEqual(running().map(projectile => [projectile.row, projectile.x, projectile.entityId !== waiting.entityId]), [[2, waiting.x, true]],
         'running on from where it waited as a projectile of its own')
-    assert.equal(game.debugCommand('/lawnmower trigger 3').ok, false, 'none waits there now')
-    assert.equal(game.debugCommand('/lawnmower reset 3').ok, true)
+    assert.equal(game.debugCommand('/mower trigger 3').ok, false, 'none waits there now')
+    assert.equal(game.debugCommand('/mower reset 3').ok, true)
     assert.deepEqual([game.render().mowers.map(mower => mower.row), running().length], [[2], 1], 'the row has a new mower waiting, beside the running one')
     assert.equal(game.debugCommand('/item sun 5 4').ok, true)
     game.command({ type: 'resume' })

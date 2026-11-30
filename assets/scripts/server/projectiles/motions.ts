@@ -141,7 +141,7 @@ function targetBody(world: World, definitions: GameplayDefinitions, entity: numb
 }
 
 /** Projectile::UpdateNormalMotion: every projectile flying along its row goes this far a tick, as a mower runs. */
-const STRAIGHT_SPEED = 3.33
+export const STRAIGHT_SPEED = 3.33
 
 /**
  * MOTION_STRAIGHT: along its row at its `speed`, the way its side faces. With `lifetimeTicks` it vanishes after as

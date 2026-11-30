@@ -142,7 +142,7 @@ The client draws between the last two gameplay ticks (`ClientWorld.render`, by t
 | `rules/` | The level rules: `registry`, and the built-in `adventure`, `bowling` and `whackAZombie`. |
 | `seeds/` | The seed bank, chooser, planting, cursor and tools. |
 | `combat/` | Targets, explosions, collision, chill and freezing (`cold`, `freeze`, `ice`). |
-| `projectiles/` | `Projectile`, `MowingProjectile`, `ProjectileRegistry`, `motions`, `projectiles`. |
+| `projectiles/` | `Projectile`, `MowingProjectile`, `PoolCleaner`, `ProjectileRegistry`, `motions`, `projectiles`. |
 | `mowers/` | The rows' lawn mowers: `Mower`, `mowers`. |
 | `items/` | The items: `items`, `itemSpawn`. |
 | `gridItems/` | The grid items: `gridItems`, `graves`, `craters`. |
@@ -236,9 +236,10 @@ Elsewhere: `projectiles/projectiles.ts` runs the projectiles, `combat/explosions
 
 A row's lawn mower (the original's `LawnMower`) waits at its row's end until it sets off.
 
-- **Waiting**: `startSession` creates one per active row (`Board::InitLawnMowers`; `createMower` in `mowers/mowers.ts`) at `MOWER_READY_X`. It is a `Mower` of the world's `mowers` (`mowers/Mower.ts`), its `typeId` the level's `lawnMower`.
+- **Waiting**: `startSession` creates one per active row (`Board::InitLawnMowers`; `createMower` in `mowers/mowers.ts`) at `MOWER_READY_X`. It is a `Mower` of the world's `mowers` (`mowers/Mower.ts`), its `typeId` its row's (`rowMower`): in a pool row the settings' `poolMower`, once the store's item is bought, and the level's `lawnMower` in any other. What is bought comes with the start packet and the purse (`OwnedItemsResource`), and settles the mowers again until the intro is over (`settleMowers`).
 - **Setting off**: a zombie reaching it makes `Mower.setOff` (`LawnMower::StartMower`) take it off its row and launch a projectile of that type where it waited. That is a `MowingProjectile` (`projectiles/MowingProjectile.ts`, the projectile kind `mowing`) on an entity of its own.
-- **Running**: the projectile system moves it after the other projectiles (`Board::UpdateGameObjects` updates the lawn mowers last). It flattens zombies and plants and slows as it chews (`chompCounter`).
+- **Running**: the projectile system moves it after the other projectiles (`Board::UpdateGameObjects` updates the lawn mowers last). It flattens zombies and plants and slows as it chews (`chompCounter`). Once moved, it rides on (`ride`): a `MowingProjectile` sinks over water (`mowerSunk`).
+- **The pool cleaner**: `PoolCleaner` (`projectiles/PoolCleaner.ts`, the kind `poolcleaner`) extends it. It goes through water (`waterHeight`, `sunk`; `mowerSplashed`) and sucks up what it meets (`suckTicks`; `mowerSucked`).
 - **Flattened plants**: a plant it flattens stays in the world's `plants` with the `state` `mowered` until its squash has played. It is out of play, and `plantsInPlay` in `level/lawn.ts` passes over it.
 
 The two are not one class: a waiting mower is no projectile, and a running one no mower.
@@ -246,16 +247,16 @@ The two are not one class: a waiting mower is no projectile, and a running one n
 Other rules:
 
 - Once the level is won, each waiting mower, the lowest row first, turns into a gold coin where it waits every 40 ticks and is gone (`updateMowerCoins` in `level/loot.ts`, `Board::UpdateLevelEndSequence`).
-- 2-1's savings cap counts the mowers waiting and running (`lawnMowerCount` in `level/lawn.ts`, `mLawnMowers.mSize`).
-- `/lawnmower reset` puts a new one in a row without one waiting.
+- 2-1's savings cap counts the mowers waiting and running along their rows (`lawnMowerCount` in `level/lawn.ts`, `Projectile.ridesRow`, `mLawnMowers.mSize`).
+- `/mower reset` has a new one roll in (`Mower.roll`, the original's `MOWER_ROLLING_IN`) to a row without one waiting, or with one of another type than it names. Rolling in, it sets off for nothing.
 - Nothing installed squishes a mower (`MOWER_SQUISHED`).
 
-The intro's roll-in is presentation only. The original's `MOWER_ROLLING_IN` is only for bonus mowers (`mBonusLawnMowersRemaining`); the intro's mowers are `MOWER_READY`, placed by `CutScene::UpdateIntro` from the cutscene's own time. Here the intro's time is the client's, so the roll-in is the mower view's drawing of the entity by that time (see [Projectile, mower, grid item and item views](#projectile-mower-grid-item-and-item-views)) and no server state.
+The intro's roll-in is presentation only. The original's `MOWER_ROLLING_IN` is only for bonus mowers (`mBonusLawnMowersRemaining`, never above 0 in 1096); the intro's mowers are `MOWER_READY`, placed by `CutScene::UpdateIntro` from the cutscene's own time. Here the intro's time is the client's, so the roll-in is the mower view's drawing of the entity by that time (see [Projectile, mower, grid item and item views](#projectile-mower-grid-item-and-item-views)) and no server state.
 
 In the protocol and saves:
 
 - The snapshot's `mowers` lists the waiting mowers (`MowerSnapshot`); a running one is among the `projectiles`.
-- A save keeps a waiting mower in its `mowers` (`{id, position, typeId}`) and a running one in its `projectiles`, with its `chompCounter`.
+- A save keeps a waiting mower in its `mowers` (`{id, position, typeId}`, and `rolling` while it rolls in) and a running one in its `projectiles`, with its `chompCounter` and a pool cleaner's own. Any type that mows may wait.
 
 ### Projectiles
 
@@ -270,7 +271,7 @@ The content check (`ProjectileRegistry.validate`) requires that:
 
 - each type carries exactly the fields its kind takes (a `projectile` its `damage`, a `mowing` one none);
 - a plant's `shooter.projectile` overrides none of the fields its projectile's kind lacks;
-- each level's `lawnMower` is of a kind that mows.
+- each level's `lawnMower`, and the settings' `poolMower`, is of a kind that mows.
 
 ### Saves
 
@@ -712,7 +713,7 @@ Numbers, movement and ability states stay with the server.
 - `client/projectiles/ProjectileView` draws a projectile's sprite or looping animation, its ground shadow and its trail, turned the way it flies. Off the board it draws the sprite or animation alone, without a shadow.
 - `client/mowers/MowerView` draws a row's waiting mower (`Mower`, `LawnMower::Draw`), made by the mowers' registry (`ClientViews.mowers`). It shows the animation of the mowing projectile it sets off as, held on its first frame where the original's cached frame is, with one shadow on the ground layer like a running projectile's.
   - During the intro its place follows the intro's progress (`LevelIntro.mowerArrival`; `CutScene::UpdateIntro`'s `TimeLawnMowerStart` / `TimeLawnMowerDuration`), eased from `MOWER_INTRO_X` (-80) to the entity's `MOWER_READY_X` (-21), and hidden at progress 0.
-  - Once set off, its entity is gone, and the projectile it launched is drawn by `MowingProjectileView` (the `mowing` view), its animation playing where it runs, as a mowing projectile a plant fires is.
+  - Once set off, its entity is gone, and the projectile it launched is drawn by `MowingProjectileView` (the `mowing` view), its animation playing where it runs, as a mowing projectile a plant fires is. A pool cleaner's is `PoolCleanerView` (`poolcleaner`): afloat in water, cut off at the water's line going in and out, and sucking.
 - `client/gridItems`: grid items (the original's `GridItem`) are server entities, listed by `typeId` in the snapshot's `gridItems`. `GraveView` draws a grave rising and being eaten, `CraterView` a crater wearing away. Their draw order is the `layer` / `offset` of the presentation's `gridItems`, their corner its `cell` from the cell's, and a packet's picture of one its `packet`.
 - `client/items`: `ItemView` draws sun and coins, `AwardView` the level award. An item's presentation may name another view with `view`.
 
