@@ -3,6 +3,7 @@ import type { GameplayDefinitions, Rect } from '@/shared/content/gameplay'
 import type { Plant } from '../plants/Plant'
 import type { Zombie } from '../zombies/Zombie'
 import { isHostile, plantTeam, type Team, zombieTeam } from '@/shared/content/teams'
+import { liesOver, plantLayer } from '@/shared/content/planting'
 import { plantRectAt, zombieRectAt, zombieSink } from '@/shared/content/hitRects'
 import { plantsInPlay } from '../level/lawn'
 import { LevelStateResource } from '../state/resources'
@@ -42,4 +43,24 @@ export function hostilePlants(world: World, definitions: GameplayDefinitions, te
         targets.push({ plant, rect: plantRect(definitions, plant) })
     }
     return targets
+}
+
+/**
+ * Board::GetTopPlantAt: an attack that meets a plant on a row takes the top one (liesOver) of those stacked on its cell
+ * that it `reaches`, of the row's `candidates` in slot order. One that holds no cell (a rolling nut) is stacked on none.
+ */
+export function topStacked<T extends { readonly plant: Plant }>(plants: GameplayDefinitions['plants'],
+    candidates: ReadonlyArray<T | { readonly zombie: Zombie }>, met: T, reaches: (other: T) => boolean): T {
+    if (plants[met.plant.typeId].occupiesCell === false) return met
+    let top = met, topIndex = candidates.indexOf(met)
+    for (let i = 0; i < candidates.length; i++) {
+        const other = candidates[i]
+        if (i === topIndex || !('plant' in other) || other.plant.column !== met.plant.column
+            || plants[other.plant.typeId].occupiesCell === false || !reaches(other)) continue
+        if (liesOver(plantLayer(plants[other.plant.typeId]), plantLayer(plants[top.plant.typeId]), i > topIndex)) {
+            top = other
+            topIndex = i
+        }
+    }
+    return top
 }

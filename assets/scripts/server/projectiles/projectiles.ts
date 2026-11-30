@@ -5,10 +5,10 @@ import type { GameplayDefinitions } from '@/shared/content/gameplay'
 import { LevelStateResource } from '../state/resources'
 import { plantInPlay, plantsInPlay } from '../level/lawn'
 import { projectileTeam, teamDirection } from '@/shared/content/teams'
-import { liesOver, plantLayer } from '@/shared/content/planting'
-import { plantRect, zombieRect } from '../combat/targets'
+import { plantRect, topStacked, zombieRect } from '../combat/targets'
 import { type MotionAim, ProjectileMotionsResource } from './motions'
 import { MowingProjectile } from './MowingProjectile'
+import type { Plant } from '../plants/Plant'
 import { bodyOf, Projectile, type ProjectileHit, type ProjectileTarget } from './Projectile'
 
 /** How far above or below the screen a projectile is gone, as one that lost what it homed on. */
@@ -108,7 +108,7 @@ export class ProjectileSystem implements GameSystem {
         const direction = teamDirection(projectileTeam(projectile))
         // Projectile::FindCollisionTarget goes by where each stands in whole pixels (Zombie::mX).
         const nearer = (a: ProjectileTarget, b: ProjectileTarget) => direction * (Math.trunc(bodyOf(a).position.x) - Math.trunc(bodyOf(b).position.x))
-        let nearest: ProjectileTarget | undefined, nearestIndex = -1, all: ProjectileTarget[] | undefined
+        let nearest: ProjectileTarget | undefined, all: ProjectileTarget[] | undefined
         // The base kinds' canHit hits nothing they do not overlap: one of them passes over a target clear of it before
         // anything else. A kind with a canHit of its own is asked of every target.
         const overlapping = projectile.canHit === Projectile.prototype.canHit || projectile.canHit === MowingProjectile.prototype.canHit
@@ -123,26 +123,13 @@ export class ProjectileSystem implements GameSystem {
             // An earlier projectile may have finished it during the same run.
             if (!world.hasEntity(body.id) || 'plant' in target && plantInPlay(world, body.id) !== target.plant) continue
             if (definition.pierce) (all ??= []).push(target)
-            else if (!nearest || nearer(target, nearest) < 0) { nearest = target; nearestIndex = i }
+            else if (!nearest || nearer(target, nearest) < 0) nearest = target
         }
         // Projectile::FindCollisionTargetPlant: of plants stacked on the cell of the one it meets, it hits the top one of
-        // those it can hit (Board::GetTopPlantAt: liesOver, the candidates being in slot order); a low one it flies over
-        // lies under the rest, as a lily pad does.
-        const plants = this.definitions.plants
-        if (nearest && 'plant' in nearest && plants[nearest.plant.typeId].occupiesCell !== false) {
-            const { column } = nearest.plant
-            let top = nearest, topIndex = nearestIndex
-            for (let i = 0; i < candidates.length; i++) {
-                const other = candidates[i]
-                if (i === topIndex || !('plant' in other) || other.plant.column !== column || plants[other.plant.typeId].occupiesCell === false) continue
-                const overlap = Math.min(right, other.right) - Math.max(left, other.left)
-                if (!projectile.canHit(hit, other, overlap) || plantInPlay(world, other.plant.id) !== other.plant) continue
-                if (liesOver(plantLayer(plants[other.plant.typeId]), plantLayer(plants[top.plant.typeId]), i > topIndex)) {
-                    top = other
-                    topIndex = i
-                }
-            }
-            nearest = top
+        // those it can hit (topStacked); a low one it flies over lies under the rest, as a lily pad does.
+        if (nearest && 'plant' in nearest) {
+            nearest = topStacked<ProjectileTarget & { plant: Plant }>(this.definitions.plants, candidates, nearest, other =>
+                projectile.canHit(hit, other, Math.min(right, other.right) - Math.max(left, other.left)) && plantInPlay(world, other.plant.id) === other.plant)
         }
         return all ? all.sort(nearer) : nearest ? [nearest] : NONE
     }

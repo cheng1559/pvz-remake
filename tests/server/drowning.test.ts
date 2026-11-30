@@ -150,3 +150,21 @@ test('a nut slanting from the lawn goes under as its middle comes into the pool\
     assert.ok(last < 250 && last >= 246, `${last}`)
     assert.equal(drowned(server).length, 1)
 })
+
+test('Board::GetTopPlantAt: a chomper swallows and a bowled nut strikes the top plant of a stack, not the pad it was put down on', () => {
+    const bites = pool()
+    put(bites, 'lilypad', 2, 3, 'zombies')
+    const top = put(bites, 'sunflower', 2, 3, 'zombies')
+    put(bites, 'lilypad', 2, 2)
+    put(bites, 'chomper', 2, 2)
+    for (let tick = 0; tick < 200 && session(bites).world.plants.get(top); tick++) bites.tick()
+    assert.deepEqual(bites.snapshot().plants.filter(plant => plant.team === 'zombies').map(plant => plant.typeId), ['pvz:lilypad'])
+    assert.ok(bites.drainEvents().some(event => event.type === 'chomperBit' && event.data.plantId === top))
+    const struck = pool()
+    for (const column of [1, 2, 3]) put(struck, 'lilypad', 2, column)
+    const pad = put(struck, 'lilypad', 2, 4, 'zombies'), wall = put(struck, 'wallnut', 2, 4, 'zombies')
+    put(struck, 'bowling-wallnut', 2, 1)
+    const { world } = session(struck), full = world.plants.get(wall)!.health
+    for (let tick = 0; tick < 300 && world.plants.get(wall)?.health === full; tick++) struck.tick()
+    assert.deepEqual([world.plants.get(wall)?.health, world.plants.get(pad)?.health], [full - 1800, 300])
+})
