@@ -167,9 +167,13 @@ test("/hp draws under where each plant and zombie stands a bar as wide for any, 
     bars.sync({ plants: [{ ...plant, entityId: 4 }], zombies: [] })
     assert.deepEqual([rects.length, shown()], [0, []])
     // A lily pad's bar (its layer under the cell's own plant) is 8 lower, under the bar of the plant on it, their slots a
-    // pixel clear.
+    // pixel clear; without slots 6, their bars a pixel clear.
     bars.sync({ plants: [plant, { ...plant, typeId: 'test:lilypad', health: 300, maxHealth: 300 }], zombies: [] })
     assert.deepEqual(rects, [...bar(-280, 14, 20), ...bar(-280, 6, 40)])
+    settings.idVisible = false
+    bars.sync({ plants: [plant, { ...plant, typeId: 'test:lilypad', health: 300, maxHealth: 300 }], zombies: [] })
+    assert.deepEqual(rects, [...bar(-280, 14, 20), ...bar(-280, 8, 40)])
+    settings.idVisible = true
 
     // In a high view the lawn is shown at 600/720: the layer takes that back, the bar and the slot keep their own size,
     // and they go where the plant is shown, on whole pixels (it stands 260 left of the layer's middle and 20 above it, each
