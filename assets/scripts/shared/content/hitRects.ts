@@ -51,12 +51,26 @@ export function swum(sunk: number, scale: number, eating: boolean): ZombieSink {
     return { sunk, hidden: sunk - 7 + (10 - 10 * scale) + (eating ? 7 : 0) }
 }
 
+/** Zombie::UpdateZombieRiseFromGrave in the pool (mInPool): it comes up over its whole rise, from `depth` below. */
+export const SURFACING = { ticks: 50, depth: 150 } as const
+
 /**
- * Zombie::GetDrawPos for a zombie hidden in part: rising out of the ground (`riseTicks`), as it comes up on
- * `board`, `calledUp` into a troupe or not (zombieRise, risen); in water (`sunk`: swum); and none on the ground.
+ * Zombie::GetDrawPos while a zombie comes up out of water with `ticks` of its rise left (SURFACING): from 150 below up to
+ * `sunk`, as deep as it swims, at its size (UpdateZombieRiseFromGrave's mAltitude), the water hiding as much (mClipHeight).
+ */
+export function surfaced(ticks: number, sunk: number, scale: number): ZombieSink {
+    const below = -animateCurve(SURFACING.ticks, 0, ticks, -SURFACING.depth, -sunk / scale) * scale
+    return { sunk: below, hidden: below }
+}
+
+/**
+ * Zombie::GetDrawPos for a zombie hidden in part: rising (`riseTicks`), out of water (one in it already: surfaced) or of
+ * the ground (as it comes up on `board`, `calledUp` into a troupe or not: zombieRise, risen); in water (`sunk`: swum);
+ * and none on the ground.
  */
 export function zombieSink(zombie: { readonly riseTicks?: number, readonly sunk?: number, readonly state: ZombieState }, definition: ZombieDefinition,
     board: BoardDefinition, calledUp: boolean): ZombieSink | undefined {
+    if (zombie.riseTicks && zombie.sunk !== undefined) return surfaced(zombie.riseTicks, zombie.sunk, definition.scale ?? 1)
     if (zombie.riseTicks) return risen(zombieRise(definition, board, calledUp), zombie.riseTicks)
     if (zombie.sunk !== undefined) return swum(zombie.sunk, definition.scale ?? 1, zombie.state === 'eating')
     return undefined

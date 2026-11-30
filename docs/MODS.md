@@ -397,6 +397,10 @@ A zombie's `dance` makes it dance to the board's shared beat (`DANCE_BEAT`): on 
 - After that it holds still for `holdTicks`. When backup dancers are missing it waits `summonTicks`, then summons again on the arm-raising beat once its x is within `summonBeforeX`.
 - `dance.rise` is how a backup dancer comes up when it is summoned (see [Rising out of the ground](#rising-out-of-the-ground)); without it, it comes up as from a grave.
 
+#### Graves in water
+
+The presentation's `graves.water: { y, firstColumnX, lastColumnX, line, foam: { x, y, scale } }` is how a grave in a water cell is drawn: `y` lower than on land and, in the board's first or last column, `firstColumnX` or `lastColumnX` further right, cut off `line` below the top of its cell and without its mound, with the plain swimmer's foam `x` right of its middle and `y` below the line, at `scale` of its size. A Grave Buster in a water cell is drawn as far off.
+
 #### Swimming
 
 Any zombie goes into a board's water and comes out of it as [Zombies in water](GAMEPLAY.md#zombies-in-water) describes. Its gameplay animation can have:
@@ -433,6 +437,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `clips.swimEat` is the clip a zombie eats on once all the way in water, in place of `eat` (the ducky tube swimmers' eat without legs, with the tube's in-water picture and the swim's foam). With it, the water's line does not go up the 7 px as it eats; its rects still lose them.
 - `shield.waterFoam: true` gives its shield foam of its own in water, the plain swimmer's under the shield's middle, while the shield is worn and the body has foam (its `water` foam, or its clip's `parts.pool.water`). A projectile's splat on a shield in water is drawn as far lower as the body sits in it.
 - `parts.pool: { tube, unclipped, water }` is its ducky tube, as the plain zombie's types have it: `tube` is shown on a zombie that wears one and hidden on one that does not. In water, with it on, the water's line does not cut off `unclipped` (the tube, the hand on it) nor `water`, which is also drawn untinted and unlit (the water round it); once it dies the tube is cut off too.
+- `seaweed: [{ track, x, y }]` is where it has seaweed once it has come up out of water (a grave in a water cell): at (`x`, `y`) of the track's picture, drawn right after the track and only while it shows. Without it, it has none.
 - The presentation of a zombie with a `dance` can have `dance: { music?, spotlight?, rise? }`:
   - `music` is played when a leader first snaps its fingers (with no more than 15 zombies on the board), and stopped when no leading dancer is left on the board.
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` is the leader's spotlight after its first snap: `floor` is drawn under it and `beam` over it, its color cycling through `colors` by age.

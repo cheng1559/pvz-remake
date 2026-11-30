@@ -47,13 +47,16 @@ export interface ZombieFields {
     riseTicks: number
     /**
      * Zombie::mInPool and -mAltitude: in water (CheckForPool), how far below where it stands its body sits, from the
-     * tick it goes in until it is all the way out (swim.ts). Absent on the ground.
+     * tick it goes in until it is all the way out (swim.ts); rising out of it (riseTicks), how far it will. Absent on the
+     * ground.
      */
     sunk?: number
     /** Zombie::mZombieHeight's HEIGHT_IN_TO_POOL and HEIGHT_OUT_OF_POOL: going down into the water, or up out of it. */
     poolHeight?: PoolHeight
     /** It wears a ducky tube (ZombieDefinition.tube), as it has from where it came on (spawnZombie). */
     tube?: true
+    /** It came up out of water, with the seaweed on it (riseOutOfWater). */
+    seaweed?: true
     /**
      * Zombie::IsMovingAtChilledSpeed without its own chill: it goes at a chilled one's pace (zombiePace), not tinted (a
      * dancer whose troupe has one chilled). Its kind sets it as the zombies' tick starts.
@@ -72,7 +75,7 @@ export interface ZombieFields {
 export const ZOMBIE_FIELDS = [
     'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining', 'walkClip', 'animations', 'hasHead',
     'hasTongue', 'hasArm', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled', 'sunk', 'poolHeight', 'tube',
+    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled', 'sunk', 'poolHeight', 'tube', 'seaweed',
 ] as const satisfies readonly (keyof ZombieFields)[]
 
 /** A zombie as its save has it: every zombie's fields, and its kind's own beside them (Zombie.restore). */
@@ -329,6 +332,7 @@ export class Zombie {
         if (this.sunk !== undefined) snapshot.sunk = this.sunk
         if (this.poolHeight) snapshot.poolHeight = this.poolHeight
         if (this.tube) snapshot.tube = true
+        if (this.seaweed) snapshot.seaweed = true
         if (own) snapshot.own = own
         return snapshot
     }

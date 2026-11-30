@@ -1,6 +1,7 @@
 import type { World } from '@/server/state/World'
 import type { AnimationRandom } from '@/shared/content/animation'
 import { type GameplayDefinitions, overWater, type ZombieDefinition } from '@/shared/content/gameplay'
+import { SURFACING } from '@/shared/content/hitRects'
 import { zombieTeam } from '@/shared/content/teams'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { LevelStateResource } from '../state/resources'
@@ -38,6 +39,17 @@ export function updatePool(zombie: Zombie, definition: ZombieDefinition, random:
         // Going in it walked, never ate (CheckIfPreyCaught waits); a kind's own move (a vault) sets it off as it ends.
         if (zombie.state === 'walking') zombie.walkAgainAtWater(random)
     }
+}
+
+/**
+ * Zombie::RiseFromGrave on a pool's board: it comes up out of the water it is in (SURFACING), in it from the start as deep
+ * as it swims, on its swim (StartWalkAnim), with seaweed on it. It neither goes in nor splashes again once it is up.
+ */
+export function riseOutOfWater(zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
+    zombie.riseTicks = SURFACING.ticks
+    zombie.sunk = poolDepth(definition)
+    zombie.seaweed = true
+    zombie.walkAgainAtWater(random)
 }
 
 /**

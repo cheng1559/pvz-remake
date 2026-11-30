@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseGameplayDefinitions } from '@/shared/content/gameplay'
-import { plantAttack, plantRectAt, risen, swum, vaultAttack, zombieRectAt, zombieRise, zombieSink } from '@/shared/content/hitRects'
+import { plantAttack, plantRectAt, risen, surfaced, swum, vaultAttack, zombieRectAt, zombieRise, zombieSink } from '@/shared/content/hitRects'
 import { shooterFront } from '@/shared/content/teams'
 import { readGameplaySource } from '../../tools/mod/content'
 
@@ -56,8 +56,12 @@ test("a zombie in water sits as far down as it has sunk, the water hiding 7 less
     assert.deepEqual(swum(20, 0.5, false), { sunk: 20, hidden: 18 })
     // GetZombieRect: (mX + 36, mY + 40, 42, 82) swimming, as the original's.
     assert.deepEqual(zombieRectAt(normal.body, 'zombies', 300, 100, swum(40, 1, false)), { x: 336, y: 140, width: 42, height: 82 })
-    const swimming = { sunk: 40, state: 'walking' as const }
+    const swimming = { sunk: 40, state: 'walking' as const }, rising = { ...swimming, riseTicks: 20 }
     assert.deepEqual(zombieSink(swimming, normal, board, false), { sunk: 40, hidden: 33 })
+    // Coming up out of it, from 150 below to where it swims, the water hiding as much (UpdateZombieRiseFromGrave, mInPool).
+    assert.deepEqual([50, 25, 20, 1].map(ticks => surfaced(ticks, 40, 1).sunk), [150, 95, 84, 42])
+    assert.deepEqual(zombieSink(rising, normal, board, false), { sunk: 84, hidden: 84 }, 'rising in water, out of it')
+    assert.deepEqual(surfaced(50, 20, 0.5), { sunk: 75, hidden: 75 }, 'at its size')
     assert.deepEqual(zombieSink({ state: 'walking', riseTicks: 20 }, normal, board, false), risen(board.riseFromGrave, 20))
     assert.equal(zombieSink({ state: 'walking' }, normal, board, false), undefined, 'on the ground')
 })

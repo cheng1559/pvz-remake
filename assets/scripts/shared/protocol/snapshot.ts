@@ -308,13 +308,15 @@ export interface ZombieSnapshot {
     riseTicks?: number
     /**
      * Zombie::mInPool and -mAltitude: in water, how far below where it stands its body sits, the water hiding the rest
-     * (hitRects' swum). None on the ground.
+     * (hitRects' swum); rising out of it (`riseTicks`), how far it will (surfaced). None on the ground.
      */
     sunk?: number
     /** In water, going down into it or up out of it (Zombie::mZombieHeight); none once it is all the way in. */
     poolHeight?: PoolHeight
     /** It wears a ducky tube (ZombieDefinition.tube), in water or not. */
     tube?: true
+    /** It came up out of water: it has seaweed on it (Zombie::RiseFromGrave in the pool), in water or not. */
+    seaweed?: true
     /** Only on the plants' side: it walks right, facing right. */
     team?: 'plants'
     /** Brought over by a plant that mind-controls (the hypno-shroom): drawn tinted (Zombie::mMindControlled). */
@@ -566,7 +568,9 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
         if (zombie.riseTicks !== undefined) nonNegativeInteger(zombie.riseTicks, `${name}.riseTicks`)
         if (zombie.sunk !== undefined) nonNegativeFinite(zombie.sunk, `${name}.sunk`)
         if (zombie.poolHeight !== undefined) oneOf(zombie.poolHeight, POOL_HEIGHTS, `${name}.poolHeight`)
-        if (zombie.tube !== undefined && zombie.tube !== true) throw new TypeError(`${name}.tube must be true when present`)
+        for (const key of ['tube', 'seaweed'] as const) {
+            if (zombie[key] !== undefined && zombie[key] !== true) throw new TypeError(`${name}.${key} must be true when present`)
+        }
         // Its view reads its own as its kind has it.
         if (zombie.own !== undefined) record(zombie.own, `${name}.own`)
     })

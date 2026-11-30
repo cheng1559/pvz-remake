@@ -3,6 +3,8 @@ import {
     nonNegativeInteger, oneOf, pair, point, positiveFinite, positiveInteger, range, record, trueFlag,
 } from '@/shared/validate'
 import { withFrom } from './from'
+import type { BoardDefinition } from './gameplayTypes'
+import { isWaterCell } from './levelHelpers'
 import type { MusicTuneId } from './music'
 import { isQualifiedId } from '@/shared/mod'
 import { isRenderLayer, type RenderLayer } from './renderOrder'
@@ -227,6 +229,14 @@ export interface GridItemPresentationDefinition {
     readonly packet?: SeedPacketPlacement
 }
 
+/** How far from its place on land a grave in a cell of water is drawn (`graves.water`), and a grave buster there; none on land. */
+export function graveInWater(presentation: Pick<PresentationDefinitions, 'graves'>, board: Pick<BoardDefinition, 'columns'> & Partial<Pick<BoardDefinition, 'water'>>,
+    row: number, column: number): { readonly x: number, readonly y: number } | undefined {
+    if (!isWaterCell(board, row, column)) return undefined
+    const { y, firstColumnX, lastColumnX } = presentation.graves.water
+    return { x: (column === 0 ? firstColumnX : 0) + (column === board.columns - 1 ? lastColumnX : 0), y }
+}
+
 /** A thing of a cell's GridItemPresentationDefinition.cell. */
 export function gridItemCell(presentation: Pick<PresentationDefinitions, 'gridItems'>, typeId: string): readonly [number, number] {
     return presentation.gridItems[typeId]?.cell ?? [0, 0]
@@ -339,8 +349,27 @@ export interface DancePresentation {
     readonly rise?: GraveZombiePresentation & { readonly particle: string, readonly sounds: readonly PresentationSound[] }
 }
 
+/**
+ * Not in the original, whose graves are all on land: a grave in water stands `y` lower than on land, without its mound,
+ * the water's line hiding the stone below `line` from its cell's top. Its foam (the plain swimmer's) is `x` right of its
+ * middle and `y` below the line, at `scale` of its size. In the board's first column it is `firstColumnX` further right,
+ * and in its last `lastColumnX`, off the pool's edges. A grave buster there goes where a grave does (graveInWater).
+ */
+export interface GraveWaterPresentation {
+    readonly y: number
+    readonly firstColumnX: number
+    readonly lastColumnX: number
+    readonly line: number
+    readonly foam: { readonly x: number; readonly y: number; readonly scale: number }
+}
+
 export interface ZombiePresentationDefinition {
     readonly nameKey: string
+    /**
+     * Zombie::RiseFromGrave in the pool: where it has seaweed once it came up out of water, a track's and the place in the
+     * track's picture (AttachParticleToTrack), for as long as the track shows.
+     */
+    readonly seaweed?: readonly { readonly track: string; readonly x: number; readonly y: number }[]
     /** Added to the row's default zombie draw order. */
     readonly renderOffset?: number
     /** The view that draws it (ZombieViewRegistry), where it has one of its own. */
@@ -716,6 +745,8 @@ export interface PresentationDefinitions {
         readonly rise: { readonly particle: string; readonly sounds: readonly PresentationSound[] }
         /** How a zombie coming up out of a grave is drawn. */
         readonly zombie: GraveZombiePresentation
+        /** How a grave is drawn in water. */
+        readonly water: GraveWaterPresentation
     }
     readonly dave: {
         /** Both hand items attach to the track named by the Wall-nut clip (`hand`). */
@@ -796,7 +827,7 @@ export function parsePresentationDefinitions(value: unknown): PresentationDefini
             })
             return allFields<IceTrapPresentation>(value, name, { back: nonEmptyString, front: nonEmptyString, release: nonEmptyString, zombie: kind, plant: kind })
         },
-        graves: (value, name) => allFields<PresentationDefinitions['graves']>(value, name, { rise: graveRise, zombie: graveZombie }),
+        graves: (value, name) => allFields<PresentationDefinitions['graves']>(value, name, { rise: graveRise, zombie: graveZombie, water: graveWater }),
         dave: parseDave,
         boards: table(parseBoard),
         rules: table(parseRule),
@@ -882,6 +913,13 @@ function placement(value: unknown, name: string): SeedPacketPlacement {
 
 function graveRise(value: unknown, name: string): PresentationDefinitions['graves']['rise'] {
     return allFields<PresentationDefinitions['graves']['rise']>(value, name, { particle: nonEmptyString, sounds })
+}
+
+function graveWater(value: unknown, name: string): GraveWaterPresentation {
+    return allFields<GraveWaterPresentation>(value, name, {
+        y: finite, firstColumnX: finite, lastColumnX: finite, line: finite,
+        foam: (value, name) => allFields<GraveWaterPresentation['foam']>(value, name, { x: finite, y: finite, scale: positiveFinite }),
+    })
 }
 
 function graveZombie(value: unknown, name: string): GraveZombiePresentation {
@@ -1225,6 +1263,8 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
     })
     const zombie = fields<Zombie>(value, name, ['nameKey', 'clips', 'shadow', 'parts', 'damagedArmSprite', 'drops'], {
         nameKey: nonEmptyString,
+        seaweed: (value, name) => array(value, name).map((entry, index) =>
+            allFields<NonNullable<Zombie['seaweed']>[number]>(entry, `${name}[${index}]`, { track: nonEmptyString, x: finite, y: finite })),
         renderOffset: integer,
         view: nonEmptyString,
         viewConfig,

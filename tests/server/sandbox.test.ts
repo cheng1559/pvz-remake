@@ -57,9 +57,9 @@ test('the pool sandbox plays all six rows of the pool, 85 pixels apart (Board::G
     assert.deepEqual(world.mowers.map(mower => mower.row), [0, 1, 2, 3, 4, 5], 'Board::InitLawnMowers: a mower a row')
 })
 
-for (const [levelId, , time] of SANDBOXES.slice(0, 2)) {
+for (const [levelId, board, time] of SANDBOXES) {
     test(`${levelId}'s graves raise any of its time's grave zombies, as it names no zombies`, () => {
-        assert.deepEqual(levels.levels[levelId].graveZombies, definitions.boards['pvz:frontyard'].times[time].graveZombies)
+        assert.deepEqual(levels.levels[levelId].graveZombies, definitions.boards[board].times[time].graveZombies)
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ ...options, levelId })
         game.command({ type: 'completeIntro' })

@@ -1,7 +1,9 @@
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import type { PlantSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { nonNegativeInteger, oneOf } from '@/shared/validate'
+import type { BoardDefinition } from '@/shared/content/gameplay'
 import { GRAVE_BUSTER_PHASES } from '@/shared/content/plantKinds'
+import { graveInWater } from '@/shared/content/presentation'
 import type { StageEvent } from '@/client/level/LevelStage'
 import { PlantView } from './PlantView'
 
@@ -13,6 +15,11 @@ export class GraveBusterView extends PlantView {
     /** The ticks it has left to eat its grave, while it eats; none before. */
     eating(plant: PlantSnapshot): number | undefined {
         return this.own(plant, 'phase', (value, name) => oneOf(value, GRAVE_BUSTER_PHASES, name)) === 'eating' ? this.own(plant, 'ticks', nonNegativeInteger) : undefined
+    }
+
+    /** In water it is where a grave is drawn there (graveInWater), on one or not, and does not float. */
+    protected inWater(board: BoardDefinition, plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
+        return graveInWater(this.context.content.presentation, board, plant.row, plant.column)
     }
 
     protected onBoard(plant: PlantSnapshot, world: WorldSnapshot): void {

@@ -3,10 +3,11 @@ import type { PlantPreview } from '@/client/hud/PlantPreview'
 import { SeedPacketRenderer } from '@/client/hud/SeedPacketRenderer'
 import { ZombiePreview } from '@/client/hud/ZombiePreview'
 import { packetSubject, plantDefinition } from '@/client/plants/definitions'
-import { gridItemCell } from '@/shared/content/presentation'
+import { gridItemCell, graveInWater } from '@/shared/content/presentation'
 import { uiNode } from '@/client/view/uiNode'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { cellFloat, cellPosition, type LevelDefinition } from '@/shared/content/gameplay'
+import { GRAVE } from '@/shared/content/graves'
 import { seedTeam } from '@/shared/content/teams'
 import type { GridItemSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { cellOutOfPlay, type LevelPlantingRule, plantingRefusal, snapshotLawn } from '@/shared/content/planting'
@@ -127,9 +128,12 @@ export class LevelPlantingPreview {
         if (plantId || zombieId !== undefined || gridItem !== undefined) {
             cursorPreview.setPosition(pointer.x - CURSOR_PREVIEW_POINTER_X, -pointer.y + CURSOR_PREVIEW_POINTER_Y)
             gridPreview.active = valid && !mobile
-            // CursorObject's preview: PlantDrawHeightOffset for its cell, floating in water.
-            const cell = cellPosition(board, row, column), float = cellFloat(board, row, column, snapshot.gameplayTick)
-            if (valid && !mobile) gridPreview.setPosition(cell.x, -(cell.y + (presentation?.drawHeightOffset ?? 0) + float))
+            // CursorObject's preview: PlantDrawHeightOffset for its cell, floating in water; a grave buster as it goes there,
+            // and a grave as far off the pool's edges as one there is.
+            const cell = cellPosition(board, row, column), buster = plantSeed?.placement === 'grave'
+            const off = buster || gridItem === GRAVE ? graveInWater(this.content.presentation, board, row, column) : undefined
+            const down = buster && off ? off.y : cellFloat(board, row, column, snapshot.gameplayTick)
+            if (valid && !mobile) gridPreview.setPosition(cell.x + (off?.x ?? 0), -(cell.y + (presentation?.drawHeightOffset ?? 0) + down))
         } else gridPreview.active = false
         if (valid && mobile) {
             mobileGridGuide.active = true

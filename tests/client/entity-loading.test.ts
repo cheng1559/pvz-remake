@@ -598,10 +598,17 @@ test("every zombie in water is cut at one line over the board, however high its 
     assert.deepEqual([normal, ...others].map(({ line, cut, imageUp }) => [line, cut, imageUp]),
         [[120, 88, 0], [120, 88, 0], [120, 88, 0], [120, 99, 11], [120, 104, 16]])
     assert.deepEqual(others.map(({ y }) => y), Array(4).fill(normal.y))
-    // The same all the way in and out: none is cut short as it meets the water.
+    // The same all the way in and out, and up out of it: none is cut short as it meets the water.
     for (const typeId of ['pvz:normal', 'pvz:pole_vaulter', 'pvz:football']) {
         const lines = [0, 20, 40].flatMap(sunk => ['in', 'out'].map(height => drawn(typeId, 'walking', false, zombies[typeId], height, undefined, sunk).line))
-        assert.deepEqual([...lines], Array(6).fill(120), typeId)
+        assert.deepEqual([...lines, drawn(typeId, 'walking', false, zombies[typeId], undefined, 25).line], Array(7).fill(120), typeId)
+    }
+    // Coming up out of water, from 150 down: all of it under the line it swims at, its tube too, without the 7 the
+    // original's line jumps by as it gets there.
+    const rises = (ticks: number) => drawn('pvz:normal', 'walking', true, zombies['pvz:normal'], undefined, ticks)
+    for (const [ticks, sunk] of [[50, 150], [25, 95], [1, 42]]) {
+        const up = rises(ticks)
+        assert.deepEqual([normal.y - up.y, up.cut - normal.cut, up.whole], [sunk - 40, 40 - sunk, undefined], `${ticks} ticks left`)
     }
     const football = drawn('pvz:football')
     // GetDrawPos' 7 while it eats: the tube's swimmers' line goes 7 up, unless it eats as it swims (`swimEat`, without
@@ -1369,6 +1376,183 @@ class PlacedNode {
     inverseTransformPoint(out: object, point: object) { return Object.assign(out, point) }
 }
 
+test('a grave in water stands lower, cut off at the water line, with foam there and no mound, and comes up with a splash', async () => {
+    const played: unknown[] = [], splashes: unknown[] = []
+    const uiNode = (options: any) => {
+        const node = Object.assign(new PlacedNode(), { name: options.name ?? '' })
+        if (options.size) node.size = { ...options.size }
+        options.parent?.children.push(node)
+        return { node, transform: { get width() { return node.size.width }, setContentSize(width: number, height: number) { node.size = { width, height } } } }
+    }
+    class Vec3 {}
+    const foam = Object.assign(new PlacedNode(), { name: 'WaterFoam' }), sought: number[] = []
+    const { GraveView } = loadClientModule('gridItems/GraveView', {
+        cc: { Mask: { Type: { GRAPHICS_RECT: 0 } }, Sprite: { SizeMode: { RAW: 0 } }, Vec3 },
+        '@/client/content/ModResources': { modResources: { async sprite() { return { originalSize: { width: 430, height: 364 } } } } },
+        '@/client/render/atlasFrame': { getAtlasFrame() {} },
+        '@/client/sound/SoundSystem': { SoundEffect: { DirtRise: 'dirt_rise', PlantWater: 'water' }, SoundSystem: { play: async (sound: unknown) => { played.push(sound) } } },
+        '@/client/view/uiNode': { uiNode },
+        // The foam's middle is 52 right of and 88 below where it is put, at its size.
+        '@/client/view/waterFoam': {
+            foamPlayer: () => ({ node: foam, trackIds: ['Zombie_whitewater'],
+                getTrackWorldPosition: () => ({ x: foam.position.x + 52 * foam.scale.x, y: foam.position.y - 88 * foam.scale.y }) }),
+            seekFoam: (_foam: unknown, tick: number) => { sought.push(tick); return true },
+        },
+        '@/client/level/waterSplash': { POOL_SPLASH: 'pool', waterSplash: (_stage: unknown, ...splash: unknown[]) => splashes.push(splash) },
+    })
+    const graves = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/graves.json', 'utf8'))
+    const content = {
+        definitions: { boards: { 'test:pool': { columns: 9, origin: { x: 40, y: 80 }, cell: { width: 80, height: 85 }, water: { rows: [2, 3], cells: [] } } }, plants: {} },
+        levels: { levels: { 'test:level': { board: 'test:pool' } } },
+        presentation: { graves, gridItems: { 'pvz:grave': { cell: [-4, -9] } } },
+    }
+    const stage = { intro: { complete: true }, quiet: false, gridItemOrder: () => 20, particle: (...particle: unknown[]) => splashes.push(particle) }
+    const put = async (row: number, more: object = {}) => {
+        const grave = { entityId: 5, typeId: 'pvz:grave', row, column: 4, variant: 7, riseDelay: 0, offsetX: 3, offsetY: -2, riseAtTick: 100, ...more }
+        const node = new PlacedNode(), view = new GraveView({ node, content, item: grave, stage })
+        await view.initialize()
+        // Put down in play: it is there before its rise.
+        Object.assign(view, { cameWithLevel: false })
+        return { node, sync: (tick: number) => view.sync(grave, { levelId: 'test:level', phase: 'gameplay', gameplayTick: tick, plants: [] }) }
+    }
+    const shown = async (row: number, tick: number, more: object = {}) => {
+        const { node, sync } = await put(row, more)
+        foam.active = false
+        sync(tick)
+        const part = (name: string) => node.children.find(child => child.name === name)!
+        return { at: node.position, stone: { top: 0 - part('Stone').position.y, ...part('Stone').size }, dirt: part('Dirt').size.height, foam: foam.active ? { ...foam.position, scale: foam.scale.x } : undefined }
+    }
+    // Risen on land: at its cell's corner, all of its 91 and its mound.
+    const land = await shown(1, 300)
+    assert.deepEqual([land.at, land.stone, land.dirt, land.foam], [{ x: 40 + 320 + 3 - 4 - 400, y: 300 - 165 + 2 + 9 }, { top: 0, width: 86, height: 91 }, 91, undefined])
+    // In water: 35 lower, down to the line, 90 below the cell's top and so 64 below the stone's, without its mound; its
+    // foam's middle 3 right of its own and 1 above the line, at 1.2 of its size.
+    const water = await shown(2, 300)
+    assert.deepEqual([water.at, water.stone, water.dirt], [{ x: land.at.x, y: 300 - 250 + 2 + 9 - 35 }, { top: 0, width: 86, height: 64 }, 0])
+    assert.deepEqual([Math.round(water.foam!.x + 52 * 1.2), Math.round(water.foam!.y - 88 * 1.2), water.foam!.scale], [46, -63, 1.2])
+    assert.equal(sought.at(-1), 300, 'its frame by the ticks of play')
+    // Under the water as it comes up: none of it, nor foam, until its top is over the line.
+    const under = await shown(2, 130)
+    assert.deepEqual([under.stone.height, under.foam], [0, undefined])
+    assert.ok((await shown(2, 160)).foam)
+    // Its coming: no dirt, but a splash where it stands, heard as water, as its stone comes out of the water.
+    splashes.length = played.length = 0
+    await shown(1, 99)
+    assert.deepEqual([splashes, played], [[['pvz:gravestonerise', 40 + 320 + 3 + 14, 165 - 2 + 78, 21]], ['dirt_rise']])
+    const comes = async (column: number, riseDelay = 0, team?: string) => {
+        splashes.length = played.length = 0
+        const { node, sync } = await put(2, { column, riseDelay, ...(team ? { team } : {}) })
+        let at: number | undefined
+        for (let tick = 99; tick < 320; tick++) {
+            sync(tick)
+            at ??= splashes.length ? tick : undefined
+            assert.equal(splashes.length > 0, node.children.find(child => child.name === 'Stone')!.size.height > 0, `with its stone at ${tick}`)
+        }
+        assert.deepEqual(played, [])
+        assert.equal(splashes.length, 1)
+        return { splash: splashes[0], at: at!, x: node.position.x }
+    }
+    const early = await comes(4), late = await comes(4, 30)
+    assert.deepEqual(early.splash, ['pool', 'water', 40 + 320 + 3 - 4 + 43, 250 - 2 - 30, 21, 5])
+    assert.deepEqual([early.at, late.at - early.at], [146, 30], 'its rise starts as late as it is late to rise')
+    // In the last column 5 further left, the splash with it, whichever way it faces.
+    const last = await comes(8), turned = await comes(8, 0, 'plants')
+    assert.deepEqual([last.x, turned.x], [early.x + 320 - 5, early.x + 320 - 5 + 86])
+    assert.deepEqual([last.splash, turned.splash], Array(2).fill(['pool', 'water', 40 + 640 + 3 - 4 + 43 - 5, 250 - 2 - 30, 21, 5]))
+    assert.equal((await shown(1, 300, { column: 8 })).at.x, land.at.x + 320, 'on land it stands where it is')
+    const first = await comes(0)
+    assert.deepEqual([first.x, first.splash], [early.x - 320 + 5, ['pool', 'water', 40 + 3 - 4 + 43 + 5, 250 - 2 - 30, 21, 5]], 'in the first, 5 further right')
+    assert.equal((await shown(1, 300, { column: 0 })).at.x, land.at.x - 320)
+    // Risen as the board is first drawn (a save put back), it splashes nothing.
+    splashes.length = 0
+    await shown(2, 300)
+    assert.deepEqual(splashes, [])
+    // A picture of one off the board, a planting preview's too, is as on land.
+    const node = new PlacedNode(), preview = new GraveView({ node, content, item: { typeId: 'pvz:grave' } })
+    await preview.initialize()
+    assert.deepEqual(node.children.map(child => child.size.height), [91, 91])
+})
+
+test('a zombie that came up out of water has seaweed on its parts, going with each and only while it shows', () => {
+    const spawned: any[] = [], after: string[][] = [], owned: object[] = []
+    const { ZombieSeaweed } = loadClientModule('zombies/ZombieSeaweed', {
+        '@/client/view/uiNode': { uiNode: ({ name, parent }: any) => ({ node: Object.assign(new PlacedNode(), { name, parent }) }) },
+        '@/client/particle/ParticlePlayer': { ParticlePlayer: { spawn: (args: any) => spawned.push(args) } },
+    })
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const places = zombies['pvz:conehead'].seaweed
+    assert.deepEqual(places.map((place: any) => [place.track, place.x, place.y]), [['anim_cone', 37, 20], ['Zombie_outerarm_upper', 5, 5], ['Zombie_duckytube', 77, 20]])
+    assert.deepEqual(['normal', 'flag', 'buckethead', 'screendoor', 'newspaper'].map(id => zombies[`pvz:${id}`].seaweed?.[0].track),
+        ['anim_head1', 'anim_head1', 'anim_bucket', 'anim_head1', undefined])
+    const hidden = new Set<string>()
+    const player = { node: new PlacedNode(), loadedId: 'swim', trackIds: places.map((place: any) => place.track),
+        trackPoint: (track: string, x: number, y: number) => hidden.has(track) ? null : { x: x + 100, y: -y },
+        drawAfterTrack: (_node: object, track: string) => after.push([player.loadedId, track]) }
+    const seaweed = new ZombieSeaweed(places, player, { add: (node: object) => owned.push(node) }, 7)
+    const pieces = spawned.map(args => args.parent)
+    assert.deepEqual([spawned.map(args => [args.id, args.seed, args.unsaved]), owned], [[21, 22, 23].map(seed => ['pvz:zombie_seaweed', seed, true]), pieces])
+    seaweed.sync(player)
+    assert.deepEqual(pieces.map((piece: PlacedNode) => [piece.active, piece.position.x, piece.position.y]), [[true, 137, -20], [true, 105, -5], [true, 177, -20]])
+    seaweed.sync(player)
+    assert.deepEqual(after, places.map((place: any) => ['swim', place.track]), 'put after its parts once a clip')
+    // Its cone knocked off, and another clip without the tube: what was on them shows no more.
+    hidden.add('anim_cone').add('Zombie_duckytube')
+    Object.assign(player, { loadedId: 'death', trackIds: ['anim_cone', 'Zombie_outerarm_upper'] })
+    after.length = 0
+    seaweed.sync(player)
+    assert.deepEqual([pieces.map((piece: PlacedNode) => piece.active), after], [[false, true, false], [['death', 'anim_cone'], ['death', 'Zombie_outerarm_upper']]])
+})
+
+test('a grave buster in water is where a grave is drawn there, on one or not; any other plant there floats', () => {
+    const cellFloat = (_board: unknown, row: number) => row === 2 || row === 3 ? 1.5 : 0
+    const shared = { '@/shared/content/levelHelpers': { cellFloat }, '@/client/level/LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
+        '@/client/view/tints': { entityTint: () => undefined } }
+    const plants = loadClientModule('plants/PlantView', shared)
+    const { GraveBusterView } = loadClientModule('plants/GraveBusterView', { ...shared, './PlantView': plants, '@/shared/content/presentation': presentationModule })
+    const board = { columns: 9, water: { rows: [2, 3], cells: [] } }, context = { content: { presentation: { graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } } }
+    const at = (View: any, row: number, column = 4, graves: object[] = []) => {
+        const placed: number[][] = [], node = { position: {}, setPosition: (x: number, y: number) => placed.push([x, 0 - y]), setScale() {}, getComponentsInChildren: () => [] }
+        const view = Object.assign(Object.create(View.prototype), { context: { ...context, node, stage: { level: { board: 'test:pool' } } } })
+        Object.assign(view.context.content, { definitions: { boards: { 'test:pool': board } } })
+        for (const name of ['flashed', 'syncFrozen', 'onBoard']) view[name] = () => 0
+        view.sync({ row, column, x: 0, y: 0, state: 'idle' }, { gridItems: graves, gameplayTick: 0, plants: [] })
+        return placed[0].map(value => value + 0)
+    }
+    const grave = { typeId: 'pvz:grave', row: 2, column: 4 }
+    assert.deepEqual([at(GraveBusterView, 2, 4, [grave]), at(GraveBusterView, 2), at(GraveBusterView, 2, 8), at(GraveBusterView, 2, 0), at(GraveBusterView, 1, 8, [{ ...grave, row: 1 }])],
+        [[0, 35], [0, 35], [-5, 35], [5, 35], [0, 0]])
+    assert.deepEqual([at(plants.PlantView, 2, 4, [grave]), at(plants.PlantView, 2, 8)], [[0, 1.5], [0, 1.5]])
+})
+
+test("a seed over the pool is previewed as far off its edges as its grave or grave buster goes, only the buster as low", () => {
+    const shared = { cellFloat: (_board: unknown, row: number) => row === 2 ? 1.5 : 0, cellPosition: (_board: unknown, row: number, column: number) => ({ x: column * 80, y: row * 85 }) }
+    const { LevelPlantingPreview } = loadClientModule('level/LevelPlantingPreview', {
+        '@/shared/content/gameplay': shared, '@/shared/content/presentation': presentationModule, '@/shared/content/graves': gravesModule,
+        '@/shared/content/planting': { plantingRefusal: () => undefined, snapshotLawn: () => ({}) }, '@/shared/content/teams': { seedTeam: () => 'zombies' },
+        '@/client/plants/definitions': { plantDefinition: () => ({}), packetSubject: (_presentation: unknown, seed: { gridItem?: string }) => ({ gridItem: seed.gridItem }) },
+        './LevelGeometry': { plantingCell: (_board: unknown, x: number, y: number) => ({ column: x, row: y }) },
+        '@/platform/debug/GameDebugSettings': { GameDebugSettings: { isMobileMode: () => false } },
+    })
+    const seeds = { buster: { kind: 'plant', id: 'pvz:gravebuster', placement: 'grave' }, shroom: { kind: 'plant', id: 'pvz:puffshroom' },
+        grave: { kind: 'grave', gridItem: 'pvz:grave' }, crater: { kind: 'crater', gridItem: 'pvz:crater' } }
+    const content = { definitions: { boards: { pool: { columns: 9, water: { rows: [2], cells: [] } } }, seeds },
+        presentation: { gridItems: { 'pvz:grave': { cell: [0, 0] }, 'pvz:crater': { cell: [0, 0] } }, graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } }
+    const node = () => ({ active: false, position: { x: 0, y: 0 }, setScale() {}, setPosition(x: number, y: number) { this.position = { x, y } } })
+    const plant = () => ({ node: node(), setPlant() {}, setMirrored() {} })
+    const nodes = { cursorPreview: node(), gridPreview: node(), mobileGridGuide: node(), cursorPlant: plant(), gridPlant: plant() }
+    const preview = Object.assign(new LevelPlantingPreview(content, { board: 'pool' }, nodes), { gridItemPreview: () => ({ cursor: node(), grid: node() }) })
+    const at = (seedId: keyof typeof seeds, row: number, column: number) => {
+        preview.sync({ result: 'playing', cursor: { mode: 'seed', seedId }, gameplayTick: 0 }, { x: column, y: row })
+        const { x, y } = nodes.gridPreview.position
+        return [x - column * 80, -y - row * 85]
+    }
+    const columns = [0, 4, 8]
+    assert.deepEqual(columns.map(column => at('grave', 2, column)), [[5, 1.5], [0, 1.5], [-5, 1.5]])
+    assert.deepEqual(columns.map(column => at('buster', 2, column)), [[5, 35], [0, 35], [-5, 35]])
+    for (const seed of ['shroom', 'crater'] as const) assert.deepEqual(columns.map(column => at(seed, 2, column)), columns.map(() => [0, 1.5]), seed)
+    for (const seed of ['grave', 'buster'] as const) assert.deepEqual(columns.map(column => at(seed, 1, column)), columns.map(() => [0, 0]), seed)
+})
+
 test("a zombie's splash: going in or out about where it stands; down from a jump wider and heard as the dolphin rider's", () => {
     const played: string[] = [], drawn: unknown[] = []
     const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { ZombieEnteringWater: 'entering', ZombieSplash: 'splash', PlantWater: 'water' } } }
@@ -1392,6 +1576,13 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     drawn.length = 0
     PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 2, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2 } }, {})
     assert.deepEqual([played.pop(), ...drawn], ['splash', [160, 320], [123, 278, 0.8, 0.8]])
+    // Out of a grave in water: the splash of one coming out of the pool, and no rumble or dirt.
+    const board = { columns: 9, water: { rows: [2, 3], cells: [] } }
+    const rises = { ...stage, level: { board: 'test:pool' }, content: { definitions: { boards: { 'test:pool': board } } } }
+    drawn.length = 0
+    ZombieView.rose(rises, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
+        { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
+    assert.deepEqual([played.splice(0), ...drawn], [['water'], [160, 320], [123, 278, 0.8, 0.8]])
 })
 
 test('a splat on a shield in water goes down as far as the body is drawn; one on the body or the helm splats as on land', () => {

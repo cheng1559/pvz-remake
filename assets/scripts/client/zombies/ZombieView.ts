@@ -17,7 +17,7 @@ import { graveAt } from '@/shared/content/graves'
 import { type LevelEntitySnapshot, parseSavedPlayback } from '@/client/level/LevelPresentationSnapshot'
 import { exact } from '@/shared/validate'
 import { attachmentTrack, type GraveZombiePresentation, type ZombiePresentationDefinition } from '@/shared/content/presentation'
-import { type AnimationDefinition, damageIndex, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type AnimationDefinition, damageIndex, isWaterCell, type Rect, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { ASSET_FPS, passedMark } from '@/shared/content/animation'
 import { zombieClip } from '@/shared/content/zombieAnimation'
 import { zombieSwims } from '@/shared/content/zombieStates'
@@ -28,6 +28,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { MIRRORED_SHIFT, riseDirt, ZOMBIE_PIVOT, ZOMBIE_REANIM_OFFSET, zombiePartVisibility } from './zombieParts'
 import { IceTrapView } from '@/client/view/IceTrapView'
 import { foamPlayer, seekFoam } from '@/client/view/waterFoam'
+import { ZombieSeaweed } from './ZombieSeaweed'
 import { playRemains } from '@/client/level/remains'
 import { JUMP_SPLASH, POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 
@@ -110,6 +111,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     /** The plain swimmer's foam round it in water, and under its shield's middle (syncFoam); each made the first time it shows. */
     private foam?: ReanimPlayer
     private shieldFoam?: ReanimPlayer
+    /** The seaweed on it, once it is drawn with it (syncSeaweed). */
+    private seaweed?: ZombieSeaweed
     /** How far the game over has gone at its last syncGameOverWalk, in ticks: its blend goes on by what has gone since. */
     private gameOverTicks = 0
     /** Where its walk into the house had it on the board at the last syncGameOverWalk, which the server no longer moves. */
@@ -228,11 +231,21 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (zombie.state === 'mowered') {
             this.syncMowered(zombie)
             this.syncFoam(zombie, world.gameplayTick)
+            this.syncSeaweed(zombie)
             return
         }
         this.step(zombie)
         this.onBoard(zombie, world)
         this.syncFoam(zombie, world.gameplayTick)
+        this.syncSeaweed(zombie)
+    }
+
+    /** The seaweed of one that came up out of water, on its body as it is drawn (ZombieSeaweed). */
+    private syncSeaweed(zombie: ZombieSnapshot): void {
+        const places = zombie.seaweed && this.presentation.seaweed, player = places ? this.player : null
+        if (!places || !player) return
+        this.seaweed ??= new ZombieSeaweed(places, player, this.attachments, zombie.entityId)
+        this.seaweed.sync(player)
     }
 
     /**
@@ -241,12 +254,12 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      * (ZombiePresentationDefinition.water), drawn as its body is: where, at its size, turned or not; at the water's line.
      * A shield with foam of its own (`waterFoam`) has another under its middle, while it is worn and the body has foam:
      * that one, or its clip's on a tube (ZombieParts.pool's `water`, a swim's). As one with a tube has its swim, one
-     * without has its foam only all the way in, not as it goes in or comes out (`poolHeight`), nor once it
-     * dies or is mowed, and as its view has it in the air (foamShift).
+     * without has its foam only all the way in, not as it goes in or comes out (`poolHeight`) or up (`riseTicks`), nor once
+     * it dies or is mowed, and as its view has it in the air (foamShift).
      */
     private syncFoam(zombie: ZombieSnapshot, tick: number): void {
         // Out of the water its body is not asked for: one off the board may have none yet.
-        const foams = zombie.sunk !== undefined && zombie.poolHeight === undefined && zombie.state !== 'dying' && zombie.state !== 'mowered'
+        const foams = zombie.sunk !== undefined && zombie.poolHeight === undefined && !zombie.riseTicks && zombie.state !== 'dying' && zombie.state !== 'mowered'
         const shift = foams ? this.foamShift(zombie) : undefined
         const body = shift === undefined ? null : this.player
         const { shield } = this.presentation, pool = this.poolParts(zombie)
@@ -455,9 +468,10 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         }
         // In water the line of one without a tube does not go up as it eats, nor a swimmer's eating as it swims (`swimEat`),
         // as their rects' do (sinkOf): GetDrawPos' 7 hides what the original's eat has under the water's line, its legs
-        // and its dry tube.
+        // and its dry tube. Nor does it come down 7 as one coming up out of water gets there (surfaced): its line is a
+        // swimmer's all the way.
         const pool = this.poolParts(zombie), inWater = zombie.sunk !== undefined
-        const steady = inWater && (!pool || shows === ZOMBIE_CLIPS.swimEat)
+        const steady = inWater && (!!zombie.riseTicks || !pool || shows === ZOMBIE_CLIPS.swimEat)
         const { sunk, hidden } = steady ? swum(sink.sunk, this.scale, false) : sink
         const { clip } = zombie.riseTicks ? this.rise(zombie) : this.context.content.presentation.graves.zombie
         this.place(player.node, at.x, at.y - sunk)
@@ -474,7 +488,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             y: (top + y) / this.scale,
             width: clip.width / this.scale,
             height: Math.max(0, bottom - top) / this.scale,
-            ...pool ? { ignore: [...pool.unclipped.filter(track => zombie.state !== 'dying' || !pool.tube.includes(track)), ...pool.water] } : {},
+            ...pool && !zombie.riseTicks ? { ignore: [...pool.unclipped.filter(track => zombie.state !== 'dying' || !pool.tube.includes(track)), ...pool.water] } : {},
         })
     }
 
@@ -916,11 +930,16 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /**
      * Zombie::RiseFromGrave: PARTICLE_ZOMBIE_RISE on the row's particle layer (riseDirt), through the dirt of the grave in
-     * the event's cell, with the grave's rumble.
+     * the event's cell, with the grave's rumble; out of a grave in water, the splash of one coming out of the pool
+     * (PoolSplash(false), the original's for a zombie that rises from it).
      */
     static readonly rose: StageEvent = (stage, event, world) => {
+        const { row, column } = event.data, zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
+        if (isWaterCell(stage.content.definitions.boards[stage.level.board], Number(row), Number(column))) {
+            if (zombie) waterSplash(stage, POOL_SPLASH, SoundEffect.PlantWater, zombie.x + 60, zombie.y, stage.zombieOrder(zombie.row, zombie.typeId) + 1, zombie.entityId)
+            return
+        }
         void SoundSystem.playSounds(stage.graveRise.sounds)
-        const zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
         if (!zombie) return
         const grave = graveAt(world.gridItems, zombie.row, Number(event.data.column)) as GraveSnapshot | undefined
         const dirt = riseDirt(zombie, stage.content.presentation.zombies[zombie.typeId].shadow, grave?.offsetX ?? 0)

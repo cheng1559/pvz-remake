@@ -1,13 +1,16 @@
 import { modResources } from '@/client/content/ModResources'
-import { Mask, type Node, Sprite, type UITransform } from 'cc'
+import { Mask, type Node, Sprite, type UITransform, Vec3 } from 'cc'
 import { getAtlasFrame } from '@/client/render/atlasFrame'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { animateCurve } from '@/shared/content/animation'
 import { uiNode } from '@/client/view/uiNode'
+import { foamPlayer, seekFoam } from '@/client/view/waterFoam'
+import { POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
+import type { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import type { GraveSnapshot, WorldSnapshot } from '@/shared/protocol/index'
 import { graveRiseCounter } from '@/shared/content/graves'
 import { cellPosition } from '@/shared/content/gameplay'
-import { gridItemCell } from '@/shared/content/presentation'
+import { graveInWater, gridItemCell } from '@/shared/content/presentation'
 import type { GridItemView, GridItemViewContext } from './GridItemView'
 import { GraveBusterView } from '@/client/plants/GraveBusterView'
 
@@ -18,7 +21,8 @@ const ROWS = 4
 /**
  * A grave (GridItem::DrawGraveStone): its stone and its mound of dirt, each shown from the original atlases as far as
  * it has risen. On the board it rises with the level's intro, or from when it was put down, and a grave buster on it
- * eats it from the top; off the board (a packet's picture) it stands risen.
+ * eats it from the top; off the board (a packet's picture) it stands risen. In water it stands lower, cut off at the
+ * water's line, with foam there and no mound (graves.water).
  */
 export class GraveView implements GridItemView {
     /** How far the level's own graves had risen when last shown; undefined before the first time. */
@@ -32,6 +36,12 @@ export class GraveView implements GridItemView {
     private dirt!: Node
     private stoneSize!: UITransform
     private dirtSize!: UITransform
+    /** It stands in water. */
+    private water = false
+    /** Its stone shows, over the water's line in water; as it was drawn on the board before, none the first time. */
+    private shows = false
+    private showed?: boolean
+    private foam?: ReanimPlayer
 
     constructor(private readonly context: GridItemViewContext) {
         this.cameWithLevel = context.stage?.quiet ?? true
@@ -70,14 +80,17 @@ export class GraveView implements GridItemView {
         // plants' side is turned round within its own width, as that side's plants and zombies are.
         const mirrored = grave.team === 'plants', cell = cellPosition(board, grave.row, grave.column)
         const [cornerX, cornerY] = gridItemCell(content.presentation, grave.typeId)
-        node.setPosition(cell.x + grave.offsetX + cornerX - 400 + (mirrored ? this.width : 0), 300 - cell.y - grave.offsetY - cornerY)
+        const off = graveInWater(content.presentation, board, grave.row, grave.column)
+        this.water = !!off
+        node.setPosition(cell.x + grave.offsetX + cornerX - 400 + (mirrored ? this.width : 0) + (off?.x ?? 0), 300 - cell.y - grave.offsetY - cornerY - (off?.y ?? 0))
         node.setScale(mirrored ? -1 : 1, 1, 1)
         // The level's own graves rise from the intro's grave tick; a level in play has them risen.
         const ticks = world.phase === 'gameplay' || stage.intro.complete ? Infinity : stage.intro.elapsedTicks - (stage.intro.graveStartTick ?? 0)
         // CutScene::AddGraveStoneParticles, once, as the rise starts; and a grave put down in play, unless it is
-        // already past its rise tick. A board shown quietly (a save put back) takes the state without them.
+        // already past its rise tick. A board shown quietly (a save put back) takes the state without them. In water there
+        // is no dirt: it splashes as its stone comes out of it.
         const first = this.ticks === undefined
-        if (!stage.quiet && (grave.riseAtTick === undefined ? !first && this.ticks! < 0 && ticks >= 0
+        if (!stage.quiet && !this.water && (grave.riseAtTick === undefined ? !first && this.ticks! < 0 && ticks >= 0
             : first && !this.cameWithLevel && world.gameplayTick <= grave.riseAtTick)) this.riseEffects(grave, world)
         this.ticks = ticks
         // mGridItemCounter starts at -delay and Board::UpdateGridItems counts it in the tick the rise starts; a grave
@@ -91,6 +104,35 @@ export class GraveView implements GridItemView {
             if (ticks !== undefined && total) eaten = this.eaten(ticks, total)
         }
         this.layout(counter, eaten)
+        if (off && this.showed === false && this.shows && !stage.quiet) {
+            // Where a zombie coming out of the pool there would (Zombie::PoolSplash(false)): one stands 30 higher in its row.
+            waterSplash(stage, POOL_SPLASH, SoundEffect.PlantWater, cell.x + grave.offsetX + cornerX + this.width / 2 + off.x, cell.y + grave.offsetY - 30,
+                stage.gridItemOrder(grave.typeId, grave.row) + 1, grave.entityId)
+        }
+        this.showed = this.shows
+        this.syncFoam(grave, world.gameplayTick)
+    }
+
+    /** In water, the plain swimmer's foam over it at the water's line, while its stone shows there. */
+    private syncFoam(grave: GraveSnapshot, tick: number): void {
+        const { node, content } = this.context
+        if (!this.water || !this.shows) {
+            if (this.foam) this.foam.node.active = false
+            return
+        }
+        const foam = this.foam ??= foamPlayer(node, content), { x, y, scale } = content.presentation.graves.water.foam
+        foam.node.active = true
+        foam.node.setScale(scale, scale, 1)
+        if (!seekFoam(foam, tick, grave.entityId)) return
+        // Its middle, wherever its frame has it.
+        const middle = foam.getTrackWorldPosition(foam.trackIds[0]), at = middle && node.inverseTransformPoint(new Vec3(), middle)
+        if (at) foam.node.setPosition(foam.node.position.x + this.width / 2 + x - at.x, foam.node.position.y - this.waterLine - y - at.y)
+    }
+
+    /** The water's line, below the top of the whole stone. */
+    private get waterLine(): number {
+        const { presentation } = this.context.content, { y, line } = presentation.graves.water
+        return line - gridItemCell(presentation, this.context.item.typeId)[1] - y
     }
 
     /** GridItem::DrawGraveStone: pixels a grave buster has eaten off the stone's top, `ticks` left of the `total` it eats for. */
@@ -116,10 +158,12 @@ export class GraveView implements GridItemView {
         const dirtHeight = animateCurve(500, 1000, position, this.height, 0, 'ease-in-out')
         // Its node is at the top left of the whole stone; what has risen stands on the stone's bottom.
         this.stone.setPosition(0, stoneHeight - eaten - this.height)
-        this.stoneSize.setContentSize(this.stoneSize.width, Math.max(0, stoneHeight - bottomClip - eaten))
+        const bottom = this.height - bottomClip, height = Math.max(0, (this.water ? Math.min(bottom, this.waterLine) : bottom) - this.height + stoneHeight - eaten)
+        this.stoneSize.setContentSize(this.stoneSize.width, height)
+        this.shows = height > 0
         // Keep the image in place while its clip loses the eaten top.
         this.stone.children[0].setPosition(0, eaten)
         this.dirt.setPosition(0, dirtHeight - this.height)
-        this.dirtSize.setContentSize(this.dirtSize.width, dirtHeight)
+        this.dirtSize.setContentSize(this.dirtSize.width, this.water ? 0 : dirtHeight)
     }
 }

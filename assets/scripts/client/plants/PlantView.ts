@@ -324,8 +324,9 @@ export class PlantView implements EntityView<PlantSnapshot> {
         // (PlantDrawHeightOffset, which Plant::DrawShadow is drawn by too).
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
         const board = this.board ??= this.context.content.definitions.boards[this.context.stage!.level.board]
-        const float = board.water ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0
-        node.setPosition(at.x, at.y - float)
+        const off = board.water && this.inWater(board, plant)
+        if (off) node.setPosition(at.x + off.x, at.y - off.y)
+        else node.setPosition(at.x, at.y - (board.water ? cellFloat(board, plant.row, plant.column, world.gameplayTick) : 0))
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)
         // A plant mind-controlled draws purple, one chilled by a hostile snow pea or frozen by a hostile ice-shroom blue
@@ -335,6 +336,14 @@ export class PlantView implements EntityView<PlantSnapshot> {
         if (tint || this.hasTint) for (const player of node.getComponentsInChildren(ReanimPlayer)) player.setTint(tint)
         this.hasTint = !!tint
         if (this.highlighted) this.glow()
+    }
+
+    /**
+     * Where its kind's view has it in a cell of the water, right of and down from its place; none of any other, which
+     * floats there (PlantDrawHeightOffset).
+     */
+    protected inWater(_board: BoardDefinition, _plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
+        return undefined
     }
 
     /**

@@ -111,6 +111,13 @@ export interface ReanimClip {
     readonly ignore?: readonly string[]
 }
 
+/** The place (`u`, `v`) of a picture posed so, in its player's space. */
+function posePoint(pose: ReanimKeyframe, u: number, v: number): Vec3 {
+    const kx = pose.skewX * DEG_TO_RAD, ky = pose.skewY * DEG_TO_RAD
+    return new Vec3(pose.x + Math.cos(kx) * pose.scaleX * u - Math.sin(ky) * pose.scaleY * v,
+        -pose.y - Math.sin(kx) * pose.scaleX * u - Math.cos(ky) * pose.scaleY * v, 0)
+}
+
 let additiveSpriteMaterial: Material | null = null
 interface TrackAttachment {
     parent: ReanimPlayer
@@ -609,11 +616,19 @@ export class ReanimPlayer extends Component {
         const pose = this.visible ? this.sampleAttachedTrack(track) : null
         const frame = this.frameOverrides.get(trackId) ?? (pose?.sprite ? this.frames.get(pose.sprite) : undefined)
         if (!pose || !frame) return null
-        const u = frame.originalSize.width / 2, v = -frame.originalSize.height / 2
-        const kx = pose.skewX * DEG_TO_RAD, ky = pose.skewY * DEG_TO_RAD
-        const local = new Vec3(pose.x + Math.cos(kx) * pose.scaleX * u + Math.sin(ky) * pose.scaleY * v,
-            -pose.y - Math.sin(kx) * pose.scaleX * u + Math.cos(ky) * pose.scaleY * v, 0)
+        const local = posePoint(pose, frame.originalSize.width / 2, frame.originalSize.height / 2)
         return Vec3.transformMat4(local, local, this.node.worldMatrix)
+    }
+
+    /**
+     * Where a place in a track's picture, (`u`, `v`) right of and below its corner, is in this node's space now (Reanimation::
+     * AttachParticleToTrack); none while the track shows no picture.
+     */
+    trackPoint(trackId: string, u: number, v: number): Vec3 | null {
+        const view = this.views.get(trackId)
+        if (!view || !view.visible || !this.visible || !this.trackIncluded(trackId)) return null
+        const pose = this.sampleAttachedTrack(view.track ?? this.requireData().tracks.find(candidate => candidate.id === trackId)!)
+        return pose?.sprite ? posePoint(pose, u, v) : null
     }
 
     seek(timeSeconds: number): void {

@@ -94,7 +94,7 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining',
                 'walkClip', 'animations', 'hasHead', 'hasArm',
                 'hasTongue', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed', 'sunk', 'poolHeight', 'tube'])
+            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed', 'sunk', 'poolHeight', 'tube', 'seaweed'])
             if (source.poolHeight !== undefined && source.sunk === undefined) throw new TypeError(`${name}.poolHeight needs sunk`)
             const maxHealth = positiveInteger(source.maxHealth, `${name}.maxHealth`)
             const health = nonNegativeInteger(source.health, `${name}.health`)
@@ -122,6 +122,7 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 ...(source.sunk === undefined ? {} : { sunk: nonNegativeInteger(source.sunk, `${name}.sunk`) }),
                 ...(source.poolHeight === undefined ? {} : { poolHeight: oneOf(source.poolHeight, POOL_HEIGHTS, `${name}.poolHeight`) }),
                 ...(source.tube === undefined ? {} : { tube: trueFlag(source.tube, `${name}.tube`) }),
+                ...(source.seaweed === undefined ? {} : { seaweed: trueFlag(source.seaweed, `${name}.seaweed`) }),
                 ...(source.slowed === undefined ? {} : { slowed: trueFlag(source.slowed, `${name}.slowed`) }),
                 ...(source.droppedLoot === undefined ? {} : { droppedLoot: trueFlag(source.droppedLoot, `${name}.droppedLoot`) }),
                 ...(source.team === undefined ? {} : { team: oneOf(source.team, TEAMS, `${name}.team`) }),

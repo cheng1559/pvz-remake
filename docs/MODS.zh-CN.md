@@ -399,6 +399,10 @@ my-mod/
 - 之后静止 `holdTicks`。伴舞不全时先等待 `summonTicks`，再在其 x 进入 `summonBeforeX` 以内后的举手拍上再次召唤。
 - `dance.rise` 是伴舞被召唤时升起的方式（见[从地下升起](#从地下升起)）；没有时按从墓碑爬出的方式升起。
 
+#### 水里的墓碑
+
+表现定义的 `graves.water: { y, firstColumnX, lastColumnX, line, foam: { x, y, scale } }` 决定水格上的墓碑怎么画：比陆地上低 `y`，在第一列或最后一列时再右移 `firstColumnX` 或 `lastColumnX`，从格子顶往下 `line` 处裁掉，不画土堆；普通僵尸的水沫画在墓碑中间偏右 `x`、水面线以下 `y` 处，大小为 `scale` 倍。水格上的咬咬碑也按同样的距离画。
+
 #### 游泳
 
 所有僵尸都会进出场景的水域，具体见[水里的僵尸](GAMEPLAY.zh-CN.md#水里的僵尸)。僵尸的玩法动画可以有：
@@ -435,6 +439,7 @@ my-mod/
 - `clips.swimEat` 是僵尸沉到底后在水里啃食时用的片段，代替 `eat`（戴游泳圈的僵尸：啃食动作去掉腿，游泳圈换成水中的图片，再加上游泳时的水花）。有它时，啃食时水面线不上移 7 像素，碰撞框仍然少这 7 像素。
 - `shield.waterFoam: true` 让盾牌在水里有自己的水沫：普通僵尸的水沫，画在盾牌中间的下方，只在盾牌还在、身体也有水沫时出现（身体的 `water` 水沫，或片段里 `parts.pool.water` 的水花）。子弹打中水里的盾牌时，命中效果按身体在水里下沉的深度往下画。
 - `parts.pool: { tube, unclipped, water }` 是僵尸的游泳圈，和普通僵尸那几种一样：戴着游泳圈时显示 `tube`，不戴时隐藏。戴着游泳圈在水里时，`unclipped`（游泳圈、扶着它的手）和 `water`（周围的水花）不受水面裁剪，`water` 也不染色、不闪白；僵尸死后游泳圈也会被裁剪。
+- `seaweed: [{ track, x, y }]` 是僵尸从水里（水格上的墓碑）冒出后挂海草的位置：轨道图片的 (`x`, `y`) 处，紧接着该轨道绘制，轨道不显示时也不显示。省略时没有海草。
 - 带 `dance` 的僵尸，其表现可以有 `dance: { music?, spotlight?, rise? }`：
   - `music` 在领舞者第一次打响指时播放（场上僵尸不超过 15 个时），场上没有领舞者时停止。
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` 是领舞者第一次打响指后的聚光灯：`floor` 画在它下方，`beam` 画在它上方，颜色随时间在 `colors` 中循环。

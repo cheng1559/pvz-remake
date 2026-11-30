@@ -1,4 +1,5 @@
 {
   "rise": {"particle": "pvz:zombierise", "sounds": [{"audio": "pvz:gravestone_rumble", "foley": true, "pitchRange": 10}]},
-  "zombie": {"clip": {"x": -200, "y": -78, "width": 520, "bottom": 113}}
+  "zombie": {"clip": {"x": -200, "y": -78, "width": 520, "bottom": 113}},
+  "water": {"y": 35, "firstColumnX": 5, "lastColumnX": -5, "line": 90, "foam": {"x": 3, "y": -1, "scale": 1.2}}
 }

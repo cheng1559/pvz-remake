@@ -1,12 +1,13 @@
 import type { EntityId, World } from '@/server/state/World'
 import { DeterministicRng } from '../state/DeterministicRng'
-import { cellPosition, type GameplayDefinitions, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, type GameplayDefinitions, isWaterCell, zombieRowY } from '@/shared/content/gameplay'
 import { GRAVE, GRAVE_MAX_RISE_DELAY, GRAVE_RISEN_COUNTER, GRAVE_VARIANTS, graveAt, graveRiseCounter } from '@/shared/content/graves'
 import { holdsCell } from '@/shared/content/planting'
 import type { GraveSnapshot } from '@/shared/protocol'
 import { pickWeighted } from '@/shared/random'
 import { BoardSeedResource, LevelStateResource, RandomResource, WaveResource } from '../state/resources'
 import { spawnZombie } from '../zombies/spawn'
+import { riseOutOfWater } from '../zombies/swim'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { levelAwardDropped } from '../level/levelAward'
 import { lawnPlants } from '../level/lawn'
@@ -83,7 +84,8 @@ export function pickSpecialGrave(world: World): void {
 /**
  * Zombie::RiseFromGrave: a zombie comes up out of a grave over `riseTicks`, on the grave's side: one of the plants' side
  * raises its zombies on that side. Every zombie a grave raises comes this way; its event names the grave's cell, whose
- * dirt it comes up through (ZombieView.rose).
+ * dirt it comes up through (ZombieView.rose). Out of a grave in water it comes as the original's come up out of the pool,
+ * in their own time (riseOutOfWater); the original has no grave there.
  */
 export function raiseZombieFromGrave(world: World, definitions: GameplayDefinitions, grave: Pick<Grave, 'row' | 'column' | 'team'>,
     typeId: string, riseTicks: number): EntityId {
@@ -91,7 +93,8 @@ export function raiseZombieFromGrave(world: World, definitions: GameplayDefiniti
     const entityId = spawnZombie(world, definitions, typeId, grave.row,
         cellPosition(board, grave.row, grave.column).x - 25, zombieRowY(board, grave.row))
     const zombie = world.zombies.get(entityId)!
-    zombie.riseTicks = riseTicks
+    if (isWaterCell(board, grave.row, grave.column)) riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+    else zombie.riseTicks = riseTicks
     if (grave.team) zombie.team = grave.team
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieRoseFromGrave', { entityId, row: grave.row, column: grave.column })
     return entityId
