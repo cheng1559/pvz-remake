@@ -1,7 +1,8 @@
 import type { SeedAvailability } from '@/shared/protocol/index'
 import { seedTeam, type Team } from '@/shared/content/teams'
-import { cellPosition, isWaterCell, type SeedDefinition, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, isWaterCell, overWater, type SeedDefinition, zombieRowY } from '@/shared/content/gameplay'
 import { spawnZombie } from '../zombies/spawn'
+import { putInWater } from '../zombies/swim'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
 import { getDebugRules } from '../debug/debugRules'
 import { EventQueueResource, emitServerEvent } from '../state/events'
@@ -174,14 +175,17 @@ export const planting = {
 
     /**
      * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side; one on the
-     * plants' side `facingRightOffsetX` further. With its ducky tube on with `tube`, in any row.
+     * plants' side `facingRightOffsetX` further; over water it goes straight into it (putInWater). With its ducky tube
+     * on with `tube`, in any row.
      */
     placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies', tube = false): number {
         const { world, definitions } = session
         const board = world.resources.get(LevelStateResource).board
         const offsetX = team === 'plants' ? definitions.zombies[typeId].facingRightOffsetX ?? 0 : 0
-        const entity = spawnZombie(world, definitions, typeId, row, cellPosition(board, row, column).x - 30 + offsetX, zombieRowY(board, row), tube)
-        if (team === 'plants') world.zombies.get(entity)!.team = 'plants'
+        const x = cellPosition(board, row, column).x - 30 + offsetX
+        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row), tube), zombie = world.zombies.get(entity)!
+        if (team === 'plants') zombie.team = 'plants'
+        if (overWater(board, row, Math.trunc(x))) putInWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
         return entity
     },
 

@@ -53,6 +53,16 @@ export function riseOutOfWater(zombie: Zombie, definition: ZombieDefinition, ran
 }
 
 /**
+ * A zombie put down over water (overWater), which the original has none of: in it at once as deep as it swims, setting off
+ * on its swim, with a splash, heard as a plant's put down in water is.
+ */
+export function putInWater(world: World, zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
+    zombie.sunk = poolDepth(definition)
+    zombie.walkAgainAtWater(random)
+    poolSplash(world, zombie, Math.trunc(zombie.position.x), false)
+}
+
+/**
  * Zombie::CheckForPool, once it has walked or eaten, from `x` (Zombie::mX, where it stood as its tick began): over
  * water (overWater), neither going in nor out already, nor in the air, it goes in with a splash
  * (`zombieSplashed`), unless its side is frozen (LevelState.iceTrap), which freezes it on the edge as long as that and

@@ -42,13 +42,14 @@ export type StageEventTime = 'before' | 'after'
 /**
  * Board::DoPlantingEffects: the dirt of a plant put down, over everything, and the sound of putting it down, a splash
  * and FOLEY_PLANT_WATER in a pool's water (Board::IsPoolSquare), lower by the plant's `plantingEffectY` (the lily pad's);
- * Challenge::IZombieMouseDownWithZombie puts a zombie down with FOLEY_PLANT too, and a grave seed goes down alike.
- * Each is felt as it is heard.
+ * Challenge::IZombieMouseDownWithZombie puts a zombie down with FOLEY_PLANT too, and a grave seed goes down alike; a zombie
+ * put down in water is heard by its splash into it (zombieSplashed). Each is felt as it is heard.
  */
 const planted: StageEvent = (stage, event, world) => {
     const water = event.type === 'plantPlaced'
         && isWaterCell(stage.content.definitions.boards[stage.level.board], Number(event.data.row), Number(event.data.column))
-    void SoundSystem.play(water ? SoundEffect.PlantWater : SoundEffect.Plant, { foley: true })
+    const splashes = event.type === 'zombiePlaced' && world.zombies.find(zombie => zombie.entityId === event.data.entityId)?.sunk !== undefined
+    if (!splashes) void SoundSystem.play(water ? SoundEffect.PlantWater : SoundEffect.Plant, { foley: true })
     Haptics.play()
     if (event.type !== 'plantPlaced') return
     const plant = world.plants.find(candidate => candidate.entityId === event.data.entityId)
