@@ -6,6 +6,7 @@ import type { Session } from '@/server/session/session'
 import { explode } from '@/server/combat/explosions'
 import { hostilePlants, topStacked } from '@/server/combat/targets'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
+import { damagePlant } from '@/server/plants/damage'
 import { planting } from '@/server/seeds/planting'
 import { launchProjectile } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
@@ -37,14 +38,13 @@ const standing = (server: IntegratedGameServer) => server.snapshot().plants.map(
 const drowned = (server: IntegratedGameServer) => server.drainEvents().filter(event => event.type === 'plantDrowned').map(event => event.data)
 
 test('whatever takes a lily pad in water, what stood on it goes under with it the same tick, with a splash and nothing else', () => {
-    // A zombies' cherry bomb's blast: it takes the pad's 300, and leaves the wall-nut its 4000 - 1800.
     const server = pool(), { world } = session(server)
-    put(server, 'lilypad', 2, 4)
+    const under = put(server, 'lilypad', 2, 4)
     const nut = put(server, 'wallnut', 2, 4), at = world.plants.get(nut)!.position
     put(server, 'lilypad', 3, 8)
     put(server, 'peashooter', 3, 8)
     server.tick()
-    explode(world, definitions, { ...at }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world, 'zombies')
+    damagePlant(world, definitions, under, 300, world)
     assert.deepEqual(standing(server), ['wallnut', 'lilypad', 'peashooter'])
     server.drainEvents()
     server.tick()
@@ -59,6 +59,16 @@ test('whatever takes a lily pad in water, what stood on it goes under with it th
     explosive.drainEvents()
     explosive.tick()
     assert.deepEqual(explosive.drainEvents().filter(event => ['plantDrowned', 'plantExploded'].includes(event.type)).map(event => event.type), ['plantDrowned'])
+})
+
+test('a blast takes a pad and what is on it itself, so that nothing goes under', () => {
+    const server = pool(), { world } = session(server)
+    put(server, 'lilypad', 2, 4)
+    const nut = put(server, 'wallnut', 2, 4)
+    server.tick()
+    explode(world, definitions, { ...world.plants.get(nut)!.position }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world, 'zombies')
+    server.tick()
+    assert.deepEqual([standing(server), drowned(server)], [[], []])
 })
 
 test('a pad gone takes every plant stacked on it, none elsewhere, and one of no plant on it splashes nothing', () => {

@@ -110,19 +110,18 @@ test('Zombie::RemoveColdEffects: one tougher than the blast is rid of its cold b
     assert.equal(events(server, 'iceReleased').length, 0)
 })
 
-test("on the zombies' side it burns the plants' zombies and the plants of its row, rid of their cold, and none of its own side", () => {
+test("on the zombies' side it burns the plants' zombies and the plants of its row, whatever their health, and none of its own side", () => {
     const { server, plant, put, zombie, tick, there } = begin({ side: 'zombies', column: 8 })
     const shooter = put('peashooter', 2, 0), nut = put('wallnut', 2, 3), tall = put('tallnut', 2, 5), mate = put('wallnut', 2, 6, 'zombies'), other = put('peashooter', 1, 3)
     for (const each of [nut, tall, mate]) Object.assign(each, { frozenTicks: 1000, chilledTicks: 1000 })
     const own = zombie(740), foe = zombie(300, { team: 'plants' })
     tick(100)
-    assert.deepEqual([plant, shooter, foe, own, other].map(there), [false, false, false, true, true])
-    assert.deepEqual([nut, tall].map(({ health, frozenTicks, chilledTicks }) => [health, frozenTicks, chilledTicks]), [[2200, undefined, 0], [6200, undefined, 0]])
+    assert.deepEqual([plant, shooter, nut, tall, foe, own, other].map(there), [false, false, false, false, false, true, true])
     assert.deepEqual([mate.health, mate.frozenTicks! > 0], [4000, true])
     assert.deepEqual(events(server, 'iceReleased', 'plantBurned').map(({ type, data }) => [type, data.team]), [['plantBurned', 'zombies']])
 })
 
-test('a lily pad it burns in water takes what is on it under, and graves and craters stay', () => {
+test('it takes a lily pad in water and what is on it, so that nothing goes under, and graves stay', () => {
     const { server, world, put, tick, there } = begin({ levelId: 'pvz:sandbox-pool', side: 'zombies', column: 8 })
     const pad = put('lilypad', 2, 3), nut = put('wallnut', 2, 3)
     executeDebugGameCommand(session(server), { name: 'griditem', args: ['grave', '3', '6'] })
@@ -130,7 +129,7 @@ test('a lily pad it burns in water takes what is on it under, and graves and cra
     assert.ok(items > 0)
     tick(101)
     assert.deepEqual([pad, nut].map(there), [false, false])
-    assert.equal(events(server, 'plantDrowned').length, 1)
+    assert.equal(events(server, 'plantDrowned').length, 0)
     assert.equal([...world.gridItems].length, items)
 })
 
@@ -145,6 +144,15 @@ test('lit, it is chewed without harm and not frozen; chilled, its fuse burns at 
     assert.ok(there(plant))
     tick()
     assert.deepEqual([plant, eater].map(there), [false, false])
+})
+
+test('an explode-o-nut it burns goes off, and neither sets the other off again', () => {
+    const { server, plant, put, zombie, tick, there } = begin(), nut = put('explodenut', 2, 5, 'zombies'), beside = put('wallnut', 1, 4)
+    const near = zombie(480, { atRow: 1, team: 'plants' })
+    tick(100)
+    assert.deepEqual([plant, nut, beside, near].map(there), [false, false, false, false])
+    assert.deepEqual(events(server, 'plantExploded', 'plantBurned', 'plantHit').map(({ type, data }) => [type, data.entityId ?? data.plantId]),
+        [['plantBurned', plant.id], ['plantHit', nut.id], ['plantHit', beside.id], ['plantExploded', nut.id]])
 })
 
 test('a save of one whose fuse burns goes on with it', () => {
@@ -172,10 +180,12 @@ test('a kind that burns elsewhere says where: each target once, only within the 
     const spared = [zombie(left - 42), zombie(right)], far = put('wallnut', 1, 4, 'zombies'), beside = put('wallnut', 1, 5, 'zombies')
     tick(100)
     assert.deepEqual([...burned, ...edges, ...spared].map(there), [...Array(7).fill(false), true, true])
-    assert.deepEqual([far.health, beside.health], [2200, 4000])
+    assert.deepEqual([there(far), beside.health], [false, 4000])
     assert.deepEqual(events(server, 'plantBurned')[0].data.strips, [0, 1, 2, 3, 4].map(row => ({ row, left, right })))
-    const twice = begin(), tough = twice.put('wallnut', 2, 6, 'zombies')
+    const source = structuredClone(readGameplaySource('definitions')) as Record<string, any>
+    source.zombies['pvz:normal'].maxHealth = 5000
+    const twice = begin({ content: parseGameplayDefinitions(source) }), tough = twice.zombie(300)
     Object.assign(twice.plant, { burns: () => [{ row: 2 }, { row: 2, left: 0 }] })
     twice.tick(100)
-    assert.equal(tough.health, 2200, 'once, however many reach it')
+    assert.equal(tough.health, 3200, 'once, however many reach it')
 })

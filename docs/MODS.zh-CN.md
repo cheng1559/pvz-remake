@@ -375,9 +375,9 @@ my-mod/
 
 `fuse: { ticks, explosion or freeze }` 二者取其一，`jalapeno` 两者都不写：
 
-- `explosion` 是樱桃炸弹的爆炸。可以附加 `crater: { ticks }`，爆炸后在植物所在格子留下持续 `ticks` 的弹坑（末日菇）；弹坑属于植物所在的阵营。
+- `explosion` 是樱桃炸弹的爆炸：`damage` 是对僵尸的伤害，敌对植物不看生命值，直接消灭。可以附加 `crater: { ticks }`，爆炸后在植物所在格子留下持续 `ticks` 的弹坑（末日菇）；弹坑属于植物所在的阵营。
 - `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` 是冰川菇的冰冻。引信燃尽时，所有敌对植物和僵尸被冰冻 `ticks` 区间内的一段时间（已减速或已冰冻者为 `coldTicks`；写了 `waterTicks` 时，水里的僵尸和水里的、不在莲叶上的植物一律冻这么久），随后减速 `chillTicks`，并受到 `damage` 伤害（穿透僵尸的护具）；场地会在 `boardTicks` 内记录被冰冻的一方。
-- `jalapeno` 改为在 `fuse` 之外写 `fire: { damage }`。烧到的敌对目标先解除减速和冰冻，再按灼烧型爆炸受 `damage` 伤害。要烧别处的类继承 `Jalapeno`，覆写 `burns(world)`，返回要烧的各段：`[{ row, left?, right? }]`，单位为场地像素，不写 `left` 和 `right` 就是整行。这一行里碰到某一段的都会烧到，每个只烧一次。火焰沿各段摆放，并按各段的顺序熄灭，每一段从左到右，僵尸方从右到左，因此这样的种类直接用 `JalapenoView` 即可。
+- `jalapeno` 改为在 `fuse` 之外写 `fire: { damage }`。烧到的敌对僵尸先解除减速和冰冻，再按灼烧型爆炸受 `damage` 伤害；烧到的敌对植物直接消灭。要烧别处的类继承 `Jalapeno`，覆写 `burns(world)`，返回要烧的各段：`[{ row, left?, right? }]`，单位为场地像素，不写 `left` 和 `right` 就是整行。这一行里碰到某一段的都会烧到，每个只烧一次。火焰沿各段摆放，并按各段的顺序熄灭，每一段从左到右，僵尸方从右到左，因此这样的种类直接用 `JalapenoView` 即可。
 - 夜间植物睡着时引信不会燃烧，僵尸照常啃食它。
 
 #### 减速与冰冻免疫

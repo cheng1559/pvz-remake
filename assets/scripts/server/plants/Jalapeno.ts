@@ -20,6 +20,8 @@ export class Jalapeno extends FusePlant {
 
     protected goOff(world: World, remover: EntityRemover): void {
         const strips = this.burns(world), team = plantTeam(this)
+        // Spent, as any plant that blows up (detonatePlant).
+        this.health = 0
         emitServerEvent(world.resources.get(EventQueueResource), 'plantBurned', {
             entityId: this.id, typeId: this.typeId, strips, ...(team === 'zombies' ? { team } : {}),
         })

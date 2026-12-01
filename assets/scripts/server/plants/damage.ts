@@ -52,10 +52,12 @@ export function destroyEatenPlant(world: World, definitions: GameplayDefinitions
 
 /**
  * Plant::DoSpecial for a plant that blows up (a fuse, a potato mine, an explode-o-nut): the blast, then the plant is
- * gone. A potato mine's blast reaches its `plantReach` further for hostile plants.
+ * gone: spent as it goes off, so that what it sets off does not set it off again. A potato mine's blast reaches its
+ * `plantReach` further for hostile plants.
  */
 export function detonatePlant(world: World, definitions: GameplayDefinitions, entity: number, explosion: ExplosionDefinition, remover: EntityRemover): void {
     const plant = plantInPlay(world, entity)!, position = plant.position, team = plantTeam(plant)
+    plant.health = 0
     // `kills`: what Board::KillAllZombiesInRadius returns, which Plant::DoSpecial checks for achievements.
     const kills = explode(world, definitions, position, explosion, remover, team, definitions.plants[plant.typeId].mine?.targeting.plantReach)
     emitServerEvent(world.resources.get(EventQueueResource), 'plantExploded', {

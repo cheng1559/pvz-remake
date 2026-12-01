@@ -131,6 +131,21 @@ test('blasts and chompers take out hostile plants only', () => {
     assert.ok(events.some(event => event.type === 'chomperBit' && event.data.ate === true && typeof event.data.plantId === 'number'))
 })
 
+test('a blast destroys a hostile plant whatever its health, and an explode-o-nut goes off with it; an invincible one stays', () => {
+    const blasted = (plant: string, ...rules: string[]) => {
+        const server = begin()
+        for (const rule of rules) debug(server, rule)
+        debug(server, '/plant cherrybomb 3 4')
+        for (const each of ['wallnut 3 5', 'tallnut 2 4', `${plant} 4 5`, 'wallnut 3 6']) debug(server, `/plant ${each} zombies`)
+        server.drainEvents()
+        const exploded = run(server, 150).filter(event => event.type === 'plantExploded').map(event => event.data.typeId)
+        return [plants(server).map(({ row, column }) => [row, column]).sort(), exploded]
+    }
+    assert.deepEqual(blasted('wallnut'), [[[2, 5]], ['pvz:cherrybomb']])
+    assert.deepEqual(blasted('explodenut'), [[[2, 5]], ['pvz:explodenut', 'pvz:cherrybomb']], 'it spares its own side')
+    assert.deepEqual(blasted('explodenut', '/plantinvincible'), [[[1, 3], [2, 4], [2, 5], [3, 4]], ['pvz:cherrybomb']])
+})
+
 test('a chomper whose plant is dug up before the bite misses, and does not reach the plant a cell further on', () => {
     const server = begin()
     debug(server, '/plant sunflower 3 4')
@@ -361,17 +376,18 @@ test('two hostile bowling nuts that meet strike each other whichever the run rea
     const nut = 'pvz:bowling-wallnut'
     const cases = [
         ['bowling-wallnut', 'bowling-wallnut', [[nut, 'plants', 2200, true], [nut, 'zombies', 2200, true]]],
-        ['bowling-wallnut', 'bowling-explodenut', [[nut, 'plants', 2200, true]]],
-        ['bowling-explodenut', 'bowling-wallnut', [[nut, 'zombies', 2200, true]]],
+        ['bowling-wallnut', 'bowling-explodenut', []],
+        ['bowling-explodenut', 'bowling-wallnut', []],
         ['bowling-explodenut', 'bowling-explodenut', []],
     ] as const
     for (const [left, right, expected] of cases) {
         const first = meet(left, right, false), second = meet(left, right, true)
-        assert.deepEqual(first.plants, [...expected].map(entry => [...entry]).sort(), `${left} meeting ${right}: both blows land, the survivors bounce`)
+        assert.deepEqual(first.plants, [...expected].map(entry => [...entry]).sort(), `${left} meeting ${right}: both blows land, the survivors bounce, and a blast leaves none`)
         assert.deepEqual(second, first, `${left} meeting ${right} the other way round: the same plants and the same events`)
     }
     // An explode-o-nut blows up before the plain nut's blow, which then finds nothing to strike.
     assert.deepEqual(meet('bowling-wallnut', 'bowling-explodenut', false).events, ['plantExploded pvz:bowling-explodenut'])
+    assert.deepEqual(meet('bowling-explodenut', 'bowling-explodenut', false).events, Array(2).fill('plantExploded pvz:bowling-explodenut'), 'each once')
 })
 
 test('an enemy snow pea chills a zombie on the plants\u2019 side', () => {

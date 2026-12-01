@@ -353,6 +353,7 @@ The original marks a zombie fighting for the player with a single "mind-controll
 | Plant attacks | Shooters, the Fume-shroom, the Chomper, the Potato Mine and bowling nuts hit only hostile plants and zombies, never their own side |
 | Projectiles hitting plants | They take health straight off and flash the plant white; they fly over low plants such as the Puff-shroom and the Potato Mine, which shooters do not aim at, though area attacks still hit them |
 | Chomper | Can swallow a hostile plant whole |
+| Blasts | Destroy hostile plants outright, even a Wall-nut; an Explode-o-nut goes off with it |
 | Potato Mine | Its trigger and blast reach half a cell further forward against hostile plants |
 | Zombie bites | A zombie looks for a hostile zombie in front first, then a hostile plant; it never bites its own side's plants |
 | Chill and freeze | The Snow Pea's chill and the Ice-shroom's freeze act only on the hostile side, and work on plants too: a chilled plant shoots, produces and counts down at half speed, and a frozen one stops entirely |

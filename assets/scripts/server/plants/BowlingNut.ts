@@ -109,7 +109,7 @@ export class BowlingNut extends Plant {
             const other = rollingNut(world, plantTarget)
             const blows: [BowlingNut, number][] = other ? [[this, plantTarget], [other, this.id]] : [[this, plantTarget]]
             blows.sort(([left], [right]) => Number(!!right.definition.deathExplosion) - Number(!!left.definition.deathExplosion))
-            for (const [nut, struck] of blows) nut.strike(world, commands, struck)
+            for (const [nut, struck] of blows) if (world.hasEntity(nut.id)) nut.strike(world, commands, struck)
             for (const [nut] of blows) if (world.hasEntity(nut.id)) nut.bounce(board.rows, random)
             return
         }

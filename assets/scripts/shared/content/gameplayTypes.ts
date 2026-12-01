@@ -260,7 +260,7 @@ export type SeedDefinition = PlantSeedDefinition | ZombieSeedDefinition | GraveS
 
 export type SeedKind = SeedDefinition['kind']
 
-/** Damages zombies whose body overlaps the circle; `burn` chars them like the original ApplyBurn. */
+/** Damages zombies whose body overlaps the circle, and destroys plants; `burn` chars zombies like the original ApplyBurn. */
 export interface ExplosionDefinition {
     offset: Point
     radius: number
@@ -415,7 +415,7 @@ export interface PlantDefinition {
      * Board::AddACrater). Zombies cannot damage it meanwhile, unless it is asleep.
      */
     fuse?: { ticks: number; explosion?: ExplosionDefinition; freeze?: FreezeDefinition; crater?: { ticks: number } }
-    /** Plant::BurnRow: as its fuse burns down, what is hostile where it burns (Jalapeno.burns) takes `damage`, as of a blast that burns. */
+    /** Plant::BurnRow: as its fuse burns down, where it burns (Jalapeno.burns) hostile zombies take `damage`, as of a blast that burns. */
     fire?: { damage: number }
     /** Arms underground, rises, then explodes when a zombie enters the attack rect. */
     mine?: { armingTicks: number; riseTicks: number; attack: Rect; targeting: PlantTargeting; explosion: ExplosionDefinition }

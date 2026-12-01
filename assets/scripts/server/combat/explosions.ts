@@ -54,7 +54,7 @@ export function burnStrips(world: World, definitions: GameplayDefinitions, strip
 type Reach = (row: number, rect: Rect) => boolean
 
 /**
- * What a blast does to all it reaches of the other side. A burning one also reaches dying and vaulting zombies (its
+ * What a blast does to all it reaches of the other side: `damage` is the zombies'. A burning one also reaches dying and vaulting zombies (its
  * damage flags, Plant::GetDamageRangeFlags); a plain one, like the potato mine's, only those on the ground. Returns the
  * zombies it took out: every one it burned, and every one left dead or dying (so a burning blast counts dying zombies
  * again, as the original does).
@@ -82,11 +82,13 @@ function blast(
         else damageZombie(world, definitions, zombie.id, damage, { hitsShieldAndBody: true, leaveBody: false }, remover)
         if (burned || zombie.health === 0 || isDeadOrDying(zombie)) kills++
     }
-    // Hostile plants take the blast's damage; `kills` stays the zombies'.
+    // Hostile plants are destroyed, whatever health they have, as by the blasts plants meet in the original, a
+    // jack-in-the-box zombie's (Board::KillAllPlantsInRadius) and a jalapeno zombie's. Those set none of them off, where
+    // an explode-o-nut goes off here. `kills` stays the zombies'.
     for (const { plant, rect } of hostilePlants(world, definitions, team)) {
         if (rect.x > getBoardBounds(world).right || !reachesPlant(plant.position.row, rect)) continue
         if (warms) warm(plant)
-        damagePlant(world, definitions, plant.id, damage, remover)
+        damagePlant(world, definitions, plant.id, plant.health, remover)
     }
     return kills
 }
