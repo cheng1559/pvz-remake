@@ -129,12 +129,17 @@ export class Projectile {
         return 1
     }
 
-    /** Whether it hits `target`, which it overlaps by `overlap`: a standing zombie of the other side, or a plant it does not fly over. */
-    canHit({ motion }: ProjectileHit, target: ProjectileTarget, overlap: number): boolean {
+    /** Whether it flies over `target`, which only its splash reaches then: a low plant, for one flying along the lawn. */
+    fliesOver({ motion }: ProjectileHit, target: ProjectileTarget): boolean {
+        return 'plant' in target && target.low && !!motion.overLow
+    }
+
+    /** Whether it hits `target`, or its splash does, which overlaps it by `overlap`: a standing zombie of the other side, or a plant. */
+    canHit(_hit: ProjectileHit, target: ProjectileTarget, overlap: number): boolean {
         const team = projectileTeam(this)
         // Plant::GetDamageRangeFlags: no projectile reaches a zombie in its vault, a thrown one no more than the others.
         if ('zombie' in target) return overlap > 0 && isTargetableZombie(target.zombie, team)
-        return !(motion.overLow && target.low) && overlap > PLANT_HIT_OVERLAP && isHostile(plantTeam(target.plant), team) && target.plant.health > 0
+        return overlap > PLANT_HIT_OVERLAP && isHostile(plantTeam(target.plant), team) && target.plant.health > 0
     }
 
     /** Projectile::IsSplashDamage: whether it splashes as it hits `target`, or onto it. */

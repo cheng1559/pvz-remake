@@ -821,7 +821,7 @@ const regenerating = (Base) => class extends Base {
 子弹按玩法定义的 `kind` 区分（默认为 `projectile`；基础游戏另有 `firepea`，会点燃打中的目标，`mowing`，即出动后的小推车，以及 `poolcleaner`，会下水、把碰到的东西吸走的小推车）。它与表现定义的 `view` 一一对应（`Projectile` 与 `ProjectileView`、`FirePea` 与 `FirePeaView`、`MowingProjectile` 与 `MowingProjectileView`、`PoolCleaner` 与 `PoolCleanerView`）。
 
 - 每颗子弹都是其类的实例，位于世界的 `projectiles` 列表中，带有 `id` 和 `position`，字段原样保存。
-- 自定义类继承 `server/projectiles/Projectile` 中的 `Projectile` 或 `server/projectiles/MowingProjectile` 中的 `MowingProjectile`，并覆写 `canHit`（能否击中该目标）、`strike`（击中时做什么）和 `speedScale`（本逻辑步的速度倍数）。会碾压的还有 `ride`，即每个逻辑步移动之后做什么：在地上开的普通小推车遇到水会沉。
+- 自定义类继承 `server/projectiles/Projectile` 中的 `Projectile` 或 `server/projectiles/MowingProjectile` 中的 `MowingProjectile`，并覆写 `canHit`（它或它的溅射能否击中该目标）、`fliesOver`（是否从该目标上方飞过：低矮植物，这时只有溅射能击中）、`strike`（击中时做什么）和 `speedScale`（本逻辑步的速度倍数）。会碾压的还有 `ride`，即每个逻辑步移动之后做什么：在地上开的普通小推车遇到水会沉。
 - 用 `registry.projectiles.register(assets.id, kind, Class)` 注册，然后在子弹定义中写上 `kind`。
 - `projectile` 和 `firepea` 类型必须有 `damage`，`mowing` 和 `poolcleaner` 则不能有。射手的 `shooter.projectile` 覆盖也不能写其子弹类型不接受的字段。关卡的 `lawnMower` 必须是会碾压的类型（`MowingProjectile` 或其子类）。
 - 停在每行末端待命的小推车是另一个类 `Mower`（`server/mowers/Mower.ts`），出动时发射一颗自己类型的子弹，自身从该行消失。每行是关卡的 `lawnMower`；玩家买了商店商品 `item` 后，泳池行是玩法设置的 `poolMower: { id, item }`（`id` 是会碾压的子弹）。

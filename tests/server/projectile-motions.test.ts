@@ -75,6 +75,22 @@ test('what is thrown or homes comes down on a low plant, which only what flies a
     }
 })
 
+test("what splashes flies over a low plant along the lawn, but its splash reaches one, as a thrown one's does", () => {
+    const definitions = parseGameplayDefinitions(readGameplaySource('definitions')), levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
+    for (const [typeId, damage, splash, nextRow] of [['pvz:melon', 80, 26, 26], ['pvz:fire_pea', 40, 13, 0]] as const) for (const motion of [STRAIGHT, LOB]) {
+        const server = new IntegratedGameServer(definitions, levels)
+        server.start({ type: 'startSession', protocolVersion: 1, sequence: 1, levelId: 'pvz:sandbox-day', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] })
+        const session = (server as unknown as { session: Session }).session, { world } = session
+        const put = (plant: string, row: number, column: number) => world.plants.get(planting.createPlant(session, `pvz:${plant}`, row, column, 'zombies'))!
+        const passed = put('lilypad', 2, 3), under = put('lilypad', 2, 6), struck = put('sunflower', 2, 6), beside = put('lilypad', 3, 6), far = put('lilypad', 4, 6)
+        const projectile = launchProjectile(world, definitions, world, { typeId, motion, target: struck.id, position: { x: 100, y: 290, row: 2 } })
+        const schedule = new Schedule()
+        schedule.add('projectile', createProjectileSystem(definitions))
+        for (let tick = 1; tick < 1000 && world.hasEntity(projectile); tick++) schedule.run(world, tick)
+        assert.deepEqual([passed, under, struck, beside, far].map(plant => plant.maxHealth - plant.health), [0, splash, damage, nextRow, 0], `${typeId} ${motion}`)
+    }
+})
+
 test("a lobbed pea arcs over to its target with the damage the plant gives it, and a save keeps it in flight", () => {
     const { definitions, levels } = firing('lob', { damage: 40 })
     const start = { levelId: 'pvz:adventure-1-1', randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [] }

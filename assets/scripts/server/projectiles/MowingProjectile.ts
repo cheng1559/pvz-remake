@@ -76,6 +76,11 @@ export class MowingProjectile extends Projectile {
         return [rear, front].every(x => waterAt(board, terrain, position.row, position.x + (left ? mirror - x : x)))
     }
 
+    /** It runs along the ground. */
+    fliesOver(): boolean {
+        return false
+    }
+
     /** It takes the other side's zombies (mowsZombie), and their plants unless /plantinvincible keeps them. */
     canHit({ world }: ProjectileHit, target: ProjectileTarget, overlap: number): boolean {
         const team = projectileTeam(this)

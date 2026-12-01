@@ -142,7 +142,7 @@ export class ProjectileSystem implements GameSystem {
             const overlap = Math.min(right, target.right) - Math.max(left, target.left)
             if (aim === ('zombie' in target ? 'plants' : 'zombies')) continue
             const body = bodyOf(target)
-            if (!projectile.canHit(hit, target, overlap) || projectile.hits?.includes(body.id)) continue
+            if (projectile.fliesOver(hit, target) || !projectile.canHit(hit, target, overlap) || projectile.hits?.includes(body.id)) continue
             // An earlier projectile may have finished it during the same run.
             if (!world.hasEntity(body.id) || 'plant' in target && plantInPlay(world, body.id) !== target.plant) continue
             if (definition.pierce) (all ??= []).push(target)
@@ -153,7 +153,7 @@ export class ProjectileSystem implements GameSystem {
         if (nearest && 'plant' in nearest) {
             const overlap = Math.min(right, nearest.right) - Math.max(left, nearest.left)
             nearest = topStacked<ProjectileTarget & { plant: Plant }>(this.definitions.plants, candidates, nearest, other =>
-                projectile.canHit(hit, other, overlap) && plantInPlay(world, other.plant.id) === other.plant)
+                !projectile.fliesOver(hit, other) && projectile.canHit(hit, other, overlap) && plantInPlay(world, other.plant.id) === other.plant)
         }
         return all ? all.sort(nearer) : nearest ? [nearest] : NONE
     }
