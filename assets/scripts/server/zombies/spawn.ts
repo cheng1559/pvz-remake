@@ -1,5 +1,5 @@
 import type { DeterministicRng } from '../state/DeterministicRng'
-import { type GameplayDefinitions, isPoolRow, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, wearsTube, type ZombieDefinition } from '@/shared/content/gameplay'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import type { World } from '@/server/state/World'
 import { pickWalkClip, startWalk, startZombie } from './animation'
@@ -14,8 +14,8 @@ export function pickZombieSpawnX(definition: ZombieDefinition, random: Determini
 /**
  * A zombie of a type comes on at (x, y) in `row`, walking, as Zombie::ZombieInitialize has it: made as its kind
  * (ZombieFactoryResource), with what only it has (a pole vaulter its pole), it takes its speed and walk and starts
- * what it does of its own (a dancer's dance). One that can wear a ducky tube wears it in a pool row
- * (Zombie::LoadPlainZombieReanim), or as `tube` says (a seed's zombie, `/zombie`).
+ * what it does of its own (a dancer's dance). One that can wear a ducky tube wears it where it comes on in water
+ * (wearsTube), or as `tube` says.
  */
 export function spawnZombie(
     world: World,
@@ -31,7 +31,8 @@ export function spawnZombie(
     const random = world.resources.get(RandomResource), zombie = world.resources.get(ZombieFactoryResource).create(typeId)
     zombie.hasTongue = definition.tongueChance > 0 && random.nextFloat() < definition.tongueChance
     zombie.groanCounter = random.integer(300, 400)
-    if (definition.tube && (tube ?? isPoolRow(world.resources.get(LevelStateResource).terrain, row))) zombie.tube = true
+    const { board, terrain } = world.resources.get(LevelStateResource)
+    if (definition.tube && (tube ?? wearsTube(definition, board, terrain, row, x))) zombie.tube = true
     zombie.id = world.createEntity()
     zombie.position = { x, y, row }
     world.insert(world.zombies, zombie)

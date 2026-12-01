@@ -29,7 +29,7 @@ const options: StartSessionPacket = { type: 'startSession', protocolVersion: 1, 
     randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [], ownedSeeds: adventureSeeds(levels, 'pvz:adventure-1-4') }
 const session = (server: IntegratedGameServer) => (server as unknown as { session: Session }).session
 
-/** The pool sandbox in play, and a zombie of `typeId` come on in row `row` (from 0) at x `x`, its tube as it is said (`/zombie`'s). */
+/** The pool sandbox in play, and a zombie of `typeId` come on in row `row` (from 0) at x `x`, its tube as it is said. */
 function swimmer(typeId = 'normal', row = 2, x = 700, tube = ''): { server: IntegratedGameServer, zombie: () => Zombie } {
     const server = new IntegratedGameServer(definitions, levels)
     server.start(options)
@@ -380,20 +380,18 @@ test('Zombie::LoadPlainZombieReanim: the plain zombies that come on in a pool ro
     }
 })
 
-test("a zombie seed's zombie wears no ducky tube, a tube seed's wears one, in any row", () => {
-    const seeds = Object.entries(definitions.seeds).flatMap(([id, seed]) => seed.kind === 'zombie' && seed.tube ? [{ id, zombie: seed.id, sunCost: seed.sunCost }] : [])
-    assert.deepEqual(seeds, TUBED.map(type => ({ id: `pvz:ducky_tube${type === 'normal' ? '' : `_${type}`}`, zombie: `pvz:${type}`, sunCost: definitions.seeds[`pvz:${type}`].sunCost })))
-    const placing = [['pvz:normal', 'pvz:normal', undefined], ['pvz:football', 'pvz:football', undefined], ...seeds.map(({ id, zombie }) => [id, zombie, true] as const)] as const
-    for (const [seedId, typeId, tube] of placing) {
-        for (const row of [1, 2]) {
-            const { server } = swimmer('dancer', 5)
-            executeDebugGameCommand(session(server), { name: 'seed', args: ['1', seedId] })
-            executeDebugGameCommand(session(server), { name: 'sun', args: ['set', '9990'] })
-            assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
-            assert.equal(runCommand(server, { type: 'placePlant', row, column: 8 }), undefined)
-            const placed = server.snapshot().zombies.at(-1)!
-            assert.deepEqual([placed.row, placed.typeId, placed.tube], [row, typeId, tube], `${seedId} in ${row}`)
-        }
+test("a zombie seed's zombie that can wear a ducky tube wears one on water, in a pool row or not, and none on land", () => {
+    for (const type of [...TUBED, 'football']) for (const [row, column] of [[1, 8], [2, 8], [1, 4], [1, 5]]) {
+        const { server } = swimmer('dancer', 5), seedId = `pvz:${type}`
+        // Water in the one cell of a row of land.
+        executeDebugGameCommand(session(server), { name: 'terrain', args: ['water', '2', '5'] })
+        executeDebugGameCommand(session(server), { name: 'seed', args: ['1', seedId] })
+        executeDebugGameCommand(session(server), { name: 'sun', args: ['set', '9990'] })
+        assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
+        assert.equal(runCommand(server, { type: 'placePlant', row, column }), undefined)
+        const placed = server.snapshot().zombies.at(-1)!, water = row === 2 || column === 4
+        assert.deepEqual([placed.row, placed.typeId, placed.tube, placed.sunk],
+            [row, seedId, water && type !== 'football' ? true : undefined, water ? 40 : undefined], `${seedId} in ${row}, ${column}`)
     }
 })
 
@@ -444,7 +442,7 @@ test('a save keeps a ducky tube, and only on a zombie that can wear one', () => 
     assert.throws(() => start({ typeId: 'pvz:newspaper' }), /invalid for the level/)
 })
 
-test("/zombie puts a zombie down without a ducky tube and a tube seed's with one, in any row, in a cell or from the right", () => {
+test('/zombie puts a zombie that can wear a ducky tube down with one on water, and from the right of a pool row', () => {
     const { server } = swimmer('normal', 1)
     const run = (name: string, ...at: string[]) => {
         assert.equal(executeDebugGameCommand(session(server), { name: 'zombie', args: [name, ...at] }).ok, true, name)
@@ -452,23 +450,22 @@ test("/zombie puts a zombie down without a ducky tube and a tube seed's with one
         return [typeId, row, tube]
     }
     for (const type of TUBED) for (const at of [['2'], ['3'], ['2', '9'], ['3', '9'], ['3', '9', 'plants']]) {
-        assert.deepEqual(run(type, ...at), [`pvz:${type}`, Number(at[0]) - 1, undefined])
-        assert.deepEqual(run(`ducky_tube${type === 'normal' ? '' : `_${type}`}`, ...at), [`pvz:${type}`, Number(at[0]) - 1, true])
+        assert.deepEqual(run(type, ...at), [`pvz:${type}`, Number(at[0]) - 1, at[0] === '3' ? true : undefined])
     }
     assert.deepEqual(run('football', '3'), ['pvz:football', 2, undefined])
-    const { ok, failure } = executeDebugGameCommand(session(server), { name: 'zombie', args: ['ducky_tube_football', '3'] })
+    executeDebugGameCommand(session(server), { name: 'terrain', args: ['water', '2', '5'] })
+    for (const [at, tube] of [[['2', '5'], true], [['2', '5', 'plants'], true], [['2', '6'], undefined], [['2'], undefined]] as const) {
+        assert.deepEqual(run('normal', ...at), ['pvz:normal', 1, tube], at.join())
+    }
+    const { ok, failure } = executeDebugGameCommand(session(server), { name: 'zombie', args: ['ducky_tube', '3'] })
     assert.deepEqual([ok, failure], [false, 'condition'])
 })
 
-test('a tube seed needs a zombie that can wear one, which needs a swim', () => {
-    const source = readGameplaySource('definitions') as { seeds: Record<string, object>, zombies: Record<string, object> }
-    const parse = (seeds: object, zombies: object = {}) => () => parseGameplayDefinitions({ ...source, seeds: { ...source.seeds, ...seeds }, zombies: { ...source.zombies, ...zombies } })
+test('a zombie that can wear a ducky tube needs a swim', () => {
+    const source = readGameplaySource('definitions') as { zombies: Record<string, object> }
+    const parse = (zombies: object) => () => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, ...zombies } })
     parse({})()
-    const seed = source.seeds['pvz:ducky_tube']
-    assert.throws(parse({ 'pvz:ducky_tube': { ...seed, id: 'pvz:football' } }), /ducky_tube.tube needs a zombie that can wear a ducky tube/)
-    assert.throws(parse({ 'pvz:ducky_tube': { ...seed, tube: false } }), /tube must be true/)
-    assert.throws(parse({ 'pvz:grave': { ...source.seeds['pvz:grave'], tube: true } }), /grave.tube is for zombie seeds/)
-    assert.throws(parse({}, { 'pvz:newspaper': { ...source.zombies['pvz:newspaper'], tube: true } }), /newspaper.tube needs a swim/)
+    assert.throws(parse({ 'pvz:newspaper': { ...source.zombies['pvz:newspaper'], tube: true } }), /newspaper.tube needs a swim/)
 })
 
 /** A pool game with a grave in each of `cells`, risen, its other zombies gone. */
@@ -586,9 +583,9 @@ const command = (...args: string[]) => (game: Session) => assert.equal(executeDe
 
 test('a zombie put down over water is in it at once, as deep as it swims and setting off there, with one splash', () => {
     for (const [args, clips, tube] of [
-        [['ducky_tube', '3', '5'], ['swim'], true], [['normal', '3', '5'], ['walk', 'walk2'], undefined], [['ducky_tube_screendoor', '4', '9'], ['swim'], true],
+        [['normal', '3', '5'], ['swim'], true], [['screendoor', '4', '9'], ['swim'], true],
         [['football', '3', '5'], ['swim'], undefined], [['newspaper', '4', '1'], ['walk'], undefined], [['pole_vaulter', '3', '9'], ['run'], undefined],
-        [['dancer', '4', '5'], ['moonwalk'], undefined], [['ducky_tube', '3', '9', 'plants'], ['swim'], true], [['football', '3', '9', 'plants'], ['swim'], undefined],
+        [['dancer', '4', '5'], ['moonwalk'], undefined], [['normal', '3', '9', 'plants'], ['swim'], true], [['football', '3', '9', 'plants'], ['swim'], undefined],
     ] as const) {
         const { server, zombie, events } = putDown(command(...args)), name = args.join(' ')
         assert.deepEqual([zombie.sunk, zombie.poolHeight, zombie.tube, zombie.seaweed], [40, undefined, tube, undefined], name)
@@ -614,8 +611,7 @@ test("a zombie seed's zombie goes straight into the water, with the board frozen
         assert.equal(runCommand(server, { type: 'placePlant', row, column }), undefined)
     }
     const { zombie, events } = putDown(seed('pvz:normal', 2, 4))
-    assert.deepEqual([zombie.sunk, zombie.tube, events.filter(({ type }) => ['zombieSplashed', 'zombiePlaced'].includes(type)).map(({ type }) => type)], [40, undefined, ['zombieSplashed', 'zombiePlaced']])
-    assert.equal(putDown(seed('pvz:ducky_tube', 2, 4)).zombie.sunk, 40)
+    assert.deepEqual([zombie.sunk, zombie.tube, events.filter(({ type }) => ['zombieSplashed', 'zombiePlaced'].includes(type)).map(({ type }) => type)], [40, true, ['zombieSplashed', 'zombiePlaced']])
     assert.equal(putDown(seed('pvz:normal', 1, 4)).zombie.sunk, undefined)
     const frozen = putDown((game, server) => {
         game.world.resources.get(LevelStateResource).iceTrap = { zombies: 250 }

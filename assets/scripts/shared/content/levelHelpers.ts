@@ -134,6 +134,14 @@ export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'c
         && isWaterCell(terrain, row, pixelColumn(board, x + 75)) && isWaterCell(terrain, row, pixelColumn(board, x + 45))
 }
 
+/**
+ * Whether a zombie that comes on at `x` in `row` wears its ducky tube: one that can (ZombieDefinition.tube), in a pool row
+ * (Zombie::LoadPlainZombieReanim) or, of which the original has none, on the water of another.
+ */
+export function wearsTube({ tube }: { readonly tube?: true }, board: Parameters<typeof overWater>[0], terrain: TerrainTable, row: number, x: number): boolean {
+    return !!tube && (isPoolRow(terrain, row) || overWater(board, terrain, row, Math.trunc(x)))
+}
+
 /** PlantDrawHeightOffset's floating: it goes round every 200 ticks. */
 const FLOAT_PERIOD = 200
 

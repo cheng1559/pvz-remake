@@ -162,7 +162,7 @@ export class LevelSeedChooser {
             const views = [new SeedPacketView({ ...args, name: `ChosenShadow-${cardKey(card)}`, parent: shadows, iconLayer: this.cardIcons }),
                 new SeedPacketView({ ...args, iconLayer: this.cardIcons })]
             const subject = packetSubject(content.presentation, seed)
-            for (const view of views) view.setSeed(subject.plant, seed.sunCost, subject.zombie, subject.gridItem, subject.tube)
+            for (const view of views) view.setSeed(subject.plant, seed.sunCost, subject.zombie, subject.gridItem)
             const tooltipOptions: Parameters<UI['tooltip']>[1] = subject.tooltipKey === undefined ? { text: ui.text(subject.nameKey), gap: 0 }
                 : { title: ui.text(subject.nameKey), text: ui.text(subject.tooltipKey), gap: 0 }
             const [shadow, view] = views

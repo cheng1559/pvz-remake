@@ -108,7 +108,7 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
                 ui.image(node, sprites[`almanac_ground${ground}`], { x: 521, y: 107 })
                 poolWater(node, ground)
                 if (seed.kind === 'plant') AlmanacEntityView.create(node, 'plants', seed.id, x, y)
-                else if (seed.kind === 'zombie') AlmanacEntityView.create(node, 'zombies', seed.id, x - 30, y - 30 + ALMANAC_ZOMBIE_DROP, { tube: seed.tube })
+                else if (seed.kind === 'zombie') AlmanacEntityView.create(node, 'zombies', seed.id, x - 30, y - 30 + ALMANAC_ZOMBIE_DROP)
                 else {
                     const [cellX, cellY] = gridItemCell(ui.assets.presentation, subject.gridItem!)
                     SeedPacketRenderer.drawGridItem(node, undefined, subject.gridItem!, x + cellX, y + cellY, 1)
@@ -131,7 +131,7 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
             const { nameKey } = zombieDefinition(ui.assets.presentation, zombie.zombie)
             const node = newDetails(zombie.zombie)
             ui.image(node, sprites[`almanac_ground${almanacGround(ui.assets.presentation, zombie.zombie)}`], { x: 518, y: 110 })
-            AlmanacEntityView.create(node, 'zombies', zombie.zombie, 559, 175, { clip: { x: 517, y: 124, width: 197, height: 187 } })
+            AlmanacEntityView.create(node, 'zombies', zombie.zombie, 559, 175, { x: 517, y: 124, width: 197, height: 187 })
             ui.image(node, sprites.almanac_zombiecard, { x: 455, y: 78 })
             ui.label(node, { text: ui.text(nameKey), font: 'button', color: new Color(190, 255, 235), x: 613, y: 362, baseline: true, align: 'center' })
             if (zombie.described) {
@@ -185,7 +185,7 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
                     button.node.name = card.seed
                     const subject = card.grid ? undefined : packetSubject(ui.assets.presentation, seeds![card.seed])
                     const look = card.grid ? { plant: plantPacket(ui.assets.presentation, card.seed).plant, upgrade: ui.assets.presentation.almanac[card.seed]?.upgrade }
-                        : { plant: subject!.plant, zombie: subject!.zombie, tube: subject!.tube, gridItem: subject!.gridItem }
+                        : { plant: subject!.plant, zombie: subject!.zombie, gridItem: subject!.gridItem }
                     new SeedPacketView({ definitions: ui.assets.presentation, name: `Card-${button.node.name}`, parent: cards, layer: parent.layer,
                         x: button.node.position.x, y: button.node.position.y, ...look, cost: card.cost, costFont: ui.assets.fonts.packetCost,
                         iconLayer: cardIcons, shade: false })

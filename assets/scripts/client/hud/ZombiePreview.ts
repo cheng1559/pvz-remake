@@ -72,7 +72,7 @@ export class ZombiePreview extends Component {
         else this.place()
     }
 
-    /** `tube`: with its ducky tube on (a tube seed's). */
+    /** `tube`: with its ducky tube on. */
     setZombie(typeId: string | undefined, tube = false): void {
         if (this.typeId === typeId && this.tube === tube) return
         this.typeId = typeId

@@ -1,24 +1,18 @@
 import { MAX_TICKS_PER_UPDATE } from '@/shared/protocol'
-import { type GameplayDefinitions, type GameplayLevels, TERRAINS, type ZombieSeedDefinition } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, type GameplayLevels, TERRAINS } from '@/shared/content/gameplay'
 
 /**
- * `plants`: the plant seeds, which /plant takes; `seeds`: every seed, zombie seeds too, which /seed takes; `zombies`: the
- * zombies and the ducky tube seeds (tubeSeeds), which /zombie takes; `mowers`: the levels' mowers and the pool rows',
- * which /mower reset takes.
+ * `plants`: the plant seeds, which /plant takes; `seeds`: every seed, zombie seeds too, which /seed takes; `mowers`: the
+ * levels' mowers and the pool rows', which /mower reset takes.
  */
 export interface DebugCliCatalog { plants: string[], seeds: string[], zombies: string[], items: string[], levels: string[], times: string[], mowers: string[] }
-
-/** The seeds that put their zombie down with its ducky tube on, as /zombie does by their IDs. */
-export function tubeSeeds(definitions: Pick<GameplayDefinitions, 'seeds'>): Record<string, ZombieSeedDefinition> {
-    return Object.fromEntries(Object.entries(definitions.seeds).filter((entry): entry is [string, ZombieSeedDefinition] => entry[1].kind === 'zombie' && !!entry[1].tube))
-}
 
 /** The installed gameplay content by the names the commands take, for completion and the /level check. */
 export function debugCliCatalog(definitions: GameplayDefinitions, levels: GameplayLevels): DebugCliCatalog {
     return {
         plants: Object.entries(definitions.seeds).filter(([, seed]) => seed.kind === 'plant').map(([id]) => id.replace(/^pvz:/, '')),
         seeds: Object.keys(definitions.seeds).map(id => id.replace(/^pvz:/, '')),
-        zombies: [...new Set([...Object.keys(definitions.zombies), ...Object.keys(tubeSeeds(definitions))])].map(id => id.replace(/^pvz:/, '')),
+        zombies: Object.keys(definitions.zombies).map(id => id.replace(/^pvz:/, '')),
         items: [...Object.keys(definitions.items).map(id => id.replace(/^pvz:/, '')), 'award'],
         levels: Object.keys(levels.levels).map(id => id.replace(/^pvz:adventure-/, '')),
         times: [...new Set(Object.values(definitions.boards).flatMap(board => Object.keys(board.times)))],

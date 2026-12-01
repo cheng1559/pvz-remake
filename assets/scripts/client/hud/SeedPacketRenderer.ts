@@ -54,8 +54,6 @@ export interface SeedPacketRenderArgs {
     plant?: string
     /** A zombie seed's zombie type, drawn instead of a plant (SEED_ZOMBIE_*). */
     zombie?: string
-    /** The zombie is drawn with its ducky tube on (ZombieSeedDefinition.tube). */
-    tube?: boolean
     /** A grave or crater seed's packet: the type of the thing of a cell it draws instead of a plant. */
     gridItem?: GridItemSnapshot['typeId']
     cost?: number
@@ -168,7 +166,7 @@ export class SeedPacketRenderer {
         uiNode({ name: 'PacketZombie', parent: root, layer: args.layer }).node.addComponent(ZombiePreview).initialize({
             x: (packet.x + 40 * packet.scale) * iconScale, y: -(packet.y + 40 * packet.scale) * iconScale, scale: packet.scale * iconScale, from: 'reanim',
             packetScale: iconScale,
-        }).setZombie(args.zombie, args.tube)
+        }).setZombie(args.zombie)
     }
 
     /**

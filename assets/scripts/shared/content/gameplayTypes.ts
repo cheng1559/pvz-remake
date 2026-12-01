@@ -232,8 +232,6 @@ export interface ZombieSeedDefinition extends SeedCommon {
     kind: 'zombie'
     /** The zombie it places: the seed's own ID unless its definition names another. */
     id: string
-    /** It places it with its ducky tube on, in any row; without, the zombie it places wears none, in a pool row either. */
-    tube?: true
 }
 
 /**

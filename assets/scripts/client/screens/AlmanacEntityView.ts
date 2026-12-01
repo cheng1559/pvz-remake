@@ -22,23 +22,22 @@ export class AlmanacEntityView extends Component {
     private plant?: PlantView
     private ticks = 0
 
-    /** `typeId`: the plant or zombie. `clip`: a frame it is cut off by. `tube`: a zombie with its ducky tube on. */
-    static create(parent: Node, kind: 'plants' | 'zombies', typeId: string, x: number, y: number,
-        { clip, tube }: { clip?: { x: number, y: number, width: number, height: number }, tube?: boolean } = {}): Node {
+    /** `typeId`: the plant or zombie. `clip`: a frame it is cut off by. */
+    static create(parent: Node, kind: 'plants' | 'zombies', typeId: string, x: number, y: number, clip?: { x: number, y: number, width: number, height: number }): Node {
         const container = clip ? uiNode({
             name: 'AlmanacPortraitClip', parent, position: { x: clip.x, y: -clip.y }, anchor: { x: 0, y: 1 },
             size: clip, mask: Mask.Type.GRAPHICS_RECT,
         }).node : parent
         const root = uiNode({ name: `Almanac-${kind}-${typeId}`, parent: container, position: { x: x - (clip?.x ?? 0), y: -y + (clip?.y ?? 0) } }).node
         const view = root.addComponent(AlmanacEntityView)
-        view.ready = view.load(kind, typeId, tube)
+        view.ready = view.load(kind, typeId)
         void view.ready.catch(error => {
             if (isValid(root, true)) console.error('[Almanac] Failed to load entity animation', kind, typeId, error)
         })
         return root
     }
 
-    private async load(kind: 'plants' | 'zombies', typeId: string, tube?: boolean): Promise<void> {
+    private async load(kind: 'plants' | 'zombies', typeId: string): Promise<void> {
         const body = uiNode({ name: 'Entity', parent: this.node, active: false }).node
         // AlmanacDialog::DrawPlants and DrawZombies move some away from the usual place (`almanacOffset`).
         const [x, y] = (await loadIntegratedGameContent()).presentation[kind][typeId]?.almanacOffset ?? [0, 0]
@@ -48,7 +47,7 @@ export class AlmanacEntityView extends Component {
             this.view = this.plant = await createOffBoardPlant(body, typeId) ?? undefined
             if (!this.plant && isValid(body, true)) throw new Error(`Almanac plant has no animation: ${typeId}`)
         } else {
-            this.view = await createOffBoardZombie(body, typeId, { tube }) ?? undefined
+            this.view = await createOffBoardZombie(body, typeId) ?? undefined
             if (!this.view && isValid(body, true)) throw new Error(`Almanac zombie is not drawn off the board: ${typeId}`)
         }
         if (isValid(body, true)) body.active = true

@@ -30,8 +30,6 @@ export interface SeedPacketViewArgs {
     upgrade?: boolean
     /** A zombie seed's zombie type, drawn instead of a plant. */
     zombie?: string
-    /** The zombie is drawn with its ducky tube on (ZombieSeedDefinition.tube). */
-    tube?: boolean
     /** A grave or crater seed's packet: the type of the thing of a cell it draws. */
     gridItem?: GridItemSnapshot['typeId']
     costFont: BitmapFontAssets | null
@@ -112,11 +110,11 @@ export class SeedPacketView {
             size: { width: SEED_PACKET_WIDTH, height: SEED_PACKET_HEIGHT } }).node
         if (args.iconLayer) this.top = this.followingNode(args.iconLayer, `${args.name}Icon`)
         this.labels = args.labelLayer ? this.followingNode(args.labelLayer, `${args.name}Labels`) : this.node
-        if (args.plant !== undefined || args.zombie !== undefined || args.gridItem !== undefined) this.setSeed(args.plant, args.cost ?? 0, args.zombie, args.gridItem, args.tube)
+        if (args.plant !== undefined || args.zombie !== undefined || args.gridItem !== undefined) this.setSeed(args.plant, args.cost ?? 0, args.zombie, args.gridItem)
     }
 
-    setSeed(plant: string | undefined, cost: number, zombie?: string, gridItem?: GridItemSnapshot['typeId'], tube?: boolean): void {
-        const args = { ...this.args, plant, cost, zombie, gridItem, tube,
+    setSeed(plant: string | undefined, cost: number, zombie?: string, gridItem?: GridItemSnapshot['typeId']): void {
+        const args = { ...this.args, plant, cost, zombie, gridItem,
             parent: this.node.parent!, x: this.node.position.x, y: this.node.position.y }
         this.args = args
         this.plant = plant

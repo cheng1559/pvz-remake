@@ -136,7 +136,7 @@ export const planting = {
             return refuseCell(REJECTIONS[refusal])
         }
         if (seed.kind === 'zombie') {
-            const entity = planting.placeZombie(session, seed.id, row, column, team, seed.tube === true)
+            const entity = planting.placeZombie(session, seed.id, row, column, team)
             spendSeed(session, seed, packet, sunCost)
             emitServerEvent(world.resources.get(EventQueueResource), 'zombiePlaced', { entityId: entity, typeId: seed.id, row, column })
             placed()
@@ -176,15 +176,14 @@ export const planting = {
 
     /**
      * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side; one on the
-     * plants' side `facingRightOffsetX` further; over water it goes straight into it (putInWater). With its ducky tube
-     * on with `tube`, in any row.
+     * plants' side `facingRightOffsetX` further; over water it goes straight into it (putInWater).
      */
-    placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies', tube = false): number {
+    placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies'): number {
         const { world, definitions } = session
         const { board, terrain } = world.resources.get(LevelStateResource)
         const offsetX = team === 'plants' ? definitions.zombies[typeId].facingRightOffsetX ?? 0 : 0
         const x = cellPosition(board, row, column).x - 30 + offsetX
-        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row), tube), zombie = world.zombies.get(entity)!
+        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row)), zombie = world.zombies.get(entity)!
         if (team === 'plants') zombie.team = 'plants'
         if (overWater(board, terrain, row, Math.trunc(x))) putInWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
         return entity

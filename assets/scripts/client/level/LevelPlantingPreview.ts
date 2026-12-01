@@ -6,7 +6,7 @@ import { packetSubject, plantDefinition } from '@/client/plants/definitions'
 import { gridItemCell, graveInWater } from '@/shared/content/presentation'
 import { uiNode } from '@/client/view/uiNode'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
-import { cellFloat, cellPosition, type LevelDefinition, worldTerrain } from '@/shared/content/gameplay'
+import { cellFloat, cellPosition, type LevelDefinition, wearsTube, worldTerrain } from '@/shared/content/gameplay'
 import { GRAVE } from '@/shared/content/graves'
 import { seedTeam } from '@/shared/content/teams'
 import type { GridItemSnapshot, WorldSnapshot } from '@/shared/protocol/index'
@@ -66,8 +66,7 @@ export class LevelPlantingPreview {
         const seedDefinition = snapshot.cursor.mode === 'seed' ? this.content.definitions.seeds[snapshot.cursor.seedId] : undefined
         const plantSeed = seedDefinition?.kind === 'plant' ? seedDefinition : undefined
         const plantId = plantSeed?.id
-        const zombieSeed = seedDefinition?.kind === 'zombie' ? seedDefinition : undefined
-        const zombieId = zombieSeed?.id
+        const zombieId = seedDefinition?.kind === 'zombie' ? seedDefinition.id : undefined
         // The previews have what is in hand alone: what is put down goes.
         for (const preview of [cursorPlant, gridPlant]) preview.setPlant(plantId)
         if (zombieId === undefined && this.zombiePreviews) for (const preview of Object.values(this.zombiePreviews)) preview.setZombie(undefined)
@@ -92,26 +91,29 @@ export class LevelPlantingPreview {
                 node.setPosition(mirrored ? 82 : cornerX, node.position.y)
             }
         }
+        // Board::PlantingPixelToGridX and PlantingPixelToGridY, where LevelInputPresenter puts the seed down; a tool's cell is the pointer's.
+        const cell = snapshot.cursor.mode === 'seed'
+            ? plantingCell(board, pointer.x, pointer.y + this.pointerOffsetY(snapshot.cursor.seedId)) : boardCell(board, pointer.x, pointer.y)
+        const { row, column } = cell ?? { row: -1, column: -1 }
         if (zombieId !== undefined) {
             // Put down facing right, the zombie stands its own `facingRightOffsetX` further (see ZombieDefinition).
-            const facingRightOffsetX = this.content.definitions.zombies[zombieId].facingRightOffsetX
+            const definition = this.content.definitions.zombies[zombieId], { facingRightOffsetX } = definition
             // Plant::DrawSeedType draws some further off in hand (the dancers), and could draw one smaller: the cached
             // frame's Reanim origin is 40 into it at its size.
             const held = this.content.presentation.zombies[zombieId]?.held
             const heldScale = held?.scale ?? 1
             const inHand = held ? { ...CURSOR_ZOMBIE, x: CURSOR_ZOMBIE.x + held.x - 40 * (1 - heldScale), y: CURSOR_ZOMBIE.y - held.y + 40 * (1 - heldScale), scale: heldScale } : CURSOR_ZOMBIE
             const { cursor, grid } = this.zombiePreview
+            // Over its cell it is as it will be there (spawnZombie), with its ducky tube on or not.
+            const tube = cell !== undefined &&
+                wearsTube(definition, board, terrain, row, cellPosition(board, row, column).x + GRID_ZOMBIE.x + (mirrored ? facingRightOffsetX ?? 0 : 0))
             for (const [preview, placement] of [[cursor, inHand], [grid, GRID_ZOMBIE]] as const) {
-                preview.setZombie(zombieId, zombieSeed?.tube)
+                preview.setZombie(zombieId, preview === grid && tube)
                 preview.setMirrored(mirrored)
                 preview.setPlacement({ ...placement, facingRightOffsetX })
             }
         }
         const presentation = plantId ? plantDefinition(this.content.presentation, plantId) : undefined
-        // Board::PlantingPixelToGridX and PlantingPixelToGridY, where LevelInputPresenter puts the seed down; a tool's cell is the pointer's.
-        const cell = snapshot.cursor.mode === 'seed'
-            ? plantingCell(board, pointer.x, pointer.y + this.pointerOffsetY(snapshot.cursor.seedId)) : boardCell(board, pointer.x, pointer.y)
-        const { row, column } = cell ?? { row: -1, column: -1 }
         if (plantId) {
             for (const preview of [cursorPlant, gridPlant]) preview.setMirrored(mirrored)
             // CursorObject::Draw: in hand it is drawn its PlantDrawHeightOffset lower, off any cell (so not floating), and
