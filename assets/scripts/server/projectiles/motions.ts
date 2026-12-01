@@ -78,6 +78,8 @@ export interface ProjectileMotion<State = any> {
      * (PlantDefinition.low), which a plant that fires it does not aim at. One thrown or homing comes down on it.
      */
     overLow?: true
+    /** It flies along its row now (MOTION_STRAIGHT), not slanting to it nor any other way. */
+    alongRow?(state: State): boolean
     /** What a plant firing it aims at may be anywhere, not only ahead of it on its row (Plant::FindTargetZombie for the cattail). */
     anywhere?: true
 }
@@ -206,6 +208,7 @@ const straight: ProjectileMotion<StraightState | undefined> = {
         if (state.ticksLeft !== undefined && --state.ticksLeft <= 0) return 'gone'
     },
     height: (state, over) => over - (state?.across ?? 0),
+    alongRow: state => state?.velocityY === undefined,
 }
 
 /** `from`: how high over the ground it set off; `across`, as StraightState's. */

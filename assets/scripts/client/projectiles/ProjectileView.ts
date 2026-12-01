@@ -1,4 +1,4 @@
-import { prepareClips, showClip } from '@/client/reanim/clips'
+import { clipNamed, prepareClips, showClip } from '@/client/reanim/clips'
 import { modResources } from '@/client/content/ModResources'
 import { type Node, Sprite, type SpriteFrame } from 'cc'
 import type { AttachedShadow } from '@/client/level/BoardShadows'
@@ -76,6 +76,7 @@ export class ProjectileView implements EntityView<ProjectileSnapshot> {
             }
             // A mower's animation is ready when the first one sets off.
             if (definition.clips) await prepareClips(Object.values(definition.clips))
+            if (definition.burst) await prepareClips([clipNamed(content.presentation.clips, definition.burst.clip)])
         }))
     }
 
@@ -203,6 +204,11 @@ export class ProjectileView implements EntityView<ProjectileSnapshot> {
     /** Plant::Fire: the sound of what is fired. */
     static readonly fired: StageEvent = (stage, event) => {
         void SoundSystem.playSounds(stage.content.presentation.projectiles[String(event.data.typeId)]?.fireSounds)
+    }
+
+    /** Projectile::ConvertToFireball, ConvertToPea: the sound of what it was turned into. */
+    static readonly lit: StageEvent = (stage, event) => {
+        void SoundSystem.playSounds(stage.content.presentation.projectiles[String(event.data.typeId)]?.litSounds)
     }
 
     /**

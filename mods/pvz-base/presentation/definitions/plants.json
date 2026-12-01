@@ -306,6 +306,17 @@
     "pointerOffsetY": -15,
     "scale": 1
   },
+  "pvz:torchwood": {
+    "visual": {"nameKey": "TORCHWOOD"},
+    "view": "torchwood",
+    "packet": {"placement": {"scale": 0.4, "offsetX": 8.0, "offsetY": 12.0}},
+    "clips": {
+      "body": {"reanimId": "pvz:torchwood", "x": 0, "y": 0},
+      "blink": {"reanimId": "pvz:torchwood_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -51},
+    "scale": 1
+  },
   "pvz:tallnut": {
     "visual": {"nameKey": "TALL_NUT"},
     "view": "tallnut",

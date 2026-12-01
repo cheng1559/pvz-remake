@@ -264,7 +264,8 @@ Projectiles have kinds as plants and zombies do. A projectile definition's `kind
 
 - Each projectile is an object of the world's `projectiles`, its entity, with its `id` and `position` (saved as its fields).
 - `launchProjectile` (`projectiles/Projectile.ts`) makes one of its type's kind and starts its motion (`Projectile.launch`).
-- A `Projectile` takes its `damage` off what of the other side it hits (`canHit`, `strike`; a melon's splash too). A `MowingProjectile` crushes it.
+- A `Projectile` takes its `damage` off what of the other side it hits (`canHit`, `strike`; its `splash` too, a melon's). A `FirePea` burns it, unless it is fireproof (`zombieFireproof`). A `MowingProjectile` crushes it.
+- `lightProjectile` has one become one of another type where it flies, the same entity in its slot (a torchwood's, `projectileLit`). Its view changes with it: the board draws an entity of another type than it was by that type's view.
 - How either flies is its motion's (`motions.ts`).
 
 The content check (`ProjectileRegistry.validate`) requires that:
@@ -466,6 +467,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `potatomine` | `PotatoMine` | Potato Mine |
 | `chomper` | `Chomper` | Chomper |
 | `spikeweed` | `Spikeweed` | Spikeweed |
+| `torchwood` | `Torchwood` | Torchwood |
 | `gravebuster` | `GraveBuster` | Grave Buster |
 | `hypnoshroom` | `HypnoShroom` | Hypno-shroom |
 | `wallnut` | `WallNut` | Wall-nut, Explode-o-nut |
@@ -484,6 +486,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 | `mine` | The Potato Mine: up after 1500 ticks, risen in 106, an 1800 blast that leaves no body. |
 | `chomper` | The Chomper: a 70-tick bite, then 4000 ticks digesting. |
 | `spikes` | The Spikeweed: 20 to all on it 25 ticks into an attack of 100. |
+| `torch` | The Torchwood: what its flame lights becomes another projectile (`lit`). |
 | `graveBuster` | The Grave Buster. |
 | `mindControl` | An awake Hypno-shroom brings the zombie or plant that eats it over to its side. |
 | `bowling` | A bowled nut's roll. |
@@ -688,7 +691,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `SpikeweedView` | How low it lies in each cell, and its attack's sound |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |
-| `ThreepeaterView`, `ScaredyShroomView`, `HypnoShroomView` | Nothing of their own |
+| `ThreepeaterView`, `TorchwoodView`, `ScaredyShroomView`, `HypnoShroomView` | Nothing of their own |
 
 A view reads what only its kind's class shows (its `snapshotOwn`, the snapshot's `own`: a producer's `produceTicks`, a chomper's `phase` and `prey`) with `this.own(plant, field, check)`.
 
@@ -719,6 +722,7 @@ Numbers, movement and ability states stay with the server.
 
 #### Projectile, mower, grid item and item views
 
+- `client/projectiles/FirePeaView` (`firepea`) adds what a fire pea's burning shows and sounds (`burst`, the `firePeaBurst` event).
 - `client/projectiles/ProjectileView` draws a projectile's sprite or looping animation, its ground shadow and its trail, turned the way it flies. Off the board it draws the sprite or animation alone, without a shadow.
 - `client/mowers/MowerView` draws a row's waiting mower (`Mower`, `LawnMower::Draw`), made by the mowers' registry (`ClientViews.mowers`). It shows the animation of the mowing projectile it sets off as, held on its first frame where the original's cached frame is, with one shadow on the ground layer like a running projectile's.
   - During the intro its place follows the intro's progress (`LevelIntro.mowerArrival`; `CutScene::UpdateIntro`'s `TimeLawnMowerStart` / `TimeLawnMowerDuration`), eased from `MOWER_INTRO_X` (-80) to the entity's `MOWER_READY_X` (-21), and hidden at progress 0.

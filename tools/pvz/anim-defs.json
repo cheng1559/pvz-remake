@@ -585,12 +585,18 @@
       ],
       "animations": [
         "anim_idle"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:torchwood"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:torchwood_blink"
+      }
     }
   },
   "tallnut": {
@@ -1637,6 +1643,13 @@
     "default": {
       "exports": {
         "default": "pvz:splash"
+      }
+    }
+  },
+  "firepea": {
+    "default": {
+      "exports": {
+        "default": "pvz:fire_pea"
       }
     }
   },

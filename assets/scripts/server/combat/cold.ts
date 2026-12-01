@@ -21,6 +21,11 @@ export function zombieCanBeFrozen(zombie: Zombie, definition: ZombieDefinition):
     return zombieCanBeChilled(zombie, definition) && !keptFrom(definition.unfreezable, zombie.state)
 }
 
+/** Zombie::IsFireResistant: no fire pea burns it (FirePea): its type is fireproof, or the shield it holds still. */
+export function zombieFireproof(zombie: Zombie, definition: ZombieDefinition): boolean {
+    return definition.fireproof === true || zombie.shieldHealth > 0 && definition.shield?.fireproof === true
+}
+
 /**
  * Not in the original, whose plants are never cold: a plant is chilled as a zombie is, unless it is destroyed or its
  * kind keeps it from the cold now (Plant.keptFromCold: its `unchillable`, the torchwood).

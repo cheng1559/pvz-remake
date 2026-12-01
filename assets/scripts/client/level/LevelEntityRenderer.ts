@@ -33,7 +33,7 @@ const LISTS: Record<EntityKind, (world: WorldSnapshot) => readonly { entityId: n
 }
 const KINDS = Object.keys(LISTS) as EntityKind[]
 
-interface Entity { kind: EntityKind, node: Node, view?: EntityView }
+interface Entity { kind: EntityKind, typeId: string, node: Node, view?: EntityView }
 
 /** What the board keeps across a save: what each view keeps of its own, and the flashes. */
 type BoardSnapshot = Pick<LevelPresentationSnapshot, 'entities' | 'flashes'>
@@ -190,7 +190,11 @@ export class LevelEntityRenderer implements LevelStage {
                 .finally(() => this.creationTasks.delete(id))
             this.creationTasks.set(id, task)
         }
-        for (const kind of KINDS) for (const entity of LISTS[kind](snapshot)) this.entities.get(entity.entityId)?.view?.sync(entity, snapshot)
+        for (const kind of KINDS) for (const entity of LISTS[kind](snapshot)) {
+            const known = this.entities.get(entity.entityId)
+            if (known && known.typeId !== entity.typeId) this.replace(kind, entity, known)
+            else known?.view?.sync(entity, snapshot)
+        }
         this.syncPlantHighlight(snapshot)
         // A plant or a zombie shows once its view has drawn it as it is now.
         for (const [kind, visible] of [['plant', GameDebugSettings.perfPlantsVisible], ['zombie', GameDebugSettings.perfZombiesVisible]] as const) {
@@ -255,6 +259,16 @@ export class LevelEntityRenderer implements LevelStage {
         return holder
     }
 
+    /** An entity that is of another type now (a pea a torchwood lit) is drawn by that type's view, the one it had staying until it is made. */
+    private replace(kind: EntityKind, entity: { entityId: number, typeId: string }, old: Entity): void {
+        const id = entity.entityId, task = this.create(kind, entity).finally(() => {
+            old.view?.destroy?.()
+            if (old.node.isValid) old.node.destroy()
+            if (this.creationTasks.get(id) === task) this.creationTasks.delete(id)
+        })
+        this.creationTasks.set(id, task)
+    }
+
     /** An entity's node, and its view from the registry of its kind, shown at once as it is now. */
     private async create(kind: EntityKind, entity: { entityId: number, typeId: string }): Promise<void> {
         const id = entity.entityId, award = kind === 'item' && entity.typeId === LEVEL_AWARD
@@ -266,7 +280,7 @@ export class LevelEntityRenderer implements LevelStage {
             // A plant or a zombie stays hidden until a frame shows it as it is (the visibility in sync).
             active: kind !== 'plant' && kind !== 'zombie',
         }).node
-        this.entities.set(id, { kind, node })
+        this.entities.set(id, { kind, typeId: entity.typeId, node })
         try {
             const { views } = this.content, context = { node, content: this.content, stage: this }
             const view: EntityView = await (kind === 'plant' ? views.plants.create({ ...context, plant: entity as PlantSnapshot })

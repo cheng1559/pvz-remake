@@ -246,7 +246,7 @@ test('award API resolves the loaded level reward and packet cost instead of choo
         nextLevelId: 'pvz:adventure-1-2', showMainMenu: false, achievements: [],
         seed: 'pvz:hypnoshroom', cost: 75,
     })
-    level = { ...level, award: { kind: 'seed', id: 'pvz:torchwood' } }
+    level = { ...level, award: { kind: 'seed', id: 'pvz:missing' } }
     await assert.rejects(api.getAward(), /Unknown plant award/)
     level = levels.levels['pvz:adventure-2-4']
     assert.deepEqual(await api.getAward(), {

@@ -13,7 +13,11 @@ import { CHOOSER_PLACES, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT
 const PROJECTILE_ATTRIBUTES: Record<keyof ProjectileOverrides, (value: unknown, name: string) => unknown> = {
     damage: positiveInteger,
     pierce: trueFlag,
-    splash: trueFlag,
+    splash(value, name) {
+        const { rows, width, most } = exact(value, ['rows', 'most'], name, ['width'])
+        return { rows: nonNegativeInteger(rows, `${name}.rows`), ...(width === undefined ? {} : { width: positiveFinite(width, `${name}.width`) }),
+            most: positiveFinite(most, `${name}.most`) }
+    },
     chillTicks: positiveInteger,
     speed: positiveFinite,
     lifetimeTicks: positiveInteger,
@@ -111,6 +115,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
         if (plant.producer) reference(plant.producer.item, definitions.items, `plants.${id}.producer.item`)
         if (plant.producer?.growth) reference(plant.producer.growth.smallItem, definitions.items, `plants.${id}.producer.growth.smallItem`)
     }
+    for (const [id, { lit }] of Object.entries(definitions.projectiles)) if (lit) reference(lit, definitions.projectiles, `projectiles.${id}.lit`)
     for (const [id, zombie] of Object.entries(definitions.zombies)) {
         const lead = zombie.dance?.lead
         if (!lead) continue
@@ -242,7 +247,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 }
 
 function parsePlant(value: unknown, name: string): PlantDefinition {
-    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'spikes', 'graveBuster'] as const
+    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'spikes', 'torch', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fire', 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
@@ -390,9 +395,10 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
         }
         if (result.spikes.hitTicks >= result.spikes.ticks) throw new Error(`${name}.spikes.hitTicks must be less than ticks`)
     }
+    if (source.torch) result.torch = { attack: rect(exact(source.torch, ['attack'], `${name}.torch`).attack, `${name}.torch.attack`) }
     if (source.fright !== undefined) {
         // A fright is a shooter's ability, beside its shots; the other abilities are its own.
-        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.spikes || result.graveBuster) {
+        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.spikes || result.torch || result.graveBuster) {
             throw new Error(`${name}.fright does not go with another ability`)
         }
         const fright = exact(source.fright, ['center', 'radius', 'rowRange', 'lowerTicks', 'raiseTicks'], `${name}.fright`)
@@ -469,7 +475,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'scale', 'dance', 'tube'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'scale', 'dance', 'tube'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -505,11 +511,13 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     }
     for (const slot of ['helm', 'shield'] as const) {
         if (source[slot] === undefined) continue
-        const armor = exact(source[slot], ['type', 'health'], `${name}.${slot}`)
+        const armor = exact(source[slot], ['type', 'health'], `${name}.${slot}`, slot === 'shield' ? ['fireproof'] : [])
         // A helm with `shield: true` is now a `shield`.
         if (typeof armor.type !== 'string' || !/^[a-z][a-z0-9_]*$/.test(armor.type)) throw new Error(`${name}.${slot}.type must be a lowercase name`)
-        result[slot] = { type: armor.type, health: positiveInteger(armor.health, `${name}.${slot}.health`) }
+        result[slot] = { type: armor.type, health: positiveInteger(armor.health, `${name}.${slot}.health`),
+            ...(armor.fireproof === undefined ? {} : { fireproof: trueFlag(armor.fireproof, `${name}.${slot}.fireproof`) }) }
     }
+    if (source.fireproof !== undefined) result.fireproof = trueFlag(source.fireproof, `${name}.fireproof`)
     if (source.enrage !== undefined) {
         const enrage = exact(source.enrage, ['pauseTicks', 'speedPerTick'], `${name}.enrage`)
         if (!result.shield) throw new Error(`${name}.enrage requires a shield`)
@@ -721,9 +729,9 @@ function groundTrack(value: unknown, name: string): number[] {
 
 export function parseProjectile(value: unknown, name: string): ProjectileDefinition {
     // What its kind takes is the kind's to say (ProjectileRegistry.validate).
-    const source = exact(value, ['hitbox'], name, ['kind', ...Object.keys(PROJECTILE_ATTRIBUTES)])
+    const source = exact(value, ['hitbox'], name, ['kind', 'lit', ...Object.keys(PROJECTILE_ATTRIBUTES)])
     return { ...(source.kind === undefined ? {} : { kind: nonEmptyString(source.kind, `${name}.kind`) }), hitbox: rect(source.hitbox, `${name}.hitbox`),
-        ...parseProjectileAttributes(source, name) }
+        ...parseProjectileAttributes(source, name), ...(source.lit === undefined ? {} : { lit: qualifiedId(source.lit, `${name}.lit`) }) }
 }
 
 function parseItem(value: unknown, name: string): ItemDefinition {

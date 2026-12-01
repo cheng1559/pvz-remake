@@ -1383,6 +1383,63 @@ test('Plant::Animate jitters a cherry bomb and a jalapeno a tick at a time on th
     assert.equal(moved.length, 4)
 })
 
+test('what became another type is drawn by its view, the one before staying until that is made', async () => {
+    const made: any[] = []
+    let ready = () => {}
+    const { LevelEntityRenderer } = loadClientModule('level/LevelEntityRenderer', { '@/client/view/uiNode': { uiNode: () => ({ node: {
+        isValid: true, active: true, setPosition() {}, destroy() { this.isValid = false } } }) } })
+    const board = renderer(LevelEntityRenderer, { projectiles: { async create({ node, projectile }: any) {
+        const view = { typeId: projectile.typeId, node, synced: [] as string[], destroyed: 0, sync(entity: any) { this.synced.push(entity.typeId) }, destroy() { this.destroyed++ } }
+        made.push(view)
+        if (projectile.typeId === 'test:fire') await new Promise<void>(resolve => { ready = resolve })
+        return view
+    } } })
+    board.syncLayerOrder = () => {}
+    const frame = (typeId?: string) => ({ levelId: 'test:level', gameplayTick: 0, plants: [], zombies: [], items: [], mowers: [], gridItems: [], cursor: { mode: 'none' },
+        projectiles: typeId ? [{ entityId: 4, typeId, row: 2, x: 0, y: 0 }] : [] })
+    board.sync(frame('test:pea'), { added: [4], removed: [] }, [])
+    await board.creationTasks.get(4)
+    const [pea] = made
+    board.sync(frame('test:fire'), { added: [], removed: [] }, [])
+    board.sync(frame('test:fire'), { added: [], removed: [] }, [])
+    const fire = made[1]
+    assert.deepEqual([made.length, pea.destroyed, pea.node.isValid, pea.synced], [2, 0, true, ['test:pea']], 'asked for once')
+    assert.equal(board.node(4), fire.node)
+    const task = board.creationTasks.get(4)
+    ready()
+    await task
+    assert.deepEqual([pea.destroyed, pea.node.isValid, fire.synced, board.creationTasks.size], [1, false, ['test:fire'], 0])
+    // Gone before it is made, nothing of either stays.
+    board.sync(frame('test:pea'), { added: [], removed: [] }, [])
+    await board.creationTasks.get(4)
+    board.sync(frame('test:fire'), { added: [], removed: [] }, [])
+    const last = board.creationTasks.get(4)
+    board.sync(frame(), { added: [], removed: [4] }, [])
+    ready()
+    await last
+    assert.deepEqual(made.slice(2).map(view => [view.typeId, view.destroyed, view.node.isValid]), [['test:pea', 1, false], ['test:fire', 1, false]])
+    assert.equal(board.node(4), undefined)
+})
+
+test('a fire pea burning what it hits is heard as that alone, with a flame over it, where it would be were it flying left', () => {
+    const heard: unknown[] = [], drawn: unknown[] = []
+    const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { playSounds: (list: unknown) => heard.push(list) } } }
+    class ProjectileView {}
+    const { FirePeaView } = loadClientModule('projectiles/FirePeaView', { ...sounds, './ProjectileView': { ProjectileView }, '@/shared/content/teams': teamsModule,
+        '@/client/level/remains': { playRemains: (_stage: object, ...remains: unknown[]) => drawn.push(remains) } })
+    const burst = { clip: 'test:burst', x: 38, y: -20, scaleX: 0.7, scaleY: 0.4, sounds: 'ignite' }
+    const stage = { content: { presentation: { projectiles: { 'test:fire': { burst } } }, definitions: { projectiles: { 'test:fire': { hitbox: { x: 0, y: 0, width: 30, height: 40 } } } } },
+        projectileOrder: () => 50 }
+    const data = { projectileId: 6, typeId: 'test:fire', x: 400, y: 200, row: 2, targetId: 3, helm: 'bucket' }
+    FirePeaView.burst(stage, { eventId: 1, type: 'firePeaBurst', data }, {})
+    FirePeaView.burst(stage, { eventId: 2, type: 'firePeaBurst', data: { ...data, team: 'zombies' } }, {})
+    assert.deepEqual(heard, ['ignite', 'ignite'])
+    assert.deepEqual(JSON.parse(JSON.stringify(drawn)), [['FireBurst', 'test:burst', 438, 180, 51, 6, { scaleX: 0.7, scaleY: 0.4 }], ['FireBurst', 'test:burst', 392, 180, 51, 6, { scaleX: 0.7, scaleY: 0.4 }]])
+    const view = loadClientModule('projectiles/ProjectileView', { ...sounds, cc: { Sprite: { SizeMode: { RAW: 0 } } } }).ProjectileView
+    view.lit({ content: { presentation: { projectiles: { 'test:fire': { litSounds: 'lit' } } } } }, { eventId: 3, type: 'projectileLit', data: { typeId: 'test:fire' } }, {})
+    assert.equal(heard[2], 'lit')
+})
+
 test("a jalapeno going off is seen and heard as any blast, with flames where it burns, which it has in memory by then", () => {
     const exploded: unknown[] = [], lit: unknown[] = []
     class PlantView { static exploded(...args: unknown[]) { exploded.push(args) } playable() { return ['body'] } }
@@ -1980,7 +2037,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
+        ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
     const registry = new StageEventRegistry()
@@ -2169,7 +2226,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
+        ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
     const { EntityFlashes } = clientStubs['./EntityFlashes'] as any

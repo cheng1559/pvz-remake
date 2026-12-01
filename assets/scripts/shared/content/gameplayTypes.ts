@@ -313,8 +313,8 @@ export interface PlantDefinition {
     [field: ModField]: JsonObject | undefined
     /**
      * Its kind, the server's class of it and the client's view of it (`plant` when omitted; PLANT_KIND_STATES): the
-     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`,
-     * `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
+     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `torchwood`,
+     * `gravebuster`, `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
      * with the kind that takes them.
      */
     kind?: string
@@ -423,6 +423,8 @@ export interface PlantDefinition {
     chomper?: { attack: Rect; targeting: PlantTargeting; biteDelayTicks: number; biteTicks: number; digestTicks: number; swallowTicks: number }
     /** Plant::UpdateSpikeweed: what treads on its `attack` rect sets off an attack of `ticks`, which takes `damage` off all on it `hitTicks` in. */
     spikes?: { attack: Rect; damage: number; ticks: number; hitTicks: number }
+    /** Plant::UpdateTorchwood: what flies through its `attack` rect and can be lit (ProjectileDefinition.lit) is. */
+    torch?: { attack: Rect }
     /**
      * Plant::UpdateScaredyShroom: while a hostile zombie is near it hides, and holds its shots (a `shooter` beside it)
      * until it has come up again. Near is within `radius` of `center` (from the plant's corner, at its own x: the
@@ -559,6 +561,8 @@ export interface ZombieDefinition {
      * not frozen nor hurt (a pole vaulter `airborne` in its jump).
      */
     unfreezable?: true | ZombieState[]
+    /** Zombie::IsFireResistant: no fire pea burns it (server/combat/cold.ts), as none does one with a shield that is fireproof. */
+    fireproof?: true
     maxHealth: number
     /** X at which a headed zombie reaches the house. */
     boardEdgeX: number
@@ -578,9 +582,10 @@ export interface ZombieDefinition {
     helm?: ZombieArmor
     /**
      * Zombie::mShieldType: held in front (newspaper, screen door), it takes damage first (TakeShieldDamage) without
-     * chill, keeps the arm on and flashes alone; Board::TotalZombiesHealthInWave counts it at 0.2.
+     * chill, keeps the arm on and flashes alone; Board::TotalZombiesHealthInWave counts it at 0.2. One that is
+     * `fireproof` keeps its zombie so while it holds it (a screen door).
      */
-    shield?: ZombieArmor
+    shield?: ZombieArmor & { fireproof?: true }
     /** After losing the shield (Zombie::UpdateZombieNewspaper): stands still for pauseTicks, then walks at the new speed. */
     enrage?: { pauseTicks: number; speedPerTick: { min: number; max: number } }
     /**
@@ -726,7 +731,7 @@ export interface ProjectileDefinition {
      * a `projectile` takes its `damage` off what it hits; a `mowing` one, a lawn mower running, crushes what of the
      * other side it hits (Zombie::MowDown, a plant squashed), slowing as it chews (LawnMower::UpdatePlaying): a row's
      * mower sets off as the level's `lawnMower`, of this kind, when a zombie reaches it (Mower). A `poolcleaner` is one
-     * that sucks up what it meets and goes through water.
+     * that sucks up what it meets and goes through water. A `firepea` burns what it hits (FirePea).
      */
     kind?: string
     /** Taken off what it hits, by a `projectile`. */
@@ -737,11 +742,14 @@ export interface ProjectileDefinition {
      */
     pierce?: true
     /**
-     * Projectile::DoSplashDamage, a melon's: what else of the other side its hitbox reaches where it hits, on its row
-     * and the rows next to it, takes a third of its damage; less each when that would come to more than seven times
-     * its damage in all.
+     * Projectile::DoSplashDamage: what else of the other side it reaches where it hits, on its row and `rows` either
+     * side, as wide as its hitbox or `width` from its back on, takes a third of its damage; less each when that would
+     * come to more than `most` times its damage in all. A melon's are 1 row and 7 times, a fire pea's its own row, 100
+     * wide and once.
      */
-    splash?: true
+    splash?: { rows: number; width?: number; most: number }
+    /** The projectile a torchwood turns it into (Projectile::ConvertToFireball, ConvertToPea); none lights it without one. */
+    lit?: string
     hitbox: Rect
     /** Slows the target for this many ticks, renewed by each hit. */
     chillTicks?: number
@@ -771,8 +779,8 @@ export interface ProjectileDefinition {
     turn?: number
 }
 
-/** What of a projectile a plant firing it may have its own way: all but its hitbox and its kind. */
-export type ProjectileOverrides = Omit<ProjectileDefinition, 'hitbox' | 'kind'>
+/** What of a projectile a plant firing it may have its own way: all but its hitbox, its kind and what it is lit as. */
+export type ProjectileOverrides = Omit<ProjectileDefinition, 'hitbox' | 'kind' | 'lit'>
 
 export interface ItemDefinition {
     /** Sun goes to the sun bank; money (Coin::IsMoney) goes to the player's coins, in original coin units. */

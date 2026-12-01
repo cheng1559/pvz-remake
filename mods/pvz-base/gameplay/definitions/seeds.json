@@ -22,6 +22,7 @@
   "pvz:threepeater": {"kind": "plant", "position": 18, "sunCost": 325, "cooldownTicks": 750, "placement": "ground"},
   "pvz:jalapeno": {"kind": "plant", "position": 20, "sunCost": 125, "cooldownTicks": 5000, "initialCooldownTicks": 3500, "placement": "ground"},
   "pvz:spikeweed": {"kind": "plant", "position": 21, "sunCost": 100, "cooldownTicks": 750, "placement": "ground", "needsSoil": "ADVICE_PLANTING_NEEDS_GROUND"},
+  "pvz:torchwood": {"kind": "plant", "position": 22, "sunCost": 175, "cooldownTicks": 750, "placement": "ground"},
   "pvz:tallnut": {"kind": "plant", "position": 23, "sunCost": 125, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground"},
   "pvz:normal": {"kind": "zombie", "position": 8, "hidden": true, "sunCost": 50, "cooldownTicks": 0},
   "pvz:flag": {"kind": "zombie", "position": 9, "hidden": true, "sunCost": 50, "cooldownTicks": 0},

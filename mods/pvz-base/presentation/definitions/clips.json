@@ -10,5 +10,6 @@
   "pvz:zombie-foam": {"reanimId": "pvz:zombie_foam"},
   "pvz:charred": {"reanimId": "pvz:zombie_charred"},
   "pvz:fire": {"reanimId": "pvz:fire", "rateScale": [0.7, 1.3], "loop": true, "fullLastFrame": true},
-  "pvz:fire-done": {"reanimId": "pvz:fire_done", "fps": 15, "fullLastFrame": true}
+  "pvz:fire-done": {"reanimId": "pvz:fire_done", "fps": 15, "fullLastFrame": true},
+  "pvz:fire-burst": {"reanimId": "pvz:fire_done", "fps": 24.6}
 }

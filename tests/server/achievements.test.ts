@@ -131,6 +131,6 @@ test('achievement triggers are checked with the content', () => {
         return () => new IntegratedGameServer(parseGameplayDefinitions(source), levels)
     }
     assert.throws(broken({ kind: 'nothing' }), /achievement trigger is not installed: nothing/)
-    assert.throws(broken({ kind: 'blast', plants: ['pvz:torchwood'], kills: 1 }), /plants references unknown ID pvz:torchwood/)
+    assert.throws(broken({ kind: 'blast', plants: ['pvz:missing'], kills: 1 }), /plants references unknown ID pvz:missing/)
     assert.throws(broken({ kind: 'blast', plants: ['pvz:potatomine'], kills: 0 }), /kills must be positive/)
 })

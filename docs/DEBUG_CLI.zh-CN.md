@@ -451,7 +451,7 @@
 | 类别 | 名称 |
 | --- | --- |
 | 关卡 | 冒险模式 `1-1` 至 `1-10`、`2-1` 至 `2-10`；`pvz:teams-demo`、`pvz:stress-test`、`pvz:sandbox-day`、`pvz:sandbox-night`、`pvz:sandbox-pool` |
-| 植物 | `peashooter`、`sunflower`、`cherrybomb`、`wallnut`、`potatomine`、`snowpea`、`chomper`、`repeater`、`puffshroom`、`sunshroom`、`fumeshroom`、`gravebuster`、`hypnoshroom`、`scaredyshroom`、`iceshroom`、`doomshroom`、`lilypad`、`threepeater`、`jalapeno`、`spikeweed`、`tallnut` |
+| 植物 | `peashooter`、`sunflower`、`cherrybomb`、`wallnut`、`potatomine`、`snowpea`、`chomper`、`repeater`、`puffshroom`、`sunshroom`、`fumeshroom`、`gravebuster`、`hypnoshroom`、`scaredyshroom`、`iceshroom`、`doomshroom`、`lilypad`、`threepeater`、`jalapeno`、`spikeweed`、`torchwood`、`tallnut` |
 | 隐藏的植物种子 | `explodenut`（爆炸坚果），`bowling-wallnut` 与 `bowling-explodenut`（保龄球用的坚果） |
 | 僵尸与僵尸卡 | `normal`、`flag`、`conehead`、`pole_vaulter`、`buckethead`、`newspaper`、`screendoor`、`football`、`dancer`、`backup_dancer` |
 | 其他种子 | `grave`、`crater` |

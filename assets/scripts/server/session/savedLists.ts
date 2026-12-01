@@ -274,7 +274,7 @@ function parseSavedProjectile(value: unknown, name: string): SavedProjectile {
     const fields: readonly string[] = PROJECTILE_FIELDS, all = record(value, name)
     const own = jsonRoundTrip(Object.fromEntries(Object.entries(all).filter(([key]) => !fields.includes(key)))) as JsonObject
     const source = exact(Object.fromEntries(Object.entries(all).filter(([key]) => fields.includes(key))),
-        ['typeId', 'age', 'definition', 'motion'], name, ['team', 'motionState', 'hits'])
+        ['typeId', 'age', 'definition', 'motion'], name, ['team', 'motionState', 'hits', 'litColumn'])
     return {
         ...own,
         typeId: nonEmptyString(source.typeId, `${name}.typeId`),
@@ -283,6 +283,7 @@ function parseSavedProjectile(value: unknown, name: string): SavedProjectile {
         motion: nonEmptyString(source.motion, `${name}.motion`),
         ...(source.team === undefined ? {} : { team: oneOf(source.team, TEAMS, `${name}.team`) }),
         ...(source.hits === undefined ? {} : { hits: array(source.hits, `${name}.hits`).map(hit => positiveInteger(hit, `${name}.hits[]`)) }),
+        ...(source.litColumn === undefined ? {} : { litColumn: nonNegativeInteger(source.litColumn, `${name}.litColumn`) }),
         // Its motion checks it (check).
         ...(source.motionState === undefined ? {} : { motionState: jsonRoundTrip(record(source.motionState, `${name}.motionState`)) as JsonObject }),
     }

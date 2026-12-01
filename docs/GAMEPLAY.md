@@ -443,6 +443,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
 | Jalapeno | 125 | 5000 | 3500 | 100-tick fuse; burns its whole row |
 | Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
+| Torchwood | 175 | 750 | — | Peas through it become fire peas of 40; a Snow Pea's becomes a pea |
 | Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
 | Bowling Wall-nut, Explode-o-nut (hidden) | 0 | 0 | — | Wall-nut Bowling's rolling nuts |
@@ -575,6 +576,18 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **Not in the original**, which has no spikeweed on the zombies' side: one there strikes the plants' zombies, and whatever plant of the other side is on it (a rolling nut). A Chomper does not bite a hostile one, as zombies do not; blasts, thrown shots, fumes, mowers and nuts reach it as any plant.
 - The Zomboni and the Catapult Zombie, whose tires it pops, and the Gargantuar, which smashes it, are not in yet.
 
+### Torchwood
+
+- 175 sun, 750-tick recharge, 300 health. No level awards it yet. No cold reaches it (`unchillable`).
+- Before the projectiles move each tick, one of its row at least 10 px into its flame (50 to 80 from its corner, `torch`) becomes what its definition's `lit` names (`Plant::UpdateTorchwood`): a pea a fire pea (`firepea`), a Snow Pea's a pea (`throw`). It stays the same entity in its slot and flies on as it did, one of the Threepeater's slanting to the row too. A torchwood lights one once, by its column (`litColumn`): the pea a Snow Pea's became, only the next does. A fire pea stays one.
+- A pea flying along its row hits nothing once it would be more than 10 px into the flame 40 px further on, of a torchwood that has not lit it (`Projectile::PeaAboutToHitTorchwood`). One slanting does.
+- A fire pea (`pvz:fire_pea`, `FirePea`) deals 40 and reaches 30 px. What it hits is rid of its chill and its ice, which does not break off, and takes the 40 on its shield and behind it both. It is heard as `ignite` alone, whatever it wears, with a flame where it hit (`REANIM_JALAPENO_FIRE` from a quarter in, at 0.7 by 0.4).
+- Its splash takes a third, 13, off each other within 100 px of its back in its row, less each past three of them, for 40 in all and no less than 1 each (`Projectile::DoSplashDamage`). It rids none of those of its cold.
+- A zombie that is `fireproof`, or holds a shield that is (the screen door), it only hits as any pea, the shield first, and splashes nothing (`Zombie::IsFireResistant`). Another's splash passes it by as well.
+- **Differs from the original:** the trail of the Snow Pea's shot fades where it was turned, where the original's is gone at once.
+- **Not in the original**, whose projectiles are all the plants': a torchwood lights its own side's alone, its flame mirrored on the zombies' side, and none thrown or homing over it. A hostile plant a fire pea hits is rid of its cold too. What a plant has its own way of the pea it fires (`shooter.projectile`) goes as it is lit.
+- The Zomboni and the Catapult Zombie, which are fireproof, the Ladder Zombie's ladder, and the fog it lights up are not in yet.
+
 ### Tall-nut
 
 - 125 sun, 3000-tick recharge starting at 2000, 8000 health. No level awards it yet.
@@ -685,7 +698,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 ### Screen Door Zombie
 
 - `pvz:screendoor`. Introduced in 2-3, on waves 6 and 10; costs 4 points at weight 3500 from wave 5.
-- Its 1100-health door is a shield: `Board::TotalZombiesHealthInWave` counts it at 0.2f; it falls without the newspaper's rip when the zombie dies (`DropShield(1U)`); and a mowed zombie drops it first (`Zombie::MowDown`).
+- Its 1100-health door is a shield: `Board::TotalZombiesHealthInWave` counts it at 0.2f; it falls without the newspaper's rip when the zombie dies (`DropShield(1U)`); and a mowed zombie drops it first (`Zombie::MowDown`). While it holds it, no fire pea burns it (`fireproof`, see [Torchwood](#torchwood)).
 
 ### Football Zombie
 

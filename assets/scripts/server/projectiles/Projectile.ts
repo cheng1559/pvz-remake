@@ -1,6 +1,6 @@
 import { type CommandBuffer, defineResource, type EntityId, type Position, type SystemContext, type World } from '@/server/state/World'
 import type { GameplayDefinitions, ProjectileDefinition, ProjectileOverrides } from '@/shared/content/gameplay'
-import { isHostile, plantTeam, projectileTeam, type Team } from '@/shared/content/teams'
+import { isHostile, plantTeam, projectileTeam, type Team, teamDirection } from '@/shared/content/teams'
 import { jsonRoundTrip, type JsonObject, type ProjectileSnapshot } from '@/shared/protocol'
 import type { Plant } from '../plants/Plant'
 import type { Zombie } from '../zombies/Zombie'
@@ -46,10 +46,12 @@ export interface ProjectileFields {
     motionState?: JsonObject
     /** What a piercing one has hit, by entity: it hits each once (ProjectileDefinition.pierce). */
     hits?: number[]
+    /** Projectile::mHitTorchwoodGridX: the column of the torchwood that turned it into what it is, which does not again. */
+    litColumn?: number
 }
 
 /** Every projectile's fields by name, those a projectile may be without last: what else its save has is its kind's own. */
-export const PROJECTILE_FIELDS = ['typeId', 'age', 'definition', 'motion', 'team', 'motionState', 'hits'] as const satisfies readonly (keyof ProjectileFields)[]
+export const PROJECTILE_FIELDS = ['typeId', 'age', 'definition', 'motion', 'team', 'motionState', 'hits', 'litColumn'] as const satisfies readonly (keyof ProjectileFields)[]
 
 /** A projectile as its save has it: every projectile's fields, and its kind's own beside them (Projectile.restore). */
 export type SavedProjectile = ProjectileFields & { readonly [own: string]: unknown }
@@ -135,9 +137,20 @@ export class Projectile {
         return !(motion.overLow && target.low) && overlap > PLANT_HIT_OVERLAP && isHostile(plantTeam(target.plant), team) && target.plant.health > 0
     }
 
+    /** Projectile::IsSplashDamage: whether it splashes as it hits `target`, or onto it. */
+    protected splashes(_definitions: GameplayDefinitions, _target: ProjectileBody): boolean {
+        return this.definition.splash !== undefined
+    }
+
+    /** The event a hit is told as. */
+    protected impactEvent(_splashes: boolean): string {
+        return 'projectileImpact'
+    }
+
     /** Projectile::DoImpact: it hits `target`, taking its damage off it, and off what else its splash reaches. */
     strike(hit: ProjectileHit, target: ProjectileTarget): void {
         const { world, definitions, motion } = hit, { position, definition } = this, team = projectileTeam(this)
+        const splashes = this.splashes(definitions, target), event = this.impactEvent(splashes)
         const impact = {
             projectileId: this.id,
             targetId: bodyOf(target).id,
@@ -157,24 +170,25 @@ export class Projectile {
             // brings it past the shield.
             const helm = zombie.helmHealth > 0 ? definitions.zombies[zombie.typeId].helm?.type : undefined
             const shield = zombie.shieldHealth > 0 && !motion.fromAbove ? definitions.zombies[zombie.typeId].shield?.type : undefined
-            damageTarget(hit, target, definition.damage!)
-            emitServerEvent(world.resources.get(EventQueueResource), 'projectileImpact', {
+            damageTarget(hit, target, definition.damage!, splashes)
+            emitServerEvent(world.resources.get(EventQueueResource), event, {
                 ...impact, targetTypeId: zombie.typeId, ...(helm === undefined ? {} : { helm }), ...(shield === undefined ? {} : { shield }),
             })
         } else {
-            damageTarget(hit, target, definition.damage!)
-            emitServerEvent(world.resources.get(EventQueueResource), 'projectileImpact', { ...impact, targetTypeId: target.plant.typeId, target: 'plant' })
+            damageTarget(hit, target, definition.damage!, splashes)
+            emitServerEvent(world.resources.get(EventQueueResource), event, { ...impact, targetTypeId: target.plant.typeId, target: 'plant' })
         }
-        if (!definition.splash) return
-        // Projectile::DoSplashDamage: what else it would hit there (MotionStep.collisionX), on its row and the rows next to it.
-        const left = hit.collisionX + definition.hitbox.x, right = left + definition.hitbox.width
-        const splashed = [position.row - 1, position.row, position.row + 1].flatMap(row => hit.rows[row] ?? []).filter(other =>
+        if (!splashes) return
+        // Projectile::DoSplashDamage: what else it would hit there (MotionStep.collisionX), as far and wide as its splash goes.
+        const { hitbox } = definition, { rows, width = hitbox.width, most: times } = definition.splash!
+        const left = hit.collisionX + hitbox.x + (teamDirection(team) < 0 ? hitbox.width - width : 0), right = left + width
+        const splashed = Array.from({ length: 2 * rows + 1 }, (_, index) => hit.rows[position.row - rows + index] ?? []).flat().filter(other =>
             bodyOf(other) !== bodyOf(target) && this.canHit(hit, other, Math.min(right, other.right) - Math.max(left, other.left)) &&
-            world.hasEntity(bodyOf(other).id) && !('plant' in other && plantInPlay(world, other.plant.id) !== other.plant))
-        // A third of its damage each, or less: all of it comes to no more than seven times its damage.
-        const damage = definition.damage!, third = Math.trunc(damage / 3), most = damage * 7
+            this.splashes(definitions, other) && world.hasEntity(bodyOf(other).id) && !('plant' in other && plantInPlay(world, other.plant.id) !== other.plant))
+        // A third of its damage each, or less: all of it comes to no more than so many times its damage.
+        const damage = definition.damage!, third = Math.trunc(damage / 3), most = damage * times
         const each = third * splashed.length > most ? Math.max(1, Math.trunc(damage * most / (third * splashed.length * 3))) : third
-        for (const other of splashed) damageTarget(hit, other, each)
+        for (const other of splashed) damageTarget(hit, other, each, true)
     }
 
     /** What the client is shown of it: where it is, and how high, how far thrown and which way it points, by its motion; with what only its kind shows (snapshotOwn). */
@@ -204,10 +218,11 @@ export class Projectile {
     }
 }
 
-/** Takes `damage` off a target as a projectile does: chilling it, and past a zombie's shield for one coming down. */
-function damageTarget({ world, definitions, commands, projectile: { definition }, motion }: ProjectileHit, target: ProjectileTarget, damage: number): void {
+/** Takes `damage` off a target as a projectile does: chilling it, past a zombie's shield for one coming down, and off both for one that splashes. */
+function damageTarget({ world, definitions, commands, projectile: { definition }, motion }: ProjectileHit, target: ProjectileTarget, damage: number, splashes: boolean): void {
     if ('zombie' in target) {
-        damageZombie(world, definitions, target.zombie.id, damage, { chillTicks: definition.chillTicks, ...(motion.fromAbove ? { bypassShield: true } : {}) }, commands)
+        const through = motion.fromAbove ? { bypassShield: true } : splashes ? { hitsShieldAndBody: true } : {}
+        damageZombie(world, definitions, target.zombie.id, damage, { chillTicks: definition.chillTicks, ...through }, commands)
     } else damagePlant(world, definitions, target.plant.id, damage, commands, definition.chillTicks)
 }
 
@@ -229,6 +244,22 @@ export class ProjectileFactory {
 }
 
 export const ProjectileFactoryResource = defineResource<ProjectileFactory>('pvz:projectile-factory')
+
+/**
+ * A projectile becomes one of another type where it is, flying on as it did (Projectile::ConvertToFireball,
+ * ConvertToPea), by the torchwood of `column`: it is the same entity, in its slot. What its launcher had its own way of
+ * the type it was goes with that type.
+ */
+export function lightProjectile(world: World, definitions: GameplayDefinitions, projectile: Projectile, typeId: string, column: number): void {
+    const lit = world.resources.get(ProjectileFactoryResource).create(typeId, definitions.projectiles[typeId], projectile.motion)
+    const { id, position, age, team, motionState, hits } = projectile
+    Object.assign(lit, { id, position, age, litColumn: column })
+    if (team) lit.team = team
+    if (motionState) lit.motionState = motionState
+    if (hits) lit.hits = hits
+    world.insert(world.projectiles, lit)
+    emitServerEvent(world.resources.get(EventQueueResource), 'projectileLit', { projectileId: id, typeId, x: position.x, y: position.y, row: position.row })
+}
 
 /**
  * What a projectile sets off as: its type, where, by which motion, and its launcher's side, aim and `overrides`; `row`,

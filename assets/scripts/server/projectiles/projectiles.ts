@@ -1,18 +1,22 @@
-import { getBoardBounds } from '../combat/collision'
+import { getBoardBounds, rectOverlap } from '../combat/collision'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import type { GameSystem, SystemContext } from '@/server/state/World'
-import type { GameplayDefinitions } from '@/shared/content/gameplay'
+import type { GameplayDefinitions, Rect } from '@/shared/content/gameplay'
 import { LevelStateResource } from '../state/resources'
 import { plantInPlay, plantsInPlay } from '../level/lawn'
-import { projectileTeam, teamDirection } from '@/shared/content/teams'
+import { plantTeam, projectileTeam, type Team, teamDirection } from '@/shared/content/teams'
 import { plantRect, topStacked, zombieRect } from '../combat/targets'
 import { type MotionAim, ProjectileMotionsResource } from './motions'
 import { MowingProjectile } from './MowingProjectile'
 import type { Plant } from '../plants/Plant'
+import { Torchwood } from '../plants/Torchwood'
 import { bodyOf, Projectile, type ProjectileHit, type ProjectileTarget } from './Projectile'
 
 /** How far above or below the screen a projectile is gone, as one that lost what it homed on. */
 const OFF_BOARD_Y = 200
+
+/** Projectile::PeaAboutToHitTorchwood: how far ahead of it a torchwood is for a projectile to pass over all before it, and how far in its flame it would be. */
+const FLAME_AHEAD = 40, FLAME_OVERLAP = 10
 
 const NONE: ProjectileTarget[] = []
 
@@ -22,6 +26,8 @@ export class ProjectileSystem implements GameSystem {
     readonly id = 'pvz:projectile'
     /** Zombies, then plants, by row, collected once per run; their objects are not replaced during it. */
     private rows: ProjectileTarget[][] = []
+    /** The torchwoods' flames, collected with them. */
+    private flames: { row: number, column: number, team: Team, rect: Rect }[] = []
     constructor(private readonly definitions: GameplayDefinitions) {}
     run(context: SystemContext): void {
         const { world } = context
@@ -29,6 +35,7 @@ export class ProjectileSystem implements GameSystem {
         const level = world.resources.get(LevelStateResource)
         if (level.result === 'lost' || level.paused) return
         this.rows = []
+        this.flames = []
         // Made for every zombie and plant every tick, and read by every projectile of the row: each written out whole.
         // One put together from another with a spread is many times as slow to make and to read on the native builds.
         const rows = this.rows
@@ -39,6 +46,7 @@ export class ProjectileSystem implements GameSystem {
         for (const plant of plantsInPlay(world)) {
             const definition = definitions.plants[plant.typeId], body = plantRect(definitions, plant)
             ;(rows[plant.position.row] ??= []).push({ plant, low: definition.low === true, left: body.x, right: body.x + body.width })
+            if (plant instanceof Torchwood) this.flames.push({ row: plant.position.row, column: plant.column, team: plantTeam(plant), rect: plant.flame() })
         }
         // Board::UpdateGameObjects: the projectiles, then the lawn mowers, which run as mowing projectiles once set off.
         const mowers: MowingProjectile[] = []
@@ -79,7 +87,7 @@ export class ProjectileSystem implements GameSystem {
 
         // ponytail: current pea cannot cross a body in one tick; add swept collision for faster projectiles.
         const aim = motion.aim?.(step, projectile.motionState) ?? 'row'
-        const met = aim === 'none' ? NONE : this.targets(step, aim)
+        const met = aim === 'none' || this.aboutToBeLit(step) ? NONE : this.targets(step, aim)
         // A hit uses it up unless it pierces: then it hits all it meets, each once, and flies on.
         for (const target of definition.pierce ? met : met.slice(0, 1)) {
             projectile.strike(step, target)
@@ -97,6 +105,17 @@ export class ProjectileSystem implements GameSystem {
             projectileId: entity, typeId: projectile.typeId, ...(team === 'zombies' ? { team } : {}), x: position.x, y: position.y, row: position.row,
         })
         commands.destroyEntity(entity)
+    }
+
+    /**
+     * Projectile::PeaAboutToHitTorchwood: one flying along its row that a torchwood of its side just ahead is to light
+     * hits nothing before it has.
+     */
+    private aboutToBeLit({ projectile, motion, collisionX }: ProjectileHit): boolean {
+        const { position, litColumn, definition: { lit, hitbox } } = projectile
+        if (!lit || !this.flames.length || !motion.alongRow?.(projectile.motionState)) return false
+        const flyer = projectileTeam(projectile), ahead = { x: collisionX + hitbox.x + teamDirection(flyer) * FLAME_AHEAD, width: hitbox.width }
+        return this.flames.some(({ row, column, team, rect }) => row === position.row && team === flyer && column !== litColumn && rectOverlap(rect, ahead) > FLAME_OVERLAP)
     }
 
     /**

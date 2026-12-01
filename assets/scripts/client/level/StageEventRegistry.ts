@@ -10,6 +10,7 @@ import { ShooterView } from '@/client/plants/ShooterView'
 import { SpikeweedView } from '@/client/plants/SpikeweedView'
 import { SunShroomView } from '@/client/plants/SunShroomView'
 import { MowerView } from '@/client/mowers/MowerView'
+import { FirePeaView } from '@/client/projectiles/FirePeaView'
 import { ProjectileView } from '@/client/projectiles/ProjectileView'
 import { AwardView } from '@/client/items/AwardView'
 import { ItemView } from '@/client/items/ItemView'
@@ -96,7 +97,8 @@ export class StageEventRegistry {
             plantGrew: SunShroomView.grew, sunProduced: ProducerView.produced, plantChilled: PlantView.chilled, plantMowered: PlantView.mowered,
             plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed,
             bowlingImpact: BowlingNutView.bowled, chomperBit: ChomperView.bit, graveBusted: GraveBusterView.busted,
-            projectileFired: ProjectileView.fired, projectileImpact: ProjectileView.impact, mowerActivated: MowerView.activated,
+            projectileFired: ProjectileView.fired, projectileLit: ProjectileView.lit, projectileImpact: ProjectileView.impact, firePeaBurst: FirePeaView.burst,
+            mowerActivated: MowerView.activated,
             mowerSunk: MowerView.sunk, mowerSplashed: MowerView.splashed, mowerSucked: MowerView.sucked,
             zombieChewedPlant: ZombieView.chewed, zombieChewedZombie: ZombieView.chewed, plantEaten: ZombieView.ate, zombieAteZombie: ZombieView.ate,
             mindControlled,

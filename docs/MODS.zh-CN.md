@@ -369,7 +369,7 @@ my-mod/
 
 - 当敌对僵尸的身体进入以植物左上角加 `center` 为中心、半径 `radius` 的范围，且相距不超过 `rowRange` 行时，植物依次经历四个状态：`calm`、`lowering`（`lowerTicks`）、`scared` 和 `raising`（`raiseTicks` 区间）。
 - 不在 `calm` 状态时不射击。回到 `calm` 后，要等待一个完整间隔（`cadenceTicks.max`）才会射击。
-- 不能与引信、地雷、大嘴花、地刺、咬咬碑或生长能力同时编写。
+- 不能与引信、地雷、大嘴花、地刺、火炬、咬咬碑或生长能力同时编写。
 
 #### 引信
 
@@ -431,6 +431,18 @@ my-mod/
 #### 子弹射程
 
 子弹的射程限制 `lifetimeTicks` 可以写在子弹定义中，作用于所有发射它的植物；也可以写在植物的 `shooter.projectile` 中，只作用于该植物。例如小喷菇的 `{ "id": "pvz:spore", "lifetimeTicks": 75 }`；胆小菇发射同一种孢子，但没有射程限制。
+
+#### 溅射
+
+子弹的 `splash: { rows, width?, most }` 对命中处够得着的其他敌对目标各造成三分之一的伤害（`Projectile::DoSplashDamage`）。范围为上下各 `rows` 行，宽度为判定框的宽度；写了 `width` 时，从后缘起算这么宽。总和不超过子弹伤害的 `most` 倍，每个最少 1。西瓜为 `{ "rows": 1, "most": 7 }`，火焰豌豆为 `{ "rows": 0, "width": 100, "most": 1 }`。
+
+#### 火炬树桩
+
+`torchwood` 类型的植物有 `torch: { attack }`，即火焰的位置。己方沿草坪飞行的子弹穿过它时，变成其定义中 `lit` 写的子弹（豌豆为 `pvz:fire_pea`，寒冰豌豆为 `pvz:pea`）；没有 `lit` 的不会被点燃。
+
+- 它按原来的运动方式继续飞，其余都用新类型的定义：植物的 `shooter.projectile` 对旧子弹的改动不保留。
+- `firepea` 类型的子弹有 `splash` 时，先解除命中目标的减速和冰冻，再点燃它。对定义写了 `fireproof: true` 的僵尸，或拿着 `fireproof: true` 的盾牌的僵尸（`"shield": { "type": "door", "health": 1100, "fireproof": true }`），它只是普通命中。
+- 新类型的表现中，`litSounds` 是转换时的声音；火焰豌豆的 `burst: { clip, x, y, scaleX, scaleY, sounds }` 是燃烧时的画面和声音：表现 `clips` 中的一个片段，位置从子弹的左上角算起。
 
 #### 保龄球坚果
 
@@ -783,7 +795,7 @@ const regenerating = (Base) => class extends Base {
 
 #### 植物类型
 
-植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`spikeweed`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
+植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`spikeweed`、`torchwood`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
 
 - 每株植物都是其类的实例，位于世界的 `plants` 列表中，带有 `id` 和 `position`。它的字段原样保存：射手的下次射击时间 `readyAtTick`、大嘴花的阶段 `phase` 等都是类的字段。
 - 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
@@ -792,7 +804,7 @@ const regenerating = (Base) => class extends Base {
 - 用 `registry.plants.register(assets.id, kind, Class)` 注册，然后在植物定义中写上 `kind`。
 - 种下时先运行 `start(random, tick)`（抽取初始等待等随机值）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn` 从存档中读回它们。
 - `snapshotOwn(tick?)` 返回给客户端的内容出现在快照的 `own` 中，客户端视图用 `this.own(plant, field, validate)` 读取。
-- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`spikes`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
+- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`spikes`、`torch`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
 
 #### 僵尸类型
 
@@ -806,12 +818,12 @@ const regenerating = (Base) => class extends Base {
 
 #### 子弹类型
 
-子弹按玩法定义的 `kind` 区分（默认为 `projectile`；基础游戏另有 `mowing`，即出动后的小推车，以及 `poolcleaner`，会下水、把碰到的东西吸走的小推车）。它与表现定义的 `view` 一一对应（`Projectile` 与 `ProjectileView`、`MowingProjectile` 与 `MowingProjectileView`、`PoolCleaner` 与 `PoolCleanerView`）。
+子弹按玩法定义的 `kind` 区分（默认为 `projectile`；基础游戏另有 `firepea`，会点燃打中的目标，`mowing`，即出动后的小推车，以及 `poolcleaner`，会下水、把碰到的东西吸走的小推车）。它与表现定义的 `view` 一一对应（`Projectile` 与 `ProjectileView`、`FirePea` 与 `FirePeaView`、`MowingProjectile` 与 `MowingProjectileView`、`PoolCleaner` 与 `PoolCleanerView`）。
 
 - 每颗子弹都是其类的实例，位于世界的 `projectiles` 列表中，带有 `id` 和 `position`，字段原样保存。
 - 自定义类继承 `server/projectiles/Projectile` 中的 `Projectile` 或 `server/projectiles/MowingProjectile` 中的 `MowingProjectile`，并覆写 `canHit`（能否击中该目标）、`strike`（击中时做什么）和 `speedScale`（本逻辑步的速度倍数）。会碾压的还有 `ride`，即每个逻辑步移动之后做什么：在地上开的普通小推车遇到水会沉。
 - 用 `registry.projectiles.register(assets.id, kind, Class)` 注册，然后在子弹定义中写上 `kind`。
-- `projectile` 类型必须有 `damage`，`mowing` 和 `poolcleaner` 则不能有。射手的 `shooter.projectile` 覆盖也不能写其子弹类型不接受的字段。关卡的 `lawnMower` 必须是会碾压的类型（`MowingProjectile` 或其子类）。
+- `projectile` 和 `firepea` 类型必须有 `damage`，`mowing` 和 `poolcleaner` 则不能有。射手的 `shooter.projectile` 覆盖也不能写其子弹类型不接受的字段。关卡的 `lawnMower` 必须是会碾压的类型（`MowingProjectile` 或其子类）。
 - 停在每行末端待命的小推车是另一个类 `Mower`（`server/mowers/Mower.ts`），出动时发射一颗自己类型的子弹，自身从该行消失。每行是关卡的 `lawnMower`；玩家买了商店商品 `item` 后，泳池行是玩法设置的 `poolMower: { id, item }`（`id` 是会碾压的子弹）。
 - 小推车的表现可以写 `startSounds`，启动时播放，沉下去时停止（省略时用普通小推车的）。泳池清洁车还有 `suckSounds`，动画除了地上的 `fly`，还有 `water`、`suck` 和 `landSuck`。
 

@@ -1,6 +1,7 @@
 import { BASE_MOD_ID, NameRegistry } from '@/shared/mod'
 import type { GameplayDefinitions, GameplayLevels, ProjectileDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
+import { FirePea } from './FirePea'
 import { MowingProjectile } from './MowingProjectile'
 import { PoolCleaner } from './PoolCleaner'
 import { Projectile, type ProjectileConfig, ProjectileFactory } from './Projectile'
@@ -27,7 +28,7 @@ export class ProjectileRegistry {
     private readonly kinds = new NameRegistry<ProjectileKind>('projectile kind')
 
     constructor() {
-        const kinds: Record<string, ProjectileClass> = { projectile: Projectile, mowing: MowingProjectile, poolcleaner: PoolCleaner }
+        const kinds: Record<string, ProjectileClass> = { projectile: Projectile, firepea: FirePea, mowing: MowingProjectile, poolcleaner: PoolCleaner }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)
     }
 

@@ -293,6 +293,10 @@ export interface ProjectilePresentationDefinition {
     readonly impactSounds: readonly PresentationSound[]
     /** A mower's as it sets off, which end with it as it sinks (the lawn mower's when left out); a pool cleaner's as it sucks something up. */
     readonly startSounds?: readonly PresentationSound[]
+    /** As a torchwood turns another projectile into one (FOLEY_FIREPEA). */
+    readonly litSounds?: readonly PresentationSound[]
+    /** A fire pea burning what it hits: one of the presentation's clips, this far from its corner (down positive) and this big, and its sounds. */
+    readonly burst?: { readonly clip: string; readonly x: number; readonly y: number; readonly scaleX: number; readonly scaleY: number; readonly sounds: readonly PresentationSound[] }
     readonly suckSounds?: readonly PresentationSound[]
     /** Its impact sounds are heard on armor that muffles (ZombieArmorPresentation.muffles), as a melon's. */
     readonly loud?: true
@@ -1367,6 +1371,10 @@ function parseProjectile(value: unknown, name: string): ProjectilePresentationDe
         fireSounds: sounds,
         impactSounds: sounds,
         startSounds: sounds,
+        litSounds: sounds,
+        burst: (value, name) => allFields<NonNullable<Projectile['burst']>>(value, name, {
+            clip: nonEmptyString, x: finite, y: finite, scaleX: positiveFinite, scaleY: positiveFinite, sounds,
+        }),
         suckSounds: sounds,
         loud: trueFlag,
     })

@@ -1,9 +1,10 @@
 {
-  "pvz:pea": {"damage": 20, "hitbox": {"x": -15, "y": 0, "width": 55, "height": 40}},
-  "pvz:snow_pea": {"damage": 20, "hitbox": {"x": -15, "y": 0, "width": 55, "height": 40}, "chillTicks": 1000},
+  "pvz:pea": {"damage": 20, "hitbox": {"x": -15, "y": 0, "width": 55, "height": 40}, "lit": "pvz:fire_pea"},
+  "pvz:snow_pea": {"damage": 20, "hitbox": {"x": -15, "y": 0, "width": 55, "height": 40}, "chillTicks": 1000, "lit": "pvz:pea"},
+  "pvz:fire_pea": {"kind": "firepea", "damage": 40, "splash": {"rows": 0, "width": 100, "most": 1}, "hitbox": {"x": 0, "y": 0, "width": 30, "height": 40}},
   "pvz:lawnmower": {"kind": "mowing", "pierce": true, "hitbox": {"x": 0, "y": 0, "width": 50, "height": 80}},
   "pvz:pool_cleaner": {"kind": "poolcleaner", "pierce": true, "hitbox": {"x": 0, "y": 0, "width": 50, "height": 80}, "speed": 2.5},
   "pvz:cabbage": {"damage": 40, "hitbox": {"x": 0, "y": 0, "width": 40, "height": 40}},
-  "pvz:melon": {"damage": 80, "splash": true, "hitbox": {"x": 20, "y": 0, "width": 60, "height": 40}, "landingOffset": 39, "rotation": 1.26},
+  "pvz:melon": {"damage": 80, "splash": {"rows": 1, "most": 7}, "hitbox": {"x": 20, "y": 0, "width": 60, "height": 40}, "landingOffset": 39, "rotation": 1.26},
   "pvz:spore": {"damage": 20, "hitbox": {"x": 0, "y": 0, "width": 40, "height": 40}}
 }

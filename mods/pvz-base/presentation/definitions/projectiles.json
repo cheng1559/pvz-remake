@@ -28,6 +28,7 @@
     "impact": {"id": "pvz:peasplat", "yRange": [20, 100]},
     "fireSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}],
     "impactSounds": [{"audio": "pvz:splat", "foley": true, "pitchRange": 10}],
+    "litSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}],
     "sprite": "pvz:projectilepea"
   },
   "pvz:snow_pea": {
@@ -37,6 +38,15 @@
     "fireSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}, {"audio": "pvz:snow_pea_sparkles", "foley": true}],
     "impactSounds": [{"audio": "pvz:splat", "foley": true, "pitchRange": 10}],
     "sprite": "pvz:projectilesnowpea"
+  },
+  "pvz:fire_pea": {
+    "view": "firepea",
+    "clips": {"fly": {"reanimId": "pvz:fire_pea", "x": -25, "y": 25, "fps": [50, 80], "loop": true}},
+    "shadow": {"sprite": "pvz:pea_shadows", "columns": 2, "cell": 0, "offset": {"x": 0, "y": 4}, "scale": 1.4},
+    "burst": {"clip": "pvz:fire-burst", "x": 38, "y": -20, "scaleX": 0.7, "scaleY": 0.4, "sounds": [{"audio": "pvz:ignite", "foley": true}]},
+    "litSounds": [{"audio": "pvz:firepea", "foley": true}],
+    "fireSounds": [{"audio": "pvz:throw", "foley": true, "pitchRange": 10}],
+    "impactSounds": [{"audio": "pvz:splat", "foley": true, "pitchRange": 10}]
   },
   "pvz:cabbage": {
     "sprite": "pvz:cabbagepult_cabbage",

@@ -21,6 +21,8 @@
   "pvz:dirt_rise": {"pitchRange": 5},
   "pvz:bigchomp": {"pitchRange": -2},
   "pvz:juicy": {"pitchRange": 2},
+  "pvz:firepea": {"pitchRange": 10},
+  "pvz:ignite": {"pitchRange": 5, "variants": ["pvz:ignite", "pvz:ignite", "pvz:ignite", "pvz:ignite2"]},
   "pvz:shovel": {"pitchRange": 5},
   "pvz:plantgrow": {"pitchRange": -2},
   "pvz:newspaper_rarrgh": {"variants": ["pvz:newspaper_rarrgh", "pvz:newspaper_rarrgh2", "pvz:newspaper_rarrgh2"]},

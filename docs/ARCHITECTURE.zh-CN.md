@@ -266,7 +266,8 @@ flowchart LR
 
 - 每颗子弹都是世界 `projectiles` 列表中的一个对象，即它的实体，带有 `id` 和 `position`（作为字段保存）。
 - `launchProjectile`（`projectiles/Projectile.ts`）按定义的类型创建子弹，并开始它的运动（`Projectile.launch`）。
-- `Projectile` 对命中的对方单位造成 `damage`（`canHit`、`strike`；也包括西瓜的溅射）。`MowingProjectile` 则直接碾压。
+- `Projectile` 对命中的对方单位造成 `damage`（`canHit`、`strike`；也包括 `splash`，如西瓜的溅射）。`FirePea` 会点燃它，除非它抗火（`zombieFireproof`）。`MowingProjectile` 则直接碾压。
+- `lightProjectile` 让飞行中的子弹变成另一种，实体和槽位不变（火炬树桩，`projectileLit`）。视图随之更换：实体的类型变了，场地就用新类型的视图来画。
 - 两者如何飞行都由其运动方式决定（`motions.ts`）。
 
 内容检查（`ProjectileRegistry.validate`）要求：
@@ -468,6 +469,7 @@ flowchart LR
 | `potatomine` | `PotatoMine` | 土豆地雷 |
 | `chomper` | `Chomper` | 大嘴花 |
 | `spikeweed` | `Spikeweed` | 地刺 |
+| `torchwood` | `Torchwood` | 火炬树桩 |
 | `gravebuster` | `GraveBuster` | 咬咬碑 |
 | `hypnoshroom` | `HypnoShroom` | 迷糊菇 |
 | `wallnut` | `WallNut` | 坚果、爆炸坚果 |
@@ -486,6 +488,7 @@ flowchart LR
 | `mine` | 土豆地雷：1500 个逻辑步后出土，出土过程 106 步，爆炸伤害 1800，不留尸体。 |
 | `chomper` | 大嘴花：咬合 70 个逻辑步，之后消化 4000 个逻辑步。 |
 | `spikes` | 地刺：一次攻击 100 个逻辑步，第 25 步对踩在上面的各造成 20 伤害。 |
+| `torch` | 火炬树桩：被它的火焰点燃的子弹变成另一种子弹（`lit`）。 |
 | `graveBuster` | 咬咬碑。 |
 | `mindControl` | 醒着的迷糊菇会让吃掉它的僵尸或植物转到它的阵营。 |
 | `bowling` | 保龄球坚果的滚动。 |
@@ -690,7 +693,7 @@ flowchart LR
 | `SpikeweedView` | 在各格画得多低，以及攻击的声音 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |
-| `ThreepeaterView`、`ScaredyShroomView`、`HypnoShroomView` | 没有自己的额外表现 |
+| `ThreepeaterView`、`TorchwoodView`、`ScaredyShroomView`、`HypnoShroomView` | 没有自己的额外表现 |
 
 视图通过 `this.own(plant, field, check)` 读取只有其类型的类才展示的内容（它的 `snapshotOwn`，即快照的 `own`：生产类植物的 `produceTicks`，大嘴花的 `phase` 和 `prey`）。
 
@@ -721,6 +724,7 @@ flowchart LR
 
 #### 其他实体视图
 
+- `client/projectiles/FirePeaView`（`firepea`）加上火焰豌豆燃烧时的画面和声音（`burst`，`firePeaBurst` 事件）。
 - `client/projectiles/ProjectileView` 绘制子弹的精灵图或循环动画、地面阴影和拖尾，并朝飞行方向旋转。在场地外只绘制精灵图或动画，不带阴影。
 - `client/mowers/MowerView` 绘制每行等待中的小推车（`Mower`，`LawnMower::Draw`），由小推车注册表（`ClientViews.mowers`）创建。它显示该小推车触发后所变成的碾压子弹的动画，停在第一帧、位于原版缓存帧的位置，地面层上有一个阴影，与行进中的子弹相同。
   - 开场期间，它的位置跟随开场进度（`LevelIntro.mowerArrival`；`CutScene::UpdateIntro` 的 `TimeLawnMowerStart` / `TimeLawnMowerDuration`），从 `MOWER_INTRO_X`（-80）缓动到实体的 `MOWER_READY_X`（-21），进度为 0 时隐藏。
