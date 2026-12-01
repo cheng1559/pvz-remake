@@ -1,12 +1,14 @@
 import { EventQueueResource, emitServerEvent } from '../state/events'
-import type { ExplosionDefinition, GameplayDefinitions } from '@/shared/content/gameplay'
+import { type ExplosionDefinition, type GameplayDefinitions, waterAt } from '@/shared/content/gameplay'
 import type { EntityRemover, World } from '@/server/state/World'
+import type { Plant } from './Plant'
 import { explode, explosionCenter } from '../combat/explosions'
-import { plantTeam } from '@/shared/content/teams'
+import { PLANT_WIDTH, plantTeam } from '@/shared/content/teams'
 import { getDebugRules } from '../debug/debugRules'
 import { chillPlant } from './chill'
 import { breakIce } from '../combat/ice'
 import { plantInPlay } from '../level/lawn'
+import { LevelStateResource } from '../state/resources'
 
 export const RECENTLY_EATEN_TICKS = 50
 
@@ -48,6 +50,18 @@ export function destroyEatenPlant(world: World, definitions: GameplayDefinitions
     const explosion = definitions.plants[plant.typeId].deathExplosion
     if (explosion) detonatePlant(world, definitions, entity, explosion, remover)
     else remover.destroyEntity(entity)
+}
+
+/**
+ * Plant::Squish: a plant something comes down on (a squash): its kind does what it does then (Plant.squished), or it is
+ * crushed, whatever its health (`plantSquished`, over water with `water`), as if eaten. `/plantinvincible` keeps it.
+ */
+export function squishPlant(world: World, definitions: GameplayDefinitions, plant: Plant, remover: EntityRemover): void {
+    if (plantInPlay(world, plant.id) !== plant || plant.health <= 0 || getDebugRules(world).plantInvincible || plant.squished(world, remover)) return
+    const { board, terrain } = world.resources.get(LevelStateResource), { id, position } = plant
+    const water = waterAt(board, terrain, position.row, position.x + PLANT_WIDTH / 2)
+    emitServerEvent(world.resources.get(EventQueueResource), 'plantSquished', { plantId: id, ...(water ? { water } : {}) })
+    destroyEatenPlant(world, definitions, id, remover)
 }
 
 /**

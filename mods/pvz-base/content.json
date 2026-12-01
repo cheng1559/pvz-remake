@@ -50572,7 +50572,13 @@
       "pvz:fire_done": "assets/reanim/fire_done.json",
       "pvz:torchwood": "assets/reanim/torchwood.json",
       "pvz:torchwood_blink": "assets/reanim/torchwood_blink.json",
-      "pvz:fire_pea": "assets/reanim/fire_pea.json"
+      "pvz:fire_pea": "assets/reanim/fire_pea.json",
+      "pvz:squash": "assets/reanim/squash.json",
+      "pvz:squash_lookleft": "assets/reanim/squash_lookleft.json",
+      "pvz:squash_lookright": "assets/reanim/squash_lookright.json",
+      "pvz:squash_jumpup": "assets/reanim/squash_jumpup.json",
+      "pvz:squash_jumpdown": "assets/reanim/squash_jumpdown.json",
+      "pvz:squash_blink": "assets/reanim/squash_blink.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

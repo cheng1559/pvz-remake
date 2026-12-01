@@ -12,7 +12,7 @@ import type { PlantState } from './plantKinds'
  * WorldSnapshot) through a PlantingLawn.
  */
 
-/** A plant as the cell rules read it; one out of play (a mowed one: PlantState) is no plant any more. */
+/** A plant as the cell rules read it; one out of play (in the air or mowed: PlantState) is no plant any more. */
 export interface CellPlant {
     readonly typeId: string
     readonly state: PlantState
@@ -23,7 +23,7 @@ export interface CellPlant {
 
 /**
  * Whether a plant holds the cell (row, column), so nothing else goes there: neither one that does not occupy its cell (a
- * rolling nut, which keeps the column it was planted in) nor one a mower has crushed holds any.
+ * rolling nut, which keeps the column it was planted in) nor one in the air or crushed by a mower holds any.
  */
 export function holdsCell(plants: GameplayDefinitions['plants'], plant: CellPlant, row: number, column: number): boolean {
     return plant.state === 'idle' && plants[plant.typeId].occupiesCell !== false && plant.row === row && plant.column === column

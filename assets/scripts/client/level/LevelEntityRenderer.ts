@@ -3,7 +3,7 @@ import type { ClientWorldChanges } from '@/client/game/ClientWorld'
 import { ParticlePlayer, type ParticleSpawnArgs } from '@/client/particle/ParticlePlayer'
 import { uiNode } from '@/client/view/uiNode'
 import { levelStandsStill, type MowerSnapshot, type PlantSnapshot, type ServerEvent, type WorldSnapshot, type ZombieSnapshot } from '@/shared/protocol/index'
-import { plantRenderOffset, renderOrder, SHADOW_RENDER_OFFSET, ZOMBIE_RENDER_OFFSET } from '@/shared/content/renderOrder'
+import { plantRenderOffset, type RenderLayer, renderOrder, SHADOW_RENDER_OFFSET, ZOMBIE_RENDER_OFFSET } from '@/shared/content/renderOrder'
 import { LEVEL_AWARD, type LevelDefinition, type TerrainTable, worldTerrain } from '@/shared/content/gameplay'
 import type { LevelIntro } from './LevelIntro'
 import { ZombieView } from '@/client/zombies/ZombieView'
@@ -308,7 +308,8 @@ export class LevelEntityRenderer implements LevelStage {
         switch (kind) {
             case 'plant': {
                 const plant = entity as unknown as PlantSnapshot
-                return this.plantOrder({ ...plant, row: this.view(plant.entityId, PlantView)?.drawnRow(plant) ?? plant.row })
+                const view = this.view(plant.entityId, PlantView)
+                return this.plantOrder({ ...plant, row: view?.drawnRow(plant) ?? plant.row }, view?.drawnLayer(plant))
             }
             case 'zombie': return this.zombieOrder(entity.row, entity.typeId)
             case 'projectile': case 'mower': return this.projectileOrder(entity.typeId, entity.row)
@@ -358,11 +359,12 @@ export class LevelEntityRenderer implements LevelStage {
 
     /**
      * Plant::CalcRenderOrder: within a row, a plant further left draws later, so the chomper's head covers the plant to
-     * its right; rolling bowling nuts draw on the projectile layer, in the row their view draws them with (drawnRow).
+     * its right; rolling bowling nuts draw on the projectile layer, in the row their view draws them with (drawnRow), and a
+     * squash in its leap does, by its view (drawnLayer).
      */
-    plantOrder(entity: Pick<PlantSnapshot, 'typeId' | 'row' | 'x'>): number {
+    plantOrder(entity: Pick<PlantSnapshot, 'typeId' | 'row' | 'x'>, layer?: RenderLayer): number {
         const look = this.content.presentation.plants[entity.typeId]
-        return renderOrder(look?.layer ?? 'plant', entity.row, plantRenderOffset(entity.x) + (look?.renderOffset ?? 0))
+        return renderOrder(layer ?? look?.layer ?? 'plant', entity.row, plantRenderOffset(entity.x) + (look?.renderOffset ?? 0))
     }
 
     zombieOrder(row: number, typeId?: string): number {

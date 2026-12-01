@@ -51,7 +51,7 @@ export function findAbilityTarget(
         // Plant::FindTargetZombie passes over a zombie its kind keeps from this targeting, or reaches less far for it (a
         // potato mine's, a pole vaulter).
         const key = targeting.insetKey
-        if (key !== undefined && zombie.evades(key)) continue
+        if (key !== undefined && zombie.evades(key, plant)) continue
         const inset = key === undefined ? 0 : zombie.targetingInset(key)
         consider(entity, zombieRect(world, definitions, zombie), inset, zombie.state === 'eating' || biting ? targeting.eatingExtraRange : 0)
     }

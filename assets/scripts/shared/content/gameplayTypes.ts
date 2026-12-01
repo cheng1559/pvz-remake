@@ -311,7 +311,7 @@ export interface PlantDefinition {
     [field: ModField]: JsonObject | undefined
     /**
      * Its kind, the server's class of it and the client's view of it (`plant` when omitted; PLANT_KIND_STATES): the
-     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `torchwood`,
+     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `spikeweed`, `torchwood`,
      * `gravebuster`, `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
      * with the kind that takes them.
      */
@@ -328,7 +328,7 @@ export interface PlantDefinition {
     /**
      * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb, the ice-shroom and the
      * jalapeno, the bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
-     * (Plant.keptFromIce: a potato mine rising).
+     * (Plant.keptFromIce: a potato mine rising, a squash that has found something).
      */
     unfreezable?: true
     /** Projectile::FindCollisionTargetPlant: so low that projectiles fly over it (the puff-shroom, the potato mine). */
@@ -419,6 +419,16 @@ export interface PlantDefinition {
     mine?: { armingTicks: number; riseTicks: number; attack: Rect; targeting: PlantTargeting; explosion: ExplosionDefinition }
     /** Swallows the first zombie in reach, then digests before it can bite again. */
     chomper?: { attack: Rect; targeting: PlantTargeting; biteDelayTicks: number; biteTicks: number; digestTicks: number; swallowTicks: number }
+    /**
+     * Plant::UpdateSquash: what comes within `reach` of its `attack` rect (its targeting's `eatingExtraRange` more for a
+     * zombie eating) it leaps on, crushing all its `attack` rect is over then for `damage`. It looks for `lookTicks`,
+     * crouches for `crouchTicks`, rises for `riseTicks`, up over it for the last `hoverTicks` of them, falls for
+     * `fallTicks`, crushing `hitTicks` in, and lies there for `restTicks`.
+     */
+    squash?: {
+        attack: Rect; damage: number; reach: number; targeting: PlantTargeting
+        lookTicks: number; crouchTicks: number; riseTicks: number; hoverTicks: number; fallTicks: number; hitTicks: number; restTicks: number
+    }
     /** Plant::UpdateSpikeweed: what treads on its `attack` rect sets off an attack of `ticks`, which takes `damage` off all on it `hitTicks` in. */
     spikes?: { attack: Rect; damage: number; ticks: number; hitTicks: number }
     /** Plant::UpdateTorchwood: what flies through its `attack` rect and can be lit (ProjectileDefinition.lit) is. */
@@ -561,6 +571,12 @@ export interface ZombieDefinition {
     unfreezable?: true | ZombieState[]
     /** Zombie::IsFireResistant: no fire pea burns it (server/combat/cold.ts), as none does one with a shield that is fireproof. */
     fireproof?: true
+    /**
+     * Plant::FindSquashTarget and DoSquashDamage by its type: how far behind a squash's attack rect it may be for the
+     * squash to leap on it (`behind`: a pole vaulter, the football zombie), and how far off that rect the squash crushes it
+     * still (`margin`: the football zombie).
+     */
+    squash?: { behind?: number; margin?: number }
     maxHealth: number
     /** X at which a headed zombie reaches the house. */
     boardEdgeX: number

@@ -3,8 +3,9 @@ import { type AnimationClip, type GameplayDefinitions, overWater, ZOMBIE_CLIPS, 
 import { type AnimationRandom, passedMark } from '@/shared/content/animation'
 import type { JsonObject } from '@/shared/protocol'
 import { boolean } from '@/shared/validate'
-import { PLANT_WIDTH, teamDirection, ZOMBIE_WIDTH, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
+import { PLANT_WIDTH, plantTeam, teamDirection, ZOMBIE_WIDTH, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
 import { vaultAttack } from '@/shared/content/hitRects'
+import type { Plant } from '../plants/Plant'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { TICKS_PER_SECOND, playZombie, stepZombie, zombieBody, zombiePace } from './animation'
@@ -20,6 +21,9 @@ const BLOCKED = { from: 0.6, to: 0.7, up: 30 }
 
 /** The potato mine's targeting (PlantTargeting.insetKey), and how much shorter it reaches for a pole vaulter (Plant::FindTargetZombie). */
 const MINE = 'pvz:mine', MINE_INSET = 40
+
+/** The squash's targeting, and how near its back a pole vaulter holding its pole must be for it (Plant::FindSquashTarget). */
+const SQUASH = 'pvz:squash', SQUASH_NEAR = 20
 
 export interface PoleVaulter {
     /** PHASE_POLEVAULTER_PRE_VAULT: it still holds its pole, running to the first plant in its way. */
@@ -106,9 +110,15 @@ export class PoleVaulter extends Zombie {
         return this.hasPole && this.frozenTicks === undefined
     }
 
-    /** Plant::FindTargetZombie: a potato mine passes it over while it holds its pole. */
-    evades(key: string): boolean {
-        return this.hasPole && key === MINE
+    /**
+     * Plant::FindTargetZombie: a potato mine passes it over while it holds its pole. Plant::FindSquashTarget: so does a
+     * squash, until it is within SQUASH_NEAR of the squash's back, or past it.
+     */
+    evades(key: string, plant: Plant): boolean {
+        if (!this.hasPole) return false
+        if (key !== SQUASH) return key === MINE
+        const body = zombieFacingRect(this.definition.body, zombieTeam(this)), left = Math.trunc(this.position.x) + body.x, x = Math.trunc(plant.position.x)
+        return teamDirection(plantTeam(plant)) > 0 ? left >= x + SQUASH_NEAR : left + body.width <= x + PLANT_WIDTH - SQUASH_NEAR
     }
 
     targetingInset(key: string): number {

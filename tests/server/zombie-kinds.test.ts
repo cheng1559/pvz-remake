@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { parseGameplayDefinitions } from '@/shared/content/gameplay'
+import { PlantRegistry } from '@/server/plants/PlantRegistry'
 import { PoleVaulter } from '@/server/zombies/PoleVaulter'
 import { FlagZombie } from '@/server/zombies/FlagZombie'
 import { World } from '@/server/state/World'
@@ -73,7 +74,8 @@ test("a Mod's kind extends a base one, takes its fields and answers what only it
 test("a pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and a potato mine passes it over", () => {
     const factory = new ZombieRegistry().factory(definitions)
     const vaulter = factory.create('pvz:pole_vaulter') as PoleVaulter
-    const asked = () => [vaulter.dodgesBite(), vaulter.evades('pvz:mine'), vaulter.evades('pvz:other')]
+    const mine = new PlantRegistry().factory(definitions).create('pvz:potatomine')
+    const asked = () => [vaulter.dodgesBite(), vaulter.evades('pvz:mine', mine), vaulter.evades('pvz:other', mine)]
     assert.deepEqual(asked(), [true, true, false])
     vaulter.frozenTicks = 10
     assert.deepEqual(asked(), [false, true, false], 'a chomper bites one standing frozen')
@@ -86,7 +88,7 @@ test("a pole vaulter holding its pole slips from a chomper's bite unless it stan
     vaulter.hasPole = true
     assert.deepEqual(insets(vaulter), [40, 0])
     const plain = factory.create('pvz:normal')
-    assert.deepEqual([plain.dodgesBite(), plain.evades('pvz:mine'), ...insets(plain)], [false, false, 0, 0])
+    assert.deepEqual([plain.dodgesBite(), plain.evades('pvz:mine', mine), ...insets(plain)], [false, false, 0, 0])
     const own = (more: object) => () => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, 'pvz:pole_vaulter': { ...source.zombies['pvz:pole_vaulter'], ...more } } })
     const source = readGameplaySource('definitions') as { zombies: Record<string, { vault?: object }> }
     assert.throws(own({ targetingInsets: { 'pvz:mine': 40 } }), /targetingInsets is not supported/)

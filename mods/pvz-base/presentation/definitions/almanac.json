@@ -16,6 +16,7 @@
   "pvz:iceshroom": {"ground": "night"},
   "pvz:doomshroom": {"ground": "night"},
   "pvz:lilypad": {"ground": "pool"},
+  "pvz:squash": {"ground": "day"},
   "pvz:threepeater": {"ground": "day"},
   "pvz:jalapeno": {"ground": "day"},
   "pvz:spikeweed": {"ground": "day"},

@@ -1,4 +1,4 @@
-import type { SystemContext, World } from '@/server/state/World'
+import type { EntityRemover, SystemContext, World } from '@/server/state/World'
 import type { GameplayDefinitions, PlantDefinition } from '@/shared/content/gameplay'
 import { animateCurve } from '@/shared/content/animation'
 import { plantFacingRect, plantTeam } from '@/shared/content/teams'
@@ -57,6 +57,13 @@ export class PotatoMine extends Plant {
     /** Rising out of the ground, no ice holds it. */
     keptFromIce(): boolean {
         return super.keptFromIce() || this.phase === 'rising'
+    }
+
+    /** Plant::Squish: rising or risen, it goes off at once. */
+    squished(world: World, remover: EntityRemover): boolean {
+        if (this.phase === 'arming') return false
+        detonatePlant(world, this.definitions, this.id, this.mine.explosion, remover)
+        return true
     }
 
     act({ world, commands }: SystemContext): void {

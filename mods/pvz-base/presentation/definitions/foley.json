@@ -23,6 +23,8 @@
   "pvz:juicy": {"pitchRange": 2},
   "pvz:firepea": {"pitchRange": 10},
   "pvz:ignite": {"pitchRange": 5, "variants": ["pvz:ignite", "pvz:ignite", "pvz:ignite", "pvz:ignite2"]},
+  "pvz:squash_hmm": {"pitchRange": 2, "variants": ["pvz:squash_hmm", "pvz:squash_hmm", "pvz:squash_hmm2"]},
+  "pvz:gargantuar_thump": {"pitchRange": 2},
   "pvz:shovel": {"pitchRange": 5},
   "pvz:plantgrow": {"pitchRange": -2},
   "pvz:newspaper_rarrgh": {"variants": ["pvz:newspaper_rarrgh", "pvz:newspaper_rarrgh2", "pvz:newspaper_rarrgh2"]},

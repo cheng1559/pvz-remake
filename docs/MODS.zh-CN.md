@@ -368,7 +368,7 @@ my-mod/
 
 - 当敌对僵尸的身体进入以植物左上角加 `center` 为中心、半径 `radius` 的范围，且相距不超过 `rowRange` 行时，植物依次经历四个状态：`calm`、`lowering`（`lowerTicks`）、`scared` 和 `raising`（`raiseTicks` 区间）。
 - 不在 `calm` 状态时不射击。回到 `calm` 后，要等待一个完整间隔（`cadenceTicks.max`）才会射击。
-- 不能与引信、地雷、大嘴花、地刺、火炬、咬咬碑或生长能力同时编写。
+- 不能与引信、地雷、大嘴花、窝瓜、地刺、火炬、咬咬碑或生长能力同时编写。
 
 #### 引信
 
@@ -434,6 +434,14 @@ my-mod/
 #### 溅射
 
 子弹的 `splash: { rows, width?, most }` 对命中处够得着的其他敌对目标各造成三分之一的伤害（`Projectile::DoSplashDamage`）。范围为上下各 `rows` 行，宽度为判定框的宽度；写了 `width` 时，从后缘起算这么宽。总和不超过子弹伤害的 `most` 倍，每个最少 1。直接命中的和溅射到的，盾牌和它后面的部分都各受全额。西瓜为 `{ "rows": 1, "most": 7 }`，火焰豌豆为 `{ "rows": 0, "width": 100, "most": 1 }`。
+
+#### 窝瓜
+
+`squash` 类型的植物有 `squash: { attack, damage, reach, targeting, lookTicks, crouchTicks, riseTicks, hoverTicks, fallTicks, hitTicks, restTicks }`：目标离 `attack` 框不超过 `reach`（正在啃食的僵尸再加 `targeting.eatingExtraRange`）时，它张望、蓄力，然后扑上去。
+
+- `hoverTicks` 是 `riseTicks` 的最后一段，停在落点上方。在 `fallTicks` 的第 `hitTicks` 步，`attack` 框压住的各受 `damage`，之后躺 `restTicks`。
+- 僵尸的 `squash: { behind?, margin? }`：在攻击框后面多远以内窝瓜仍会扑向它（撑杆僵尸和橄榄球僵尸为 60），以及离攻击框多远以内仍会被压到（橄榄球僵尸为 20）。
+- 动画的 `phases` 可以写 `look-back` 和 `look-ahead`（向后、向前张望）、`crouching`、`rising`、`falling` 和 `landed`。
 
 #### 火炬树桩
 
@@ -794,22 +802,22 @@ const regenerating = (Base) => class extends Base {
 
 #### 植物类型
 
-植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`spikeweed`、`torchwood`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
+植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`squash`、`spikeweed`、`torchwood`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
 
 - 每株植物都是其类的实例，位于世界的 `plants` 列表中，带有 `id` 和 `position`。它的字段原样保存：射手的下次射击时间 `readyAtTick`、大嘴花的阶段 `phase` 等都是类的字段。
-- 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
+- 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`airborne` 表示在空中（跳起的窝瓜，照常行动和播放动画），`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
 - 自定义类继承 `server/plants/Plant` 中的 `Plant` 或基础游戏的某个类，并覆写要改变的方法：`attack`（射击）、`produce`（生产）、`act`（自身能力）、`roll`（滚动）。射手的 `rows(world)` 是它寻找目标并射击的行，不覆写时只有本行；每一行的子弹发射时都带着这个 `row`，怎么飞过去由运动方式决定。`firingLayers(world)` 是播放射击片段的图层。
-- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制；`blocksVault()` 返回 `true` 时，跳过它的撑杆僵尸会被它挡下；`troddenOn(world)` 返回 `true` 时，僵尸从它上面走过，不啃也不跳，敌对的大嘴花也不咬它。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
+- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制；`blocksVault()` 返回 `true` 时，跳过它的撑杆僵尸会被它挡下；`troddenOn(world)` 返回 `true` 时，僵尸从它上面走过，不啃也不跳，敌对的大嘴花也不咬它；`squished(world, remover)` 返回 `true` 时，它被压（窝瓜）时做了自己的事，不会被压扁。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
 - 用 `registry.plants.register(assets.id, kind, Class)` 注册，然后在植物定义中写上 `kind`。
 - 种下时先运行 `start(random, tick)`（抽取初始等待等随机值）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn` 从存档中读回它们。
 - `snapshotOwn(tick?)` 返回给客户端的内容出现在快照的 `own` 中，客户端视图用 `this.own(plant, field, validate)` 读取。
-- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`spikes`、`torch`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
+- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`squash`、`spikes`、`torch`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
 
 #### 僵尸类型
 
 僵尸按玩法定义的 `kind` 区分（默认为 `zombie`；基础游戏另有 `flag`、`polevaulter`、`newspaper` 和 `dancer`）。它与表现定义的 `view` 一一对应：服务端的一个类对应客户端的一个视图类（`Zombie` 与 `ZombieView`、`PoleVaulter` 与 `PoleVaulterView` ……）。
 
-- 自定义类继承 `server/zombies/Zombie` 中的 `Zombie` 或基础游戏的某个类（如 `host.get('server/zombies/PoleVaulter').PoleVaulter`），并覆写要改变的方法。例如 `dodgesBite()` 返回 `true` 时大嘴花会咬空；`evades(key)` 返回 `true` 时，以 `key` 为瞄准键的植物（植物的 `targeting.insetKey`，如土豆地雷的 `pvz:mine`）不会选中它。`targetingInset(key)` 返回这些植物对它的攻击范围缩短多少。撑杆僵尸对土豆地雷两样都有：持杆时不会被选中，范围始终缩短 40。
+- 自定义类继承 `server/zombies/Zombie` 中的 `Zombie` 或基础游戏的某个类（如 `host.get('server/zombies/PoleVaulter').PoleVaulter`），并覆写要改变的方法。例如 `dodgesBite()` 返回 `true` 时大嘴花会咬空；`evades(key, plant)` 返回 `true` 时，以 `key` 为瞄准键的植物 `plant`（它的 `targeting.insetKey`，如土豆地雷的 `pvz:mine`）不会选中它。`targetingInset(key)` 返回这些植物对它的攻击范围缩短多少。撑杆僵尸对土豆地雷两样都有：持杆时不会被选中，范围始终缩短 40。持杆时窝瓜（`pvz:squash`）也不选它，贴近了才选。
 - 用 `registry.zombies.register(assets.id, kind, Class)` 注册，然后在僵尸定义中写上 `kind`。
 - 要向客户端展示自己的内容，覆写 `snapshotOwn()` 返回一个 JSON 对象。它出现在快照的 `own` 中，客户端对应的视图类用 `this.own(zombie, field, validate)` 读取。
 - 每个僵尸都是其类的实例，位于世界的 `zombies` 列表中。实例的字段原样保存，因此只能是普通数据（引用其他僵尸时使用其实体 id）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn(fields, name)` 从存档中读回：取出并校验自己的字段，把其余字段交给 `super.restoreOwn`。

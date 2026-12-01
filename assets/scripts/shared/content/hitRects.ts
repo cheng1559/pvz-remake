@@ -16,11 +16,11 @@ export function plantRectAt(rect: Rect, team: Team, x: number, y: number): Rect 
 
 /**
  * Plant::GetPlantAttackRect's rect, as high as the plant's body, before how it faces and where it stands: its
- * `chomper`, `mine`, `spikes`, `torch` or `bowling` attack, or a shooter's `range` from where its reach begins, its body's width in
+ * `chomper`, `mine`, `squash`, `spikes`, `torch` or `bowling` attack, or a shooter's `range` from where its reach begins, its body's width in
  * (shooterFront). None for a plant without one.
  */
 export function plantAttack(definition: PlantDefinition): Rect | undefined {
-    const { body } = definition, attack = definition.chomper?.attack ?? definition.mine?.attack ?? definition.spikes?.attack ?? definition.torch?.attack ?? definition.bowling?.attack
+    const { body } = definition, attack = definition.chomper?.attack ?? definition.mine?.attack ?? definition.squash?.attack ?? definition.spikes?.attack ?? definition.torch?.attack ?? definition.bowling?.attack
     if (attack) return { x: attack.x, width: attack.width, y: body.y, height: body.height }
     const range = definition.shooter?.range
     return range === undefined ? undefined : { x: body.width, width: range, y: body.y, height: body.height }

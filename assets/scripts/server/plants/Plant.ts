@@ -1,4 +1,4 @@
-import { defineResource, type EntityId, type Position, type SystemContext, type World } from '@/server/state/World'
+import { defineResource, type EntityId, type EntityRemover, type Position, type SystemContext, type World } from '@/server/state/World'
 import { PLANT_WAKE_TICKS, type PlantState } from '@/shared/content/plantKinds'
 import type { GameplayDefinitions, ModField, PlantDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, type LayerState, pacedLayers } from '@/shared/content/animation'
@@ -13,7 +13,7 @@ import { isPlantAsleep } from './sleep'
 /** What any plant is: the fields of every plant, which its save and its snapshot have; its kind's own go beside them. */
 export interface PlantFields {
     typeId: string
-    /** What it is in, whatever its kind (PLANT_STATES): in play, or mowed down and being squashed (`mowered`). */
+    /** What it is in, whatever its kind (PLANT_STATES): in play, in the air (`airborne`), or mowed down and being squashed (`mowered`). */
     state: PlantState
     /** Mowed down (state `mowered`): how far its squashing is (the mower's driver, MOWERED_CLIP), tipped left for a mower running left. */
     mowered?: { squash: LayerState, left?: true }
@@ -58,7 +58,7 @@ export type SavedPlant = PlantFields & { readonly [own: string]: unknown }
  * A type's own definition fields, each taken by the kinds that say so (`config`): a shooter's `shooter`, ..., and a Mod
  * kind's, named by a qualified ID of its namespace (ModField).
  */
-export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'fire' | 'mine' | 'chomper' | 'spikes' | 'torch' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
+export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'fire' | 'mine' | 'chomper' | 'squash' | 'spikes' | 'torch' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
 
 /** Each plant's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Plant, { definition: PlantDefinition, definitions: GameplayDefinitions }>()
@@ -129,7 +129,7 @@ export class Plant {
         if (ticks) this.inedibleTicks = ticks
     }
 
-    /** In play: what is on the lawn takes it for a plant, as it does not one mowed down (Plant::NotOnGround; lawn.plantsInPlay). */
+    /** In play: what is on the lawn takes it for a plant, as it does not one in the air or mowed down (Plant::NotOnGround; lawn.plantsInPlay). */
     get inPlay(): boolean {
         return this.state === 'idle'
     }
@@ -242,6 +242,14 @@ export class Plant {
         return false
     }
 
+    /**
+     * Plant::Squish: something comes down on it (squishPlant). What its kind does then, in place of being crushed, true if
+     * it does: a lit cherry bomb or a risen potato mine goes off, and a squash that has found something takes no harm.
+     */
+    squished(_world: World, _remover: EntityRemover): boolean {
+        return false
+    }
+
     /** It mind-controls what eats it now (the hypno-shroom awake): its eater comes over to its side (mindControl). */
     mindControls(_world: World): boolean {
         return false
@@ -291,9 +299,9 @@ export class Plant {
         return undefined
     }
 
-    /** Whether the level can run it as it was saved. */
+    /** Whether the level can run it as it was saved: none is in the air. */
     validSaved(): boolean {
-        return true
+        return this.state !== 'airborne'
     }
 }
 

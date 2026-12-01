@@ -2,7 +2,7 @@ import type { GameSystem, World } from '@/server/state/World'
 import { CHILLED_ANIMATION_FACTOR } from '@/shared/content/animation'
 import { LevelStateResource } from '../state/resources'
 import type { Plant } from './Plant'
-import { plantsInPlay } from '../level/lawn'
+import { livePlants } from '../level/lawn'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { meltIce } from '../combat/ice'
 import { plantCanBeChilled } from '../combat/cold'
@@ -39,7 +39,7 @@ export function createPlantChillSystem(): GameSystem {
         run({ world }) {
             const level = world.resources.get(LevelStateResource)
             if (level.result === 'lost' || level.paused) return
-            for (const plant of plantsInPlay(world)) {
+            for (const plant of livePlants(world)) {
                 if (!plant.chilledTicks && plant.frozenTicks === undefined) continue
                 meltIce(world, plant)
                 if (plant.chilledTicks) plant.chilledTicks--

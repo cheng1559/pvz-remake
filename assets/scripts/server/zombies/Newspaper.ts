@@ -64,6 +64,11 @@ export class Newspaper extends Zombie {
         return true
     }
 
+    /** Zombie::ZombieNotWalking: gasping, it stands. */
+    walks(): boolean {
+        return this.gaspTicks === 0
+    }
+
     /** Losing its paper enrages it: it gasps, standing, whatever it was doing. */
     shieldDropped(random: AnimationRandom): void {
         this.gaspTicks = this.enrage.pauseTicks

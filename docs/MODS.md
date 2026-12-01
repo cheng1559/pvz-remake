@@ -366,7 +366,7 @@ The `scaredyshroom` kind is a shooter with a `fright` ability as well (`Plant::U
 
 - When a hostile zombie's body comes within `radius` of the plant's top-left corner plus `center`, no more than `rowRange` rows away, the plant goes through four states in turn: `calm`, `lowering` (`lowerTicks`), `scared` and `raising` (a `raiseTicks` range).
 - It does not shoot outside `calm`. Once back in `calm`, it waits a whole cadence (`cadenceTicks.max`) before shooting.
-- It cannot be written together with a fuse, mine, chomper, spikes, torch, grave buster or growth ability.
+- It cannot be written together with a fuse, mine, chomper, squash, spikes, torch, grave buster or growth ability.
 
 #### Fuses
 
@@ -432,6 +432,14 @@ A projectile's range limit, `lifetimeTicks`, is written in the projectile defini
 #### Splash
 
 A projectile's `splash: { rows, width?, most }` takes a third of its damage off what else of the other side it reaches where it hits (`Projectile::DoSplashDamage`). It goes `rows` rows either side, as wide as the hitbox, or `width` from its back on. In all it comes to no more than `most` times the projectile's damage, and to no less than 1 each. What it hits and what it reaches take it on a shield and behind it both. A melon's is `{ "rows": 1, "most": 7 }`, a fire pea's `{ "rows": 0, "width": 100, "most": 1 }`.
+
+#### Squash
+
+A plant of the kind `squash` has `squash: { attack, damage, reach, targeting, lookTicks, crouchTicks, riseTicks, hoverTicks, fallTicks, hitTicks, restTicks }`: what comes within `reach` of its `attack` rect, `targeting.eatingExtraRange` more for a zombie eating, it looks at, crouches and leaps on.
+
+- `hoverTicks` are the last of `riseTicks`, up over where it comes down. It crushes what its `attack` rect is over for `damage`, `hitTicks` into `fallTicks`, and lies there for `restTicks`.
+- A zombie's `squash: { behind?, margin? }` is how far behind the attack rect a squash still leaps on it (the pole vaulter's and the Football Zombie's 60), and how far off it the squash crushes it still (the Football Zombie's 20).
+- The animation's `phases` may name `look-back` and `look-ahead` (it looks behind it or ahead), `crouching`, `rising`, `falling` and `landed`.
 
 #### Torchwood
 
@@ -792,22 +800,22 @@ const regenerating = (Base) => class extends Base {
 
 #### Plant kinds
 
-Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `torchwood`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
+Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `spikeweed`, `torchwood`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
 
 - Each plant is an instance of its class, in the world's `plants` list, with an `id` and a `position`. Its fields are saved as they are: a shooter's next shot time `readyAtTick`, a Chomper's stage `phase` and so on are all fields of the class.
-- The state every plant has is `state` (`PLANT_STATES` in `shared/content/plantKinds.ts`): `idle` is on the lawn, and `mowered` has been crushed by a lawn mower and stays in the list until the crush animation finishes. A plant not in play does not count as a plant; take plants in play with `plantsInPlay(world)` / `plantInPlay(world, id)` from `server/level/lawn` (the opposite of the original's `Plant::NotOnGround`).
+- The state every plant has is `state` (`PLANT_STATES` in `shared/content/plantKinds.ts`): `idle` is on the lawn, `airborne` is in the air (a Squash in its leap: it still acts and is animated), and `mowered` has been crushed by a lawn mower and stays in the list until the crush animation finishes. A plant not in play does not count as a plant; take plants in play with `plantsInPlay(world)` / `plantInPlay(world, id)` from `server/level/lawn` (the opposite of the original's `Plant::NotOnGround`).
 - A custom class extends `Plant` from `server/plants/Plant` or one of the base game's classes, and overrides the methods it changes: `attack` (shooting), `produce` (producing), `act` (its own ability), `roll` (rolling). A shooter's `rows(world)` are the rows it looks along and shoots, its own unless overridden: each row's shot is launched with that `row`, and how it gets there is its motion's. Its `firingLayers(world)` are the layers that play their firing clips.
-- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it; when `troddenOn(world)` returns `true`, zombies walk over it, neither biting nor vaulting over it, and a hostile Chomper does not bite it. `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
+- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it; when `troddenOn(world)` returns `true`, zombies walk over it, neither biting nor vaulting over it, and a hostile Chomper does not bite it; when `squished(world, remover)` returns `true`, it has done something of its own in place of being crushed by what came down on it (a Squash). `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
 - Register it with `registry.plants.register(assets.id, kind, Class)`, then write `kind` in the plant definition.
 - When it is planted, `start(random, tick)` runs first (drawing the initial wait and other random values). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn` to read them back from the save.
 - What `snapshotOwn(tick?)` returns for the client appears in the snapshot's `own`, and the client view reads it with `this.own(plant, field, validate)`.
-- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `fire`, `mine`, `chomper`, `spikes`, `torch`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
+- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `fire`, `mine`, `chomper`, `squash`, `spikes`, `torch`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
 
 #### Zombie kinds
 
 Zombies are divided by the gameplay definition's `kind` (`zombie` by default; the base game also has `flag`, `polevaulter`, `newspaper` and `dancer`). It matches the presentation definition's `view` one to one: one class on the server to one view class on the client (`Zombie` and `ZombieView`, `PoleVaulter` and `PoleVaulterView`, ...).
 
-- A custom class extends `Zombie` from `server/zombies/Zombie` or one of the base game's classes (such as `host.get('server/zombies/PoleVaulter').PoleVaulter`) and overrides the methods it changes. For example, when `dodgesBite()` returns `true` a Chomper's bite misses, and when `evades(key)` returns `true` plants targeting with the key `key` (the plant's `targeting.insetKey`, such as the Potato Mine's `pvz:mine`) do not choose it. `targetingInset(key)` is how much less far they reach for it. The pole vaulter answers both for the Potato Mine: passed over while it holds its pole, and 40 less far always.
+- A custom class extends `Zombie` from `server/zombies/Zombie` or one of the base game's classes (such as `host.get('server/zombies/PoleVaulter').PoleVaulter`) and overrides the methods it changes. For example, when `dodgesBite()` returns `true` a Chomper's bite misses, and when `evades(key, plant)` returns `true` the plant `plant`, targeting with the key `key` (its `targeting.insetKey`, such as the Potato Mine's `pvz:mine`), does not choose it. `targetingInset(key)` is how much less far they reach for it. The pole vaulter answers both for the Potato Mine: passed over while it holds its pole, and 40 less far always. Holding it, it is passed over by a Squash too (`pvz:squash`), until it is close.
 - Register it with `registry.zombies.register(assets.id, kind, Class)`, then write `kind` in the zombie definition.
 - To show the client something of its own, override `snapshotOwn()` to return a JSON object. It appears in the snapshot's `own`, and the client's matching view class reads it with `this.own(zombie, field, validate)`.
 - Each zombie is an instance of its class, in the world's `zombies` list. The instance's fields are saved as they are, so they can only be plain data (refer to another zombie by its entity id). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn(fields, name)` to read them back from the save, taking and validating its own and passing the rest to `super.restoreOwn`.

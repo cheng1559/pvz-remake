@@ -409,6 +409,28 @@
       "blink": {"clip": "blink"}
     }
   },
+  "pvz:squash": {
+    "kind": "squash",
+    "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "squash": {
+      "attack": {"x": 20, "y": 0, "width": 45, "height": 80}, "damage": 1800,
+      "reach": 70, "targeting": {"eatingExtraRange": 40, "insetKey": "pvz:squash"},
+      "lookTicks": 80, "crouchTicks": 45, "riseTicks": 50, "hoverTicks": 20, "fallTicks": 10, "hitTicks": 5, "restTicks": 100
+    },
+    "animation": {
+      "clips": {
+        "idle": {"frames": 19, "fps": [10, 15]},
+        "lookLeft": {"frames": 6, "fps": 24, "hold": true},
+        "lookRight": {"frames": 6, "fps": 24, "hold": true},
+        "jumpUp": {"frames": 15, "fps": 24, "hold": true},
+        "jumpDown": {"frames": 8, "fps": 60, "hold": true},
+        "blink": {"frames": 5, "fps": 15, "once": true}
+      },
+      "layers": {"body": "idle"},
+      "phases": {"look-back": {"body": "lookLeft"}, "look-ahead": {"body": "lookRight"}, "crouching": {"body": "jumpUp"}, "falling": {"body": "jumpDown"}},
+      "blink": {"clip": "blink"}
+    }
+  },
   "pvz:torchwood": {
     "kind": "torchwood",
     "unchillable": true,

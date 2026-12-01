@@ -306,6 +306,22 @@
     "pointerOffsetY": -15,
     "scale": 1
   },
+  "pvz:squash": {
+    "visual": {"nameKey": "SQUASH"},
+    "view": "squash",
+    "packet": {"placement": {"scale": 0.4, "offsetX": 8.0, "offsetY": 12.0}},
+    "parts": {"eyes": ["anim_eye"]},
+    "clips": {
+      "idle": {"reanimId": "pvz:squash", "x": 0, "y": 0},
+      "lookLeft": {"reanimId": "pvz:squash_lookleft", "x": 0, "y": 0, "blend": 0.1},
+      "lookRight": {"reanimId": "pvz:squash_lookright", "x": 0, "y": 0, "blend": 0.1},
+      "jumpUp": {"reanimId": "pvz:squash_jumpup", "x": 0, "y": 0},
+      "jumpDown": {"reanimId": "pvz:squash_jumpdown", "x": 0, "y": 0, "blend": 0},
+      "blink": {"reanimId": "pvz:squash_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -56},
+    "scale": 1
+  },
   "pvz:torchwood": {
     "visual": {"nameKey": "TORCHWOOD"},
     "view": "torchwood",

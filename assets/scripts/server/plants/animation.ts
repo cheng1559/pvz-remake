@@ -4,7 +4,7 @@ import { type AnimationRandom, framePosition, playLayers, startLayer } from '@/s
 import { blinkPhaseStarted, endBlink, startPlantLayers, stepPlantAnimation } from '@/shared/content/plantAnimation'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import type { Plant } from './Plant'
-import { plantsInPlay } from '../level/lawn'
+import { livePlants } from '../level/lawn'
 import { plantPace, plantSkipsTick } from './chill'
 
 /**
@@ -80,7 +80,7 @@ export function createPlantAnimationSystem(definitions: GameplayDefinitions): Ga
             const level = world.resources.get(LevelStateResource)
             if (level.result === 'lost' || level.paused) return
             const random = world.resources.get(RandomResource)
-            for (const plant of plantsInPlay(world)) {
+            for (const plant of livePlants(world)) {
                 const definition = definitions.plants[plant.typeId], animation = definition.animation
                 if (!animation || !plant.animations) continue
                 stepPlantAnimation(animation, plant, random, {

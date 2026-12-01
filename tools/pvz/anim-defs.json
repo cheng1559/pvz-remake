@@ -410,12 +410,22 @@
         "anim_lookright",
         "anim_jumpup",
         "anim_jumpdown"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:squash",
+        "anim_lookleft": "pvz:squash_lookleft",
+        "anim_lookright": "pvz:squash_lookright",
+        "anim_jumpup": "pvz:squash_jumpup",
+        "anim_jumpdown": "pvz:squash_jumpdown"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:squash_blink"
+      }
     }
   },
   "threepeater": {

@@ -89,6 +89,7 @@
   },
   "pvz:pole_vaulter": {
     "kind": "polevaulter",
+    "squash": {"behind": 60},
     "unfreezable": ["airborne"],
     "facingRightOffsetX": 20.29,
     "wave": {"points": 2, "weight": 2000, "firstWave": 5},
@@ -178,6 +179,7 @@
     "walk2Chance": 0.5
   },
   "pvz:football": {
+    "squash": {"behind": 60, "margin": 20},
     "facingRightOffsetX": 16.97,
     "wave": {"points": 7, "weight": 2000, "firstWave": 5},
     "maxHealth": 270,

@@ -242,7 +242,7 @@ flowchart LR
 - **触发**：僵尸碰到它时，`Mower.setOff`（`LawnMower::StartMower`）将它从所在行移除，并在原位置发射一个该定义的子弹。这个子弹是一个 `MowingProjectile`（`projectiles/MowingProjectile.ts`，子弹类型为 `mowing`），拥有自己的实体。
 - **行进**：子弹系统在其他子弹之后移动它（`Board::UpdateGameObjects` 最后更新小推车）。它碾过僵尸和植物，并在碾压时减速（`chompCounter`）。移动之后执行 `ride`：`MowingProjectile` 在水上沉下去（`mowerSunk`）。
 - **泳池清洁车**：`PoolCleaner`（`projectiles/PoolCleaner.ts`，类型 `poolcleaner`）继承它，会下水（`waterHeight`、`sunk`，`mowerSplashed`），并把碰到的东西吸走（`suckTicks`，`mowerSucked`）。
-- **被碾的植物**：被它碾过的植物以 `mowered` 状态（`state`）留在世界的 `plants` 中，直到压扁动画播完。它已不在场上，`level/lawn.ts` 中的 `plantsInPlay` 会跳过它。
+- **被碾的植物**：被它碾过的植物以 `mowered` 状态（`state`）留在世界的 `plants` 中，直到压扁动画播完。它已不在场上，`level/lawn.ts` 中的 `plantsInPlay` 会跳过它。空中的植物（`airborne`，跳起的窝瓜）也会被跳过，但它照常行动和播放动画（`livePlants`）。
 
 两者不是同一个类：等待中的小推车不是子弹，行进中的小推车也不是 `Mower`。
 
@@ -468,6 +468,7 @@ flowchart LR
 | `jalapeno` | `Jalapeno`（继承 `FusePlant`） | 火爆辣椒 |
 | `potatomine` | `PotatoMine` | 土豆地雷 |
 | `chomper` | `Chomper` | 大嘴花 |
+| `squash` | `Squash` | 窝瓜 |
 | `spikeweed` | `Spikeweed` | 地刺 |
 | `torchwood` | `Torchwood` | 火炬树桩 |
 | `gravebuster` | `GraveBuster` | 咬咬碑 |
@@ -487,6 +488,7 @@ flowchart LR
 | `fire` | `fuse` 两者都不写时，由种类决定烧哪里（`Jalapeno.burns`）：火爆辣椒烧自己那一行，伤害 1800。 |
 | `mine` | 土豆地雷：1500 个逻辑步后出土，出土过程 106 步，爆炸伤害 1800，不留尸体。 |
 | `chomper` | 大嘴花：咬合 70 个逻辑步，之后消化 4000 个逻辑步。 |
+| `squash` | 窝瓜：对靠近的目标张望、蓄力，然后扑上去，落点上的各造成 1800 伤害。 |
 | `spikes` | 地刺：一次攻击 100 个逻辑步，第 25 步对踩在上面的各造成 20 伤害。 |
 | `torch` | 火炬树桩：被它的火焰点燃的子弹变成另一种子弹（`lit`）。 |
 | `graveBuster` | 咬咬碑。 |
@@ -550,7 +552,7 @@ flowchart LR
 | 如何停止啃食、如何行走、如何走进房子 | `stopEating`、`walks`、`intoHouse` | |
 | 失去头部、倒地或被碾压时放下什么 | `dropCarried` | 旗子僵尸的旗子，即它的 `flag` 动画层（`Zombie::DropFlag`）。 |
 | 失去护盾和被迷糊菇控制时会怎样 | `shieldDropped`、`changedSides` | |
-| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。 |
+| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。窝瓜（`pvz:squash`）贴近了才选持杆的撑杆僵尸。 |
 | 自己展示和保存什么 | `snapshot`、`validSaved` | |
 
 只有某类型才向客户端展示的内容放在快照的 `own` 中（`snapshotOwn`）。共享快照只检查它是一个对象，由该类型的视图读取并检查（`ZombieView.own`）。因此共享协议不包含任何类型的专有字段，它们只由对应的服务端类和客户端视图类共享。
@@ -690,6 +692,7 @@ flowchart LR
 | `WallNutView` | 裂纹 |
 | `TallNutView` | 裂开时掉渣的位置 |
 | `GraveBusterView` | 下沉 |
+| `SquashView` | 跳起时画在子弹层（`drawnLayer`），影子留在地面（`shadowDrop`），以及张望和落地（`looked`、`landed`） |
 | `SpikeweedView` | 在各格画得多低，以及攻击的声音 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |

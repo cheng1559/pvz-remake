@@ -6,10 +6,16 @@ import type { Plant } from '../plants/Plant'
 
 /**
  * The plants in play (Plant.inPlay), in slot order (EntityList): what the lawn takes for its plants, every system but
- * the squashing of a mowed one and what is saved or shown of all of them (World.plants).
+ * what each does of its own (livePlants), the squashing of a mowed one and what is saved or shown of all of them
+ * (World.plants).
  */
 export function* plantsInPlay(world: World): Generator<Plant> {
     for (const plant of world.plants) if (plant.inPlay) yield plant
+}
+
+/** The plants that still do what they do and are animated: those in play, and one in the air. */
+export function* livePlants(world: World): Generator<Plant> {
+    for (const plant of world.plants) if (plant.inPlay || plant.state === 'airborne') yield plant
 }
 
 /** The plant of `id` while it is in play. */

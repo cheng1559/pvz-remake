@@ -24,6 +24,11 @@ export type ChomperPhase = 'ready' | 'biting' | 'got-one' | 'missed' | 'digestin
 
 export const CHOMPER_PHASES: readonly ChomperPhase[] = ['ready', 'biting', 'got-one', 'missed', 'digesting', 'swallowing']
 
+/** The squash's leap (Plant::UpdateSquash): it looks behind it or ahead, having found something, crouches, rises, falls and lies there. */
+export type SquashPhase = 'waiting' | 'look-back' | 'look-ahead' | 'crouching' | 'rising' | 'falling' | 'landed'
+
+export const SQUASH_PHASES: readonly SquashPhase[] = ['waiting', 'look-back', 'look-ahead', 'crouching', 'rising', 'falling', 'landed']
+
 /** The grave buster's meal (Plant::UpdateGraveBuster). */
 export type GraveBusterPhase = 'landing' | 'eating'
 
@@ -47,6 +52,7 @@ export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
     jalapeno: ['fuse'],
     potatomine: POTATO_MINE_PHASES,
     chomper: CHOMPER_PHASES,
+    squash: SQUASH_PHASES,
     spikeweed: ['attacking'],
     torchwood: [],
     gravebuster: GRAVE_BUSTER_PHASES,
@@ -57,12 +63,13 @@ export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
- * What any plant is in, whatever its kind (Plant.state): in play (`idle`), or crushed by a mower and squashed until it
- * is gone (`mowered`), when nothing on the lawn takes it for a plant (the original's Plant::NotOnGround).
+ * What any plant is in, whatever its kind (Plant.state): in play (`idle`); or, when nothing on the lawn takes it for a
+ * plant (the original's Plant::NotOnGround), in the air (`airborne`, a squash in its leap), or crushed by a mower and
+ * squashed until it is gone (`mowered`).
  */
-export type PlantState = 'idle' | 'mowered'
+export type PlantState = 'idle' | 'airborne' | 'mowered'
 
-export const PLANT_STATES: readonly PlantState[] = ['idle', 'mowered']
+export const PLANT_STATES: readonly PlantState[] = ['idle', 'airborne', 'mowered']
 
 /** A phase a plant's animation goes by (PLANT_KIND_PHASES). */
 export type PlantPhase = string

@@ -240,7 +240,7 @@ A row's lawn mower (the original's `LawnMower`) waits at its row's end until it 
 - **Setting off**: a zombie reaching it makes `Mower.setOff` (`LawnMower::StartMower`) take it off its row and launch a projectile of that type where it waited. That is a `MowingProjectile` (`projectiles/MowingProjectile.ts`, the projectile kind `mowing`) on an entity of its own.
 - **Running**: the projectile system moves it after the other projectiles (`Board::UpdateGameObjects` updates the lawn mowers last). It flattens zombies and plants and slows as it chews (`chompCounter`). Once moved, it rides on (`ride`): a `MowingProjectile` sinks over water (`mowerSunk`).
 - **The pool cleaner**: `PoolCleaner` (`projectiles/PoolCleaner.ts`, the kind `poolcleaner`) extends it. It goes through water (`waterHeight`, `sunk`; `mowerSplashed`) and sucks up what it meets (`suckTicks`; `mowerSucked`).
-- **Flattened plants**: a plant it flattens stays in the world's `plants` with the `state` `mowered` until its squash has played. It is out of play, and `plantsInPlay` in `level/lawn.ts` passes over it.
+- **Flattened plants**: a plant it flattens stays in the world's `plants` with the `state` `mowered` until its squash has played. It is out of play, and `plantsInPlay` in `level/lawn.ts` passes over it. It passes over a plant in the air (`airborne`, a Squash in its leap) as well, which still acts and is animated (`livePlants`).
 
 The two are not one class: a waiting mower is no projectile, and a running one no mower.
 
@@ -466,6 +466,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `jalapeno` | `Jalapeno` (extends `FusePlant`) | Jalapeno |
 | `potatomine` | `PotatoMine` | Potato Mine |
 | `chomper` | `Chomper` | Chomper |
+| `squash` | `Squash` | Squash |
 | `spikeweed` | `Spikeweed` | Spikeweed |
 | `torchwood` | `Torchwood` | Torchwood |
 | `gravebuster` | `GraveBuster` | Grave Buster |
@@ -485,6 +486,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 | `fire` | With a `fuse` of neither, it burns where its kind says (`Jalapeno.burns`): the Jalapeno's row, 1800. |
 | `mine` | The Potato Mine: up after 1500 ticks, risen in 106, an 1800 blast that leaves no body. |
 | `chomper` | The Chomper: a 70-tick bite, then 4000 ticks digesting. |
+| `squash` | The Squash: looks, crouches and leaps on what comes near, crushing all it lands on for 1800. |
 | `spikes` | The Spikeweed: 20 to all on it 25 ticks into an attack of 100. |
 | `torch` | The Torchwood: what its flame lights becomes another projectile (`lit`). |
 | `graveBuster` | The Grave Buster. |
@@ -548,7 +550,7 @@ The rest of the game asks the zombie what only its kind knows, knowing no kind:
 | How it stops eating, walks and walks into the house | `stopEating`, `walks`, `intoHouse` | |
 | What it lets go of as it loses its head, falls or is mowed | `dropCarried` | The flag zombie's flag, its `flag` layer (`Zombie::DropFlag`). |
 | What losing its shield and being mind-controlled do to it | `shieldDropped`, `changedSides` | |
-| What plants can do to it | `dodgesBite` (`Plant::UpdateChomper`), `evades` and `targetingInset` (by a targeting's key, `Plant::FindTargetZombie`) | A pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and is passed over by the potato mine's targeting (`pvz:mine`), which reaches 40 less far for it. |
+| What plants can do to it | `dodgesBite` (`Plant::UpdateChomper`), `evades` and `targetingInset` (by a targeting's key, `Plant::FindTargetZombie`) | A pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and is passed over by the potato mine's targeting (`pvz:mine`), which reaches 40 less far for it. A Squash passes it over until it is close (`pvz:squash`). |
 | What it shows and saves of its own | `snapshot`, `validSaved` | |
 
 What only its kind shows the client goes in its snapshot's `own` (`snapshotOwn`). The shared snapshot checks it only as an object, and the kind's view reads and checks it (`ZombieView.own`). The shared protocol therefore names no kind's fields: each server class and its client view class share them.
@@ -688,6 +690,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `WallNutView` | The cracks |
 | `TallNutView` | Where it crumbles as it cracks |
 | `GraveBusterView` | The sinking |
+| `SquashView` | In its leap drawn among the projectiles (`drawnLayer`) with its shadow on the ground (`shadowDrop`), and its looking and landing (`looked`, `landed`) |
 | `SpikeweedView` | How low it lies in each cell, and its attack's sound |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |

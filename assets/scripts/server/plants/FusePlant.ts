@@ -67,6 +67,13 @@ export class FusePlant extends Plant {
         return !this.asleep(world)
     }
 
+    /** Plant::Squish: awake, it goes off at once. */
+    squished(world: World, remover: EntityRemover): boolean {
+        if (this.asleep(world)) return false
+        this.goOff(world, remover)
+        return true
+    }
+
     act({ world, commands }: SystemContext): void {
         // Woken with its fuse unlit, it lights it as it first acts, and it burns from then (Plant::Update counts the
         // special down after UpdateDoomShroom lights it).

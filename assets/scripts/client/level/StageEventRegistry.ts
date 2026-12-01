@@ -8,6 +8,7 @@ import { PotatoMineView } from '@/client/plants/PotatoMineView'
 import { ProducerView } from '@/client/plants/ProducerView'
 import { ShooterView } from '@/client/plants/ShooterView'
 import { SpikeweedView } from '@/client/plants/SpikeweedView'
+import { SquashView } from '@/client/plants/SquashView'
 import { SunShroomView } from '@/client/plants/SunShroomView'
 import { MowerView } from '@/client/mowers/MowerView'
 import { FirePeaView } from '@/client/projectiles/FirePeaView'
@@ -92,10 +93,10 @@ export class StageEventRegistry {
         const after: Record<string, StageEvent> = {
             zombieHelmDropped: ZombieView.armorDropped, zombieShieldDropped: ZombieView.armorDropped, zombiePartDropped: ZombieView.partDropped,
             plantPlaced: planted, zombiePlaced: planted, gravePlaced: planted, craterPlaced: planted,
-            plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, spikesRaised: SpikeweedView.raised, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
+            plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, spikesRaised: SpikeweedView.raised, squashLooked: SquashView.looked, squashLanded: SquashView.landed, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
             plantFroze: FusePlantView.froze, plantBurned: JalapenoView.burned, iceReleased,
             plantGrew: SunShroomView.grew, sunProduced: ProducerView.produced, plantChilled: PlantView.chilled, plantMowered: PlantView.mowered,
-            plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed,
+            plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed, plantSquished: PlantView.squished,
             bowlingImpact: BowlingNutView.bowled, chomperBit: ChomperView.bit, graveBusted: GraveBusterView.busted,
             projectileFired: ProjectileView.fired, projectileLit: ProjectileView.lit, projectileImpact: ProjectileView.impact, firePeaBurst: FirePeaView.burst,
             mowerActivated: MowerView.activated,

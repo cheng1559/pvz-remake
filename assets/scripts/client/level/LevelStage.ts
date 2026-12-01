@@ -6,6 +6,7 @@ import type { loadIntegratedGameContent } from '@/client/game/loadIntegratedGame
 import type { ParticlePlayer, ParticleSpawnArgs } from '@/client/particle/ParticlePlayer'
 import type { LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
 import type { PresentationSound } from '@/shared/content/presentation'
+import type { RenderLayer } from '@/shared/content/renderOrder'
 import type { PlantSnapshot, ServerEvent, WorldSnapshot } from '@/shared/protocol/index'
 import type { TimeBlending } from './TimeBlends'
 import type { BoardFires } from './BoardFires'
@@ -153,9 +154,9 @@ export interface LevelStage {
     view<V extends EntityView>(entityId: number, type: ViewType<V>): V | undefined
     /**
      * Where each kind of entity is drawn among the rest, as the board draws it, for what a view draws with it. A plant's:
-     * Plant::CalcRenderOrder.
+     * Plant::CalcRenderOrder, on its type's layer or another.
      */
-    plantOrder(plant: Pick<PlantSnapshot, 'typeId' | 'row' | 'x'>): number
+    plantOrder(plant: Pick<PlantSnapshot, 'typeId' | 'row' | 'x'>, layer?: RenderLayer): number
     /** The row's zombie draw order, including the type's configured offset when supplied. */
     zombieOrder(row: number, typeId?: string): number
     /** A projectile's draw order in a row, by its type's layer (a row's mower's too, by the projectile it runs as). */

@@ -243,7 +243,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 }
 
 function parsePlant(value: unknown, name: string): PlantDefinition {
-    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'spikes', 'torch', 'graveBuster'] as const
+    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'squash', 'spikes', 'torch', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fire', 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
@@ -381,6 +381,25 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
             throw new Error(`${name}.chomper.biteDelayTicks must not exceed biteTicks`)
         }
     }
+    if (source.squash) {
+        const block = `${name}.squash`
+        const squash = exact(source.squash, ['attack', 'damage', 'reach', 'targeting', 'lookTicks', 'crouchTicks', 'riseTicks', 'hoverTicks', 'fallTicks', 'hitTicks', 'restTicks'], block)
+        result.squash = {
+            attack: rect(squash.attack, `${block}.attack`),
+            damage: positiveInteger(squash.damage, `${block}.damage`),
+            reach: nonNegativeFinite(squash.reach, `${block}.reach`),
+            targeting: parsePlantTargeting(squash.targeting, `${block}.targeting`),
+            lookTicks: positiveInteger(squash.lookTicks, `${block}.lookTicks`),
+            crouchTicks: positiveInteger(squash.crouchTicks, `${block}.crouchTicks`),
+            riseTicks: positiveInteger(squash.riseTicks, `${block}.riseTicks`),
+            hoverTicks: nonNegativeInteger(squash.hoverTicks, `${block}.hoverTicks`),
+            fallTicks: positiveInteger(squash.fallTicks, `${block}.fallTicks`),
+            hitTicks: positiveInteger(squash.hitTicks, `${block}.hitTicks`),
+            restTicks: positiveInteger(squash.restTicks, `${block}.restTicks`),
+        }
+        if (result.squash.hoverTicks >= result.squash.riseTicks) throw new Error(`${block}.hoverTicks must be less than riseTicks`)
+        if (result.squash.hitTicks > result.squash.fallTicks) throw new Error(`${block}.hitTicks must not exceed fallTicks`)
+    }
     if (source.spikes) {
         const spikes = exact(source.spikes, ['attack', 'damage', 'ticks', 'hitTicks'], `${name}.spikes`)
         result.spikes = {
@@ -394,7 +413,7 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     if (source.torch) result.torch = { attack: rect(exact(source.torch, ['attack'], `${name}.torch`).attack, `${name}.torch.attack`) }
     if (source.fright !== undefined) {
         // A fright is a shooter's ability, beside its shots; the other abilities are its own.
-        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.spikes || result.torch || result.graveBuster) {
+        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.squash || result.spikes || result.torch || result.graveBuster) {
             throw new Error(`${name}.fright does not go with another ability`)
         }
         const fright = exact(source.fright, ['center', 'radius', 'rowRange', 'lowerTicks', 'raiseTicks'], `${name}.fright`)
@@ -471,7 +490,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'scale', 'dance', 'tube'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -514,6 +533,13 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
             ...(armor.fireproof === undefined ? {} : { fireproof: trueFlag(armor.fireproof, `${name}.${slot}.fireproof`) }) }
     }
     if (source.fireproof !== undefined) result.fireproof = trueFlag(source.fireproof, `${name}.fireproof`)
+    if (source.squash !== undefined) {
+        const squash = exact(source.squash, [], `${name}.squash`, ['behind', 'margin'])
+        result.squash = {
+            ...(squash.behind === undefined ? {} : { behind: positiveFinite(squash.behind, `${name}.squash.behind`) }),
+            ...(squash.margin === undefined ? {} : { margin: positiveFinite(squash.margin, `${name}.squash.margin`) }),
+        }
+    }
     if (source.enrage !== undefined) {
         const enrage = exact(source.enrage, ['pauseTicks', 'speedPerTick'], `${name}.enrage`)
         if (!result.shield) throw new Error(`${name}.enrage requires a shield`)

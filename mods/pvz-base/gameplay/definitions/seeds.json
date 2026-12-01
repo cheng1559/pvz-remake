@@ -19,6 +19,7 @@
   "pvz:iceshroom": {"kind": "plant", "position": 14, "sunCost": 75, "cooldownTicks": 5000, "initialCooldownTicks": 3500, "placement": "ground"},
   "pvz:doomshroom": {"kind": "plant", "position": 15, "sunCost": 125, "cooldownTicks": 5000, "initialCooldownTicks": 3500, "placement": "ground"},
   "pvz:lilypad": {"kind": "plant", "position": 16, "sunCost": 25, "cooldownTicks": 750, "placement": "water"},
+  "pvz:squash": {"kind": "plant", "position": 17, "sunCost": 50, "cooldownTicks": 3000, "initialCooldownTicks": 2000, "placement": "ground"},
   "pvz:threepeater": {"kind": "plant", "position": 18, "sunCost": 325, "cooldownTicks": 750, "placement": "ground"},
   "pvz:jalapeno": {"kind": "plant", "position": 20, "sunCost": 125, "cooldownTicks": 5000, "initialCooldownTicks": 3500, "placement": "ground"},
   "pvz:spikeweed": {"kind": "plant", "position": 21, "sunCost": 100, "cooldownTicks": 750, "placement": "ground", "needsSoil": "ADVICE_PLANTING_NEEDS_GROUND"},

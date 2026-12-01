@@ -296,8 +296,8 @@ export class Zombie {
         return false
     }
 
-    /** Plant::FindTargetZombie: a plant's targeting known as `key` (PlantTargeting.insetKey) passes it over now. */
-    evades(_key: string): boolean {
+    /** Plant::FindTargetZombie: the targeting of a `plant`, known as `key` (PlantTargeting.insetKey), passes it over now. */
+    evades(_key: string, _plant: Plant): boolean {
         return false
     }
 

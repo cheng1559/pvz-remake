@@ -22,7 +22,7 @@ import { plantAttack, plantRectAt } from '@/shared/content/hitRects'
 import { plantInWater } from '@/shared/content/planting'
 import { type ReanimKeyframe, sampleReanimTrack } from '@/shared/content/reanim'
 export type { LayerShown } from '@/client/view/layerPlayback'
-import { isAboveRows, renderOrder } from '@/shared/content/renderOrder'
+import { isAboveRows, type RenderLayer, renderOrder } from '@/shared/content/renderOrder'
 import { type AnimatedPlant, stepPlantAnimation } from '@/shared/content/plantAnimation'
 import type { LayerState } from '@/shared/content/animation'
 import { offBoardRandom } from '@/client/view/offBoard'
@@ -248,8 +248,13 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const shadow = this.shadow, place = this.presentation.shadow
         if (!shadow?.node.isValid || !place) return
         const scale = this.shadowScale(plant)
-        shadow.node.setPosition(place.x + shadow.width * (1 - scale) / 2, place.y - shadow.height * (1 - scale) / 2, -1)
+        shadow.node.setPosition(place.x + shadow.width * (1 - scale) / 2, place.y - shadow.height * (1 - scale) / 2 - this.shadowDrop(plant), -1)
         shadow.node.setScale(scale, scale, 1)
+    }
+
+    /** How much lower than its place its shadow lies: a kind's view has it stay on the ground under one in the air (the squash's). */
+    protected shadowDrop(_plant: ShownPlant): number {
+        return 0
     }
 
     /** How big its shadow is: the presentation's `scale`; a kind's view sizes it by its state (the sun-shroom's). */
@@ -260,6 +265,11 @@ export class PlantView implements EntityView<PlantSnapshot> {
     /** The row it is drawn with (Plant::CalcRenderOrder's mRow): its own, unless its kind's view says (a nut rolling down). */
     drawnRow(plant: PlantSnapshot): number {
         return plant.row
+    }
+
+    /** The layer it is drawn among, when its kind's view has it elsewhere than the presentation does (a squash in its leap). */
+    drawnLayer(_plant: PlantSnapshot): RenderLayer | undefined {
+        return undefined
     }
 
     /**
@@ -526,6 +536,11 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const { x, y, row, plantId, typeId } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof plantId !== 'number' || typeof typeId !== 'string') return
         mowerPuff(stage, x + PLANT_WIDTH / 2 - 60, y - 30, stage.plantOrder({ typeId, row, x }), plantId)
+    }
+
+    /** Crushed by what came down on it (FOLEY_SQUISH); unheard in water, where that splashes. */
+    static readonly squished: StageEvent = (_stage, event) => {
+        if (!event.data.water) void SoundSystem.play(SoundEffect.Chomp, { foley: true })
     }
 
     /** Crushed by a mower, as a zombie is (FOLEY_SPLAT). */

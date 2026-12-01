@@ -439,6 +439,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Ice-shroom | 75 | 5000 | 3500 | Night; freezes every hostile zombie |
 | Doom-shroom | 125 | 5000 | 3500 | Night; 1800 within 250 px, three rows each way; crater |
 | Lily Pad | 25 | 750 | — | Water only |
+| Squash | 50 | 3000 | 2000 | Leaps on the first zombie near it: 1800 to all it lands on |
 | Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
 | Jalapeno | 125 | 5000 | 3500 | 100-tick fuse; burns its whole row |
 | Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
@@ -514,7 +515,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **A frozen zombie** (`frozenTicks`, the snapshot's `frozen`) neither moves nor eats; a headless one goes on dying. Its body stands still (`zombiePace` 0) while what it carries goes on. It is drawn blue in a block of ice: `IMAGE_ICETRAP2` behind it and `IMAGE_ICETRAP` over it at (46, 92) (the presentation's `iceTrap`, `IceTrapView`).
 - **Thaw.** The ice breaks off with `PARTICLE_ICE_TRAP_RELEASE` at (75, 106) when it runs out, the zombie acting again on that tick, or when the zombie dies in it (the `iceReleased` event). A mowed or burned zombie loses it without the effect.
 - The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge, the pool's waves and the zombies that come up out of the pool (see [Zombies in water](#zombies-in-water)), and in the original those from the sky, not in yet.
-- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Jalapeno, the Grave Buster, the Lily Pad, the Spikeweed and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
+- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Jalapeno, the Grave Buster, the Lily Pad, the Spikeweed, a Potato Mine that is rising and a Squash that has found something are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
 
 ### Doom-shroom
 
@@ -544,6 +545,18 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A plant put down in water, onto a Lily Pad too, splashes (`plantingpool`, `plant_water`); the Lily Pad's splash is 15 px lower (`plantingEffectY`).
 - It is drawn 25 px lower than a plant's place (`PlantDrawHeightOffset`), with no shadow. What stands in water floats, the plant on it with its shadow too: up to 2 px down and up every 200 ticks of play, each row against the one beside it and each column an eighth of a turn on. The planting preview over a water cell floats the same way, while the plant in hand does not. **Differs from the original**: a sleeping mushroom's Zs float with it, where the original's are an animation of their own that stays still.
 - Its almanac entry uses the pool background with the pool's water over it, 145 px up (`AlmanacDialog::DrawPlants`), where it floats by its own time.
+
+### Squash
+
+- 50 sun, 3000-tick recharge starting at 2000, 300 health. No level awards it yet.
+- Each tick it looks for something to leap on (`Plant::FindSquashTarget`, `squash`): the nearest zombie with its head, on its row, no more than 70 px from its attack rect (20 to 65 from its corner), 110 for one eating. Behind the rect it takes only one that still touches it, or a Football Zombie or a Pole Vaulting Zombie within 60 (`squash.behind` of the zombie's definition). One that holds its pole it takes only once it is within 20 of the Squash's back; none in the air.
+- Finding one, it looks its way for 80 ticks (`squash_hmm`, `squashLooked`) and crouches for 45. It then looks again, for the same one first, and leaps on where that will be 30 ticks on (`Zombie::ZombieTargetLeadX`): one that eats, is frozen or stands, where it is; a chilled one, at four tenths of its speed. With nothing in reach it leaps where it looked.
+- It rises for 50 ticks, up over where it comes down for the last 20, and falls for 10. 5 ticks into the fall it crushes every zombie its attack rect is over (`Plant::DoSquashDamage`): 1800 off a shield and what is behind it both, leaving no body. A Football Zombie is crushed from 20 px further (`squash.margin`). It then lies there for 100 ticks, with a shake, a thump (`gargantuar_thump`) and dust (`dust_squash`), and is gone.
+- Once it has found something, zombies chew it without hurting it and no ice holds it (it is only chilled); the shovel still digs it up. From its leap on it is no plant of the lawn's any more (`Plant::NotOnGround`, the state `airborne`): nothing bites, hits or digs it up, and its cell is free. A save keeps it in mid-leap.
+- It is drawn among the row's projectiles from its leap on, its shadow staying on the ground.
+- Over water it goes at once as it comes down, with a splash (`REANIM_SPLASH`, `splat` and `zombiesplash`), and the Lily Pad it leapt from stays. **Differs from the original**, which goes by the cell its corner is over, the last column's for all past it, and so splashes on the pool's deck: here it is where its middle comes down.
+- **Not in the original**, which has no squash on the zombies' side: one there is mirrored, and leaps on the plants' zombies. Hostile plants it leaps on too, and crushes (see [Teams and the Hypno-shroom](TEAMS.md)).
+- The flattened plant the original leaves where one is crushed (`Plant::Squish`), and the Imp, the Dolphin Rider Zombie and the Digger Zombie, which it finds by rules of their own, are not in yet.
 
 ### Threepeater
 
@@ -686,7 +699,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
   - None comes up once the award has dropped, nor if the board keeps the zombies' side frozen then, and none later.
   - The original has two in its levels 3-1, 3-2, 4-1 and 4-2, not in yet.
   - **Differs from the original**, whose pool has no graves and opens none: the graves open as well.
-- **Not yet implemented**: the Squash in water.
+- A Squash leaps on a zombie in water as on one on land, and goes with a splash (see [Squash](#squash)).
 
 ### Newspaper Zombie
 

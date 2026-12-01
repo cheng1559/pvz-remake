@@ -1775,6 +1775,30 @@ test('PlantDrawHeightOffset: a spikeweed lies 15 low, 12 in the bottom row, 1 in
     assert.deepEqual(played, [['throw']], 'at its own pitch')
 })
 
+test('a squash in its leap is drawn among the projectiles, its shadow on the ground, and is heard and seen landing', () => {
+    const played: unknown[][] = [], remains: unknown[][] = [], seen: unknown[][] = []
+    const { SquashView } = loadClientModule('plants/SquashView', { './PlantView': { PlantView: class { playable() { return ['pvz:squash'] } } }, '@/shared/content/gameplay': gameplayModule,
+        '@/client/level/remains': { playRemains: (_stage: unknown, ...args: unknown[]) => remains.push(args) }, '@/client/reanim/clips': { clipNamed: (_clips: unknown, name: string) => ({ reanimId: name }) },
+        '@/client/sound/SoundSystem': { SoundSystem: { play: (...sound: unknown[]) => played.push(sound) }, SoundEffect: { SquashHmm: 'hmm', Splat: 'splat', ZombieSplash: 'splash', Thump: 'thump' } } })
+    const board = { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } }
+    const context = { content: { definitions: { boards: { board } }, presentation: { clips: {} } }, stage: { level: { board: 'board' } } }
+    const view = Object.assign(Object.create(SquashView.prototype), { context })
+    const plant = { state: 'airborne', row: 2, column: 4, x: 400, y: 168 }
+    assert.deepEqual([view.drawnLayer(plant), view.drawnLayer({ ...plant, state: 'idle' })], ['projectile', undefined])
+    assert.deepEqual([view.shadowDrop(plant), view.shadowDrop({ ...plant, y: 288 }), view.shadowDrop({ ...plant, state: 'idle' })], [112, -8, 0])
+    assert.equal(Object.assign(Object.create(SquashView.prototype), { context: { content: context.content } }).shadowDrop(plant), 0, 'off the board')
+    assert.deepEqual([...view.playable()], ['pvz:squash', 'pvz:splash'])
+    SquashView.looked({}, {}, {})
+    const stage = { plantOrder: (...asked: unknown[]) => { seen.push(asked); return 5000 }, shake: (...by: unknown[]) => seen.push(by), particle: (...args: unknown[]) => seen.push(args) }
+    const data = { entityId: 7, typeId: 'pvz:squash', x: 400, y: 288, row: 2 }
+    SquashView.landed(stage, { data }, {})
+    assert.deepEqual(JSON.parse(JSON.stringify([played, seen])), [[['hmm', { foley: true }], ['thump', { foley: true }]],
+        [[{ typeId: 'pvz:squash', row: 2, x: 400 }, 'projectile'], [1, 4, 'heavy'], ['pvz:dust_squash', 440, 368, 5004]]])
+    played.length = seen.length = 0
+    SquashView.landed(stage, { data: { ...data, water: true } }, {})
+    assert.deepEqual(JSON.parse(JSON.stringify([played, seen.length, remains])), [[['splat', { foley: true }], ['splash']], 1, [['SquashSplash', 'pvz:splash', 389, 308, 5001, 7]]])
+})
+
 test('Plant::AnimateNuts: a tall-nut crumbles 32 higher than a wall-nut as it cracks', () => {
     const { WallNutView } = loadClientModule('plants/WallNutView', { './PlantView': { PlantView: class { onBoard() {} } }, '@/shared/content/gameplay': gameplayModule })
     const { TallNutView } = loadClientModule('plants/TallNutView', { './WallNutView': { WallNutView } })
@@ -2035,7 +2059,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
@@ -2224,7 +2248,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
