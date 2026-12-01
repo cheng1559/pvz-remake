@@ -1273,6 +1273,27 @@ test('sound playback loads overridden base effects and namespaced Mod effects th
     assert.equal(await SoundSystem.load('example:late'), modEffect, 'a missing effect must not poison future loads')
 })
 
+test('a plain sound asked for again in a frame is heard once; another pitch, a channel and a foley sound go their own ways', async () => {
+    let frame = 1
+    const played: string[] = []
+    const { SoundSystem } = loadClientModule('sound/SoundSystem', {
+        cc: { AudioClip: class {}, director: { getTotalFrames: () => frame } },
+        '@/client/content/ModResources': { modResources: { audio: async () => ({}) } },
+        '@/platform/debug/GameDebugSettings': { GameDebugSettings: { perfSfxEnabled: true } },
+    })
+    SoundSystem._playClip = async (effect: string, _clip: object, pitch: number) => { played.push(pitch ? `${effect} ${pitch}` : effect) }
+    const heard = async (...plays: [string, object?][]) => {
+        for (const [effect, options] of plays) await SoundSystem.play(effect, options)
+        return played.splice(0)
+    }
+    assert.deepEqual(await heard(['throw'], ['throw'], ['throw'], ['gulp']), ['throw', 'gulp'])
+    assert.deepEqual(await heard(['throw']), [], 'the same frame still')
+    frame++
+    assert.deepEqual(await heard(['throw'], ['points', { pitch: 1 }], ['points', { pitch: 2 }], ['points', { pitch: 2 }]), ['throw', 'points 1', 'points 2'])
+    assert.deepEqual(await heard(['roll', { channel: 'a' }], ['roll', { channel: 'b' }], ['hum', { loop: true }], ['hum', { loop: true }]), ['roll', 'roll', 'hum', 'hum'])
+    assert.deepEqual(await heard(['splat', { foley: true }], ['splat', { foley: true }]), ['splat'], 'within its 100 ms')
+})
+
 test("a grave buster's dirt is 4 over the buster, at the board's order of the plant it was", () => {
     const { GraveBusterView } = loadClientModule('plants/GraveBusterView', { './PlantView': { PlantView: class {} } })
     const asked: unknown[] = [], particles: unknown[][] = []

@@ -658,6 +658,8 @@ XML 转换始终经由 `tools/pvz/particles.py`。对于基础内容包，它会
 | `ifBusy: 'keep'` | 通道上的当前请求保持不变，包括正在加载或已暂停的请求。 |
 | `pauseWithGame` | 跟随场地暂停。独立的音效也可以在其 Foley 定义中设置该项；单次调用可以覆盖这个设置。 |
 
+没有 `foley`、通道和循环的音效，同一帧内音高相同的只播放一次（例如重叠的植物同时攻击）。**与原版不同**：原版每次都播放，叠加得越来越响。
+
 例如 `SoundSystem.play(id, { channel: 'dancer', ifBusy: 'keep', pauseWithGame: true })` 让所有舞者共用一个迪斯科音效。用 `isChannelActive(channel)` 检查通道是否被占用，用 `stopChannel(channel)` 取消播放或尚未完成的加载。表现定义中的音效列表可以直接传给 `SoundSystem.playSounds(sounds)`。
 
 游戏窗口隐藏时，不循环、也不跟随场地暂停的音效会停止。循环音效和跟随场地暂停的音效在窗口恢复后继续播放。

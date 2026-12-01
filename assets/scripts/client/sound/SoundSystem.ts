@@ -163,6 +163,9 @@ export class SoundSystem {
     private static _loading: Map<string, Promise<AudioClip | null>> = new Map()
     private static _audioBuffers: Map<string, Promise<AudioBuffer | null>> = new Map()
     private static _foleyLastPlayedAt: Map<string, number> = new Map()
+    /** The frame the last plain sound was asked for in, and those asked for in it, each by its effect and pitch. */
+    private static _frame = -1
+    private static readonly _frameSounds = new Set<string>()
     private static _nativeOneShotIds: Set<number> = new Set()
     private static readonly _voices = new Set<Voice>()
     private static _gamePaused = false
@@ -251,7 +254,9 @@ export class SoundSystem {
                 this._stop(previous)
             }
         }
-        if (options.foley && this._hasFoleyPlayedTooRecently(effect)) return
+        if (options.foley) {
+            if (this._hasFoleyPlayedTooRecently(effect)) return
+        } else if (channel === undefined && !options.loop && this._playedThisFrame(effect, options.pitch)) return
         const definition = this._foley[effect]
         const pauseWithGame = options.pauseWithGame ?? definition?.pauseWithGame ?? false
         const voice: Voice = { channel, loop: options.loop === true, pauseWithGame, volume: options.volume ?? 1, volumeGroup: options.volumeGroup }
@@ -418,6 +423,18 @@ export class SoundSystem {
         if (lastPlayedAt !== undefined && now - lastPlayedAt < this._foleyRecentSuppressMs) return true
 
         this._foleyLastPlayedAt.set(effect, now)
+        return false
+    }
+
+    /** A plain sound is heard once a frame: the same wave again at the same time would only be louder. */
+    private static _playedThisFrame(effect: string, pitch = 0) {
+        const frame = director.getTotalFrames(), sound = `${effect} ${pitch}`
+        if (frame !== this._frame) {
+            this._frame = frame
+            this._frameSounds.clear()
+        }
+        if (this._frameSounds.has(sound)) return true
+        this._frameSounds.add(sound)
         return false
     }
 

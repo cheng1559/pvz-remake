@@ -656,6 +656,8 @@ Client scripts play effects through `SoundSystem.play(id, options)` (`client/sou
 | `ifBusy: 'keep'` | The current request on the channel keeps its place, including while loading or paused. |
 | `pauseWithGame` | Follows board pause. Independent sounds can also set this in their Foley definition; a call can override that flag. |
 
+A sound without `foley`, a channel or a loop is heard once a frame: asked for again in it at the same pitch, it is not played again (stacked plants striking together). **Differs from the original**, which plays it every time, each one louder.
+
 For example, `SoundSystem.play(id, { channel: 'dancer', ifBusy: 'keep', pauseWithGame: true })` plays one disco effect across all dancers. Use `isChannelActive(channel)` to check occupancy and `stopChannel(channel)` to cancel playback or a pending load. Pass a presentation sound list directly to `SoundSystem.playSounds(sounds)`.
 
 When the game window is hidden, a sound that does not loop and does not pause with the game stops. Looping sounds and those that pause with the game go on when the window comes back.
