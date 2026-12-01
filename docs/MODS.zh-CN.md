@@ -434,7 +434,7 @@ my-mod/
 
 #### 溅射
 
-子弹的 `splash: { rows, width?, most }` 对命中处够得着的其他敌对目标各造成三分之一的伤害（`Projectile::DoSplashDamage`）。范围为上下各 `rows` 行，宽度为判定框的宽度；写了 `width` 时，从后缘起算这么宽。总和不超过子弹伤害的 `most` 倍，每个最少 1。西瓜为 `{ "rows": 1, "most": 7 }`，火焰豌豆为 `{ "rows": 0, "width": 100, "most": 1 }`。
+子弹的 `splash: { rows, width?, most }` 对命中处够得着的其他敌对目标各造成三分之一的伤害（`Projectile::DoSplashDamage`）。范围为上下各 `rows` 行，宽度为判定框的宽度；写了 `width` 时，从后缘起算这么宽。总和不超过子弹伤害的 `most` 倍，每个最少 1。直接命中的和溅射到的，盾牌和它后面的部分都各受全额。西瓜为 `{ "rows": 1, "most": 7 }`，火焰豌豆为 `{ "rows": 0, "width": 100, "most": 1 }`。
 
 #### 火炬树桩
 

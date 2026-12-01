@@ -247,6 +247,18 @@ test('Projectile::CheckForCollision: what is thrown hits a zombie 40 lower in a 
     about(height(2, 'plant'), 77, 'a plant in a pool row')
 })
 
+test('a melon takes its damage off a shield and what is behind it, what it splashes too, where a cabbage passes the shield', () => {
+    const thrown = (typeId: string) => {
+        const { definitions, world, schedule } = flying(false), { origin, cell } = definitions.boards['pvz:frontyard']
+        const [struck, beside] = [500, 520].map(x => spawnZombie(world, definitions, 'pvz:screendoor', 2, x, origin.y + 2 * cell.height - 30))
+        const projectile = launchProjectile(world, definitions, world, { typeId, position: { x: 100, y: 290, row: 2 }, motion: LOB, target: struck })
+        for (let tick = 1; tick < 1000 && world.hasEntity(projectile); tick++) schedule.run(world, tick)
+        return [struck, beside].map(id => world.zombies.get(id)!).map(zombie => [1100 - zombie.shieldHealth, zombie.maxHealth - zombie.health])
+    }
+    assert.deepEqual(thrown('pvz:melon'), [[80, 80], [26, 26]])
+    assert.deepEqual(thrown('pvz:cabbage'), [[0, 40], [0, 0]])
+})
+
 test('a melon splashes what else its hitbox reaches on its row and the rows next to it, for a third of its damage', () => {
     const { definitions, world, schedule, health } = flying(false)
     const row = (index: number) => definitions.boards['pvz:frontyard'].origin.y + index * definitions.boards['pvz:frontyard'].cell.height - 30

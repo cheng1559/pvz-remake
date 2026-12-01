@@ -432,7 +432,7 @@ A projectile's range limit, `lifetimeTicks`, is written in the projectile defini
 
 #### Splash
 
-A projectile's `splash: { rows, width?, most }` takes a third of its damage off what else of the other side it reaches where it hits (`Projectile::DoSplashDamage`). It goes `rows` rows either side, as wide as the hitbox, or `width` from its back on. In all it comes to no more than `most` times the projectile's damage, and to no less than 1 each. A melon's is `{ "rows": 1, "most": 7 }`, a fire pea's `{ "rows": 0, "width": 100, "most": 1 }`.
+A projectile's `splash: { rows, width?, most }` takes a third of its damage off what else of the other side it reaches where it hits (`Projectile::DoSplashDamage`). It goes `rows` rows either side, as wide as the hitbox, or `width` from its back on. In all it comes to no more than `most` times the projectile's damage, and to no less than 1 each. What it hits and what it reaches take it on a shield and behind it both. A melon's is `{ "rows": 1, "most": 7 }`, a fire pea's `{ "rows": 0, "width": 100, "most": 1 }`.
 
 #### Torchwood
 

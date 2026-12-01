@@ -70,7 +70,7 @@ export interface ProjectileMotion<State = any> {
     facing?(state: State): number
     /**
      * It comes down on what it hits from above, where it does not fly into it: over a zombie's shield, so its hit
-     * passes the shield (DAMAGE_BYPASSES_SHIELD), and its splat is where it lands, not carried on into the body.
+     * passes the shield (DAMAGE_BYPASSES_SHIELD) unless it splashes, and its splat is where it lands, not carried on into the body.
      */
     fromAbove?: true
     /**

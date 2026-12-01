@@ -218,10 +218,10 @@ export class Projectile {
     }
 }
 
-/** Takes `damage` off a target as a projectile does: chilling it, past a zombie's shield for one coming down, and off both for one that splashes. */
+/** Takes `damage` off a target as a projectile does: chilling it, off a zombie's shield and what is behind it for one that splashes, and past it for another coming down (GetDamageFlags). */
 function damageTarget({ world, definitions, commands, projectile: { definition }, motion }: ProjectileHit, target: ProjectileTarget, damage: number, splashes: boolean): void {
     if ('zombie' in target) {
-        const through = motion.fromAbove ? { bypassShield: true } : splashes ? { hitsShieldAndBody: true } : {}
+        const through = splashes ? { hitsShieldAndBody: true } : motion.fromAbove ? { bypassShield: true } : {}
         damageZombie(world, definitions, target.zombie.id, damage, { chillTicks: definition.chillTicks, ...through }, commands)
     } else damagePlant(world, definitions, target.plant.id, damage, commands, definition.chillTicks)
 }
