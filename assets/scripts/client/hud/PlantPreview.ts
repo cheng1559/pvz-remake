@@ -45,11 +45,25 @@ export class PlantPreview extends Component {
         this.refresh()
     }
 
+    /** Another plant, or none: the one before goes. */
     setPlant(plantId: string | undefined): void {
         if (this.plantId === plantId) return
         this.plantId = plantId
-        this.rendering = undefined
+        this.clear()
         this.refresh()
+    }
+
+    private clear(): void {
+        this.view?.destroy()
+        if (this.rendered) { this.rendered.active = false; this.rendered.destroy() }
+        this.rendered = null
+        this.rendering = undefined
+        this.view = undefined
+        this.players.length = 0
+        this.composite = undefined
+        this.compositeReady = undefined
+        this.loaded = false
+        this.ready = Promise.resolve()
     }
 
     /**
@@ -97,16 +111,8 @@ export class PlantPreview extends Component {
             if (drawn) this.applyPlacement()
             return
         }
+        this.clear()
         this.rendering = drawn
-        this.view?.destroy()
-        if (this.rendered) { this.rendered.active = false; this.rendered.destroy() }
-        this.rendered = null
-        this.view = undefined
-        this.players.length = 0
-        this.composite = undefined
-        this.compositeReady = undefined
-        this.loaded = false
-        this.ready = Promise.resolve()
         if (!drawn) return
         const root = uiNode({ name: 'RenderedPlant', parent: this.node, active: false }).node
         this.rendered = root

@@ -63,6 +63,14 @@ export class LevelPlantingPreview {
         const { cursorPreview, gridPreview, mobileGridGuide, cursorPlant, gridPlant } = this.nodes
         const mobile = GameDebugSettings.isMobileMode()
         mobileGridGuide.active = false
+        const seedDefinition = snapshot.cursor.mode === 'seed' ? this.content.definitions.seeds[snapshot.cursor.seedId] : undefined
+        const plantSeed = seedDefinition?.kind === 'plant' ? seedDefinition : undefined
+        const plantId = plantSeed?.id
+        const zombieSeed = seedDefinition?.kind === 'zombie' ? seedDefinition : undefined
+        const zombieId = zombieSeed?.id
+        // The previews have what is in hand alone: what is put down goes.
+        for (const preview of [cursorPlant, gridPlant]) preview.setPlant(plantId)
+        if (zombieId === undefined && this.zombiePreviews) for (const preview of Object.values(this.zombiePreviews)) preview.setZombie(undefined)
         const seed = snapshot.result === 'playing' && snapshot.cursor.mode === 'seed' && pointer !== undefined
         cursorPreview.active = seed
         if (!pointer || snapshot.result !== 'playing' || (!seed && !(mobile && snapshot.cursor.mode === 'tool'))) {
@@ -70,16 +78,10 @@ export class LevelPlantingPreview {
             return
         }
         const board = this.content.definitions.boards[this.level.board], terrain = worldTerrain(this.content.definitions, this.level, snapshot)
-        const seedDefinition = snapshot.cursor.mode === 'seed' ? this.content.definitions.seeds[snapshot.cursor.seedId] : undefined
-        const plantSeed = seedDefinition?.kind === 'plant' ? seedDefinition : undefined
-        const plantId = plantSeed?.id
         // A held packet of the other side from its seed's own puts down what faces the other way.
         const mirrored = snapshot.cursor.mode === 'seed' && snapshot.cursor.team !== undefined
-        const zombieSeed = seedDefinition?.kind === 'zombie' ? seedDefinition : undefined
-        const zombieId = zombieSeed?.id
         // A grave or crater seed puts down that thing of a cell.
         const gridItem = seedDefinition ? packetSubject(this.content.presentation, seedDefinition).gridItem : undefined
-        cursorPlant.node.active = gridPlant.node.active = zombieId === undefined && gridItem === undefined
         for (const [typeId, previews] of this.gridItemPreviews) previews.cursor.active = previews.grid.active = typeId === gridItem
         if (gridItem !== undefined) {
             const [cornerX] = gridItemCell(this.content.presentation, gridItem)
@@ -90,12 +92,12 @@ export class LevelPlantingPreview {
                 node.setPosition(mirrored ? 82 : cornerX, node.position.y)
             }
         }
-        if (zombieId !== undefined || this.zombiePreviews) {
+        if (zombieId !== undefined) {
             // Put down facing right, the zombie stands its own `facingRightOffsetX` further (see ZombieDefinition).
-            const facingRightOffsetX = zombieId === undefined ? undefined : this.content.definitions.zombies[zombieId].facingRightOffsetX
+            const facingRightOffsetX = this.content.definitions.zombies[zombieId].facingRightOffsetX
             // Plant::DrawSeedType draws some further off in hand (the dancers), and could draw one smaller: the cached
             // frame's Reanim origin is 40 into it at its size.
-            const held = zombieId === undefined ? undefined : this.content.presentation.zombies[zombieId]?.held
+            const held = this.content.presentation.zombies[zombieId]?.held
             const heldScale = held?.scale ?? 1
             const inHand = held ? { ...CURSOR_ZOMBIE, x: CURSOR_ZOMBIE.x + held.x - 40 * (1 - heldScale), y: CURSOR_ZOMBIE.y - held.y + 40 * (1 - heldScale), scale: heldScale } : CURSOR_ZOMBIE
             const { cursor, grid } = this.zombiePreview
@@ -111,10 +113,7 @@ export class LevelPlantingPreview {
             ? plantingCell(board, pointer.x, pointer.y + this.pointerOffsetY(snapshot.cursor.seedId)) : boardCell(board, pointer.x, pointer.y)
         const { row, column } = cell ?? { row: -1, column: -1 }
         if (plantId) {
-            for (const preview of [cursorPlant, gridPlant]) {
-                preview.setPlant(plantId)
-                preview.setMirrored(mirrored)
-            }
+            for (const preview of [cursorPlant, gridPlant]) preview.setMirrored(mirrored)
             // CursorObject::Draw: in hand it is drawn its PlantDrawHeightOffset lower, off any cell (so not floating), and
             // its `held` more (the grave buster's 30).
             const held = (presentation?.drawHeightOffset ?? 0) + (presentation?.held?.y ?? 0)
@@ -132,8 +131,7 @@ export class LevelPlantingPreview {
             // and a grave as far off the pool's edges as one there is.
             const cell = cellPosition(board, row, column), buster = plantSeed?.placement === 'grave'
             const off = buster || gridItem === GRAVE ? graveInWater(this.content.presentation, terrain, row, column) : undefined
-            const rise = plantId ? gridPlant.riseAt(board, terrain, row, column) : 0
-            const down = buster && off ? off.y : cellFloat(terrain, row, column, snapshot.gameplayTick) - rise
+            const down = buster && off ? off.y : cellFloat(terrain, row, column, snapshot.gameplayTick) - gridPlant.riseAt(board, terrain, row, column)
             if (valid && !mobile) gridPreview.setPosition(cell.x + (off?.x ?? 0), -(cell.y + (presentation?.drawHeightOffset ?? 0) + down))
         } else gridPreview.active = false
         if (valid && mobile) {

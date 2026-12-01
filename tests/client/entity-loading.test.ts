@@ -1628,7 +1628,8 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     const content = { definitions: { boards: { pool: { columns: 9, terrain: waterRows(2) } }, seeds },
         presentation: { gridItems: { 'pvz:grave': { cell: [0, 0] }, 'pvz:crater': { cell: [0, 0] } }, graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } }
     const node = () => ({ active: false, position: { x: 0, y: 0 }, setScale() {}, setPosition(x: number, y: number) { this.position = { x, y } } })
-    const plant = () => ({ node: node(), setPlant() {}, setMirrored() {}, riseAt: (_board: unknown, _terrain: unknown, row: number) => row === 5 ? 3 : 0 })
+    const plant = () => ({ node: node(), held: undefined as string | undefined, setPlant(id?: string) { this.held = id }, setMirrored() {},
+        riseAt(_board: unknown, _terrain: unknown, row: number) { return this.held && row === 5 ? 3 : 0 } })
     const nodes = { cursorPreview: node(), gridPreview: node(), mobileGridGuide: node(), cursorPlant: plant(), gridPlant: plant() }
     const preview = Object.assign(new LevelPlantingPreview(content, { board: 'pool' }, nodes), { gridItemPreview: () => ({ cursor: node(), grid: node() }) })
     const at = (seedId: keyof typeof seeds, row: number, column: number) => {
@@ -1641,8 +1642,13 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     assert.deepEqual(columns.map(column => at('buster', 2, column)), [[5, 35], [0, 35], [-5, 35]])
     for (const seed of ['shroom', 'crater'] as const) assert.deepEqual(columns.map(column => at(seed, 2, column)), columns.map(() => [0, 1.5]), seed)
     for (const seed of ['grave', 'buster'] as const) assert.deepEqual(columns.map(column => at(seed, 1, column)), columns.map(() => [0, 0]), seed)
-    // A plant is as high as its view has it in the cell (PlantView.riseAt), not what a plant held before was for a grave.
-    assert.deepEqual([at('shroom', 5, 4), at('grave', 5, 4)], [[0, -3], [0, 0]])
+    // A plant is as high as its view has it in the cell (PlantView.riseAt). Put down, or with another seed in hand, it goes.
+    const held = () => [nodes.cursorPlant.held, nodes.gridPlant.held]
+    assert.deepEqual([at('shroom', 5, 4), held()], [[0, -3], ['pvz:puffshroom', 'pvz:puffshroom']])
+    assert.deepEqual([at('grave', 5, 4), held()], [[0, 0], [undefined, undefined]])
+    at('shroom', 5, 4)
+    preview.sync({ result: 'playing', cursor: { mode: 'none' }, gameplayTick: 0 }, { x: 4, y: 5 })
+    assert.deepEqual([held(), nodes.gridPreview.active], [[undefined, undefined], false])
 })
 
 test("a zombie's splash: going in or out about where it stands; down from a jump wider and heard as the dolphin rider's", () => {

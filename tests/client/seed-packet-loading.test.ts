@@ -72,6 +72,13 @@ test('namespaced Mod packets keep their ID and are drawn by their plant view', a
     await preview.load(root, 'example:rapid_pea')
     assert.deepEqual([destroyed, preview.players.length], [1, 2])
 
+    // Set to no plant, what it showed goes, its view too.
+    let gone = 0
+    Object.assign(preview, { plantId: 'example:rapid_pea', view: { destroy() { gone++ }, riseAt: () => 3 }, rendered: Object.assign(root, { destroy() { gone++ } }) })
+    assert.equal(preview.riseAt({}, {}, 0, 0), 3)
+    preview.setPlant(undefined)
+    assert.deepEqual([gone, preview.rendered, preview.view, preview.players.length, preview.riseAt({}, {}, 0, 0)], [2, null, undefined, 0, 0])
+
     let id: unknown
     modules['./PlantPreview'].PlantPreview = class { initialize(_definitions: unknown, plantId: unknown) { id = plantId } }
     renderer._drawPlantIcon(new Node(), { definitions, plant: 'example:rapid_pea' }, 1)
