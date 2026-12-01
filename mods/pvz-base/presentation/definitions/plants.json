@@ -278,6 +278,20 @@
     },
     "shadow": {"x": -3, "y": -51}, "scale": 1
   },
+  "pvz:jalapeno": {
+    "visual": {"nameKey": "JALAPENO"},
+    "view": "jalapeno",
+    "jitter": 1,
+    "clips": {
+      "idle": {"reanimId": "pvz:jalapeno_idle", "x": 0, "y": 0},
+      "explode": {"reanimId": "pvz:jalapeno_explode", "x": 0, "y": 0},
+      "blink": {"reanimId": "pvz:jalapeno_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_idle", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -51},
+    "scale": 1,
+    "plantedSounds": [{"audio": "pvz:reverse_explosion", "foley": true}],
+    "explosionSounds": [{"audio": "pvz:jalapeno", "foley": true}, {"audio": "pvz:juicy", "foley": true}]
+  },
   "pvz:spikeweed": {
     "visual": {"nameKey": "SPIKEWEED"},
     "view": "spikeweed",

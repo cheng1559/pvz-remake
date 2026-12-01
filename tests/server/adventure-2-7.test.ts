@@ -245,14 +245,14 @@ test('a fuse goes off with exactly one of an explosion and a freeze', () => {
 test('the plants kept from the ice and a pole vaulter in the air are only chilled; a potato mine is kept only rising', () => {
     const server = playing()
     // The zombies' ice reaches every plant of the plants' side.
-    const planted = ['cherrybomb 1 1', 'bowling-wallnut 1 3', 'bowling-explodenut 1 5', 'gravebuster 2 1', 'iceshroom 2 3', 'potatomine 3 1', 'potatomine 3 3', 'peashooter 4 1', 'lilypad 5 1', 'spikeweed 5 3']
+    const planted = ['cherrybomb 1 1', 'bowling-wallnut 1 3', 'bowling-explodenut 1 5', 'gravebuster 2 1', 'iceshroom 2 3', 'potatomine 3 1', 'potatomine 3 3', 'peashooter 4 1', 'lilypad 5 1', 'spikeweed 5 3', 'jalapeno 5 5']
     for (const plant of planted) debug(server, `/plant ${plant}`)
     const plant = (row: number, column: number) => world(server).plants.get(plantAt(server, row, column)!)!
     const mine = (row: number, column: number) => plant(row, column) as PotatoMine
     mine(3, 1).phase = 'rising'
     mine(3, 3).phase = 'armed'
     freezeHostiles(world(server), definitions, 'zombies', ice, world(server))
-    for (const [row, column] of [[1, 1], [1, 3], [1, 5], [2, 1], [2, 3], [3, 1], [5, 1], [5, 3]]) {
+    for (const [row, column] of [[1, 1], [1, 3], [1, 5], [2, 1], [2, 3], [3, 1], [5, 1], [5, 3], [5, 5]]) {
         const kept = plant(row, column)
         assert.deepEqual([kept.typeId, kept.frozenTicks, kept.chilledTicks, kept.health], [kept.typeId, undefined, ice.chillTicks, kept.maxHealth],
             `${kept.typeId} on row ${row} is only chilled (unfreezable)`)

@@ -269,6 +269,9 @@ export interface ExplosionDefinition {
     burn: boolean
 }
 
+/** A stretch of a row that burns (a jalapeno's fire): from `left` to `right` on the board, as far as it goes where it has none. */
+export type FireStrip = { row: number; left?: number; right?: number }
+
 /**
  * Plant::IceZombies and Zombie::HitIceTrap: every plant and zombie hostile to the plant is frozen where it is, for
  * `ticks`, or `coldTicks` if it was chilled or frozen already, one in water for `waterTicks` either way (as on land when
@@ -310,7 +313,7 @@ export interface PlantDefinition {
     [field: ModField]: JsonObject | undefined
     /**
      * Its kind, the server's class of it and the client's view of it (`plant` when omitted; PLANT_KIND_STATES): the
-     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`,
+     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`,
      * `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
      * with the kind that takes them.
      */
@@ -325,8 +328,8 @@ export interface PlantDefinition {
      */
     unchillable?: true
     /**
-     * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb and the ice-shroom, the
-     * bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
+     * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb, the ice-shroom and the
+     * jalapeno, the bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
      * (Plant.keptFromIce: a potato mine rising).
      */
     unfreezable?: true
@@ -408,10 +411,12 @@ export interface PlantDefinition {
     graveBuster?: { landTicks: { min: number; max: number }; eatTicks: number }
     /**
      * After the fuse it goes off and is gone: with `explosion` it explodes (the cherry bomb), with `freeze` it freezes
-     * (the ice-shroom); exactly one. An explosion may leave a crater in its cell for `crater.ticks` (the doom-shroom's,
+     * (the ice-shroom), and one with a `fire` has neither. An explosion may leave a crater in its cell for `crater.ticks` (the doom-shroom's,
      * Board::AddACrater). Zombies cannot damage it meanwhile, unless it is asleep.
      */
     fuse?: { ticks: number; explosion?: ExplosionDefinition; freeze?: FreezeDefinition; crater?: { ticks: number } }
+    /** Plant::BurnRow: as its fuse burns down, what is hostile where it burns (Jalapeno.burns) takes `damage`, as of a blast that burns. */
+    fire?: { damage: number }
     /** Arms underground, rises, then explodes when a zombie enters the attack rect. */
     mine?: { armingTicks: number; riseTicks: number; attack: Rect; targeting: PlantTargeting; explosion: ExplosionDefinition }
     /** Swallows the first zombie in reach, then digests before it can bite again. */

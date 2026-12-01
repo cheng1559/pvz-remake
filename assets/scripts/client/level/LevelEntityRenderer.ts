@@ -11,6 +11,7 @@ import { PlantView } from '@/client/plants/PlantView'
 import type { LevelParticleOwnerSnapshot, LevelPresentationSnapshot } from './LevelPresentationSnapshot'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { boardCell } from './LevelGeometry'
+import { BoardFires } from './BoardFires'
 import { BoardShadows } from './BoardShadows'
 import { EntityFlashes } from './EntityFlashes'
 import { canShovel, cellPlant } from '@/shared/content/planting'
@@ -57,6 +58,7 @@ export class LevelEntityRenderer implements LevelStage {
     private readonly creationTasks = new Map<number, Promise<void>>()
     readonly flashes = new EntityFlashes()
     readonly shadows: BoardShadows
+    readonly fires: BoardFires
     private pointer?: { x: number; y: number }
     private lastSnapshot?: WorldSnapshot
     private highlightedPlant?: number
@@ -75,6 +77,7 @@ export class LevelEntityRenderer implements LevelStage {
         readonly graveRise: LevelStage['graveRise'],
     ) {
         this.shadows = new BoardShadows(layer)
+        this.fires = new BoardFires(this)
     }
 
     get quiet(): boolean { return this.firstFrame || this.restoring }
@@ -203,6 +206,7 @@ export class LevelEntityRenderer implements LevelStage {
         for (const id of changes.removed) this.remove(id)
         // Once every view has placed its own.
         this.shadows.sync()
+        this.fires.sync()
         this.syncLayerOrder(snapshot)
         if (!this.intro.complete) this.intro.sync()
         this.firstFrame = false

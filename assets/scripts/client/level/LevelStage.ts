@@ -8,6 +8,7 @@ import type { LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
 import type { PresentationSound } from '@/shared/content/presentation'
 import type { PlantSnapshot, ServerEvent, WorldSnapshot } from '@/shared/protocol/index'
 import type { TimeBlending } from './TimeBlends'
+import type { BoardFires } from './BoardFires'
 import type { BoardShadows } from './BoardShadows'
 import type { EntityFlashes } from './EntityFlashes'
 import type { LevelIntro } from './LevelIntro'
@@ -82,6 +83,8 @@ export interface LevelStage {
      * mowers', drawn on their own sprites (attach), which change and blend with the time of day alike.
      */
     readonly shadows: BoardShadows
+    /** The board's fires: the flames of what burns (a jalapeno's row). */
+    readonly fires: BoardFires
     readonly content: Content
     readonly intro: LevelIntro
     /** The level being played, and the gameplay tick of the frame being drawn. */

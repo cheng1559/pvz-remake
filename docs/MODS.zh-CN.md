@@ -373,10 +373,11 @@ my-mod/
 
 #### 引信
 
-`fuse: { ticks, explosion or freeze }` 二者取其一：
+`fuse: { ticks, explosion or freeze }` 二者取其一，`jalapeno` 两者都不写：
 
 - `explosion` 是樱桃炸弹的爆炸。可以附加 `crater: { ticks }`，爆炸后在植物所在格子留下持续 `ticks` 的弹坑（末日菇）；弹坑属于植物所在的阵营。
 - `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` 是冰川菇的冰冻。引信燃尽时，所有敌对植物和僵尸被冰冻 `ticks` 区间内的一段时间（已减速或已冰冻者为 `coldTicks`；写了 `waterTicks` 时，水里的僵尸和水里的、不在莲叶上的植物一律冻这么久），随后减速 `chillTicks`，并受到 `damage` 伤害（穿透僵尸的护具）；场地会在 `boardTicks` 内记录被冰冻的一方。
+- `jalapeno` 改为在 `fuse` 之外写 `fire: { damage }`。烧到的敌对目标先解除减速和冰冻，再按灼烧型爆炸受 `damage` 伤害。要烧别处的类继承 `Jalapeno`，覆写 `burns(world)`，返回要烧的各段：`[{ row, left?, right? }]`，单位为场地像素，不写 `left` 和 `right` 就是整行。这一行里碰到某一段的都会烧到，每个只烧一次。火焰沿各段摆放，并按各段的顺序熄灭，每一段从左到右，僵尸方从右到左，因此这样的种类直接用 `JalapenoView` 即可。
 - 夜间植物睡着时引信不会燃烧，僵尸照常啃食它。
 
 #### 减速与冰冻免疫
@@ -782,7 +783,7 @@ const regenerating = (Base) => class extends Base {
 
 #### 植物类型
 
-植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`potatomine`、`chomper`、`spikeweed`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
+植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`spikeweed`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
 
 - 每株植物都是其类的实例，位于世界的 `plants` 列表中，带有 `id` 和 `position`。它的字段原样保存：射手的下次射击时间 `readyAtTick`、大嘴花的阶段 `phase` 等都是类的字段。
 - 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
@@ -791,7 +792,7 @@ const regenerating = (Base) => class extends Base {
 - 用 `registry.plants.register(assets.id, kind, Class)` 注册，然后在植物定义中写上 `kind`。
 - 种下时先运行 `start(random, tick)`（抽取初始等待等随机值）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn` 从存档中读回它们。
 - `snapshotOwn(tick?)` 返回给客户端的内容出现在快照的 `own` 中，客户端视图用 `this.own(plant, field, validate)` 读取。
-- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`mine`、`chomper`、`spikes`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
+- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`spikes`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
 
 #### 僵尸类型
 

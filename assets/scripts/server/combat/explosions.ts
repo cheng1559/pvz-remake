@@ -2,13 +2,14 @@ import { getBoardBounds, circleRectOverlap } from './collision'
 import { RandomResource } from '../state/resources'
 import type { Zombie } from '../zombies/Zombie'
 import { EventQueueResource, emitServerEvent } from '../state/events'
-import type { ExplosionDefinition, GameplayDefinitions } from '@/shared/content/gameplay'
+import type { ExplosionDefinition, FireStrip, GameplayDefinitions, Rect } from '@/shared/content/gameplay'
 import type { EntityRemover, Position, World } from '@/server/state/World'
 import { damageZombie, destroyZombie, isTargetableZombie } from '../zombies/damage'
 import { isHostile, plantFacingX, type Team, teamDirection, zombieTeam } from '@/shared/content/teams'
 import { isDeadOrDying } from '@/shared/content/zombieStates'
 import { hostilePlants, zombieRect } from './targets'
 import { damagePlant } from '../plants/damage'
+import { warm } from './ice'
 
 const BURNED_TICKS = 300
 
@@ -21,11 +22,7 @@ export function explosionCenter(origin: { x: number, y: number }, explosion: Exp
     return { x: origin.x + plantFacingX(explosion.offset.x, team), y: origin.y + explosion.offset.y }
 }
 
-/**
- * Board::KillAllZombiesInRadius. Burning explosions also reach dying and vaulting zombies;
- * plain blasts, like the potato mine, only hit zombies on the ground. Returns the zombies it took out: every one it
- * burned, and every one left dead or dying (so a burning blast counts dying zombies again, as the original does).
- */
+/** Board::KillAllZombiesInRadius: a blast (blast) about a point. Returns the zombies it took out. */
 export function explode(
     world: World,
     definitions: GameplayDefinitions,
@@ -37,27 +34,59 @@ export function explode(
     /** How much further forward the blast sits against hostile plants (PlantTargeting.plantReach). */
     plantReach = 0,
 ): number {
-    let kills = 0
     const { x, y } = explosionCenter(origin, explosion, team)
+    const within = (centerX: number): Reach => (row, rect) =>
+        Math.abs(row - origin.row) <= explosion.rowRange && circleRectOverlap(centerX, y, explosion.radius, rect)
+    return blast(world, definitions, explosion, team, remover, within(x), within(x + teamDirection(team) * plantReach))
+}
+
+/**
+ * Plant::BurnRow, for the side that set it off: everything hostile on the strips burns, each once, rid of its cold first
+ * (Zombie::RemoveColdEffects). The original's burns a whole row, and no plants.
+ */
+export function burnStrips(world: World, definitions: GameplayDefinitions, strips: readonly FireStrip[], damage: number, team: Team, remover: EntityRemover): void {
+    const on: Reach = (row, rect) => strips.some(({ row: burns, left = -Infinity, right = Infinity }) =>
+        burns === row && rect.x < right && rect.x + rect.width > left)
+    blast(world, definitions, { damage, burn: true, warms: true }, team, remover, on)
+}
+
+/** Whether a blast reaches what is on a row, with this rect. */
+type Reach = (row: number, rect: Rect) => boolean
+
+/**
+ * What a blast does to all it reaches of the other side. A burning one also reaches dying and vaulting zombies (its
+ * damage flags, Plant::GetDamageRangeFlags); a plain one, like the potato mine's, only those on the ground. Returns the
+ * zombies it took out: every one it burned, and every one left dead or dying (so a burning blast counts dying zombies
+ * again, as the original does).
+ */
+function blast(
+    world: World,
+    definitions: GameplayDefinitions,
+    { damage, burn, warms }: { damage: number, burn: boolean, warms?: true },
+    team: Team,
+    remover: EntityRemover,
+    reaches: Reach,
+    reachesPlant = reaches,
+): number {
+    let kills = 0
     for (const zombie of world.zombies) {
-        const { id: entity, position } = zombie
-        if (Math.abs(position.row - origin.row) > explosion.rowRange || zombie.state === 'burned' || !isHostile(zombieTeam(zombie), team)) continue
-        if (!explosion.burn && !isTargetableZombie(zombie, team)) continue
+        if (zombie.state === 'burned' || !isHostile(zombieTeam(zombie), team)) continue
+        if (!burn && !isTargetableZombie(zombie, team)) continue
         // Zombie::GetZombieRect, in whole pixels.
         const rect = zombieRect(world, definitions, zombie)
-        if (rect.x > getBoardBounds(world).right || !circleRectOverlap(x, y, explosion.radius, rect)) continue
+        if (rect.x > getBoardBounds(world).right || !reaches(zombie.position.row, rect)) continue
+        if (warms) warm(zombie)
         // Zombie::ApplyBurn chars a zombie whose body has less health than the blast; a tougher one only takes the damage.
-        const burned = explosion.burn && zombie.health < explosion.damage
+        const burned = burn && zombie.health < damage
         if (burned) burnZombie(world, definitions, zombie, remover)
-        else damageZombie(world, definitions, entity, explosion.damage, { leaveBody: false }, remover)
+        else damageZombie(world, definitions, zombie.id, damage, { leaveBody: false }, remover)
         if (burned || zombie.health === 0 || isDeadOrDying(zombie)) kills++
     }
     // Hostile plants take the blast's damage; `kills` stays the zombies'.
-    const plantX = x + teamDirection(team) * plantReach
     for (const { plant, rect } of hostilePlants(world, definitions, team)) {
-        if (Math.abs(plant.position.row - origin.row) > explosion.rowRange) continue
-        if (rect.x > getBoardBounds(world).right || !circleRectOverlap(plantX, y, explosion.radius, rect)) continue
-        damagePlant(world, definitions, plant.id, explosion.damage, remover)
+        if (rect.x > getBoardBounds(world).right || !reachesPlant(plant.position.row, rect)) continue
+        if (warms) warm(plant)
+        damagePlant(world, definitions, plant.id, damage, remover)
     }
     return kills
 }

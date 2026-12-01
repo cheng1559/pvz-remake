@@ -464,6 +464,7 @@ flowchart LR
 | `producer` | `Producer` | 向日葵 |
 | `sunshroom` | `SunShroom`（继承 `Producer`） | 阳光菇 |
 | `fuse` | `FusePlant` | 樱桃炸弹、冰川菇、末日菇 |
+| `jalapeno` | `Jalapeno`（继承 `FusePlant`） | 火爆辣椒 |
 | `potatomine` | `PotatoMine` | 土豆地雷 |
 | `chomper` | `Chomper` | 大嘴花 |
 | `spikeweed` | `Spikeweed` | 地刺 |
@@ -481,6 +482,7 @@ flowchart LR
 | `fright` | 与 `shooter` 一起使用，会躲藏（胆小菇）。 |
 | `producer` | 产出物品（向日葵）。带 `growth` 时会长大，如阳光菇。 |
 | `fuse` | 引信燃尽后生效：樱桃炸弹在 100 个逻辑步后造成 3x3 的灼烧爆炸；用 `freeze` 代替 `explosion` 即为冰川菇。 |
+| `fire` | `fuse` 两者都不写时，由种类决定烧哪里（`Jalapeno.burns`）：火爆辣椒烧自己那一行，伤害 1800。 |
 | `mine` | 土豆地雷：1500 个逻辑步后出土，出土过程 106 步，爆炸伤害 1800，不留尸体。 |
 | `chomper` | 大嘴花：咬合 70 个逻辑步，之后消化 4000 个逻辑步。 |
 | `spikes` | 地刺：一次攻击 100 个逻辑步，第 25 步对踩在上面的各造成 20 伤害。 |
@@ -680,6 +682,7 @@ flowchart LR
 | `ProducerView` | 产出阳光前的发光 |
 | `SunShroomView` | 随生长变大的阴影 |
 | `FusePlantView` | 引信燃烧时的抖动和轨道晃动 |
+| `JalapenoView` | 火焰（其类型的 `burned` 事件，`BoardFires`） |
 | `ChomperView` | 猎物的手臂 |
 | `WallNutView` | 裂纹 |
 | `TallNutView` | 裂开时掉渣的位置 |

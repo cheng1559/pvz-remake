@@ -66,6 +66,7 @@ clientStubs['@/client/reanim/clips'] = loadClientModule('reanim/clips', {})
 clientStubs['@/client/view/waterFoam'] = loadClientModule('view/waterFoam', {})
 clientStubs['./EntityFlashes'] = loadClientModule('level/EntityFlashes', {})
 clientStubs['./BoardShadows'] = clientStubs['@/client/level/BoardShadows'] = loadClientModule('level/BoardShadows', {})
+clientStubs['./BoardFires'] = clientStubs['@/client/level/BoardFires'] = loadClientModule('level/BoardFires', {})
 clientStubs['./LevelStage'] = clientStubs['@/client/level/LevelStage'] = loadClientModule('level/LevelStage', {})
 clientStubs['./zombieParts'] = loadClientModule('zombies/zombieParts', { '@/shared/content/teams': teamsModule })
 
@@ -1273,6 +1274,114 @@ test('sound playback loads overridden base effects and namespaced Mod effects th
     assert.equal(await SoundSystem.load('example:late'), modEffect, 'a missing effect must not poison future loads')
 })
 
+test("Board::DoFwoosh: a row's 12 flames stand from 10 to 760 over it, and go out from the left over the last 50 of 100 ticks, one countdown for all", async () => {
+    const shown: string[] = []
+    const { BoardFires, flamesIn } = loadClientModule('level/BoardFires', {
+        '@/client/reanim/clips': { clipNamed: (clips: Record<string, string>, id: string) => clips[id], prepareClips: async () => {},
+            showClip: (player: any, clip: string, { onFinish }: { onFinish: () => void }) => { shown.push(`${player.x} ${clip}`); player.clip = clip; player.finish = onFinish } },
+        './remains': { boardPlayer: (_stage: object, name: string, x: number, y: number, order: number, entityId: undefined, look: any) => {
+            const node = { isValid: true, name, x, y, order, entityId, look, destroy() { this.isValid = false } }
+            made.push(node)
+            return { node, player: { x } }
+        } },
+    })
+    const made: any[] = []
+    const clips = { 'pvz:fire': 'burning', 'pvz:fire-done': 'done' }
+    const board = { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } }
+    const stage = { content: { definitions: { boards: { day: board } }, presentation: { clips } }, level: { board: 'day' }, gameplayTick: 500 }
+    const fires = new BoardFires(stage)
+    fires.light([{ row: 2 }])
+    assert.deepEqual([...flamesIn({ row: 2 })].map(x => Math.round(x * 100) / 100), Array.from({ length: 12 }, (_, i) => Math.round((750 * i / 11 + 10) * 100) / 100))
+    assert.deepEqual(made.map(({ y, order }) => [y, order]), Array(12).fill([270, renderOrderModule.renderOrder('particle', 2, 1)]))
+    assert.ok(made.every(({ look }) => look.scaleX >= 0.9 && look.scaleX <= 1.1 && look.scaleY === 1 && typeof look.mirrored === 'boolean'))
+    await Promise.resolve()
+    assert.deepEqual(shown.splice(0).map(line => line.split(' ')[1]), Array(12).fill('burning'))
+    const at = (tick: number) => { stage.gameplayTick = tick; fires.sync(); return shown.splice(0).map(line => line.split(' ')[1]).join() }
+    // The flames left are 12 times what is left of the last 50 ticks, rounded.
+    assert.deepEqual([at(501), at(550), at(552), at(553), at(560)], ['', '', '', 'done', 'done'])
+    // Another lit: those still alight wait for it, and one standing where it is lit goes at once.
+    fires.light([{ row: 3 }, { row: 2, left: 720, right: 800 }])
+    assert.equal(made.length, 25)
+    await Promise.resolve()
+    shown.length = 0
+    assert.equal(at(610), '')
+    assert.equal(at(660).split(',').length, 9 + 13, 'one of the 10 left gave way')
+    assert.equal(at(700), '', 'all out')
+    fires.light([{ row: 2 }])
+    fires.light([{ row: 2 }])
+    assert.deepEqual(made.slice(25).map(({ isValid }) => isValid), [...Array(12).fill(false), ...Array(12).fill(true)], 'the same places')
+})
+
+test("the zombies' side's flames go out from the right, a strip after another as any", async () => {
+    const order = (team?: string) => {
+        const out: number[][] = []
+        const { BoardFires } = loadClientModule('level/BoardFires', {
+            '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: async () => {}, showClip() {} },
+            './remains': { boardPlayer: (_stage: object, _name: string, x: number, y: number) => ({ node: { isValid: true, destroy() {} }, player: { x: Math.round(x), y } }) },
+        })
+        const stage = { content: { definitions: { boards: { day: { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } } } }, presentation: {} }, level: { board: 'day' }, gameplayTick: 0 }
+        const fires = new BoardFires(stage)
+        fires.show = (flame: any) => { if (flame.out) out.push([flame.player.x, flame.player.y]) }
+        fires.light([{ row: 0, left: 0, right: 140 }, { row: 1, left: 0, right: 140 }], team)
+        for (stage.gameplayTick = 0; stage.gameplayTick <= 100; stage.gameplayTick++) fires.sync()
+        return out
+    }
+    const [left, right] = [35, 105]
+    assert.deepEqual(order(), [[left, 70], [right, 70], [left, 170], [right, 170]])
+    assert.deepEqual(order('plants'), order())
+    assert.deepEqual(order('zombies'), [[right, 70], [left, 70], [right, 170], [left, 170]])
+})
+
+test("a shorter stretch's flames stand about as close, each in the middle of what it has", () => {
+    const { flamesIn } = loadClientModule('level/BoardFires', {})
+    assert.deepEqual([...flamesIn({ row: 0, left: 280, right: 360 })], [320])
+    assert.deepEqual([...flamesIn({ row: 0, left: 280, right: 290 })], [285])
+    assert.equal(flamesIn({ row: 0, left: 400 }).length, 6)
+    assert.equal(flamesIn({ row: 0, right: 400 }).length, 6)
+})
+
+test('a flame that goes out before its pictures are in memory is shown going out, and is gone as it has', async () => {
+    const players: any[] = [], nodes: any[] = []
+    let ready = () => {}
+    const { BoardFires } = loadClientModule('level/BoardFires', {
+        '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: () => new Promise<void>(resolve => { ready = resolve }),
+            showClip: (player: any, clip: string, { onFinish }: { onFinish: () => void }) => Object.assign(player, { clip, onFinish }) },
+        './remains': { boardPlayer: () => {
+            const made = { node: { isValid: true, destroy() { this.isValid = false } }, player: {} as any }
+            nodes.push(made.node)
+            players.push(made.player)
+            return made
+        } },
+    })
+    const stage = { content: { definitions: { boards: { day: { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } } } }, presentation: {} }, level: { board: 'day' }, gameplayTick: 0 }
+    const fires = new BoardFires(stage)
+    fires.light([{ row: 0, left: 0, right: 80 }])
+    stage.gameplayTick = 100
+    fires.sync()
+    assert.equal(players[0].clip, undefined)
+    ready()
+    await Promise.resolve()
+    assert.deepEqual([players[0].clip, nodes[0].isValid], ['pvz:fire-done', true])
+    players[0].onFinish()
+    assert.equal(nodes[0].isValid, false)
+})
+
+test("a jalapeno going off is seen and heard as any blast, with flames where it burns, which it has in memory by then", () => {
+    const exploded: unknown[] = [], lit: unknown[] = []
+    class PlantView { static exploded(...args: unknown[]) { exploded.push(args) } playable() { return ['body'] } }
+    const { JalapenoView } = loadClientModule('plants/JalapenoView', { './PlantView': { PlantView }, './FusePlantView': { FusePlantView: PlantView } })
+    const stage = { fires: { light: (...fire: unknown[]) => lit.push(fire) } }, world = {}
+    const event = { eventId: 1, type: 'plantBurned', data: { entityId: 1, typeId: 'pvz:jalapeno', strips: [{ row: 2 }] } }
+    JalapenoView.burned(stage, event, world)
+    assert.deepEqual([exploded, lit], [[[stage, event, world]], [[[{ row: 2 }], 'plants']]])
+    JalapenoView.burned(stage, { ...event, data: { ...event.data, team: 'zombies' } }, world)
+    assert.deepEqual(lit[1], [[{ row: 2 }], 'zombies'])
+    const clips = { 'pvz:fire': { reanimId: 'fire' }, 'pvz:fire-done': { reanimId: 'done' } }
+    const playable = (context: object) => [...Object.assign(Object.create(JalapenoView.prototype), { context }).playable()]
+    const content = { presentation: { clips } }
+    assert.deepEqual([playable({ content, stage }), playable({ content })], [['body', 'fire', 'done'], ['body']])
+})
+
 test('a plain sound asked for again in a frame is heard once; another pitch, a channel and a foley sound go their own ways', async () => {
     let frame = 1
     const played: string[] = []
@@ -1852,7 +1961,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
@@ -2041,7 +2150,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))

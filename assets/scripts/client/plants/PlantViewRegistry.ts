@@ -6,6 +6,7 @@ import { ProducerView } from './ProducerView'
 import { SpikeweedView } from './SpikeweedView'
 import { SunShroomView } from './SunShroomView'
 import { FusePlantView } from './FusePlantView'
+import { JalapenoView } from './JalapenoView'
 import { PotatoMineView } from './PotatoMineView'
 import { ChomperView } from './ChomperView'
 import { GraveBusterView } from './GraveBusterView'
@@ -23,7 +24,7 @@ export class PlantViewRegistry extends EntityViewRegistry<PlantViewContext, Plan
         // the same name, which adds what that kind does.
         const views: Record<string, typeof PlantView> = {
             plant: PlantView, shooter: ShooterView, threepeater: ThreepeaterView, scaredyshroom: ScaredyShroomView, producer: ProducerView, sunshroom: SunShroomView,
-            fuse: FusePlantView, potatomine: PotatoMineView, chomper: ChomperView, spikeweed: SpikeweedView, gravebuster: GraveBusterView,
+            fuse: FusePlantView, jalapeno: JalapenoView, potatomine: PotatoMineView, chomper: ChomperView, spikeweed: SpikeweedView, gravebuster: GraveBusterView,
             hypnoshroom: HypnoShroomView, wallnut: WallNutView, tallnut: TallNutView, bowlingnut: BowlingNutView,
         }
         for (const [kind, View] of Object.entries(views)) this.registerView(kind, View)

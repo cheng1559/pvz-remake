@@ -8,7 +8,7 @@ import { PlantView } from './PlantView'
 const PLANT_MIDDLE = { x: 40, y: 40 }
 
 /**
- * A plant whose fuse burns down to what it does (FusePlant: the cherry bomb, the ice-shroom, the doom-shroom): as it
+ * A plant whose fuse burns down to what it does (FusePlant: the cherry bomb, the ice-shroom, the doom-shroom, the jalapeno): as it
  * burns, it is drawn moved (PlantPresentationDefinition.jitter) or its tracks are shaken (`shake`); an ice-shroom's
  * freeze is its event. Its own (FusePlant.snapshotOwn): nothing.
  */
@@ -24,7 +24,7 @@ export class FusePlantView extends PlantView {
         this.shakeTracks(plant, world)
     }
 
-    /** Plant::Animate jitters a lit cherry bomb by up to a pixel each way, as it updates: not while it is frozen. */
+    /** Plant::Animate jitters a lit cherry bomb or jalapeno by up to a pixel each way, as it updates: not while it is frozen. */
     private jitter(plant: PlantSnapshot, world: WorldSnapshot): void {
         const amount = this.presentation.jitter
         if (!amount || plant.frozen || world.gameplayTick === this.jitteredTick) return

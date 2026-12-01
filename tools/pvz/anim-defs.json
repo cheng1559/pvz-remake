@@ -522,12 +522,19 @@
       "animations": [
         "anim_idle",
         "anim_explode"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:jalapeno_idle",
+        "anim_explode": "pvz:jalapeno_explode"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:jalapeno_blink"
+      }
     }
   },
   "caltrop": {
@@ -1630,6 +1637,18 @@
     "default": {
       "exports": {
         "default": "pvz:splash"
+      }
+    }
+  },
+  "fire": {
+    "default": {
+      "animations": [
+        "anim_flame",
+        "anim_done"
+      ],
+      "exports": {
+        "anim_flame": "pvz:fire",
+        "anim_done": "pvz:fire_done"
       }
     }
   },

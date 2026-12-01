@@ -371,10 +371,11 @@ The `scaredyshroom` kind is a shooter with a `fright` ability as well (`Plant::U
 
 #### Fuses
 
-`fuse: { ticks, explosion or freeze }` takes one of the two:
+`fuse: { ticks, explosion or freeze }` takes one of the two, and neither on a `jalapeno`:
 
 - `explosion` is the Cherry Bomb's blast. It can add `crater: { ticks }`, which leaves a crater lasting `ticks` in the plant's cell after the blast (the Doom-shroom); the crater belongs to the plant's side.
 - `freeze: { ticks, coldTicks, waterTicks?, chillTicks, damage, boardTicks }` is the Ice-shroom's freeze. When the fuse burns out, it freezes every hostile plant and zombie for a time within the `ticks` range (`coldTicks` for those already chilled or frozen; a zombie in water and a plant there, not on a Lily Pad, for `waterTicks` either way, when given), chills them for `chillTicks`, and deals `damage` (through zombies' shields); the board records the frozen side for `boardTicks`.
+- A `jalapeno` has `fire: { damage }` beside its `fuse` instead. What is hostile where it burns loses its chill and ice, then takes `damage` as of a burning blast. A class that burns elsewhere extends `Jalapeno` and overrides `burns(world)`, the stretches it burns: `[{ row, left?, right? }]` in board pixels, the whole row without `left` and `right`. Whatever of the row reaches into a stretch burns, once. The flames stand along the stretches and go out in their order, each stretch's from the left or, on the zombies' side, from the right, so `JalapenoView` serves such a kind as it is.
 - A nocturnal plant's fuse does not burn while it sleeps, and zombies eat it as usual.
 
 #### Chill and freeze immunity
@@ -780,7 +781,7 @@ const regenerating = (Base) => class extends Base {
 
 #### Plant kinds
 
-Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
+Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
 
 - Each plant is an instance of its class, in the world's `plants` list, with an `id` and a `position`. Its fields are saved as they are: a shooter's next shot time `readyAtTick`, a Chomper's stage `phase` and so on are all fields of the class.
 - The state every plant has is `state` (`PLANT_STATES` in `shared/content/plantKinds.ts`): `idle` is on the lawn, and `mowered` has been crushed by a lawn mower and stays in the list until the crush animation finishes. A plant not in play does not count as a plant; take plants in play with `plantsInPlay(world)` / `plantInPlay(world, id)` from `server/level/lawn` (the opposite of the original's `Plant::NotOnGround`).
@@ -789,7 +790,7 @@ Plants are divided by the gameplay definition's `kind` (`plant` by default; the 
 - Register it with `registry.plants.register(assets.id, kind, Class)`, then write `kind` in the plant definition.
 - When it is planted, `start(random, tick)` runs first (drawing the initial wait and other random values). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn` to read them back from the save.
 - What `snapshotOwn(tick?)` returns for the client appears in the snapshot's `own`, and the client view reads it with `this.own(plant, field, validate)`.
-- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `mine`, `chomper`, `spikes`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
+- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `fire`, `mine`, `chomper`, `spikes`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
 
 #### Zombie kinds
 

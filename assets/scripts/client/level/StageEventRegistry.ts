@@ -2,6 +2,7 @@ import { BowlingNutView } from '@/client/plants/BowlingNutView'
 import { ChomperView } from '@/client/plants/ChomperView'
 import { FusePlantView } from '@/client/plants/FusePlantView'
 import { GraveBusterView } from '@/client/plants/GraveBusterView'
+import { JalapenoView } from '@/client/plants/JalapenoView'
 import { PlantView } from '@/client/plants/PlantView'
 import { PotatoMineView } from '@/client/plants/PotatoMineView'
 import { ProducerView } from '@/client/plants/ProducerView'
@@ -91,7 +92,7 @@ export class StageEventRegistry {
             zombieHelmDropped: ZombieView.armorDropped, zombieShieldDropped: ZombieView.armorDropped, zombiePartDropped: ZombieView.partDropped,
             plantPlaced: planted, zombiePlaced: planted, gravePlaced: planted, craterPlaced: planted,
             plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, spikesRaised: SpikeweedView.raised, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
-            plantFroze: FusePlantView.froze, iceReleased,
+            plantFroze: FusePlantView.froze, plantBurned: JalapenoView.burned, iceReleased,
             plantGrew: SunShroomView.grew, sunProduced: ProducerView.produced, plantChilled: PlantView.chilled, plantMowered: PlantView.mowered,
             plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed,
             bowlingImpact: BowlingNutView.bowled, chomperBit: ChomperView.bit, graveBusted: GraveBusterView.busted,

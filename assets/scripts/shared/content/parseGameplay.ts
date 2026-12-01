@@ -244,7 +244,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 function parsePlant(value: unknown, name: string): PlantDefinition {
     const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'spikes', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
+    const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fire', 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
         throw new Error(`${name} allows at most one of ${abilities.join(', ')}`)
     }
@@ -341,7 +341,9 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     }
     if (source.fuse) {
         const fuse = exact(source.fuse, ['ticks'], `${name}.fuse`, ['explosion', 'freeze', 'crater'])
-        if ((fuse.explosion === undefined) === (fuse.freeze === undefined)) throw new Error(`${name}.fuse needs exactly one of explosion and freeze`)
+        if ([fuse.explosion, fuse.freeze, source.fire].filter(effect => effect !== undefined).length !== 1) {
+            throw new Error(`${name}.fuse needs exactly one of explosion and freeze, or the plant's fire in place of both`)
+        }
         if (fuse.crater !== undefined && fuse.explosion === undefined) throw new Error(`${name}.fuse.crater is an explosion's`)
         result.fuse = {
             ticks: positiveInteger(fuse.ticks, `${name}.fuse.ticks`),
@@ -352,6 +354,7 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
             }),
         }
     }
+    if (source.fire !== undefined) result.fire = { damage: positiveInteger(exact(source.fire, ['damage'], `${name}.fire`).damage, `${name}.fire.damage`) }
     if (source.mine) {
         const mine = exact(source.mine, ['armingTicks', 'riseTicks', 'attack', 'targeting', 'explosion'], `${name}.mine`)
         result.mine = {

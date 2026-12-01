@@ -6,6 +6,12 @@ import { plantInPlay } from '../level/lawn'
 /** A plant or a zombie that may be frozen (see freeze.ts). */
 interface Freezable { id: EntityId, frozenTicks?: number }
 
+/** Zombie::RemoveColdEffects: neither frozen, its ice gone without breaking off, nor chilled any more. */
+export function warm(cold: { frozenTicks?: number, chilledTicks: number }): void {
+    delete cold.frozenTicks
+    cold.chilledTicks = 0
+}
+
 /**
  * Zombie::RemoveIceTrap with PARTICLE_ICE_TRAP_RELEASE: the ice it is in breaks off, as it does when it runs out, when
  * the zombie dies in it (Zombie::PlayDeathAnim) or when the plant in it is destroyed. A zombie mowed or burned loses

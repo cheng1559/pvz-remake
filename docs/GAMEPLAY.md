@@ -441,6 +441,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Doom-shroom | 125 | 5000 | 3500 | Night; 1800 within 250 px, three rows each way; crater |
 | Lily Pad | 25 | 750 | — | Water only |
 | Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
+| Jalapeno | 125 | 5000 | 3500 | 100-tick fuse; burns its whole row |
 | Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
 | Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
@@ -513,7 +514,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **A frozen zombie** (`frozenTicks`, the snapshot's `frozen`) neither moves nor eats; a headless one goes on dying. Its body stands still (`zombiePace` 0) while what it carries goes on. It is drawn blue in a block of ice: `IMAGE_ICETRAP2` behind it and `IMAGE_ICETRAP` over it at (46, 92) (the presentation's `iceTrap`, `IceTrapView`).
 - **Thaw.** The ice breaks off with `PARTICLE_ICE_TRAP_RELEASE` at (75, 106) when it runs out, the zombie acting again on that tick, or when the zombie dies in it (the `iceReleased` event). A mowed or burned zombie loses it without the effect.
 - The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge, the pool's waves and the zombies that come up out of the pool (see [Zombies in water](#zombies-in-water)), and in the original those from the sky, not in yet.
-- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Grave Buster, the Lily Pad, the Spikeweed and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
+- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Jalapeno, the Grave Buster, the Lily Pad, the Spikeweed and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
 
 ### Doom-shroom
 
@@ -552,6 +553,16 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A pea for a row next to its own is on that row from the start and hits nothing in another. It slants there as it flies along (`MOTION_THREEPEATER`): 3 px in its first tick and 0.97 of that each tick after, 100 px in all, on the pool too, whose rows are 85 apart.
 - A blink is one head's, any of the three (`Plant::DoBlink`).
 - **Differs from the original:** a slanting pea's shadow goes from the ground of the plant's row to the ground of its own. The original puts it 80 px off, which is 17 to 20 px too high for a pea going up and as much too low for one going down.
+
+### Jalapeno
+
+- 125 sun, 5000-tick recharge starting at 3500, 300 health. No level awards it yet.
+- It goes down with its fuse lit, as the Cherry Bomb does: 100 ticks, shaking by a pixel, chewed without harm; `unfreezable`.
+- Its whole row then burns (`Plant::BurnRow`, `fire`), but for what lies wholly off the board's right. A zombie is first rid of its chill and its ice, which does not break off (`Zombie::RemoveColdEffects`), then burned with 1800 as by a [burning blast](#animation-chill-and-burning): dying, in the air or rising too, whatever it wears. Graves and craters stay, and it counts towards no achievement.
+- 12 flames stand along the row from x 10 to 760, over what is in it, each at 0.9–1.1 of its width and 0.7–1.3 of its pace, turned round or not (`Board::DoFwoosh`, `client/level/BoardFires.ts`). They burn 50 ticks and go out from the left over the next 50. One countdown goes for the whole board: another jalapeno starts it over, and lights its own row anew. The board shakes by (3, -4).
+- **Differs from the original:** the flames burning as a save is made are not in it, as remains are not.
+- **Not in the original**, which has no jalapeno on the zombies' side: one there burns the plants' zombies, and the plants of its row, which are rid of their cold and take 1800: a whole Wall-nut or Tall-nut survives it. A Lily Pad it burns in water takes what is on it under. Its own side it neither burns nor thaws. Its flames go out from the right. The original's Jalapeno Zombie, whose fire goes out from the left as all do, is to light its own the same way.
+- The Zomboni's ice, which it melts, the ladders it burns and Dr. Zomboss's ball of ice are not in yet.
 
 ### Spikeweed
 
@@ -625,7 +636,7 @@ A zombie looks for something to eat on every 4th tick of its age, every 8th whil
 
 - The gameplay `animation` gives each clip's frames, the walk's ground track and the frames that mark bites and the fall; `from` takes another zombie's clips. `vault` describes the Pole Vaulting Zombie's run, jump and landing.
 - A projectile's `chillTicks` halves a zombie's animation, walk and bites, as the original's `ApplyAnimRate` does.
-- Burning blasts (`burn: true`: the Cherry Bomb, the Explode-o-nut and its bowling version, the Doom-shroom) char a zombie whose body has less health than the blast into `pvz:zombie_charred`; a tougher one only takes the damage. One falling, mowed, in the air or coming up out of the ground is taken out at once, with its loot and no charred remains (`Zombie::ApplyBurn`'s `DieWithLoot`). A headless zombie turns black and stands for 300 ticks instead, without its shadow, as charred remains have none; the original's `Zombie::HasShadow` keeps it (see the README's [Bug Fixes](../README.md#bug-fixes)).
+- Burning blasts (`burn: true`: the Cherry Bomb, the Explode-o-nut and its bowling version, the Doom-shroom; and the Jalapeno's fire) char a zombie whose body has less health than the blast into `pvz:zombie_charred`; a tougher one only takes the damage. One falling, mowed, in the air or coming up out of the ground is taken out at once, with its loot and no charred remains (`Zombie::ApplyBurn`'s `DieWithLoot`). A headless zombie turns black and stands for 300 ticks instead, without its shadow, as charred remains have none; the original's `Zombie::HasShadow` keeps it (see the README's [Bug Fixes](../README.md#bug-fixes)).
 - A zombie a lawn mower runs over is drawn into it by `pvz:lawnmowered_zombie`'s `locator` track, at its size, and its shadow stays where it stood (`Zombie::HasShadow`). Its body sets off from where it was drawn. The original's `Zombie::UpdateReanim` loses the body's own offset as it is mowed, so its zombie first jumps 14 px left, a dancer about 20 (see the README's [Bug Fixes](../README.md#bug-fixes)).
 - New combat animations are registered in the `exports` of `tools/pvz/anim-defs.json`. `npm run build:content -- --pak /path/to/main.pak` converts them into `mods/pvz-base/assets/` and repacks the built-in ZIP, leaving the authored gameplay and presentation tables as they are.
 

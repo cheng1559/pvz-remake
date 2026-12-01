@@ -7,6 +7,7 @@ import { Chomper } from './Chomper'
 import { FusePlant } from './FusePlant'
 import { GraveBuster } from './GraveBuster'
 import { HypnoShroom } from './HypnoShroom'
+import { Jalapeno } from './Jalapeno'
 import { PotatoMine } from './PotatoMine'
 import { Producer } from './Producer'
 import { ScaredyShroom } from './ScaredyShroom'
@@ -38,7 +39,7 @@ export class PlantRegistry {
 
     constructor() {
         const kinds: Record<string, PlantClass> = {
-            plant: Plant, shooter: Shooter, threepeater: Threepeater, scaredyshroom: ScaredyShroom, producer: Producer, sunshroom: SunShroom, fuse: FusePlant,
+            plant: Plant, shooter: Shooter, threepeater: Threepeater, scaredyshroom: ScaredyShroom, producer: Producer, sunshroom: SunShroom, fuse: FusePlant, jalapeno: Jalapeno,
             potatomine: PotatoMine, chomper: Chomper, spikeweed: Spikeweed, gravebuster: GraveBuster, hypnoshroom: HypnoShroom, wallnut: WallNut, tallnut: TallNut, bowlingnut: BowlingNut,
         }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)

@@ -1,4 +1,4 @@
-import type { SystemContext, World } from '@/server/state/World'
+import type { EntityRemover, SystemContext, World } from '@/server/state/World'
 import type { GameplayDefinitions, PlantDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, playLayers } from '@/shared/content/animation'
 import { plantTeam } from '@/shared/content/teams'
@@ -17,7 +17,7 @@ export interface FusePlant {
 }
 
 /**
- * A plant with a fuse (the definition's `fuse`: the cherry bomb, the ice-shroom, the doom-shroom; Plant::DoSpecial):
+ * A plant with a fuse (the definition's `fuse`: the cherry bomb, the ice-shroom, the doom-shroom, the jalapeno; Plant::DoSpecial):
  * awake, its fuse is lit (its animation's `fuse` phase, Plant::UpdateDoomShroom's anim_explode): as it is put down, or
  * as it first acts once woken (the time turned to night), as Plant::UpdateDoomShroom lights one whenever it is awake.
  * It burns `ticks`, while zombies chew it without hurting it, and no board sends it to sleep; then it blows up
@@ -72,10 +72,14 @@ export class FusePlant extends Plant {
         // special down after UpdateDoomShroom lights it).
         if (!this.lit) this.light(world.resources.get(RandomResource))
         if (this.fuseTicks > 0) this.fuseTicks--
-        if (this.fuseTicks > 0) return
+        if (this.fuseTicks === 0) this.goOff(world, commands)
+    }
+
+    /** Plant::DoSpecial: what it does, its fuse burned down, and it is gone. */
+    protected goOff(world: World, remover: EntityRemover): void {
         const { explosion, freeze, crater } = this.fuse, position = this.position
-        if (explosion) detonatePlant(world, this.definitions, this.id, explosion, commands)
-        else freezeFromPlant(world, this.definitions, this.id, freeze!, commands)
+        if (explosion) detonatePlant(world, this.definitions, this.id, explosion, remover)
+        else freezeFromPlant(world, this.definitions, this.id, freeze!, remover)
         if (crater) placeCrater(world, this.definitions, position.row, this.column, crater.ticks, plantTeam(this))
     }
 }

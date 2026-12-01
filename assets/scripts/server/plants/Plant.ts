@@ -58,7 +58,7 @@ export type SavedPlant = PlantFields & { readonly [own: string]: unknown }
  * A type's own definition fields, each taken by the kinds that say so (`config`): a shooter's `shooter`, ..., and a Mod
  * kind's, named by a qualified ID of its namespace (ModField).
  */
-export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'mine' | 'chomper' | 'spikes' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
+export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'fire' | 'mine' | 'chomper' | 'spikes' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
 
 /** Each plant's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Plant, { definition: PlantDefinition, definitions: GameplayDefinitions }>()

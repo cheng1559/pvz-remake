@@ -462,6 +462,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `producer` | `Producer` | Sunflower |
 | `sunshroom` | `SunShroom` (extends `Producer`) | Sun-shroom |
 | `fuse` | `FusePlant` | Cherry Bomb, Ice-shroom, Doom-shroom |
+| `jalapeno` | `Jalapeno` (extends `FusePlant`) | Jalapeno |
 | `potatomine` | `PotatoMine` | Potato Mine |
 | `chomper` | `Chomper` | Chomper |
 | `spikeweed` | `Spikeweed` | Spikeweed |
@@ -479,6 +480,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 | `fright` | With a `shooter`, it hides (the Scaredy-shroom). |
 | `producer` | Produces items (the Sunflower). With `growth` it grows, as the Sun-shroom does. |
 | `fuse` | Goes off after its fuse: the Cherry Bomb's 3x3 burn after 100 ticks; with `freeze` in place of `explosion`, the Ice-shroom. |
+| `fire` | With a `fuse` of neither, it burns where its kind says (`Jalapeno.burns`): the Jalapeno's row, 1800. |
 | `mine` | The Potato Mine: up after 1500 ticks, risen in 106, an 1800 blast that leaves no body. |
 | `chomper` | The Chomper: a 70-tick bite, then 4000 ticks digesting. |
 | `spikes` | The Spikeweed: 20 to all on it 25 ticks into an attack of 100. |
@@ -678,6 +680,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `ProducerView` | The glow before its sun |
 | `SunShroomView` | Its shadow growing |
 | `FusePlantView` | A burning fuse's jitter and shaken tracks |
+| `JalapenoView` | Its flames (its kind's `burned` event, `BoardFires`) |
 | `ChomperView` | The prey's arm |
 | `WallNutView` | The cracks |
 | `TallNutView` | Where it crumbles as it cracks |

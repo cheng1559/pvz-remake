@@ -44,6 +44,7 @@ export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
     producer: [],
     sunshroom: SUN_SHROOM_PHASES,
     fuse: ['fuse'],
+    jalapeno: ['fuse'],
     potatomine: POTATO_MINE_PHASES,
     chomper: CHOMPER_PHASES,
     spikeweed: ['attacking'],
