@@ -24,12 +24,23 @@ export class FusePlantView extends PlantView {
         this.shakeTracks(plant, world)
     }
 
-    /** Plant::Animate jitters a lit cherry bomb or jalapeno by up to a pixel each way, as it updates: not while it is frozen. */
+    /** Off the board (the almanac's) it jitters as well. */
+    advance(ticks: number): void {
+        super.advance(ticks)
+        if (ticks > 0) this.move()
+    }
+
+    /** On the board, as it updates: not while it is frozen. */
     private jitter(plant: PlantSnapshot, world: WorldSnapshot): void {
-        const amount = this.presentation.jitter
-        if (!amount || plant.frozen || world.gameplayTick === this.jitteredTick) return
-        this.root.setPosition((Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount)
+        if (plant.frozen || world.gameplayTick === this.jitteredTick) return
         this.jitteredTick = world.gameplayTick
+        this.move()
+    }
+
+    /** Plant::Animate jitters a cherry bomb or a jalapeno by up to a pixel each way, wherever it is. */
+    private move(): void {
+        const amount = this.presentation.jitter
+        if (amount) this.root.setPosition((Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount)
     }
 
     /**

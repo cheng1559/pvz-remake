@@ -152,7 +152,7 @@ export interface PlantPresentationDefinition {
     readonly shake?: { readonly clip: string; readonly tracks: Readonly<Record<string, number>> }
     /**
      * Plant::Animate: on the board it is drawn moved by up to this much each way, anew each tick it is not frozen (the
-     * cherry bomb's 1, its fuse lit); for a `fuse` view, as `shake` is.
+     * cherry bomb's 1, its fuse lit, and in the almanac); for a `fuse` view, as `shake` is.
      */
     readonly jitter?: number
     readonly plantedSounds?: readonly PresentationSound[]

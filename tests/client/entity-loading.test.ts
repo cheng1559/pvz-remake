@@ -1366,6 +1366,23 @@ test('a flame that goes out before its pictures are in memory is shown going out
     assert.equal(nodes[0].isValid, false)
 })
 
+test('Plant::Animate jitters a cherry bomb and a jalapeno a tick at a time on the board, not while frozen, and in the almanac', () => {
+    const moved: number[][] = [], advanced: number[] = []
+    class PlantView { onBoard() {} advance(ticks: number) { advanced.push(ticks) } }
+    const { FusePlantView } = loadClientModule('plants/FusePlantView', { './PlantView': { PlantView } })
+    const root = { setPosition: (...at: number[]) => moved.push(at) }
+    const view = (presentation: object) => Object.defineProperty(Object.assign(Object.create(FusePlantView.prototype), { root }), 'presentation', { value: presentation })
+    const bomb = view({ jitter: 1 }), shroom = view({})
+    for (const [tick, frozen] of [[1, false], [1, false], [2, true], [2, false]] as const) bomb.onBoard({ frozen }, { gameplayTick: tick })
+    assert.equal(moved.length, 2)
+    for (const ticks of [0, 1, 3]) bomb.advance(ticks)
+    assert.deepEqual([moved.length, advanced], [4, [0, 1, 3]])
+    assert.ok(moved.every(at => at.every(value => Math.abs(value) <= 1)))
+    shroom.onBoard({}, { gameplayTick: 1 })
+    shroom.advance(1)
+    assert.equal(moved.length, 4)
+})
+
 test("a jalapeno going off is seen and heard as any blast, with flames where it burns, which it has in memory by then", () => {
     const exploded: unknown[] = [], lit: unknown[] = []
     class PlantView { static exploded(...args: unknown[]) { exploded.push(args) } playable() { return ['body'] } }
