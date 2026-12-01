@@ -107,6 +107,20 @@ test('Zombie::ApplyBurn on a zombie coming up out of the ground: it is taken out
     assert.deepEqual([events('zombieCharred').length, events('zombieBurned').length], [0, 0])
 })
 
+test('a blast hits a shield and what is behind it in full (DAMAGE_HITS_SHIELD_AND_BODY), however thick the shield is', () => {
+    const source = structuredClone(readGameplaySource('definitions')) as Record<string, any>
+    source.zombies['pvz:screendoor'].shield.health = 5000
+    const thick = parseGameplayDefinitions(source), origin = { x: board.origin.x + 4 * board.cell.width, y: board.origin.y + 2 * board.cell.height, row: 2 }
+    const { world, zombie } = game(thick)
+    const doomed = zombie('pvz:screendoor', 2, 360)
+    explode(world, thick, origin, thick.plants['pvz:potatomine'].mine!.explosion, world)
+    assert.equal(world.hasEntity(doomed), false, 'a potato mine')
+    const tough = world.zombies.get(zombie('pvz:screendoor', 2, 360))!
+    tough.health = tough.maxHealth = 3000
+    explode(world, thick, origin, thick.plants['pvz:cherrybomb'].fuse!.explosion!, world)
+    assert.deepEqual([tough.shieldHealth, tough.health], [3200, 1200], 'a burn it survives')
+})
+
 test('a potato mine arms after 15 seconds, rises, then blows up the first zombie that reaches it without leaving a body', () => {
     const { world, run, plant, zombie, events } = game()
     const mine = plant('pvz:potatomine', 2, 2)

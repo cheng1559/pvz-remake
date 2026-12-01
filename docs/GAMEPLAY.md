@@ -629,7 +629,7 @@ A zombie looks for something to eat on every 4th tick of its age, every 8th whil
 
 - Zombies have the original's two armor slots: the **helm** (`mHelmType`: cone 370, bucket 1100, football helmet 1400) and the **shield** (`mShieldType`: newspaper 150, screen door 1100), each written `{type, health}`. A zombie may wear both.
 - Damage follows `Zombie::TakeDamage`: the shield first, then the helm, then the body.
-- A chilling hit that the shield absorbs, even one that exactly breaks it, does not chill the zombie. A shield counts 0.2 towards a wave's health. The Fume-shroom's fumes pass it to hit the body as well.
+- A chilling hit that the shield absorbs, even one that exactly breaks it, does not chill the zombie. A shield counts 0.2 towards a wave's health. The Fume-shroom's fumes and blasts take both it and what is behind it in full (`DAMAGE_HITS_SHIELD_AND_BODY`).
 - A helm or a shield that runs out sends `zombieHelmDropped` or `zombieShieldDropped`. A mowed zombie drops whatever it wears first (`Zombie::MowDown`).
 
 ### Animation, chill and burning

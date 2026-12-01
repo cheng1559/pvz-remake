@@ -79,7 +79,7 @@ function blast(
         // Zombie::ApplyBurn chars a zombie whose body has less health than the blast; a tougher one only takes the damage.
         const burned = burn && zombie.health < damage
         if (burned) burnZombie(world, definitions, zombie, remover)
-        else damageZombie(world, definitions, zombie.id, damage, { leaveBody: false }, remover)
+        else damageZombie(world, definitions, zombie.id, damage, { hitsShieldAndBody: true, leaveBody: false }, remover)
         if (burned || zombie.health === 0 || isDeadOrDying(zombie)) kills++
     }
     // Hostile plants take the blast's damage; `kills` stays the zombies'.

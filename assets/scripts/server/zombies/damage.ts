@@ -22,7 +22,7 @@ export interface ZombieHit {
     chillTicks?: number
     /** Potato mine kills leave no body, as DAMAGE_DOESNT_LEAVE_BODY does. */
     leaveBody?: boolean
-    /** Fume damage passes a shield (the newspaper) and still hits the body in full, as DAMAGE_HITS_SHIELD_AND_BODY does. */
+    /** Fumes and blasts hit a shield (the newspaper) and still hit the body in full, as DAMAGE_HITS_SHIELD_AND_BODY does. */
     hitsShieldAndBody?: boolean
     /** Only the helm takes it, as Zombie::TakeHelmDamage does for the Whack-a-Zombie mallet and a bowled nut. */
     helmOnly?: boolean
