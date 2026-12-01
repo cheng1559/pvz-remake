@@ -6,13 +6,16 @@ import { hostilePlants, topStacked, zombieRect } from '../combat/targets'
 import { isTargetableZombie } from '../zombies/damage'
 import type { Plant } from './Plant'
 
+/** Plant::FindTargetZombie for most plants: it reaches no further for a zombie eating. */
+export const PLAIN_TARGETING: PlantTargeting = { eatingExtraRange: 0 }
+
 /**
- * Plant::FindTargetZombie for the chomper, the potato mine and a bowled nut: the nearest hostile zombie or plant in
+ * Plant::FindTargetZombie for the chomper, the potato mine, the spikeweed and a bowled nut: the nearest hostile zombie or plant in
  * reach, the leftmost for a plant facing right, a zombie where it stands in whole pixels (zombieRect). A plant facing
  * left mirrors the attack rect, the zombie's inset on its far side. Of plants stacked on one cell it takes the top one
  * (topStacked).
  * `headless`: it takes a zombie that has lost its head too, as every plant but the potato mine, the chomper and the
- * tangle kelp does.
+ * tangle kelp does. `spares`: the hostile plants it passes over.
  * `biting`: a chomper biting reaches a little further for a zombie (its `eatingExtraRange`), which may walk on or stop
  * eating between the start of the bite and the bite. A plant does neither, so the bite reaches no further for one: a
  * plant dug up meanwhile makes it miss, not take the one beyond.
@@ -21,7 +24,9 @@ export function findAbilityTarget(
     world: World,
     definitions: GameplayDefinitions,
     plant: Plant,
-    { attack, targeting, headless = false }: { attack: { x: number, width: number }, targeting: PlantTargeting, headless?: boolean },
+    { attack, targeting, headless = false, spares }: {
+        attack: { x: number, width: number }, targeting: PlantTargeting, headless?: boolean, spares?: (plant: Plant) => boolean
+    },
     biting = false,
 ): number | undefined {
     const plantPosition = plant.position, team = plantTeam(plant), forward = teamDirection(team) > 0
@@ -50,7 +55,7 @@ export function findAbilityTarget(
         const inset = key === undefined ? 0 : zombie.targetingInset(key)
         consider(entity, zombieRect(world, definitions, zombie), inset, zombie.state === 'eating' || biting ? targeting.eatingExtraRange : 0)
     }
-    const plants = hostilePlants(world, definitions, team, plantPosition.row)
+    const plants = hostilePlants(world, definitions, team, plantPosition.row).filter(({ plant: other }) => !spares?.(other))
     for (const { plant: other, rect } of plants) consider(other.id, rect, 0, 0, targeting.plantReach)
     const met = plants.find(other => other.plant.id === target)
     return met ? topStacked(definitions.plants, plants, met).plant.id : target

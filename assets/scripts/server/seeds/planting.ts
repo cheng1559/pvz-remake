@@ -37,15 +37,16 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
 const PLANTING_ADVICE: Partial<Record<PlantingRefusal, string>> = {
     'not-on-grave': 'ADVICE_PLANT_NOT_ON_GRAVE', 'cell-needs-grave': 'ADVICE_GRAVEBUSTERS_ON_GRAVES',
     'not-on-crater': 'ADVICE_PLANT_NOT_ON_CRATER',
-    'cell-needs-lily-pad': 'ADVICE_PLANT_NOT_ON_WATER', 'cell-needs-soil': 'ADVICE_POTATO_MINE_ON_LILY',
+    'cell-needs-lily-pad': 'ADVICE_PLANT_NOT_ON_WATER',
 }
 
 /**
  * Board::MouseDownWithPlant's advice for a refused plant seed: an aquatic seed's only for a cell that is not water (its
- * branch says nothing of any other), and a crater's on water ADVICE_CANT_PLANT_THERE.
+ * branch says nothing of any other), a crater's on water ADVICE_CANT_PLANT_THERE, and off the soil its seed's own.
  */
 function plantingAdvice(seed: SeedDefinition, refusal: PlantingRefusal, water: boolean): string | undefined {
     if (seed.kind === 'plant' && seed.placement === 'water') return refusal === 'cell-needs-water' ? 'ADVICE_LILYPAD_ON_WATER' : undefined
+    if (seed.kind === 'plant' && refusal === 'cell-needs-soil') return seed.needsSoil
     return refusal === 'not-on-crater' && water ? 'ADVICE_CANT_PLANT_THERE' : PLANTING_ADVICE[refusal]
 }
 

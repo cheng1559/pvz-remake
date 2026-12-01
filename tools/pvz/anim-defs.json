@@ -538,12 +538,19 @@
       "animations": [
         "anim_idle",
         "anim_attack"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:spikeweed",
+        "anim_attack": "pvz:spikeweed_attack"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:spikeweed_blink"
+      }
     }
   },
   "spikerock": {

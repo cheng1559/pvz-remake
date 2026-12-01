@@ -217,10 +217,11 @@ export interface PlantSeedDefinition extends SeedCommon {
     /** `grave`: only on a grave, like the Grave Buster (PLANTING_ONLY_ON_GRAVES). */
     placement: 'ground' | 'grave' | 'water'
     /**
-     * Never over water, a lily pad's either (the potato mine: Board::CanPlantAt's PLANTING_ONLY_ON_GROUND on a lily pad,
-     * PLANTING_NOT_ON_WATER without one).
+     * Only on the ground, neither over water nor on a plant under it (a lily pad), where this advice is given instead (the
+     * potato mine: Board::CanPlantAt's PLANTING_ONLY_ON_GROUND on a lily pad, PLANTING_NOT_ON_WATER without one; the
+     * spikeweed: PLANTING_NEEDS_GROUND).
      */
-    needsSoil?: true
+    needsSoil?: string
 }
 
 /**
@@ -309,7 +310,7 @@ export interface PlantDefinition {
     [field: ModField]: JsonObject | undefined
     /**
      * Its kind, the server's class of it and the client's view of it (`plant` when omitted; PLANT_KIND_STATES): the
-     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `gravebuster`,
+     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`,
      * `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
      * with the kind that takes them.
      */
@@ -325,7 +326,8 @@ export interface PlantDefinition {
     unchillable?: true
     /**
      * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb and the ice-shroom, the
-     * bowled nuts, the grave buster). Its kind keeps it so at times of its own (Plant.keptFromIce: a potato mine rising).
+     * bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
+     * (Plant.keptFromIce: a potato mine rising).
      */
     unfreezable?: true
     /** Projectile::FindCollisionTargetPlant: so low that projectiles fly over it (the puff-shroom, the potato mine). */
@@ -414,6 +416,8 @@ export interface PlantDefinition {
     mine?: { armingTicks: number; riseTicks: number; attack: Rect; targeting: PlantTargeting; explosion: ExplosionDefinition }
     /** Swallows the first zombie in reach, then digests before it can bite again. */
     chomper?: { attack: Rect; targeting: PlantTargeting; biteDelayTicks: number; biteTicks: number; digestTicks: number; swallowTicks: number }
+    /** Plant::UpdateSpikeweed: what treads on its `attack` rect sets off an attack of `ticks`, which takes `damage` off all on it `hitTicks` in. */
+    spikes?: { attack: Rect; damage: number; ticks: number; hitTicks: number }
     /**
      * Plant::UpdateScaredyShroom: while a hostile zombie is near it hides, and holds its shots (a `shooter` beside it)
      * until it has come up again. Near is within `radius` of `center` (from the plant's corner, at its own x: the

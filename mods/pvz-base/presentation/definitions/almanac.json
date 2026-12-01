@@ -17,6 +17,7 @@
   "pvz:doomshroom": {"ground": "night"},
   "pvz:lilypad": {"ground": "pool"},
   "pvz:threepeater": {"ground": "day"},
+  "pvz:spikeweed": {"ground": "day"},
   "pvz:tallnut": {"ground": "day"},
   "pvz:normal": {"ground": "day"},
   "pvz:flag": {"ground": "day"},

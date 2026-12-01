@@ -335,6 +335,7 @@
     }
   },
   "pvz:lilypad": {
+    "unfreezable": true,
     "low": true, "layer": "under", "inedibleTicks": 100,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "animation": {
@@ -371,6 +372,24 @@
       "layers": {"body": "body", "head1": "idleHead1", "head3": "idleHead3", "head2": "idleHead2"},
       "fire": {"head1": "shootHead1", "head2": "shootHead2", "head3": "shootHead3"},
       "blink": {"clip": {"blink1": 1, "blink2": 1, "blink3": 1}}
+    }
+  },
+  "pvz:spikeweed": {
+    "kind": "spikeweed",
+    "unfreezable": true,
+    "low": true,
+    "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "spikes": {"attack": {"x": 20, "y": 0, "width": 30, "height": 80}, "damage": 20, "ticks": 100, "hitTicks": 25},
+    "animation": {
+      "clips": {
+        "idle": {"frames": 21, "fps": [10, 15]},
+        "attack": {"frames": 10, "fps": 18, "next": "ready"},
+        "ready": {"frames": 21, "fps": [12, 15]},
+        "blink": {"frames": 3, "fps": 15, "once": true}
+      },
+      "layers": {"body": "idle"},
+      "phases": {"attacking": {"body": "attack"}},
+      "blink": {"clip": "blink"}
     }
   },
   "pvz:tallnut": {

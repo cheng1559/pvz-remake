@@ -37,7 +37,7 @@ export function freezeHostiles(world: World, definitions: GameplayDefinitions, t
         if (isHostile(zombieTeam(zombie), team)) freezeZombie(world, definitions, zombie, freeze, remover)
     }
     const level = world.resources.get(LevelStateResource)
-    // As they stood: a lily pad the ice takes holds what is on it up to the last.
+    // As they stood: a plant under another one (PlantLayer) the ice takes holds what is on it up to the last.
     const lawn = lawnPlants(world)
     for (const cell of lawn) {
         const plant = plantInPlay(world, cell.id)

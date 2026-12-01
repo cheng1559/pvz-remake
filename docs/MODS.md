@@ -303,7 +303,7 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
 | `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
 | `placement` | `plant` seeds only: `ground`, `grave` or `water`. |
-| `needsSoil` | `ground` seeds only: `true` keeps the plant off water, a Lily Pad's too (the Potato Mine). |
+| `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |
 | `tube` | `zombie` seeds only: `true` puts its zombie down with its ducky tube on, in any row. The zombie must be able to wear one (see [Swimming](#swimming)). Without it, the zombie wears none. |
@@ -330,7 +330,7 @@ The plant presentation requires `scale` and `visual`.
 - `packet.phase` gives the phase the plant is in in the picture (a small Sun-shroom, a lit Potato Mine). When absent, it is the same as off the board (the gameplay animation's `offBoard`).
 - The particle that follows a plant's shot is written in the plant presentation's `fireParticle: { id, x, y, delayTicks }` (the Fume-shroom's smoke).
 - `plantingEffectY` puts the dirt or splash of the plant being put down that much lower (the Lily Pad's 15, `Board::DoPlantingEffects`).
-- `drawHeightOffset` is the plant's `PlantDrawHeightOffset`: its planting preview and the plant in hand are drawn that much lower. `held: { y }` draws the plant in hand `y` lower again (the Grave Buster's 30, `CursorObject::Draw`).
+- `drawHeightOffset` is the plant's `PlantDrawHeightOffset`: its planting preview and the plant in hand are drawn that much lower. `held: { y }` draws the plant in hand `y` lower again (the Grave Buster's 30, `CursorObject::Draw`). A view whose plant lies higher in some cells says so in `riseAt(board, terrain, row, column)`, for the plant and for its preview (the Spikeweed's).
 
 ### Zombies
 
@@ -367,7 +367,7 @@ The `scaredyshroom` kind is a shooter with a `fright` ability as well (`Plant::U
 
 - When a hostile zombie's body comes within `radius` of the plant's top-left corner plus `center`, no more than `rowRange` rows away, the plant goes through four states in turn: `calm`, `lowering` (`lowerTicks`), `scared` and `raising` (a `raiseTicks` range).
 - It does not shoot outside `calm`. Once back in `calm`, it waits a whole cadence (`cadenceTicks.max`) before shooting.
-- It cannot be written together with a fuse, mine, chomper, grave buster or growth ability.
+- It cannot be written together with a fuse, mine, chomper, spikes, grave buster or growth ability.
 
 #### Fuses
 
@@ -778,16 +778,16 @@ const regenerating = (Base) => class extends Base {
 
 #### Plant kinds
 
-Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
+Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `potatomine`, `chomper`, `spikeweed`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
 
 - Each plant is an instance of its class, in the world's `plants` list, with an `id` and a `position`. Its fields are saved as they are: a shooter's next shot time `readyAtTick`, a Chomper's stage `phase` and so on are all fields of the class.
 - The state every plant has is `state` (`PLANT_STATES` in `shared/content/plantKinds.ts`): `idle` is on the lawn, and `mowered` has been crushed by a lawn mower and stays in the list until the crush animation finishes. A plant not in play does not count as a plant; take plants in play with `plantsInPlay(world)` / `plantInPlay(world, id)` from `server/level/lawn` (the opposite of the original's `Plant::NotOnGround`).
 - A custom class extends `Plant` from `server/plants/Plant` or one of the base game's classes, and overrides the methods it changes: `attack` (shooting), `produce` (producing), `act` (its own ability), `roll` (rolling). A shooter's `rows(world)` are the rows it looks along and shoots, its own unless overridden: each row's shot is launched with that `row`, and how it gets there is its motion's. Its `firingLayers(world)` are the layers that play their firing clips.
-- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it. `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
+- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it; when `troddenOn(world)` returns `true`, zombies walk over it, neither biting nor vaulting over it, and a hostile Chomper does not bite it. `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
 - Register it with `registry.plants.register(assets.id, kind, Class)`, then write `kind` in the plant definition.
 - When it is planted, `start(random, tick)` runs first (drawing the initial wait and other random values). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn` to read them back from the save.
 - What `snapshotOwn(tick?)` returns for the client appears in the snapshot's `own`, and the client view reads it with `this.own(plant, field, validate)`.
-- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `mine`, `chomper`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
+- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `mine`, `chomper`, `spikes`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
 
 #### Zombie kinds
 

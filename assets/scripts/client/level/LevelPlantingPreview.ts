@@ -132,7 +132,8 @@ export class LevelPlantingPreview {
             // and a grave as far off the pool's edges as one there is.
             const cell = cellPosition(board, row, column), buster = plantSeed?.placement === 'grave'
             const off = buster || gridItem === GRAVE ? graveInWater(this.content.presentation, terrain, row, column) : undefined
-            const down = buster && off ? off.y : cellFloat(terrain, row, column, snapshot.gameplayTick)
+            const rise = plantId ? gridPlant.riseAt(board, terrain, row, column) : 0
+            const down = buster && off ? off.y : cellFloat(terrain, row, column, snapshot.gameplayTick) - rise
             if (valid && !mobile) gridPreview.setPosition(cell.x + (off?.x ?? 0), -(cell.y + (presentation?.drawHeightOffset ?? 0) + down))
         } else gridPreview.active = false
         if (valid && mobile) {

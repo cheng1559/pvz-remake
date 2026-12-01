@@ -449,7 +449,7 @@ The base package of this version installs:
 | Kind | Names |
 | --- | --- |
 | Levels | Adventure `1-1` to `1-10` and `2-1` to `2-10`; `pvz:teams-demo`, `pvz:stress-test`, `pvz:sandbox-day`, `pvz:sandbox-night`, `pvz:sandbox-pool` |
-| Plants | `peashooter`, `sunflower`, `cherrybomb`, `wallnut`, `potatomine`, `snowpea`, `chomper`, `repeater`, `puffshroom`, `sunshroom`, `fumeshroom`, `gravebuster`, `hypnoshroom`, `scaredyshroom`, `iceshroom`, `doomshroom`, `lilypad`, `threepeater`, `tallnut` |
+| Plants | `peashooter`, `sunflower`, `cherrybomb`, `wallnut`, `potatomine`, `snowpea`, `chomper`, `repeater`, `puffshroom`, `sunshroom`, `fumeshroom`, `gravebuster`, `hypnoshroom`, `scaredyshroom`, `iceshroom`, `doomshroom`, `lilypad`, `threepeater`, `spikeweed`, `tallnut` |
 | Hidden plant seeds | `explodenut` (Explode-o-nut), `bowling-wallnut` and `bowling-explodenut` (the bowling nuts) |
 | Zombies and zombie seeds | `normal`, `flag`, `conehead`, `pole_vaulter`, `buckethead`, `newspaper`, `screendoor`, `football`, `dancer`, `backup_dancer` |
 | Other seeds | `grave`, `crater` |

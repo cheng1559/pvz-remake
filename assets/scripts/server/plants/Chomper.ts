@@ -54,6 +54,8 @@ export class Chomper extends Plant {
     act({ world, commands }: SystemContext): void {
         if (this.phaseTicks > 0) this.phaseTicks--
         const definitions = this.definitions, chomper = this.chomper
+        // As zombies, it bites no plant they walk over.
+        const bite = { ...chomper, spares: (plant: Plant) => plant.troddenOn(world) }
         const random = world.resources.get(RandomResource)
         const next = (phase: ChomperPhase, ticks: number) => {
             this.phase = phase
@@ -63,11 +65,11 @@ export class Chomper extends Plant {
         }
         switch (this.phase) {
             case 'ready':
-                if (findAbilityTarget(world, definitions, this, chomper) !== undefined) next('biting', chomper.biteDelayTicks)
+                if (findAbilityTarget(world, definitions, this, bite) !== undefined) next('biting', chomper.biteDelayTicks)
                 break
             case 'biting': {
                 if (this.phaseTicks > 0) break
-                const target = findAbilityTarget(world, definitions, this, chomper, true)
+                const target = findAbilityTarget(world, definitions, this, bite, true)
                 // A zombie that dodges the bite slips away, as in Plant::UpdateChomper (its kind says so: a pole vaulter
                 // holding its pole, not frozen). A hostile plant is swallowed whole, unless zombies could not hurt it
                 // either (a lit cherry bomb, a rising or armed potato mine): it slips away.

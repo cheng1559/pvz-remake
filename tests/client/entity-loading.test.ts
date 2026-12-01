@@ -967,7 +967,7 @@ test('focus mute affects active and late sounds and restores the current volume 
         pause(id: number) { paused.push(id) }, resume(id: number) { resumed.push(id) },
     }
     const { SoundSystem } = loadScript('assets/scripts/client/sound/SoundSystem.ts', id => ({
-        cc: { sys: { isNative: true } }, '@/platform/debug/GameDebugSettings': { GameDebugSettings: { perfSfxEnabled: true } },
+        cc: { sys: { isNative: true }, director: { getTotalFrames: () => 0 } }, '@/platform/debug/GameDebugSettings': { GameDebugSettings: { perfSfxEnabled: true } },
     }[id]), { jsb: { AudioEngine: engine } })
     SoundSystem.load = async () => ({ nativeUrl: 'sample' })
     SoundSystem.setSfxVolume(0.6)
@@ -998,7 +998,7 @@ test('a hidden window stops the sounds that play once and not with the game, and
         stop(id: number) { stopped.push(urls[id - 1]) }, pause() {}, resume() {}, setVolume() {}, setFinishCallback() {},
     }
     const { SoundSystem } = loadScript('assets/scripts/client/sound/SoundSystem.ts', id => ({
-        cc: { sys: { isNative: true } }, '@/platform/debug/GameDebugSettings': { GameDebugSettings: { perfSfxEnabled: true } },
+        cc: { sys: { isNative: true }, director: { getTotalFrames: () => 0 } }, '@/platform/debug/GameDebugSettings': { GameDebugSettings: { perfSfxEnabled: true } },
     }[id]), { jsb: { AudioEngine: engine } })
     SoundSystem.load = async (id: string) => ({ nativeUrl: id })
     await SoundSystem.play('awooga')
@@ -1542,10 +1542,10 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
         '@/client/view/tints': { entityTint: () => undefined } }
     const plants = loadClientModule('plants/PlantView', shared)
     const { GraveBusterView } = loadClientModule('plants/GraveBusterView', { ...shared, './PlantView': plants, '@/shared/content/presentation': presentationModule })
-    const context = { content: { presentation: { graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } } }
+    const context = { content: { presentation: { graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } }, definitions: { boards: { pool: { rows: 6 } } } } }
     const at = (View: any, row: number, column = 4, graves: object[] = []) => {
         const placed: number[][] = [], node = { position: {}, setPosition: (x: number, y: number) => placed.push([x, 0 - y]), setScale() {}, getComponentsInChildren: () => [] }
-        const view = Object.assign(Object.create(View.prototype), { context: { ...context, node, stage: { terrain: waterRows(2, 3) } } })
+        const view = Object.assign(Object.create(View.prototype), { context: { ...context, node, stage: { terrain: waterRows(2, 3), level: { board: 'pool' } } } })
         for (const name of ['flashed', 'syncFrozen', 'onBoard']) view[name] = () => 0
         view.sync({ row, column, x: 0, y: 0, state: 'idle' }, { gridItems: graves, gameplayTick: 0, plants: [] })
         return placed[0].map(value => value + 0)
@@ -1554,6 +1554,21 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
     assert.deepEqual([at(GraveBusterView, 2, 4, [grave]), at(GraveBusterView, 2), at(GraveBusterView, 2, 8), at(GraveBusterView, 2, 0), at(GraveBusterView, 1, 8, [{ ...grave, row: 1 }])],
         [[0, 35], [0, 35], [-5, 35], [5, 35], [0, 0]])
     assert.deepEqual([at(plants.PlantView, 2, 4, [grave]), at(plants.PlantView, 2, 8)], [[0, 1.5], [0, 1.5]])
+    // PlantDrawHeightOffset: a spikeweed 15 higher than it lies on land, floating.
+    const { SpikeweedView } = loadClientModule('plants/SpikeweedView', { ...shared, './PlantView': plants, '@/shared/content/gameplay': gameplayModule })
+    assert.deepEqual([at(SpikeweedView, 2), at(SpikeweedView, 1), at(SpikeweedView, 5), at(SpikeweedView, 5, 7)], [[0, -13.5], [0, 0], [0, -3], [0, -14]])
+})
+
+test('PlantDrawHeightOffset: a spikeweed lies 15 low, 12 in the bottom row, 1 in the last columns of a six-row board and not at all in water; it is heard', () => {
+    const played: unknown[][] = []
+    const { SpikeweedView } = loadClientModule('plants/SpikeweedView', { './PlantView': { PlantView: class {} }, '@/shared/content/gameplay': gameplayModule,
+        '@/client/sound/SoundSystem': { SoundSystem: { play: (...sound: unknown[]) => played.push(sound) }, SoundEffect: { Throw: 'throw' } } })
+    const low = (rows: number, row: number, column: number, terrain: unknown = waterRows()) => 15 - new SpikeweedView().riseAt({ rows }, terrain, row, column)
+    assert.deepEqual([low(5, 0, 8), low(5, 3, 0), low(5, 4, 0), low(5, 4, 6), low(5, 4, 7), low(5, 4, 8)], [15, 15, 12, 12, 15, 15])
+    assert.deepEqual([low(6, 4, 0), low(6, 5, 0), low(6, 5, 6), low(6, 5, 7), low(6, 5, 8)], [15, 12, 12, 1, 1])
+    assert.deepEqual([low(6, 2, 4, waterRows(2, 3)), low(6, 1, 4, waterRows(2, 3))], [0, 15])
+    SpikeweedView.raised({}, { type: 'spikesRaised', data: {} }, {})
+    assert.deepEqual(played, [['throw']], 'at its own pitch')
 })
 
 test('Plant::AnimateNuts: a tall-nut crumbles 32 higher than a wall-nut as it cracks', () => {
@@ -1613,7 +1628,7 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     const content = { definitions: { boards: { pool: { columns: 9, terrain: waterRows(2) } }, seeds },
         presentation: { gridItems: { 'pvz:grave': { cell: [0, 0] }, 'pvz:crater': { cell: [0, 0] } }, graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } }
     const node = () => ({ active: false, position: { x: 0, y: 0 }, setScale() {}, setPosition(x: number, y: number) { this.position = { x, y } } })
-    const plant = () => ({ node: node(), setPlant() {}, setMirrored() {} })
+    const plant = () => ({ node: node(), setPlant() {}, setMirrored() {}, riseAt: (_board: unknown, _terrain: unknown, row: number) => row === 5 ? 3 : 0 })
     const nodes = { cursorPreview: node(), gridPreview: node(), mobileGridGuide: node(), cursorPlant: plant(), gridPlant: plant() }
     const preview = Object.assign(new LevelPlantingPreview(content, { board: 'pool' }, nodes), { gridItemPreview: () => ({ cursor: node(), grid: node() }) })
     const at = (seedId: keyof typeof seeds, row: number, column: number) => {
@@ -1626,6 +1641,8 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     assert.deepEqual(columns.map(column => at('buster', 2, column)), [[5, 35], [0, 35], [-5, 35]])
     for (const seed of ['shroom', 'crater'] as const) assert.deepEqual(columns.map(column => at(seed, 2, column)), columns.map(() => [0, 1.5]), seed)
     for (const seed of ['grave', 'buster'] as const) assert.deepEqual(columns.map(column => at(seed, 1, column)), columns.map(() => [0, 0]), seed)
+    // A plant is as high as its view has it in the cell (PlantView.riseAt), not what a plant held before was for a grave.
+    assert.deepEqual([at('shroom', 5, 4), at('grave', 5, 4)], [[0, -3], [0, 0]])
 })
 
 test("a zombie's splash: going in or out about where it stands; down from a jump wider and heard as the dolphin rider's", () => {
@@ -1808,7 +1825,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
@@ -1997,7 +2014,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))

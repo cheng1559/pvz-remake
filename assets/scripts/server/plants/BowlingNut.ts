@@ -1,5 +1,5 @@
 import type { EntityId, EntityRemover, SystemContext, World } from '@/server/state/World'
-import { cellPosition, type GameplayDefinitions, pastAdventureLevel, type PlantDefinition, type PlantTargeting } from '@/shared/content/gameplay'
+import { cellPosition, type GameplayDefinitions, pastAdventureLevel, type PlantDefinition } from '@/shared/content/gameplay'
 import { groundStep } from '@/shared/content/animation'
 import { plantTeam, teamDirection } from '@/shared/content/teams'
 import type { JsonObject } from '@/shared/protocol'
@@ -11,7 +11,7 @@ import { damageZombie } from '../zombies/damage'
 import { damagePlant, detonatePlant } from './damage'
 import { drownPlant, overOpenWater } from './drowning'
 import { Plant, type PlantConfig } from './Plant'
-import { findAbilityTarget } from './targeting'
+import { findAbilityTarget, PLAIN_TARGETING } from './targeting'
 import { plantInPlay } from '../level/lawn'
 
 /**
@@ -19,9 +19,6 @@ import { plantInPlay } from '../level/lawn'
  * rolls on, as a zombie walks on its walk's (groundStep).
  */
 const ROLL_LAYER = 'body'
-
-/** Plant::FindTargetZombie for a bowled nut: it reaches no further for a zombie eating. */
-const BOWLING_TARGETING: PlantTargeting = { eatingExtraRange: 0 }
 
 export interface BowlingNut {
     /** The way it slants, a row a time: -1 up, 1 down, 0 straight along its row. */
@@ -96,7 +93,7 @@ export class BowlingNut extends Plant {
         else if (direction > 0 && position.row === board.rows - 1) direction = -1
         // Plant::FindTargetZombie with its attack rect: the nearest hostile zombie it reaches, one that has lost its head
         // too, or a hostile plant.
-        const hit = findAbilityTarget(world, definitions, this, { attack: rules.attack, targeting: BOWLING_TARGETING, headless: true })
+        const hit = findAbilityTarget(world, definitions, this, { attack: rules.attack, targeting: PLAIN_TARGETING, headless: true })
         const target = hit !== undefined && world.zombies.get(hit) ? hit : undefined
         // A hostile plant takes the body blow; it is no zombie impact, so `hits` does not count it.
         const plantTarget = target === undefined ? hit : undefined

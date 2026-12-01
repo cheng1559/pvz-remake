@@ -70,6 +70,11 @@ export class PlantPreview extends Component {
         this.node.setPosition(this.unmirroredX + (mirrored ? 2 * x + PLANT_WIDTH * scale : 0), this.node.position.y)
     }
 
+    /** How much higher a cell of the board has it (PlantView.riseAt). */
+    riseAt(...cell: Parameters<PlantView['riseAt']>): number {
+        return this.view?.riseAt(...cell) ?? 0
+    }
+
     setColor(color: Color): void {
         if (this.color.equals(color)) return
         this.color = color.clone()

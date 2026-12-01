@@ -441,6 +441,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Doom-shroom | 125 | 5000 | 3500 | Night; 1800 within 250 px, three rows each way; crater |
 | Lily Pad | 25 | 750 | — | Water only |
 | Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
+| Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
 | Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
 | Bowling Wall-nut, Explode-o-nut (hidden) | 0 | 0 | — | Wall-nut Bowling's rolling nuts |
@@ -512,7 +513,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **A frozen zombie** (`frozenTicks`, the snapshot's `frozen`) neither moves nor eats; a headless one goes on dying. Its body stands still (`zombiePace` 0) while what it carries goes on. It is drawn blue in a block of ice: `IMAGE_ICETRAP2` behind it and `IMAGE_ICETRAP` over it at (46, 92) (the presentation's `iceTrap`, `IceTrapView`).
 - **Thaw.** The ice breaks off with `PARTICLE_ICE_TRAP_RELEASE` at (75, 106) when it runs out, the zombie acting again on that tick, or when the zombie dies in it (the `iceReleased` event). A mowed or burned zombie loses it without the effect.
 - The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge, the pool's waves and the zombies that come up out of the pool (see [Zombies in water](#zombies-in-water)), and in the original those from the sky, not in yet.
-- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Grave Buster and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water (a Lily Pad, or one planted there with no Lily Pad under it) is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
+- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Grave Buster, the Lily Pad, the Spikeweed and a Potato Mine that is rising are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
 
 ### Doom-shroom
 
@@ -535,7 +536,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 - 25 sun, 750-tick recharge, water only (`placement: "water"`). Awarded by 2-10.
 - Only the pool has water. A land cell refuses the Lily Pad with `ADVICE_LILYPAD_ON_WATER`. A water cell with a plant in it refuses it with no advice: `Board::MouseDownWithPlant` gives an aquatic seed advice only off the water. The seed chooser marks aquatic seeds not recommended on a board without water.
-- It lies under the cell's own plant (`layer: "under"`). Any land plant goes onto it, and on water only onto it (`ADVICE_PLANT_NOT_ON_WATER`). The Potato Mine goes onto no water, a Lily Pad's either (`needsSoil`, `ADVICE_POTATO_MINE_ON_LILY`). A crater on water refuses every plant with `ADVICE_CANT_PLANT_THERE`.
+- It lies under the cell's own plant (`layer: "under"`). Any land plant goes onto it, and on water only onto it (`ADVICE_PLANT_NOT_ON_WATER`). The Potato Mine goes neither onto water nor onto a Lily Pad (`needsSoil`, `ADVICE_POTATO_MINE_ON_LILY`), nor does the Spikeweed, in its own words. A crater on water refuses every plant with `ADVICE_CANT_PLANT_THERE`.
 - The plant on it is on top whatever their slots: zombies eat it first, projectiles hit it first and the shovel digs it up first. Eaten or dug up, it leaves the Lily Pad, which is eaten or dug up only once it is gone.
 - **Differs from the original**, which has plants of one side alone: a plant goes only onto a Lily Pad of its own side. One of the other side's holds its cell, with no advice.
 - **Differs from the original**, where nothing takes a pad from under a plant: in water, a pad that goes takes the plants on it under the same tick (`server/plants/drowning.ts`, `plantDrowned`), whatever took it: a blast, spores, a bite or a mower. They are gone without going off, with one splash each as a zombie going into the water makes. A pad on land takes nothing, nor does a plant put in water without one (`/plant`) go under.
@@ -552,6 +553,17 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A pea for a row next to its own is on that row from the start and hits nothing in another. It slants there as it flies along (`MOTION_THREEPEATER`): 3 px in its first tick and 0.97 of that each tick after, 100 px in all, on the pool too, whose rows are 85 apart.
 - A blink is one head's, any of the three (`Plant::DoBlink`).
 - **Differs from the original:** a slanting pea's shadow goes from the ground of the plant's row to the ground of its own. The original puts it 80 px off, which is 17 to 20 px too high for a pea going up and as much too low for one going down.
+
+### Spikeweed
+
+- 100 sun, 750-tick recharge, 300 health. No level awards it yet.
+- It goes only on the ground, neither on water nor on a Lily Pad (`PLANTING_NEEDS_GROUND`, `ADVICE_PLANTING_NEEDS_GROUND`). The cell it goes into is picked 15 px above the pointer (`Board::OffsetYForPlanting`).
+- A zombie whose body comes onto its attack rect (20 to 50 from its corner, in its row) sets off an attack (`Plant::UpdateSpikeweed`, `spikes`). 25 ticks in, every zombie on it then takes 20, and 100 ticks in it is over. The tick after, it looks again, so a zombie that stays on it is struck every 101 ticks. The attack rect touching a body sets it off; only one on it by a pixel is struck.
+- Its damage goes past a shield to the helm, then the body (`DAMAGE_BYPASSES_SHIELD`). It strikes a zombie that has lost its head and walks on, but none dying, rising or in the air.
+- Zombies walk over it: they neither bite it nor, holding a pole, vault over it (`Zombie::CanTargetPlant`, `Plant.troddenOn`). The only ones that bite it are in water, where only a cheat plants it. Most bite it from out of its reach; a Football Zombie bites from just within it.
+- It has no shadow. It lies 15 px low: 12 in the bottom row's first seven columns, 1 in the last two on a six-row board, and not at all in water, where it floats (`PlantDrawHeightOffset`, `SpikeweedView.riseAt`). The attack is heard as a throw, and its blow as a splat.
+- **Not in the original**, which has no spikeweed on the zombies' side: one there strikes the plants' zombies, and whatever plant of the other side is on it (a rolling nut). A Chomper does not bite a hostile one, as zombies do not; blasts, thrown shots, fumes, mowers and nuts reach it as any plant.
+- The Zomboni and the Catapult Zombie, whose tires it pops, and the Gargantuar, which smashes it, are not in yet.
 
 ### Tall-nut
 

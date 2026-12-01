@@ -50561,7 +50561,10 @@
       "pvz:threepeater_blink2": "assets/reanim/threepeater_blink2.json",
       "pvz:threepeater_head_idle3": "assets/reanim/threepeater_head_idle3.json",
       "pvz:threepeater_shoot3": "assets/reanim/threepeater_shoot3.json",
-      "pvz:threepeater_blink3": "assets/reanim/threepeater_blink3.json"
+      "pvz:threepeater_blink3": "assets/reanim/threepeater_blink3.json",
+      "pvz:spikeweed": "assets/reanim/spikeweed.json",
+      "pvz:spikeweed_attack": "assets/reanim/spikeweed_attack.json",
+      "pvz:spikeweed_blink": "assets/reanim/spikeweed_blink.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

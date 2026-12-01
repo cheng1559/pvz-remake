@@ -58,7 +58,7 @@ export type SavedPlant = PlantFields & { readonly [own: string]: unknown }
  * A type's own definition fields, each taken by the kinds that say so (`config`): a shooter's `shooter`, ..., and a Mod
  * kind's, named by a qualified ID of its namespace (ModField).
  */
-export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'mine' | 'chomper' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
+export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'mine' | 'chomper' | 'spikes' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
 
 /** Each plant's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Plant, { definition: PlantDefinition, definitions: GameplayDefinitions }>()
@@ -231,6 +231,14 @@ export class Plant {
 
     /** Zombie::UpdateZombiePolevaulter: a zombie vaulting over it is stopped by it, and comes down before it (a tall-nut). */
     blocksVault(): boolean {
+        return false
+    }
+
+    /**
+     * Zombie::CanTargetPlant: zombies walk over it, neither biting it nor vaulting over it (a spikeweed on land); a hostile
+     * chomper passes it over as well.
+     */
+    troddenOn(_world: World): boolean {
         return false
     }
 

@@ -464,6 +464,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `fuse` | `FusePlant` | Cherry Bomb, Ice-shroom, Doom-shroom |
 | `potatomine` | `PotatoMine` | Potato Mine |
 | `chomper` | `Chomper` | Chomper |
+| `spikeweed` | `Spikeweed` | Spikeweed |
 | `gravebuster` | `GraveBuster` | Grave Buster |
 | `hypnoshroom` | `HypnoShroom` | Hypno-shroom |
 | `wallnut` | `WallNut` | Wall-nut, Explode-o-nut |
@@ -480,6 +481,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 | `fuse` | Goes off after its fuse: the Cherry Bomb's 3x3 burn after 100 ticks; with `freeze` in place of `explosion`, the Ice-shroom. |
 | `mine` | The Potato Mine: up after 1500 ticks, risen in 106, an 1800 blast that leaves no body. |
 | `chomper` | The Chomper: a 70-tick bite, then 4000 ticks digesting. |
+| `spikes` | The Spikeweed: 20 to all on it 25 ticks into an attack of 100. |
 | `graveBuster` | The Grave Buster. |
 | `mindControl` | An awake Hypno-shroom brings the zombie or plant that eats it over to its side. |
 | `bowling` | A bowled nut's roll. |
@@ -680,6 +682,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `WallNutView` | The cracks |
 | `TallNutView` | Where it crumbles as it cracks |
 | `GraveBusterView` | The sinking |
+| `SpikeweedView` | How low it lies in each cell, and its attack's sound |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |
 | `ThreepeaterView`, `ScaredyShroomView`, `HypnoShroomView` | Nothing of their own |

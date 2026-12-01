@@ -38,7 +38,7 @@ export function createZombieSystem(definitions: GameplayDefinitions): GameSystem
  */
 export class ZombieSystem implements GameSystem {
     readonly id = 'pvz:zombie-lifecycle'
-    /** Plants by row, collected once per run; their objects are not replaced during it. */
+    /** Plants by row, but for those zombies walk over, collected once per run; their objects are not replaced during it. */
     private plantRows: PlantTarget[][] = []
     /** A row's plants that a zombie of a side bites, by the side and the row: sorted out once a run for all its zombies. */
     private hostileRows = new Map<ReturnType<typeof zombieTeam>, PlantTarget[][]>()
@@ -66,6 +66,7 @@ export class ZombieSystem implements GameSystem {
         this.plantRows = []
         this.hostileRows.clear()
         for (const plant of plantsInPlay(world)) {
+            if (plant.troddenOn(world)) continue
             const { position } = plant, type = definitions.plants[plant.typeId], body = plantRect(definitions, plant)
             ;(this.plantRows[position.row] ??= []).push({
                 plant, left: body.x, right: body.x + body.width, rolling: type.occupiesCell === false, layer: plantLayer(type),

@@ -138,7 +138,7 @@ export type PlantingRefusal =
     | 'cell-needs-water'
     /** A land plant goes onto water only on a lily pad (PLANTING_NOT_ON_WATER). */
     | 'cell-needs-lily-pad'
-    /** A plant that needs soil goes onto no water, a lily pad's either (SeedDefinition.needsSoil). */
+    /** A plant that needs soil goes neither onto water nor onto a lily pad (SeedDefinition.needsSoil). */
     | 'cell-needs-soil'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
@@ -185,8 +185,8 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     // An aquatic plant goes into water only, into a cell with no plant in it.
     const water = isWaterCell(lawn.terrain, row, column)
     if (seed.placement === 'water') return !water ? 'cell-needs-water' : lawn.plantAt(row, column) ? 'cell-occupied' : undefined
-    // Any other goes onto water only on a lily pad, and one that needs soil not even there.
-    if (water && seed.needsSoil) return 'cell-needs-soil'
+    // Any other goes onto water only on a lily pad, and one that needs soil onto neither.
+    if ((water || under) && seed.needsSoil) return 'cell-needs-soil'
     if (water && !under) return 'cell-needs-lily-pad'
     // The cell's own plant holds it; one under it (a lily pad) takes one over it.
     return lawn.plantAt(row, column, 'normal') ? 'cell-occupied' : undefined

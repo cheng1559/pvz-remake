@@ -466,6 +466,7 @@ flowchart LR
 | `fuse` | `FusePlant` | 樱桃炸弹、冰川菇、末日菇 |
 | `potatomine` | `PotatoMine` | 土豆地雷 |
 | `chomper` | `Chomper` | 大嘴花 |
+| `spikeweed` | `Spikeweed` | 地刺 |
 | `gravebuster` | `GraveBuster` | 咬咬碑 |
 | `hypnoshroom` | `HypnoShroom` | 迷糊菇 |
 | `wallnut` | `WallNut` | 坚果、爆炸坚果 |
@@ -482,6 +483,7 @@ flowchart LR
 | `fuse` | 引信燃尽后生效：樱桃炸弹在 100 个逻辑步后造成 3x3 的灼烧爆炸；用 `freeze` 代替 `explosion` 即为冰川菇。 |
 | `mine` | 土豆地雷：1500 个逻辑步后出土，出土过程 106 步，爆炸伤害 1800，不留尸体。 |
 | `chomper` | 大嘴花：咬合 70 个逻辑步，之后消化 4000 个逻辑步。 |
+| `spikes` | 地刺：一次攻击 100 个逻辑步，第 25 步对踩在上面的各造成 20 伤害。 |
 | `graveBuster` | 咬咬碑。 |
 | `mindControl` | 醒着的迷糊菇会让吃掉它的僵尸或植物转到它的阵营。 |
 | `bowling` | 保龄球坚果的滚动。 |
@@ -682,6 +684,7 @@ flowchart LR
 | `WallNutView` | 裂纹 |
 | `TallNutView` | 裂开时掉渣的位置 |
 | `GraveBusterView` | 下沉 |
+| `SpikeweedView` | 在各格画得多低，以及攻击的声音 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |
 | `ThreepeaterView`、`ScaredyShroomView`、`HypnoShroomView` | 没有自己的额外表现 |

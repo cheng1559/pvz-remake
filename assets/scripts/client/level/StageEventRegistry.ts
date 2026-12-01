@@ -6,6 +6,7 @@ import { PlantView } from '@/client/plants/PlantView'
 import { PotatoMineView } from '@/client/plants/PotatoMineView'
 import { ProducerView } from '@/client/plants/ProducerView'
 import { ShooterView } from '@/client/plants/ShooterView'
+import { SpikeweedView } from '@/client/plants/SpikeweedView'
 import { SunShroomView } from '@/client/plants/SunShroomView'
 import { MowerView } from '@/client/mowers/MowerView'
 import { ProjectileView } from '@/client/projectiles/ProjectileView'
@@ -89,7 +90,7 @@ export class StageEventRegistry {
         const after: Record<string, StageEvent> = {
             zombieHelmDropped: ZombieView.armorDropped, zombieShieldDropped: ZombieView.armorDropped, zombiePartDropped: ZombieView.partDropped,
             plantPlaced: planted, zombiePlaced: planted, gravePlaced: planted, craterPlaced: planted,
-            plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
+            plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, spikesRaised: SpikeweedView.raised, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
             plantFroze: FusePlantView.froze, iceReleased,
             plantGrew: SunShroomView.grew, sunProduced: ProducerView.produced, plantChilled: PlantView.chilled, plantMowered: PlantView.mowered,
             plantAwoke: PlantView.awoke, plantDrowned: PlantView.drowned, plantPuffed: PlantView.puffed,

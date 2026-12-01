@@ -216,7 +216,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
             if (source.placement !== 'ground' && source.placement !== 'grave' && source.placement !== 'water') throw new Error(`${name}.placement must be ground, grave or water`)
             return {
                 ...common, kind: 'plant', id: id(), placement: source.placement,
-                ...(source.needsSoil === undefined ? {} : { needsSoil: trueFlag(source.needsSoil, `${name}.needsSoil`) }),
+                ...(source.needsSoil === undefined ? {} : { needsSoil: nonEmptyString(source.needsSoil, `${name}.needsSoil`) }),
             }
         case 'zombie':
             return { ...common, kind: 'zombie', id: id(), ...(source.tube === undefined ? {} : { tube: trueFlag(source.tube, `${name}.tube`) }) }
@@ -242,7 +242,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 }
 
 function parsePlant(value: unknown, name: string): PlantDefinition {
-    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'graveBuster'] as const
+    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'spikes', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
@@ -377,9 +377,19 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
             throw new Error(`${name}.chomper.biteDelayTicks must not exceed biteTicks`)
         }
     }
+    if (source.spikes) {
+        const spikes = exact(source.spikes, ['attack', 'damage', 'ticks', 'hitTicks'], `${name}.spikes`)
+        result.spikes = {
+            attack: rect(spikes.attack, `${name}.spikes.attack`),
+            damage: positiveInteger(spikes.damage, `${name}.spikes.damage`),
+            ticks: positiveInteger(spikes.ticks, `${name}.spikes.ticks`),
+            hitTicks: positiveInteger(spikes.hitTicks, `${name}.spikes.hitTicks`),
+        }
+        if (result.spikes.hitTicks >= result.spikes.ticks) throw new Error(`${name}.spikes.hitTicks must be less than ticks`)
+    }
     if (source.fright !== undefined) {
         // A fright is a shooter's ability, beside its shots; the other abilities are its own.
-        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.graveBuster) {
+        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.spikes || result.graveBuster) {
             throw new Error(`${name}.fright does not go with another ability`)
         }
         const fright = exact(source.fright, ['center', 'radius', 'rowRange', 'lowerTicks', 'raiseTicks'], `${name}.fright`)

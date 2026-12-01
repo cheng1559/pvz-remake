@@ -15,7 +15,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
 import { type LayerClips, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import { uiNode } from '@/client/view/uiNode'
-import { PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect, type TerrainTable } from '@/shared/content/gameplay'
+import { type BoardDefinition, PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect, type TerrainTable } from '@/shared/content/gameplay'
 import { animateCurveFloat } from '@/shared/content/animation'
 import { PLANT_WAKE_TICKS } from '@/shared/content/plantKinds'
 import { plantAttack, plantRectAt } from '@/shared/content/hitRects'
@@ -331,7 +331,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const mirrored = plant.team === 'zombies', at = boardToLayer(plant.x + (mirrored ? PLANT_WIDTH : 0), plant.y)
         const { terrain } = this.context.stage!, off = this.inWater(terrain, plant)
         if (off) node.setPosition(at.x + off.x, at.y - off.y)
-        else node.setPosition(at.x, at.y - cellFloat(terrain, plant.row, plant.column, world.gameplayTick))
+        else node.setPosition(at.x, at.y - cellFloat(terrain, plant.row, plant.column, world.gameplayTick) + this.rise(plant))
         node.setScale(mirrored ? -1 : 1, 1, 1)
         this.onBoard(plant, world)
         // A plant mind-controlled draws purple, one chilled by a hostile snow pea or frozen by a hostile ice-shroom blue
@@ -349,6 +349,16 @@ export class PlantView implements EntityView<PlantSnapshot> {
      */
     protected inWater(_terrain: TerrainTable, _plant: PlantSnapshot): { readonly x: number, readonly y: number } | undefined {
         return undefined
+    }
+
+    /** PlantDrawHeightOffset: how much higher than elsewhere a cell of the board has it drawn (a spikeweed's); none of every plant's. */
+    riseAt(_board: Pick<BoardDefinition, 'rows'>, _terrain: TerrainTable, _row: number, _column: number): number {
+        return 0
+    }
+
+    private rise(plant: PlantSnapshot): number {
+        const { content, stage } = this.context
+        return this.riseAt(content.definitions.boards[stage!.level.board], stage!.terrain, plant.row, plant.column)
     }
 
     /**
@@ -412,7 +422,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
         const zombieFoot = linear(-pose.skewX)(MOWERED_ZOMBIE_FOOT.x, MOWERED_ZOMBIE_FOOT.y)
         const carry = { x: tip * (zombieFoot.x + pose.x - MOWERED_ZOMBIE_FOOT.x), y: zombieFoot.y - pose.y - MOWERED_ZOMBIE_FOOT.y }
         const body = linear(-tip * pose.skewX)(origin.x - foot.x, origin.y - foot.y)
-        node.setPosition(foot.x + body.x + carry.x, foot.y + body.y + carry.y)
+        node.setPosition(foot.x + body.x + carry.x, foot.y + body.y + carry.y + this.rise(plant))
         node.angle = -tip * pose.skewX
         node.setScale(facing * pose.scaleX, pose.scaleY, 1)
     }
