@@ -367,7 +367,7 @@ test('squished in water a plant is told apart, and a squash that has found somet
     assert.equal(alive(other), false)
 })
 
-test('/plantinvincible keeps plants from it', () => {
+test('/plantinvincible, which keeps damage off, keeps no plant from it', () => {
     const { server, squash, tick, put, alive, corner } = begin()
     const nut = put('wallnut', 5, 'zombies')
     server.enqueueDebugCommand(1, '/plantinvincible')
@@ -377,7 +377,7 @@ test('/plantinvincible keeps plants from it', () => {
     squash.phaseTicks = 6
     squash.targetX = squash.position.x = corner.x + 80
     tick()
-    assert.equal(alive(nut), true)
+    assert.equal(alive(nut), false)
 })
 
 test('on the zombies’ side it is mirrored: it looks and leaps left, on the plants’ zombies and plants', () => {

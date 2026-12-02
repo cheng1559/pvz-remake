@@ -54,10 +54,10 @@ export function destroyEatenPlant(world: World, definitions: GameplayDefinitions
 
 /**
  * Plant::Squish: a plant something comes down on (a squash): its kind does what it does then (Plant.squished), or it is
- * crushed, whatever its health (`plantSquished`, over water with `water`), as if eaten. `/plantinvincible` keeps it.
+ * crushed, whatever its health (`plantSquished`, over water with `water`), as if eaten.
  */
 export function squishPlant(world: World, definitions: GameplayDefinitions, plant: Plant, remover: EntityRemover): void {
-    if (plantInPlay(world, plant.id) !== plant || plant.health <= 0 || getDebugRules(world).plantInvincible || plant.squished(world, remover)) return
+    if (plantInPlay(world, plant.id) !== plant || plant.health <= 0 || plant.squished(world, remover)) return
     const { board, terrain } = world.resources.get(LevelStateResource), { id, position } = plant
     const water = waterAt(board, terrain, position.row, position.x + PLANT_WIDTH / 2)
     emitServerEvent(world.resources.get(EventQueueResource), 'plantSquished', { plantId: id, ...(water ? { water } : {}) })

@@ -256,8 +256,8 @@ In a level these commands change the level's rules and also keep the new state a
 
 #### `/plantinvincible`
 
-- While it is on, plants lose no health to zombie bites or to hostile plants' attacks (shots, blasts, fumes, bowled nuts, a hostile Ice-shroom's ice). A hostile Snow Pea's chill still slows them and a hostile Ice-shroom still freezes them, and lawn mowers no longer crush hostile plants.
-- A Hypno-shroom still turns the zombie that chews it, or the hostile plant that bites it, and is gone; a hostile Chomper still swallows a plant whole.
+- While it is on, plants lose no health to zombie bites or to hostile plants' attacks (shots, blasts, fumes, bowled nuts, a hostile Ice-shroom's ice). A hostile Snow Pea's chill still slows them and a hostile Ice-shroom still freezes them.
+- A Hypno-shroom still turns the zombie that chews it, or the hostile plant that bites it, and is gone; a hostile Chomper still swallows a plant whole, a Squash crushes one, a Tangle Kelp drags one under and a lawn mower crushes one. It keeps damage off alone.
 - It applies to current and newly planted plants.
 - A plant's own self-destruction, shoveling and `/removeplant` still work.
 - It is off by default and persists locally across levels and restarts.

@@ -51,7 +51,7 @@ All of this lives in `shared/content/teams.ts`, shared by the client and the ser
 | Craters | A crater's side only decides which way it is drawn. |
 | Backup dancers | Backup dancers called up by a Dancing Zombie take its side. |
 | Waves and winning | Only zombies of the zombies' side count for the waves, the level-complete check and the level award. |
-| `/plantinvincible` | Keeps plants from all damage, hostile attacks and mowers included, but not from chill and freeze. |
+| `/plantinvincible` | Keeps all damage off plants, hostile attacks' included, but neither chill and freeze nor what takes a plant without damage (a Chomper, a Squash, a Tangle Kelp, a mower). |
 
 ### Plant targets, projectiles and blasts
 
@@ -66,7 +66,7 @@ All of this lives in `shared/content/teams.ts`, shared by the client and the ser
 - A Tangle Kelp grabs hostile plants in water too (`plantInWater`: a Lily Pad, not what stands on it, or a plant in the water itself), its reach for them half a cell further forward (`targeting.plantReach: 40`), which takes in the next cell. Of what it touches, zombies and plants, it takes the nearest to its own end of the row. The plant goes on as it was, and is hit and dug up as any, until it goes under 50 ticks on as one whose pad is gone does (`drownPlant`), what stands on it with it. However the kelp goes meanwhile, the plant goes under at once; gone meanwhile, the kelp goes on to its end. Two kelps holding each other go together, and no kelp grabs what another holds. A hostile attack reaches a kelp as any plant but for a bite, a zombie's or a Chomper's.
 - A Torchwood lights only its own side's projectiles, its flame mirrored on the zombies' side. A fire pea rids the hostile plant it hits of its chill and ice, and its splash goes to hostile plants and zombies alike.
 - A bowled nut hitting a plant does not count toward `hits`. When two hostile rolling nuts collide, both are resolved at once: each takes the other's impact damage and bounces off, or an Explode-o-nut goes off and destroys the other, and the result does not depend on which is resolved first.
-- `/plantinvincible` blocks this damage too.
+- `/plantinvincible` blocks the damage of these too, and only that.
 
 ### Zombie bites and movement
 
@@ -108,7 +108,7 @@ An extension: a producer of the `zombies` team (`server/plants/Producer.ts`; the
 
 ### Lawn mowers
 
-A row's mower is on the `plants` team. Only a zombie of the `zombies` team that still has its head sets it off (`server/mowers/mowers.ts`). A running mower (`MowingProjectile`) does not crush zombies of the `plants` team (the original's `EffectedByDamage(127)`, the same as plant attacks). It crushes hostile plants too: the plant is out of play at once (`mowered`) and is squashed as a mowed zombie is, tipped the way the mower runs, with `plantMowered`. In water it goes in a puff, as a zombie there does (`plantPuffed`), and all of its side on its cell with it the same tick, in one puff: a Lily Pad and the plant on it, whichever of them the mower reached first. The Pool Cleaner sucks them up together, on land too (`mowerSucked`). An Explode-o-nut does not go off, and `/plantinvincible` keeps plants from either.
+A row's mower is on the `plants` team. Only a zombie of the `zombies` team that still has its head sets it off (`server/mowers/mowers.ts`). A running mower (`MowingProjectile`) does not crush zombies of the `plants` team (the original's `EffectedByDamage(127)`, the same as plant attacks). It crushes hostile plants too: the plant is out of play at once (`mowered`) and is squashed as a mowed zombie is, tipped the way the mower runs, with `plantMowered`. In water it goes in a puff, as a zombie there does (`plantPuffed`), and all of its side on its cell with it the same tick, in one puff: a Lily Pad and the plant on it, whichever of them the mower reached first. The Pool Cleaner sucks them up together, on land too (`mowerSucked`). An Explode-o-nut does not go off.
 
 ### The shovel
 

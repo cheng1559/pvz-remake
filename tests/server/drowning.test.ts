@@ -236,7 +236,7 @@ test('a mower takes what stands on a cell of water at once, in one puff, however
     }
 })
 
-test('a mower squashes plants on land, spares its own side and what /plantinvincible keeps, and takes a pad from under a plant of its own', () => {
+test('a mower squashes plants on land, spares its own side, and takes a pad from under a plant of its own; /plantinvincible keeps none', () => {
     const land = pool()
     put(land, 'lilypad', 1, 4, 'zombies')
     put(land, 'wallnut', 1, 4, 'zombies')
@@ -253,7 +253,7 @@ test('a mower squashes plants on land, spares its own side and what /plantinvinc
     const kept = pool()
     executeDebugGameCommand(session(kept), { name: 'plantinvincible', args: [] })
     put(kept, 'lilypad', 2, 4, 'zombies')
-    assert.deepEqual([mowed(kept, 2, 4), standing(kept)], [[], ['lilypad']])
+    assert.deepEqual([mowed(kept, 2, 4).map(event => event.type), standing(kept)], [['plantPuffed'], []])
 })
 
 test('a rolling nut, which holds no cell, goes in a puff of its own, the pad under it in another', () => {

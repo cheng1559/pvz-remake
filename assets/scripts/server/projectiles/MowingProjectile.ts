@@ -5,7 +5,6 @@ import { isHostile, PLANT_WIDTH, plantTeam, projectileTeam, type Team, zombieTea
 import { MOWERED_ANIMATION } from '@/shared/content/zombieAnimation'
 import { nonNegativeInteger } from '@/shared/validate'
 import { stackOf } from '../combat/targets'
-import { getDebugRules } from '../debug/debugRules'
 import { plantInPlay, entityHeld } from '../level/lawn'
 import { dropZombieLoot } from '../level/loot'
 import type { Plant } from '../plants/Plant'
@@ -81,10 +80,10 @@ export class MowingProjectile extends Projectile {
         return false
     }
 
-    /** It takes the other side's zombies (mowsZombie), but for those a plant holds (entityHeld), and their plants unless /plantinvincible keeps them. */
+    /** It takes the other side's zombies (mowsZombie), but for those a plant holds (entityHeld), and their plants. */
     canHit({ world }: ProjectileHit, target: ProjectileTarget, overlap: number): boolean {
         const team = projectileTeam(this)
-        return overlap > 0 && ('zombie' in target ? mowsZombie(target.zombie, team) && !entityHeld(world, target.zombie.id) : !getDebugRules(world).plantInvincible && isHostile(plantTeam(target.plant), team))
+        return overlap > 0 && ('zombie' in target ? mowsZombie(target.zombie, team) && !entityHeld(world, target.zombie.id) : isHostile(plantTeam(target.plant), team))
     }
 
     strike({ world, definitions }: ProjectileHit, target: ProjectileTarget): void {
