@@ -267,6 +267,8 @@ export interface ExplosionDefinition {
     rowRange: number
     damage: number
     burn: boolean
+    /** DAMAGES_SUBMERGED: it reaches a zombie under water (Zombie.submerged), as a burning one does anyway (the potato mine's). */
+    submerged?: true
 }
 
 /** A stretch of a row that burns (a jalapeno's fire): from `left` to `right` on the board, as far as it goes where it has none. */
@@ -299,6 +301,8 @@ export interface PlantTargeting {
      * sit this much further forward (the potato mine's half cell).
      */
     plantReach?: number
+    /** Zombie::EffectedByDamage's DAMAGES_SUBMERGED: it finds a zombie under water too (Zombie.submerged: a snorkel zombie swimming). */
+    submerged?: true
 }
 
 /**
@@ -590,9 +594,10 @@ export interface ZombieDefinition {
     boardEdgeX: number
     /**
      * Where a wave's zombie comes on, further right in a flag wave. `poolRows`: waves may send it down a pool row too
-     * (Zombie::ZombieTypeCanGoInPool, server/level/waves.ts).
+     * (Zombie::ZombieTypeCanGoInPool, server/level/waves.ts), or down a pool row `only`, from the first wave on
+     * (Board::IsZombieTypePoolOnly).
      */
-    spawn: { minX: number; maxX: number; flagWaveOffset: number; poolRows?: true }
+    spawn: { minX: number; maxX: number; flagWaveOffset: number; poolRows?: true | 'only' }
     speedPerTick: { min: number; max: number }
     body: Rect
     attack: Rect
@@ -627,6 +632,12 @@ export interface ZombieDefinition {
      * only one that does swims (zombieSwims). Absent, it swims without one, where its animation has a `swim`.
      */
     tube?: true
+    /**
+     * Zombie::GetDrawPos in water: how much less than it sinks the water hides of it (`below`), how much more for each
+     * whole its size is short of 1 (`perScale`), and while it eats (`eating`): 7, 10 and 7 without, the snorkel zombie's 5,
+     * 20 and 0 (hitRects' swum).
+     */
+    waterLine?: { below: number; perScale: number; eating: number }
     /**
      * ZombieDefinition: mZombieValue, mPickWeight and mFirstAllowedWave, the defaults of a level's zombiePool entry.
      * Every zombie has them: its value also sets the odds of the loot it drops (Zombie::DropLoot).
@@ -770,6 +781,8 @@ export interface ProjectileDefinition {
      * wide and once.
      */
     splash?: { rows: number; width?: number; most: number }
+    /** DAMAGES_SUBMERGED: it hits a zombie under water (Zombie.submerged), once it is down to it (the throwers'). */
+    submerged?: true
     /** The projectile a torchwood turns it into (Projectile::ConvertToFireball, ConvertToPea); none lights it without one. */
     lit?: string
     hitbox: Rect

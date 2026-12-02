@@ -1,10 +1,12 @@
 import { defineResource, type EntityId, type Position, type SystemContext, type World } from '@/server/state/World'
 import { type AnimationClip, type GameplayDefinitions, type ModField, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, type LayerState, pacedLayers } from '@/shared/content/animation'
+import type { BoardDefinition } from '@/shared/content/gameplayTypes'
+import { type ZombieSink, zombieSink } from '@/shared/content/hitRects'
 import { type PoolHeight, zombieSwims, type ZombieState } from '@/shared/content/zombieStates'
 import { jsonRoundTrip, type JsonObject, type Team, type ZombieSnapshot } from '@/shared/protocol'
 import type { Plant } from '../plants/Plant'
-import { pickWalkClip, startWalk, zombiePace } from './animation'
+import { pickWalkClip, playZombie, startWalk, zombiePace } from './animation'
 
 /** What any zombie is: the fields of every zombie, which its save and its snapshot have; its kind's own go beside them. */
 export interface ZombieFields {
@@ -71,6 +73,8 @@ export interface ZombieFields {
     mindControlled?: true
 }
 
+const NO_SHIFT = { x: 0, y: 0 } as const
+
 /** Every zombie's fields by name, those a zombie may be without last: what else its save has is its kind's own. */
 export const ZOMBIE_FIELDS = [
     'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining', 'walkClip', 'animations', 'hasHead',
@@ -116,8 +120,13 @@ export class Zombie {
     /** The definition fields its kind takes: a type of it has them all, and none another kind takes. */
     static readonly config: readonly ZombieConfig[] = []
 
-    /** What else its kind needs of a type's definition, checked as the content loads (the flag zombie's flag layer). */
-    static validate(_definition: ZombieDefinition, _id: string): void {}
+    /**
+     * What else its kind needs of a type's definition, checked as the content loads (the flag zombie's flag layer): any
+     * zombie's a death to fall on, but for a kind that never falls on land.
+     */
+    static validate(definition: ZombieDefinition, id: string): void {
+        if (!definition.animation.clips[ZOMBIE_CLIPS.death]) throw new Error(`zombies.${id}.animation.clips.${ZOMBIE_CLIPS.death} must be a clip that is held, has fps and marks its fall`)
+    }
 
     /** A zombie of `typeId` as it comes on, whole and walking, before it is set off (spawnZombie) or restored (restore). */
     constructor(typeId: string, definition: ZombieDefinition, definitions: GameplayDefinitions) {
@@ -261,9 +270,76 @@ export class Zombie {
         return false
     }
 
+    /** Zombie::StartEating: it stops to eat, on its eat. */
+    startEating(random: AnimationRandom): void {
+        this.state = 'eating'
+        playZombie(this, this.definition.animation, ZOMBIE_CLIPS.eat, random)
+    }
+
     /** Zombie::StopEating: it walks on (StartWalkAnim). */
     stopEating(random: AnimationRandom): void {
         this.walkAgain(random)
+    }
+
+    /**
+     * Zombie::UpdateZombieWalking: how far a tick it goes at a speed of its own, where it does not go by its clip's
+     * ground; none for a zombie that walks (a snorkel zombie under water).
+     */
+    glide(): number | undefined {
+        return undefined
+    }
+
+    /** Zombie::CheckForPool: it goes into water and out of it as any zombie; one that does so itself says not. */
+    checksPool(): boolean {
+        return true
+    }
+
+    /** Zombie::UpdateZombiePool: how far a tick it comes up out of the water. */
+    poolRise(): number {
+        return 1
+    }
+
+    /** Zombie::PoolSplash: how much further right and down than where it stands its splash is. */
+    splashShift(): { x: number, y: number } {
+        return NO_SHIFT
+    }
+
+    /** Zombie::GetDrawPos: how far its body sits below where it stands and how much of it is hidden (zombieSink), on `board`. */
+    sink(board: BoardDefinition): ZombieSink | undefined {
+        return zombieSink(this, this.definition, board, this.calledUp())
+    }
+
+    /**
+     * Zombie::EffectedByDamage's `submerged`: it is under water, where only what reaches there finds it (a targeting's, a
+     * blast's, a projectile's `submerged`).
+     */
+    submerged(): boolean {
+        return false
+    }
+
+    /** Projectile::FindCollisionTarget: how far down (its `z`) what comes down on it must be to reach it; none for a zombie it reaches anyway. */
+    lobDepth(): number | undefined {
+        return undefined
+    }
+
+    /** Plant::Fire: how much short of it a thrower aims. */
+    lobShort(): number {
+        return 0
+    }
+
+    /** Zombie::PlayDeathAnim: it does not fall, gone at once without loot (DieNoLoot). */
+    diesAtOnce(): boolean {
+        return false
+    }
+
+    /** Zombie::UpdateDamageStates: as it loses its head it is gone, its loot dropped (DieNoLoot). */
+    goesWithHead(): boolean {
+        return false
+    }
+
+    /** Zombie::DropArm: it keeps its arm now, whatever its health. */
+    keepsArm(): boolean {
+        return false
     }
 
     /** Zombie::ZombieNotWalking: it walks this tick; otherwise it stands, its body going on. */

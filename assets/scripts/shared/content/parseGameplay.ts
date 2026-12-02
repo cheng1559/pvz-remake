@@ -13,6 +13,7 @@ import { CHOOSER_PLACES, STORE_PAGE_PLACES, TOOL_KINDS, PLANT_BLINK_LAYER, PLANT
 const PROJECTILE_ATTRIBUTES: Record<keyof ProjectileOverrides, (value: unknown, name: string) => unknown> = {
     damage: positiveInteger,
     pierce: trueFlag,
+    submerged: trueFlag,
     splash(value, name) {
         const { rows, width, most } = exact(value, ['rows', 'most'], name, ['width'])
         return { rows: nonNegativeInteger(rows, `${name}.rows`), ...(width === undefined ? {} : { width: positiveFinite(width, `${name}.width`) }),
@@ -472,7 +473,7 @@ function parseBowling(value: unknown, name: string): NonNullable<PlantDefinition
 }
 
 function explosion(value: unknown, name: string): ExplosionDefinition {
-    const source = exact(value, ['offset', 'radius', 'rowRange', 'damage', 'burn'], name)
+    const source = exact(value, ['offset', 'radius', 'rowRange', 'damage', 'burn'], name, ['submerged'])
     if (typeof source.burn !== 'boolean') throw new Error(`${name}.burn must be boolean`)
     return {
         offset: point(source.offset, `${name}.offset`),
@@ -480,6 +481,7 @@ function explosion(value: unknown, name: string): ExplosionDefinition {
         rowRange: nonNegativeInteger(source.rowRange, `${name}.rowRange`),
         damage: positiveInteger(source.damage, `${name}.damage`),
         burn: source.burn,
+        ...(source.submerged === undefined ? {} : { submerged: trueFlag(source.submerged, `${name}.submerged`) }),
     }
 }
 
@@ -505,7 +507,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -520,7 +522,7 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
         maxHealth: positiveInteger(source.maxHealth, `${name}.maxHealth`),
         boardEdgeX: finite(source.boardEdgeX, `${name}.boardEdgeX`),
         spawn: { minX, maxX, flagWaveOffset: finite(spawn.flagWaveOffset, `${name}.spawn.flagWaveOffset`),
-            ...(spawn.poolRows === undefined ? {} : { poolRows: trueFlag(spawn.poolRows, `${name}.spawn.poolRows`) }) },
+            ...(spawn.poolRows === undefined ? {} : { poolRows: spawn.poolRows === 'only' ? 'only' as const : trueFlag(spawn.poolRows, `${name}.spawn.poolRows`) }) },
         speedPerTick: speedRange(source.speedPerTick, `${name}.speedPerTick`),
         body: rect(source.body, `${name}.body`),
         attack: rect(source.attack, `${name}.attack`),
@@ -548,6 +550,11 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
             ...(armor.fireproof === undefined ? {} : { fireproof: trueFlag(armor.fireproof, `${name}.${slot}.fireproof`) }) }
     }
     if (source.fireproof !== undefined) result.fireproof = trueFlag(source.fireproof, `${name}.fireproof`)
+    if (source.waterLine !== undefined) {
+        const line = exact(source.waterLine, ['below', 'perScale', 'eating'], `${name}.waterLine`)
+        result.waterLine = { below: finite(line.below, `${name}.waterLine.below`), perScale: finite(line.perScale, `${name}.waterLine.perScale`),
+            eating: finite(line.eating, `${name}.waterLine.eating`) }
+    }
     if (source.squash !== undefined) {
         const squash = exact(source.squash, [], `${name}.squash`, ['behind', 'margin'])
         result.squash = {
@@ -612,8 +619,9 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     for (const [layer, carried] of Object.entries(layers)) if (layer !== ZOMBIE_BODY_LAYER && carried === null) throw new Error(`${name}.animation.layers.${layer} must start a clip`)
     for (const id of [clip.walk, ...(result.walk2Chance > 0 ? [clip.walk2] : []), ...(result.vault ? [clip.run] : [])]) needs(id, walked => walked.ground && !walked.fps, 'walks on its ground at its speed, without fps')
     needs(clip.eat, eaten => eaten.fps && eaten.marks, 'has fps and marks its bites')
+    // Whether it needs one to fall on is its kind's to say (Zombie.validate): any but one that never falls on land.
     for (const id of [clip.death, clip.death2, clip.superLongDeath]) {
-        if (id === clip.death || clips[id]) needs(id, death => death.fps && death.hold && death.marks?.length === 1, 'is held, has fps and marks its fall')
+        if (clips[id]) needs(id, death => death.fps && death.hold && death.marks?.length === 1, 'is held, has fps and marks its fall')
     }
     // In water it swims, if it can (Zombie::StartWalkAnim's anim_swim), and dies down into it, with no fall to mark.
     if (clips[clip.swim]) needs(clip.swim, swum => swum.ground && !swum.fps, 'swims on its ground at its speed, without fps')
@@ -732,11 +740,12 @@ function parsePlantAnimation(value: unknown, name: string): PlantAnimationDefini
 }
 
 function parsePlantTargeting(value: unknown, name: string): PlantTargeting {
-    const source = exact(value, ['eatingExtraRange'], name, ['insetKey', 'plantReach'])
+    const source = exact(value, ['eatingExtraRange'], name, ['insetKey', 'plantReach', 'submerged'])
     return {
         eatingExtraRange: nonNegativeFinite(source.eatingExtraRange, `${name}.eatingExtraRange`),
         ...(source.insetKey === undefined ? {} : { insetKey: qualifiedId(source.insetKey, `${name}.insetKey`) }),
         ...(source.plantReach === undefined ? {} : { plantReach: nonNegativeFinite(source.plantReach, `${name}.plantReach`) }),
+        ...(source.submerged === undefined ? {} : { submerged: trueFlag(source.submerged, `${name}.submerged`) }),
     }
 }
 

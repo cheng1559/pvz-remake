@@ -312,7 +312,8 @@ export interface ZombieSnapshot {
     riseTicks?: number
     /**
      * Zombie::mInPool and -mAltitude: in water, how far below where it stands its body sits, the water hiding the rest
-     * (hitRects' swum); rising out of it (`riseTicks`), how far it will (surfaced). None on the ground.
+     * (hitRects' swum), above it when less than nothing (a snorkel zombie under water); rising out of it (`riseTicks`),
+     * how far it will (surfaced). None on the ground.
      */
     sunk?: number
     /** In water, going down into it or up out of it (Zombie::mZombieHeight); none once it is all the way in. */
@@ -571,7 +572,7 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
         if (zombie.chilled !== undefined) boolean(zombie.chilled, `${name}.chilled`)
         if (zombie.frozen !== undefined && zombie.frozen !== true) throw new TypeError(`${name}.frozen must be true when present`)
         if (zombie.riseTicks !== undefined) nonNegativeInteger(zombie.riseTicks, `${name}.riseTicks`)
-        if (zombie.sunk !== undefined) nonNegativeFinite(zombie.sunk, `${name}.sunk`)
+        if (zombie.sunk !== undefined) finite(zombie.sunk, `${name}.sunk`)
         if (zombie.poolHeight !== undefined) oneOf(zombie.poolHeight, POOL_HEIGHTS, `${name}.poolHeight`)
         for (const key of ['tube', 'seaweed'] as const) {
             if (zombie[key] !== undefined && zombie[key] !== true) throw new TypeError(`${name}.${key} must be true when present`)

@@ -60,7 +60,7 @@ test('the squash is a plant of its own kind, with the original’s numbers', () 
     assert.ok(new PlantRegistry().factory(definitions).create('pvz:squash') instanceof Squash)
     const { maxHealth, squash } = definitions.plants['pvz:squash']
     assert.deepEqual([maxHealth, squash], [300, {
-        attack: { x: 20, y: 0, width: 45, height: 80 }, damage: 1800, reach: 70, targeting: { eatingExtraRange: 40, insetKey: 'pvz:squash' },
+        attack: { x: 20, y: 0, width: 45, height: 80 }, damage: 1800, reach: 70, targeting: { eatingExtraRange: 40, insetKey: 'pvz:squash', submerged: true },
         lookTicks: 80, crouchTicks: 45, riseTicks: 50, hoverTicks: 20, fallTicks: 10, hitTicks: 5, restTicks: 100,
     }])
     const { position, sunCost, cooldownTicks, initialCooldownTicks } = definitions.seeds['pvz:squash']

@@ -225,7 +225,7 @@ Zombies (`server/zombies/`):
 - `system.ts` runs each zombie's tick (`Zombie::Update`).
 - `animation.ts` works out the ground track and animation time.
 - `damage.ts` handles damage and death.
-- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts` and `Dancer.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
+- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts`, `Dancer.ts` and `Snorkel.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
 - `spawn.ts` has the spawning rules every zombie shares.
 
 Elsewhere: `projectiles/projectiles.ts` runs the projectiles, `combat/explosions.ts` area blasts, and `combat/collision.ts` only provides geometry.
@@ -533,6 +533,7 @@ Each zombie is of a kind, the server's class of it, chosen by its gameplay defin
 | `polevaulter` | `PoleVaulter` | `PoleVaulterView` | `vault` | `hasPole` | `hasPole` |
 | `dancer` | `Dancer` | `DancerView` | `dance` | `phase`, `phaseTicks`, `age`, `troupe`, `summonTicks`, `leader` | `phase`, `age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
+| `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 
 A kind's own definition fields go with it: a type has those its kind takes and none another's, checked as the content loads.
 
@@ -705,7 +706,7 @@ A Mod's plant view extends `PlantView` (module `client/plants/PlantView`) and pu
 
 #### Zombie views
 
-`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
+`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
 
 It draws a zombie's layers by its gameplay `animation`:
 
@@ -715,7 +716,7 @@ It draws a zombie's layers by its gameplay `animation`:
 - A chill halves the body alone (`Zombie::ApplyAnimRate`), and what it carries keeps its own rate. A dropped flag is the server deleting the `flag` layer.
 - The view also handles damaged parts, the chill's color, the flag and mowing. The shadow is written `shadow: {x, y, backwardsX?}`, as a plant's is.
 
-`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts` and `clip`:
+`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts`, `clip`, `poolParts`, `sinkOf` and `drawnSink`:
 
 | View | `view` | Adds |
 | --- | --- | --- |
@@ -723,6 +724,7 @@ It draws a zombie's layers by its gameplay `animation`:
 | `DancerView` | `dancer` | Moonwalking turned round, the leader's spotlight, coming up into a troupe, the disco music and the dirt of one called up |
 | `PoleVaulterView` | `polevaulter` | Taking its walk at once as it lands, mowed as it lands, its foam as it jumps in water, the vault's sounds |
 | `NewspaperView` | `newspaper` | Its enraged clips and head, its roar |
+| `SnorkelView` | `snorkel` | The water of its own animation in place of a tube's, and its body as far up as its jump into the water has it, whole until the water cuts it |
 
 Numbers, movement and ability states stay with the server.
 

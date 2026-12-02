@@ -142,7 +142,7 @@ export class ProjectileSystem implements GameSystem {
             const overlap = Math.min(right, target.right) - Math.max(left, target.left)
             if (aim === ('zombie' in target ? 'plants' : 'zombies')) continue
             const body = bodyOf(target)
-            if (projectile.fliesOver(hit, target) || !projectile.canHit(hit, target, overlap) || projectile.hits?.includes(body.id)) continue
+            if (projectile.fliesOver(hit, target) || !projectile.canHit(hit, target, overlap) || !projectile.downTo(target) || projectile.hits?.includes(body.id)) continue
             // An earlier projectile may have finished it during the same run.
             if (!world.hasEntity(body.id) || 'plant' in target && plantInPlay(world, body.id) !== target.plant) continue
             if (definition.pierce) (all ??= []).push(target)

@@ -339,7 +339,8 @@ def build_reanim_clip(
     """
     The clip `clip_id` of the node, or with `made` (a node's `madeClips` entry, `clip_id` its `from`) a new clip made from
     it: `made.hiddenTrackPrefixes` left out besides the node's, `made.sprites` (content image names) swapped, its body
-    still by `made.still` (still_tracks), and `made.borrowedTracks` put in (borrowed_tracks).
+    still by `made.still` (still_tracks), `made.borrowedTracks` put in (borrowed_tracks), and played backwards with
+    `made.reverse` (reversed_tracks).
     """
     if not QUALIFIED_ID.fullmatch(content_id):
         raise ValueError(f"invalid reanim id: {content_id}")
@@ -365,6 +366,8 @@ def build_reanim_clip(
         node_tracks = still_tracks({**node, "tracks": node_tracks}, clip_id, made["still"])
     if "borrowedTracks" in made:
         node_tracks = {**node_tracks, **borrowed_tracks({**node, "tracks": node_tracks}, clip_id, made["borrowedTracks"])}
+    if made.get("reverse"):
+        node_tracks = reversed_tracks({**node, "tracks": node_tracks}, clip_id)
     hidden = [*anim_info[node_id].get("hiddenTrackPrefixes", []), *made.get("hiddenTrackPrefixes", [])]
     swaps = made.get("sprites", {})
     only = anim_info[node_id].get("onlyTracks")
@@ -615,6 +618,18 @@ def borrowed_tracks(node: dict[str, Any], clip_id: str, borrowed: dict[str, Any]
             "zIndex": tracks[track_id]["zIndex"],
         }
     return result
+
+
+def reversed_tracks(node: dict[str, Any], clip_id: str) -> dict[str, dict[str, Any]]:
+    """Every track's frames of the clip `clip_id` in the other order, its last frame first (the snorkel zombie going back down: anim_uptoeat at a rate of -24)."""
+    clip = node["animations"][clip_id]
+    start, end = clip["startFrame"], clip["endFrame"]
+    return {
+        track_id: {**track, "frames": sorted(
+            ({**frame, "frameIndex": start + end - frame["frameIndex"]} if start <= frame["frameIndex"] <= end else frame for frame in track["frames"]),
+            key=lambda frame: frame["frameIndex"])}
+        for track_id, track in node["tracks"].items()
+    }
 
 
 def _legacy_frame(

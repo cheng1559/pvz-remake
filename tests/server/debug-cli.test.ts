@@ -43,11 +43,11 @@ test('CLI accepts old syntax, completes installed content and rejects malformed 
     // Every installed plant seed, hidden ones too, by the name /plant takes: without the base namespace.
     const plantSeeds = Object.keys(definitions.seeds).filter(id => definitions.seeds[id].kind === 'plant')
     assert.deepEqual(catalog.plants, plantSeeds.map(id => id.replace(/^pvz:/, '')))
-    assert.deepEqual(catalog.zombies, ['flag', 'normal', 'conehead', 'buckethead', 'pole_vaulter', 'newspaper', 'screendoor', 'football', 'dancer', 'backup_dancer'])
+    assert.deepEqual(catalog.zombies, ['flag', 'normal', 'conehead', 'buckethead', 'pole_vaulter', 'newspaper', 'screendoor', 'football', 'dancer', 'backup_dancer', 'snorkel'])
     assert.deepEqual(getDebugCliCompletions('/plant re', catalog), ['/plant repeater'])
     assert.deepEqual(getDebugCliCompletions('/griditem ', catalog, true), ['/griditem grave', '/griditem crater'])
     assert.deepEqual(getDebugCliCompletions('/raise'), ['/raisezombies'])
-    assert.deepEqual(getDebugCliCompletions('/seed 1 sn', catalog), ['/seed 1 snowpea'])
+    assert.deepEqual(getDebugCliCompletions('/seed 1 sn', catalog), ['/seed 1 snowpea', '/seed 1 snorkel'])
     assert.deepEqual(getDebugCliCompletions('/collect ', catalog, true), ['/collect auto', '/collect click', '/collect move'])
     assert.deepEqual(getDebugCliCompletions('/plantinvincible ', catalog, true), [], 'a switch takes nothing: it turns over')
     assert.equal((parseDebugCliCommand('/plantinvincible true') as { failure: string }).failure, 'syntax', 'nor takes a state')

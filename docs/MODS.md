@@ -422,6 +422,20 @@ A zombie definition can have `tube: true`, for one that can wear a ducky tube; i
 
 The plain zombie's animation has both, so a zombie that takes it with `from` has them too. A zombie presentation without these clips shows `walk` for `swim` and `death` for `waterDeath`. Its presentation may also have `swimEat`, which it shows in place of `eat` in water (see [Zombie presentation](#zombie-presentation)).
 
+#### Under water
+
+A zombie that its kind has under water (`Zombie.submerged()`; a `snorkel` zombie swimming under it) is out of reach of everything but what reaches there:
+
+- a plant's `targeting.submerged: true` lets it look for one there (the Potato Mine's `mine.targeting`, the Squash's and the Tangle Kelp's);
+- an explosion's `submerged: true` lets a blast that does not burn hit one (the Potato Mine's); a burning blast hits it anyway;
+- a projectile's `submerged: true` lets it hit one (`pvz:cabbage`, `pvz:melon`). A shooter that fires it aims at one there, and a homing one keeps after it. A thrown one hits it itself only once it has come down further than the zombie's `lobDepth()`; its splash, and one that flies level, reach it as they are.
+
+`spawn.poolRows: "only"` has waves send the zombie down pool rows alone, in the first five waves too.
+
+`waterLine: { below, perScale, eating }` is how much of a zombie in water its line hides (`Zombie::GetDrawPos`): `below` less than it has sunk, `perScale` times (1 − its `scale`) more, and `eating` more while it eats. Without it, a zombie has the plain swimmer's `{ "below": 7, "perScale": 10, "eating": 7 }`; the Snorkel Zombie's is `{ "below": 5, "perScale": 20, "eating": 0 }`.
+
+A zombie of the kind `snorkel` needs the clips `dive`, `up` and `down` (an `fps` and a `hold`), `under` (an `fps`, no `ground`) and `waterDeath`. It needs no `death`, which a zombie of any other kind does.
+
 #### Rising out of the ground
 
 A zombie rising out of a grave comes up as its board's `riseFromGrave: { depth, riseTicks, settleTicks }` has it, and a summoned backup dancer as its `dance.rise` has it, with the same fields. Its body sits `depth` below and comes up over the last `riseTicks` of its rise. The ground hides as much of it as it sits below, plus the ticks it has still to rise, at most `settleTicks`. Its body and attack rects come down with it, less the height the ground hides. The presentation's `graves.zombie.clip` (a backup dancer's `dance.rise.clip`) is the area its body is drawn in as it rises. Which zombies rise from graves is the level's `graveZombies`, or else its time of day's `graveZombies` that the level's waves or pool bring, all of them on a level that names no zombies.
@@ -468,10 +482,12 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `portrait` can have a `clip`, whose first frame the almanac's small window draws (`idle` by default, drawn at the zombie's `scale`). The seed packet's `packet.clip` and the held picture are drawn at the Reanim's own size.
 - A part in `drops` can have `behind: true`, to be drawn one layer behind the zombie when it falls (the Dancing Zombie's head), and a `scale`, to enlarge it beyond the effect's and the zombie's size. A `poolEffect` is its effect in water, unless it is mowed (the heads' `pvz:zombieheadpool`). An arm that drops in water plays no effect, only its sounds.
 - `grabbed: { x, y }` is where what a plant holds it with (a Tangle Kelp's vines) lies from where the zombie stands, down positive, in place of where the clip has it (the Football Zombie's (-1, 15), the dancers' (-24, 15)).
+- `swimSplatDrop` is how much lower a projectile's splat lies on it while it swims deep in the water, as its view has it (`splatDrop`; the Snorkel Zombie's 60 while it swims under the water).
 - `water: { foamX?, vaultTrack? }` is how a zombie without a ducky tube on is drawn in water. Once all the way in, it has the plain swimmer's foam round it (the `pvz:zombie-foam` clip), drawn whole and untinted at the water's line, `foamX` further right in its body's pixels than the plain swimmer's foam (the Pole Vaulting Zombie's 6, the Football Zombie's 21.5; 0 by default). `vaultTrack` is the track of a pole vaulter's jump its foam goes along with while it is in the water; without it, it has no foam in the air. As it eats, its line does not go up the 7 px the original's swimmers' does; its rects still lose them.
 - `clips.swimEat` is the clip a zombie eats on once all the way in water, in place of `eat` (the ducky tube swimmers' eat without legs, with the tube's in-water picture and the swim's foam). With it, the water's line does not go up the 7 px as it eats; its rects still lose them.
 - `shield.waterFoam: true` gives its shield foam of its own in water, the plain swimmer's under the shield's middle, while the shield is worn and the body has foam (its `water` foam, or its clip's `parts.pool.water`). A projectile's splat on a shield in water is drawn as far lower as the body sits in it.
 - `parts.pool: { tube, unclipped, water }` is its ducky tube, as the plain zombie's types have it: `tube` is shown on a zombie that wears one and hidden on one that does not. In water, with it on, the water's line does not cut off `unclipped` (the tube, the hand on it) nor `water`, which is also drawn untinted and unlit (the water round it); once it dies the tube is cut off too.
+- A zombie of the view `snorkel` has the water of its own animation in `parts.pool.water`, with `tube` and `unclipped` empty, and shows the clips of its kind: `dive`, `under`, `up`, `down` and `waterDeath`.
 - `seaweed: [{ track, x, y }]` is where it has seaweed once it has come up out of water (a grave in a water cell): at (`x`, `y`) of the track's picture, drawn right after the track and only while it shows. Without it, it has none.
 - The presentation of a zombie with a `dance` can have `dance: { music?, spotlight?, rise? }`:
   - `music` is played when a leader first snaps its fingers (with no more than 15 zombies on the board), and stopped when no leading dancer is left on the board.
@@ -819,9 +835,10 @@ Plants are divided by the gameplay definition's `kind` (`plant` by default; the 
 
 #### Zombie kinds
 
-Zombies are divided by the gameplay definition's `kind` (`zombie` by default; the base game also has `flag`, `polevaulter`, `newspaper` and `dancer`). It matches the presentation definition's `view` one to one: one class on the server to one view class on the client (`Zombie` and `ZombieView`, `PoleVaulter` and `PoleVaulterView`, ...).
+Zombies are divided by the gameplay definition's `kind` (`zombie` by default; the base game also has `flag`, `polevaulter`, `newspaper`, `dancer` and `snorkel`). It matches the presentation definition's `view` one to one: one class on the server to one view class on the client (`Zombie` and `ZombieView`, `PoleVaulter` and `PoleVaulterView`, ...).
 
 - A custom class extends `Zombie` from `server/zombies/Zombie` or one of the base game's classes (such as `host.get('server/zombies/PoleVaulter').PoleVaulter`) and overrides the methods it changes. For example, when `dodgesBite()` returns `true` a Chomper's bite misses, and when `evades(key, plant)` returns `true` the plant `plant`, targeting with the key `key` (its `targeting.insetKey`, such as the Potato Mine's `pvz:mine`), does not choose it. `targetingInset(key)` is how much less far they reach for it. The pole vaulter answers both for the Potato Mine: passed over while it holds its pole, and 40 less far always. Holding it, it is passed over by a Squash too (`pvz:squash`), until it is close.
+- A kind that goes about water in its own way overrides what `Zombie` asks of it there: `checksPool()` (false: it goes in and out itself), `glide()` (a speed of its own, not its clip's ground), `submerged()`, `lobDepth()` and `lobShort()` (how far down a lobbed projectile reaches it, and how far short it is aimed), `sink()` (how far down its rects sit), and `diesAtOnce()`, `goesWithHead()` and `keepsArm()` (the base game's `Snorkel`).
 - Register it with `registry.zombies.register(assets.id, kind, Class)`, then write `kind` in the zombie definition.
 - To show the client something of its own, override `snapshotOwn()` to return a JSON object. It appears in the snapshot's `own`, and the client's matching view class reads it with `this.own(zombie, field, validate)`.
 - Each zombie is an instance of its class, in the world's `zombies` list. The instance's fields are saved as they are, so they can only be plain data (refer to another zombie by its entity id). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn(fields, name)` to read them back from the save, taking and validating its own and passing the rest to `super.restoreOwn`.
@@ -853,7 +870,7 @@ class BeaconView extends PlantView {
 host.get('client/views').plants.registerView('example:beacon', BeaconView)
 ```
 
-The base game's zombie view kinds are `zombie` (the default), `flag`, `polevaulter`, `newspaper` and `dancer` (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, all extending `ZombieView`).
+The base game's zombie view kinds are `zombie` (the default), `flag`, `polevaulter`, `newspaper`, `dancer` and `snorkel` (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, all extending `ZombieView`).
 
 Both base views give subclasses the same members:
 

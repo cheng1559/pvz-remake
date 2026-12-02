@@ -50,12 +50,15 @@ test("a rising zombie's rects come down with its body and are as much shorter, n
 
 test("a zombie in water sits as far down as it has sunk, the water hiding 7 less of it, or as much while it eats (GetDrawPos)", () => {
     // mBodyY is -mAltitude; mClipHeight -mAltitude - 7, 10 more for each whole its size is short of 1, 7 more eating.
-    assert.deepEqual(swum(40, 1, false), { sunk: 40, hidden: 33 })
-    assert.deepEqual(swum(40, 1, true), { sunk: 40, hidden: 40 })
-    assert.deepEqual(swum(0, 1, false), { sunk: 0, hidden: -7 }, 'just in, the rect is 7 longer')
-    assert.deepEqual(swum(20, 0.5, false), { sunk: 20, hidden: 18 })
+    assert.deepEqual(swum(40, {}, false), { sunk: 40, hidden: 33 })
+    assert.deepEqual(swum(40, {}, true), { sunk: 40, hidden: 40 })
+    assert.deepEqual(swum(0, {}, false), { sunk: 0, hidden: -7 }, 'just in, the rect is 7 longer')
+    assert.deepEqual(swum(20, { scale: 0.5 }, false), { sunk: 20, hidden: 18 })
+    // A type has its own line: the snorkel zombie's -mAltitude - 5, 20 more for its size, the same eating.
+    const line = { waterLine: { below: 5, perScale: 20, eating: 0 } }
+    assert.deepEqual([swum(-10, line, false), swum(-10, line, true), swum(90, { ...line, scale: 0.5 }, false)], [{ sunk: -10, hidden: -15 }, { sunk: -10, hidden: -15 }, { sunk: 90, hidden: 95 }])
     // GetZombieRect: (mX + 36, mY + 40, 42, 82) swimming, as the original's.
-    assert.deepEqual(zombieRectAt(normal.body, 'zombies', 300, 100, swum(40, 1, false)), { x: 336, y: 140, width: 42, height: 82 })
+    assert.deepEqual(zombieRectAt(normal.body, 'zombies', 300, 100, swum(40, {}, false)), { x: 336, y: 140, width: 42, height: 82 })
     const swimming = { sunk: 40, state: 'walking' as const }, rising = { ...swimming, riseTicks: 20 }
     assert.deepEqual(zombieSink(swimming, normal, board, false), { sunk: 40, hidden: 33 })
     // Coming up out of it, from 150 below to where it swims, the water hiding as much (UpdateZombieRiseFromGrave, mInPool).

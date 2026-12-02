@@ -175,6 +175,8 @@ function targets(
     const team = plantTeam(plant), direction = teamDirection(team)
     const motion = shooter && !shooter.area ? world.resources.get(ProjectileMotionsResource).resolve(shooter.motion ?? STRAIGHT) : undefined
     const anywhere = motion?.anywhere
+    // Plant::GetDamageRangeFlags: with a projectile that reaches under water, it aims there too.
+    const submerged = shooter?.projectile === undefined ? undefined : shooter.overrides?.submerged ?? definitions.projectiles[shooter.projectile].submerged
     const bounds = getBoardBounds(world), reach = shooter?.range ?? Infinity
     const front = plantPosition.x + shooterFront(plantBody, team)
     const ahead = (left: number, width: number) => direction > 0
@@ -192,7 +194,7 @@ function targets(
     const zombies: number[] = []
     for (const zombie of world.zombies) {
         const { id: entity, position } = zombie
-        if (!isTargetableZombie(zombie, team) || !anywhere && position.row !== row) continue
+        if (!isTargetableZombie(zombie, team, submerged) || !anywhere && position.row !== row) continue
         const rect = zombieRect(world, definitions, zombie)
         if (!anywhere && !ahead(rect.x, rect.width)) continue
         zombies.push(entity)

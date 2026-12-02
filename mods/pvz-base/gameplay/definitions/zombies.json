@@ -274,5 +274,38 @@
     },
     "tongueChance": 0,
     "walk2Chance": 0
+  },
+  "pvz:snorkel": {
+    "kind": "snorkel",
+    "unfreezable": ["airborne"],
+    "waterLine": {"below": 5, "perScale": 20, "eating": 0},
+    "wave": {"points": 3, "weight": 2000, "firstWave": 10},
+    "maxHealth": 270,
+    "boardEdgeX": -130,
+    "spawn": {"minX": 780, "maxX": 819, "flagWaveOffset": 40, "poolRows": "only"},
+    "speedPerTick": {"min": 0.66, "max": 0.68},
+    "body": {"x": 12, "y": 0, "width": 62, "height": 115},
+    "attack": {"x": -5, "y": 0, "width": 55, "height": 115},
+    "bite": {"damage": 4, "cadenceTicks": 4},
+    "animation": {
+      "clips": {
+        "idle": {"frames": 22, "fps": [12, 18], "start": [0, 0.99]},
+        "walk": {"frames": 37, "ground": [
+          -59.8, -58.2, -56.5, -54.8, -53.2, -51.5, -49.8, -48.2, -46.5, -44.8, -43.2, -41.5,
+          -39.8, -38.2, -36.5, -34.8, -33.2, -31.5, -29.8, -28.2, -26.5, -24.8, -23.2, -21.5,
+          -19.8, -18.2, -16.5, -14.8, -13.2, -11.5, -9.8, -8.2, -6.5, -4.8, -3.2, -1.5,
+          0.1
+        ]},
+        "dive": {"frames": 19, "fps": 16, "hold": true},
+        "under": {"frames": 7, "fps": 12},
+        "up": {"frames": 12, "fps": 24, "hold": true},
+        "down": {"frames": 12, "fps": 24, "hold": true},
+        "eat": {"frames": 25, "fps": 20, "marks": [0.14, 0.68]},
+        "waterDeath": {"frames": 35, "fps": 14, "hold": true}
+      },
+      "layers": {"body": "walk"}
+    },
+    "tongueChance": 0,
+    "walk2Chance": 0
   }
 }

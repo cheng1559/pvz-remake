@@ -247,8 +247,10 @@ export class ProjectileView implements EntityView<ProjectileSnapshot> {
         // the body is drawn there (ZombieView's syncSink), to be on the shield still. A hit on the body or the helm splats
         // as the original's does on its swimmers.
         const sunk = event.data.shield ? zombie?.sunk ?? 0 : 0
+        // Projectile::DoImpact: lower on one its view has deep in the water (a snorkel zombie swimming under it).
+        const drop = attached && zombie ? stage.view(targetId as number)?.splatDrop?.(zombie) ?? 0 : 0
         const position = attached && zombie
-            ? { x: x + offsetX - zombie.x, y: -(Math.max(top, Math.min(bottom, y + offsetY - zombie.y)) + sunk) }
+            ? { x: x + offsetX - zombie.x, y: -(Math.max(top, Math.min(bottom, y + offsetY - zombie.y)) + sunk + drop) }
             : boardToLayer(x + offsetX, y + offsetY)
         const splat = { id: impact.id, ...position, seed: event.eventId >>> 0, recycle: true }
         if (parent) { ParticlePlayer.spawn({ parent, ...splat }); return }

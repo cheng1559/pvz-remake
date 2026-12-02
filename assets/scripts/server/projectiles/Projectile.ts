@@ -138,8 +138,22 @@ export class Projectile {
     canHit(_hit: ProjectileHit, target: ProjectileTarget, overlap: number): boolean {
         const team = projectileTeam(this)
         // Plant::GetDamageRangeFlags: no projectile reaches a zombie in its vault, a thrown one no more than the others.
-        if ('zombie' in target) return overlap > 0 && isTargetableZombie(target.zombie, team)
+        // Zombie::EffectedByDamage: one under water only what reaches there hits (`submerged`).
+        if ('zombie' in target) return overlap > 0 && isTargetableZombie(target.zombie, team, this.definition.submerged)
         return overlap > PLANT_HIT_OVERLAP && isHostile(plantTeam(target.plant), team) && target.plant.health > 0
+    }
+
+    /**
+     * Projectile::FindCollisionTarget: whether it has come down to `target`, for what it hits itself: a zombie its kind
+     * has deep in the water (Zombie.lobDepth) only once it is further down than that. Its splash reaches one whatever
+     * its height (IsZombieHitBySplash). Not in the original, whose only projectiles that reach there are thrown: one
+     * with no height of its own (flying along the lawn) is down to it as it is.
+     */
+    downTo(target: ProjectileTarget): boolean {
+        const depth = 'zombie' in target ? target.zombie.lobDepth() : undefined
+        if (depth === undefined) return true
+        const z = (this.motionState as { z?: number } | undefined)?.z
+        return z === undefined || z > depth
     }
 
     /** Projectile::IsSplashDamage: whether it splashes as it hits `target`, or onto it. */

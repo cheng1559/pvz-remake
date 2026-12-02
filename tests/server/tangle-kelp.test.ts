@@ -59,7 +59,7 @@ function begin({ side, mowers = false, column = 4 }: { side?: 'zombies', mowers?
 test('the tangle kelp is a plant of its own kind, with the original’s numbers', () => {
     assert.ok(new PlantRegistry().factory(definitions).create('pvz:tanglekelp') instanceof TangleKelp)
     const { maxHealth, kelp } = definitions.plants['pvz:tanglekelp']
-    assert.deepEqual([maxHealth, kelp], [300, { attack: { x: 0, y: 0, width: 80, height: 80 }, targeting: { eatingExtraRange: 0, plantReach: 40 }, ticks: 100, dragTicks: 50, splashTicks: 80 }])
+    assert.deepEqual([maxHealth, kelp], [300, { attack: { x: 0, y: 0, width: 80, height: 80 }, targeting: { eatingExtraRange: 0, plantReach: 40, submerged: true }, ticks: 100, dragTicks: 50, splashTicks: 80 }])
     const { position, sunCost, cooldownTicks, initialCooldownTicks, placement, needsWater } = definitions.seeds['pvz:tanglekelp'] as Record<string, any>
     assert.deepEqual([position, sunCost, cooldownTicks, initialCooldownTicks, placement, needsWater], [19, 25, 3000, 2000, 'water', 'ADVICE_TANGLEKELP_ON_WATER'])
     const bad = (change: (source: Record<string, any>) => void) => () => {

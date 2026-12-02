@@ -411,6 +411,11 @@ export interface ZombiePresentationDefinition {
      */
     readonly grabbed?: { readonly x: number; readonly y: number }
     /**
+     * Projectile::DoImpact: how much lower a projectile's splat lies on it while it swims deep in the water, as its view
+     * has it (the snorkel zombie's 60, under the water).
+     */
+    readonly swimSplatDrop?: number
+    /**
      * Its zombie seed's packet (SeedPacket::DrawSeedPacket for SEED_ZOMBIE_*): where the original has the cached
      * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation whose first frame
      * it shows, `idle` unless the original's cache takes another (the pole vaulter's anim_walk,
@@ -1288,6 +1293,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         turnedOffsetX: finite,
         water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, vaultTrack: nonEmptyString }),
         grabbed: (value, name) => allFields<NonNullable<Zombie['grabbed']>>(value, name, { x: finite, y: finite }),
+        swimSplatDrop: finite,
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
             x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString,
         }),

@@ -1424,6 +1424,34 @@
       }
     }
   },
+  "zombie_snorkle": {
+    "body": {
+      "animations": [
+        "anim_idle",
+        "anim_walk",
+        "anim_jumpinpool",
+        "anim_swim",
+        "anim_uptoeat",
+        "anim_eat",
+        "anim_death"
+      ],
+      "exports": {
+        "anim_idle": "pvz:snorkel_idle",
+        "anim_walk": "pvz:snorkel_walk",
+        "anim_jumpinpool": "pvz:snorkel_dive",
+        "anim_swim": "pvz:snorkel_swim",
+        "anim_uptoeat": "pvz:snorkel_up",
+        "anim_eat": "pvz:snorkel_eat",
+        "anim_death": "pvz:snorkel_death"
+      },
+      "madeClips": {
+        "pvz:snorkel_down": {
+          "from": "anim_uptoeat",
+          "reverse": true
+        }
+      }
+    }
+  },
   "zombie_football": {
     "body": {
       "animations": [

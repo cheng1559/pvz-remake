@@ -249,7 +249,9 @@ const lob: ProjectileMotion<LobState> = {
         // Thrown left, it is the mirror image of one thrown right that comes down there: its hitbox, which does not
         // start at its corner, as far the other side of where it aims.
         const mirror = direction < 0 ? 2 * hitbox.x + hitbox.width : 0
-        const rangeX = mirror + (body ? direction * (body.x + body.walk * LOB.leadTicks - position.x) - LOB.targetOffset
+        // Plant::Fire: short of one its kind has it aim short of (a snorkel zombie under water).
+        const short = target === undefined ? 0 : world.zombies.get(target)?.lobShort() ?? 0
+        const rangeX = mirror + (body ? direction * (body.x + body.walk * LOB.leadTicks - position.x) - LOB.targetOffset - short
             // Mirrored across the board for one thrown left.
             : direction * ((direction > 0 ? LOB.noTargetX : left + right - LOB.noTargetX) - position.x))
         const across = groundToRow(launch), from = heightOverRow(world, projectile)
@@ -302,14 +304,15 @@ const lob: ProjectileMotion<LobState> = {
 }
 
 /**
- * The body of what a projectile of `team` homes on, for as long as it can still hit it (Zombie::EffectedByDamage): not
- * a zombie that is dying, a plant that is done for, nor one of its own side now.
+ * The body of what a projectile of `team` homes on, for as long as it can still hit it (Zombie::EffectedByDamage with
+ * its own mDamageRangeFlags): not a zombie that is dying, nor one under water unless it reaches there (`submerged`), a
+ * plant that is done for, nor one of its own side now.
  */
-function prey(world: World, definitions: GameplayDefinitions, entity: number, team: Team): ReturnType<typeof targetBody> {
+function prey(world: World, definitions: GameplayDefinitions, entity: number, team: Team, submerged?: boolean): ReturnType<typeof targetBody> {
     const body = targetBody(world, definitions, entity)
     if (!body || !isHostile(body.team, team)) return undefined
     const zombie = world.zombies.get(entity)
-    return (zombie ? isTargetableZombie(zombie, team) : plantInPlay(world, entity)!.health > 0) ? body : undefined
+    return (zombie ? isTargetableZombie(zombie, team, submerged) : plantInPlay(world, entity)!.health > 0) ? body : undefined
 }
 
 interface HomingState { age: number, velocityX: number, velocityY: number, target: number, height: number }
@@ -336,7 +339,7 @@ const homing: ProjectileMotion<HomingState> = {
         state.age++
         const { hitbox, homingSpeed: speed = HOMING.speed, turn = HOMING.turn } = projectile.definition
         // Projectile::UpdateNormalMotion: with nothing left to home on it flies on as it was going.
-        const body = prey(world, definitions, state.target, team)
+        const body = prey(world, definitions, state.target, team, projectile.definition.submerged)
         if (body) {
             const dx = body.x - (position.x + hitbox.x + hitbox.width / 2), dy = body.top + body.height / 2 - (position.y + hitbox.y + hitbox.height / 2)
             const distance = Math.hypot(dx, dy) || 1
@@ -356,14 +359,14 @@ const homing: ProjectileMotion<HomingState> = {
         let nearest = Infinity
         state.target = 0
         for (const entity of [...world.zombies, ...plantsInPlay(world)].map(target => target.id)) {
-            const body = prey(world, definitions, entity, team)
+            const body = prey(world, definitions, entity, team, projectile.definition.submerged)
             if (!body || projectile.hits?.includes(entity)) continue
             const distance = Math.hypot(body.x - position.x, body.top + body.height / 2 - position.y)
             if (distance < nearest) { nearest = distance; state.target = entity }
         }
     },
     aim({ world, definitions, projectile, collisionX }, state) {
-        const { position } = projectile, body = prey(world, definitions, state.target, projectileTeam(projectile))
+        const { position } = projectile, body = prey(world, definitions, state.target, projectileTeam(projectile), projectile.definition.submerged)
         if (!body) return 'none'
         // Projectile::CheckForCollision: its rect overlaps the target's body, and where it is (mPosY) lies between the
         // body's top and bottom.

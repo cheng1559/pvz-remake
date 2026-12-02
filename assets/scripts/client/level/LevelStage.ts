@@ -68,6 +68,8 @@ export interface EntityView<Entity = unknown> {
     readonly particleAnchors?: Readonly<Record<string, Node>>
     /** An item's: how far it is, collected, on its way to its counter, from 0 to 1 (ItemView, AwardView). */
     readonly collectProgress?: number
+    /** A zombie's: how much lower on it than where it was hit a projectile's splat lies (Projectile::DoImpact); none without. */
+    splatDrop?(entity: Entity): number
 }
 
 /** A view's class, by which the stage gives the view of that class alone (LevelStage.view). */

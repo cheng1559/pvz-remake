@@ -135,7 +135,8 @@ const POOL_ROW_WAVE = 5
  */
 function rowTakes(world: World, waves: WaveState, { spawn, dance }: ZombieDefinition, row: number): boolean {
     const { definition: { activeRows }, terrain } = world.resources.get(LevelStateResource)
-    if (isPoolRow(terrain, row)) return !!spawn.poolRows && waves.index >= POOL_ROW_WAVE
+    if (isPoolRow(terrain, row)) return spawn.poolRows === 'only' || !!spawn.poolRows && waves.index >= POOL_ROW_WAVE
+    if (spawn.poolRows === 'only') return false
     return !dance?.lead || hasWater(terrain) || dance.lead.troupe.every(place => activeRows.includes(row + place.row))
 }
 

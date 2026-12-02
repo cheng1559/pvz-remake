@@ -178,7 +178,7 @@ export class Squash extends Plant {
         }
         const own = plantRect(definitions, this, attack)
         for (const zombie of world.zombies) {
-            if (zombie.position.row !== row || !zombie.hasHead || !isTargetableZombie(zombie, team) || held.has(zombie.id)) continue
+            if (zombie.position.row !== row || !zombie.hasHead || !isTargetableZombie(zombie, team, targeting.submerged) || held.has(zombie.id)) continue
             if (key !== undefined && zombie.evades(key, this)) continue
             const inset = key === undefined ? 0 : zombie.targetingInset(key)
             const from = inset ? plantRect(definitions, this, { ...attack, x: attack.x + inset, width: attack.width - inset }) : own
@@ -212,7 +212,7 @@ export class Squash extends Plant {
     private strike(world: World, commands: CommandBuffer): void {
         const { attack, damage } = this.squash, definitions = this.definitions, team = plantTeam(this), { row } = this.position
         const own = plantRect(definitions, this, attack)
-        const zombies = [...world.zombies].filter(zombie => zombie.position.row === row && isTargetableZombie(zombie, team)
+        const zombies = [...world.zombies].filter(zombie => zombie.position.row === row && isTargetableZombie(zombie, team, this.squash.targeting.submerged)
             && rectOverlap(own, zombieRect(world, definitions, zombie)) > -(definitions.zombies[zombie.typeId].squash?.margin ?? 0))
         const plants = hostilePlants(world, definitions, team, row).filter(({ rect }) => rectOverlap(own, rect) > 0)
         for (const { id } of zombies) damageZombie(world, definitions, id, damage, { hitsShieldAndBody: true, leaveBody: false }, commands)

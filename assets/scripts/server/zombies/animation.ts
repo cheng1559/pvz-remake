@@ -82,9 +82,14 @@ export function walkZombie(zombie: Zombie, definition: ZombieDefinition, random:
  * A walk's step, its animation not ticked. It goes as far as the ground does between the frames its clip is at, at the
  * clip's rate (Reanimation::GetTrackVelocity on `_ground`), at its size. A walk goes at its speed's rate, a clip of its
  * own pace at that (a dancer's moonwalk). `direction`: -1 walks left (toward the house), 1 right (a mind-controlled
- * zombie).
+ * zombie). One that goes at a speed of its own (Zombie.glide) goes that far.
  */
 export function moveZombie(zombie: Zombie, definition: ZombieDefinition, direction: -1 | 1 = -1): void {
+    const glide = zombie.glide()
+    if (glide !== undefined) {
+        zombie.position.x += direction * glide
+        return
+    }
     const state = zombieBody(zombie), clip = definition.animation.clips[state.clip]
     if (!clip.fps) state.rate = walkRate(zombie.speedPerTick, clip, definition.scale)
     zombie.position.x += direction * groundStep(clip, state, zombiePace(zombie)) * (definition.scale ?? 1)

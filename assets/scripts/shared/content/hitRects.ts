@@ -42,13 +42,28 @@ export function risen(rise: ZombieRise, ticks: number): ZombieSink {
     return { sunk, hidden: sunk + Math.min(rise.settleTicks, ticks) }
 }
 
+/** Zombie::GetDrawPos in water for a zombie whose type says nothing of it (ZombieDefinition.waterLine). */
+const WATER_LINE = { below: 7, perScale: 10, eating: 7 }
+
 /**
  * Zombie::GetDrawPos in water (mInPool): its body `sunk` below where it stands (mBodyY: -mAltitude), the water hiding
  * 7 less than that (mClipHeight), 10 more for each whole its size is short of 1 (ZombieDefinition.scale), and 7 more
- * while it eats (mIsEating).
+ * while it eats (mIsEating); or as its type has it (`waterLine`).
  */
-export function swum(sunk: number, scale: number, eating: boolean): ZombieSink {
-    return { sunk, hidden: sunk - 7 + (10 - 10 * scale) + (eating ? 7 : 0) }
+export function swum(sunk: number, { scale = 1, waterLine: { below, perScale, eating: more } = WATER_LINE }: Pick<ZombieDefinition, 'scale' | 'waterLine'>,
+    eating: boolean): ZombieSink {
+    return { sunk, hidden: sunk - below + (perScale - perScale * scale) + (eating ? more : 0) }
+}
+
+/**
+ * Zombie::UpdateZombieSnorkel jumping into water (PHASE_SNORKEL_INTO_POOL): its body goes up to `lift` higher over its
+ * jump (mAltitude, 0 to 10), and from `cut` of the way through it the water cuts it as far below (mClipHeight -10).
+ */
+export const DIVE = { lift: 10, cut: 0.8, cutAt: -10 } as const
+
+/** Zombie::GetDrawPos for a snorkel zombie `part` of the way through its jump into water (DIVE). */
+export function dived(part: number): ZombieSink {
+    return { sunk: -DIVE.lift * part, hidden: part >= DIVE.cut ? DIVE.cutAt : 0 }
 }
 
 /** Zombie::UpdateZombieRiseFromGrave in the pool (mInPool): it comes up over its whole rise, from `depth` below. */
@@ -72,7 +87,7 @@ export function zombieSink(zombie: { readonly riseTicks?: number, readonly sunk?
     board: BoardDefinition, calledUp: boolean): ZombieSink | undefined {
     if (zombie.riseTicks && zombie.sunk !== undefined) return surfaced(zombie.riseTicks, zombie.sunk, definition.scale ?? 1)
     if (zombie.riseTicks) return risen(zombieRise(definition, board, calledUp), zombie.riseTicks)
-    if (zombie.sunk !== undefined) return swum(zombie.sunk, definition.scale ?? 1, zombie.state === 'eating')
+    if (zombie.sunk !== undefined) return swum(zombie.sunk, definition, zombie.state === 'eating')
     return undefined
 }
 

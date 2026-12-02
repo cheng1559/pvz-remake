@@ -47,6 +47,14 @@ test('Board::RowCanHaveZombieType: the first five waves send nothing down a pool
     assert.ok(nextWave(server).includes(2))
 })
 
+test("Board::IsZombieTypePoolOnly: one of spawn.poolRows 'only' goes down the pool rows alone, from the first wave", () => {
+    const { server } = play([many('snorkel'), many('snorkel')])
+    assert.deepEqual(rowsOf(nextWave(server)), [2, 3])
+    // With no pool row left none takes it, and it comes on in the last (PickRowForNewZombie).
+    for (const row of ['3', '4']) command(server, 'terrain', 'land', row, '9')
+    assert.deepEqual(rowsOf(nextWave(server)), [5])
+})
+
 test("a pool row is one by the level's terrain, and a row with cells of water takes any zombie from the first", () => {
     const { server } = play([many('normal'), many('football')], { board: 'pvz:frontyard', activeRows: [0, 1, 2, 3, 4] })
     command(server, 'terrain', 'water', '2')
@@ -173,10 +181,11 @@ test('/raisezombies raises those of the pool too', () => {
     assert.equal(raise(), 'Raised 1 zombie(s)')
 })
 
-test("spawn.poolRows is true or left out", () => {
+test("spawn.poolRows is true, 'only' or left out", () => {
     const source = readGameplaySource('definitions') as { zombies: Record<string, { spawn: object }> }
     const normal = source.zombies['pvz:normal']
-    assert.throws(() => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, 'pvz:normal': { ...normal, spawn: { ...normal.spawn, poolRows: 'only' } } } }), /spawn\.poolRows must be true/)
-    assert.deepEqual(Object.entries(definitions.zombies).filter(([, zombie]) => zombie.spawn.poolRows).map(([id]) => id).sort(),
-        ['pvz:buckethead', 'pvz:conehead', 'pvz:flag', 'pvz:normal'])
+    assert.throws(() => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, 'pvz:normal': { ...normal, spawn: { ...normal.spawn, poolRows: 'some' } } } }), /spawn\.poolRows must be true/)
+    const with_ = (rows: true | 'only') => Object.entries(definitions.zombies).filter(([, zombie]) => zombie.spawn.poolRows === rows).map(([id]) => id).sort()
+    assert.deepEqual(with_(true), ['pvz:buckethead', 'pvz:conehead', 'pvz:flag', 'pvz:normal'])
+    assert.deepEqual(with_('only'), ['pvz:snorkel'])
 })

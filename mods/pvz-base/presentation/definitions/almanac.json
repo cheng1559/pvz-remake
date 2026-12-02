@@ -32,5 +32,6 @@
   "pvz:screendoor": {"ground": "day"},
   "pvz:football": {"ground": "day"},
   "pvz:dancer": {"ground": "day"},
-  "pvz:backup_dancer": {"ground": "day"}
+  "pvz:backup_dancer": {"ground": "day"},
+  "pvz:snorkel": {"ground": "day"}
 }

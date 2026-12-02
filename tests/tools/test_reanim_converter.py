@@ -113,6 +113,29 @@ class ReanimConverterTest(unittest.TestCase):
                          [("pvz:foam1", 1, 10), ("pvz:foam1", 1, 10), ("pvz:foam2", 1, 10), ("pvz:foam2", 1, 10)])
         self.assertEqual(data["durationSeconds"], 0.4)
 
+    # A clip (frames 0-1): its arm reaches out with a quarter turn, its leg moves. Frame 2 is another clip's.
+    WADER = (
+        '<fps>10</fps>'
+        '<track><name>anim_eat</name><t><f>0</f></t><t/><t><f>-1</f></t></track>'
+        '<track><name>anim_idle</name><t><f>-1</f></t><t/><t><f>0</f></t></track>'
+        '<track><name>leg</name><t><x>1</x><y>2</y><i>IMAGE_REANIM_LEG</i></t><t><x>3</x><y>4</y></t><t><x>50</x><y>60</y></t></track>'
+        '<track><name>arm</name><t><x>10</x><y>0</y><kx>0</kx><ky>0</ky><i>IMAGE_REANIM_ARM</i></t><t><x>20</x><y>0</y><kx>90</kx><ky>90</ky></t><t/></track>'
+    )
+
+    def wader(self, made):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "wader.reanim"
+            source.write_text(self.WADER, encoding="utf-8")
+            data = build_reanim_clip(source, {"body": {"animations": ["anim_eat", "anim_idle"]}}, "body", "anim_eat", "pvz:wader_made",
+                                     {"pvz:leg", "pvz:arm"}, made={"from": "anim_eat", **made})
+        return {track["id"]: [(round(key["x"], 6), round(key["y"], 6), round(key["skewX"], 6)) for key in track["keyframes"]] for track in data["tracks"]}
+
+    def test_made_clips_play_backwards(self):
+        forwards, backwards = self.wader({}), self.wader({"reverse": True})
+        self.assertEqual(backwards["arm"], forwards["arm"][::-1])
+        self.assertEqual(backwards["leg"], [(3, 4, 0), (1, 2, 0)])
+
     # A run (frames 0-1): its body goes 20 forward, 40 down and a quarter turn, its arm with it and 4 out from it by then.
     # Standing (2-3) its body is at (5, 30), its head 10 over it.
     RUNNER = (

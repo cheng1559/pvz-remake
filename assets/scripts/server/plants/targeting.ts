@@ -50,7 +50,7 @@ export function findAbilityTarget(
     }
     for (const zombie of world.zombies) {
         const { id: entity, position } = zombie
-        if (position.row !== plantPosition.row || !isTargetableZombie(zombie, team) || takes && !takes(zombie)) continue
+        if (position.row !== plantPosition.row || !isTargetableZombie(zombie, team, targeting.submerged) || takes && !takes(zombie)) continue
         if (!headless && (!zombie.hasHead || (held ??= heldEntities(world)).has(entity))) continue
         // Plant::FindTargetZombie passes over a zombie its kind keeps from this targeting, or reaches less far for it (a
         // potato mine's, a pole vaulter).

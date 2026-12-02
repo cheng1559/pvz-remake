@@ -96,7 +96,7 @@ export function damageZombie(
     }
     // Zombie::UpdateDamageStates: the arm goes below two thirds, the head below a third.
     const index = damageIndex(zombie.health, zombie.maxHealth)
-    if (zombie.hasArm && zombie.shieldHealth === 0 && zombie.health > 0 && index > 0) {
+    if (zombie.hasArm && zombie.shieldHealth === 0 && zombie.health > 0 && index > 0 && !zombie.keepsArm()) {
         zombie.hasArm = false
         zombiePartDropped(world, entity, 'arm')
     }
@@ -106,9 +106,14 @@ export function damageZombie(
         zombiePartDropped(world, entity, 'head')
         // Zombie::UpdateDamageStates: losing the head is when the zombie drops its loot.
         dropZombieLoot(world, definitions, entity, remover)
+        // One its kind takes with its head (a snorkel zombie under water).
+        if (zombie.goesWithHead()) {
+            remover.destroyEntity(entity)
+            return
+        }
     }
     // The award drop may already have removed this zombie.
-    if (zombie.health === 0 && world.hasEntity(entity)) startZombieDeath(world, definitions, zombie)
+    if (zombie.health === 0 && world.hasEntity(entity)) startZombieDeath(world, definitions, zombie, remover)
 }
 
 /** Instant kills still drop loot at the zombie's position, before it is taken out (Zombie::DieWithLoot). */
@@ -170,8 +175,13 @@ export function countZombiesOnScreen(world: World, except?: number): number {
     return count
 }
 
-export function startZombieDeath(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
+export function startZombieDeath(world: World, definitions: GameplayDefinitions, zombie: Zombie, remover: EntityRemover = world): void {
     if (zombie.state === 'dying') return
+    // Zombie::PlayDeathAnim: one that does not fall where it is, is gone (DieNoLoot).
+    if (zombie.diesAtOnce()) {
+        remover.destroyEntity(zombie.id)
+        return
+    }
     // Zombie::PlayDeathAnim: the ice it dies in breaks off, and it falls at its pace.
     breakIce(world, zombie)
     zombie.dropCarried(world)
@@ -194,11 +204,11 @@ export function startZombieDeath(world: World, definitions: GameplayDefinitions,
         + (inWater ? ZOMBIE_WATER_DEATH_HOLD_TICKS : ZOMBIE_DEATH_HOLD_TICKS)
 }
 
-export function updateHeadlessZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
+export function updateHeadlessZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie, remover: EntityRemover = world): void {
     if (world.resources.get(RandomResource).integer(0, 4) !== 0) return
     // Zombie::UpdatePlaying decays sturdier bodies faster.
     zombie.health = Math.max(0, zombie.health - (zombie.maxHealth >= 500 ? 3 : 1))
-    if (zombie.health === 0) startZombieDeath(world, definitions, zombie)
+    if (zombie.health === 0) startZombieDeath(world, definitions, zombie, remover)
 }
 
 /**
@@ -211,8 +221,10 @@ export function isFlattenableZombie(zombie: Zombie): boolean {
 
 /**
  * Standing zombies that ground weapons can hit; `airborne` ones are in the air. Only an `attacker` on the other side
- * hits it (Zombie::EffectedByDamage); plants' weapons by default.
+ * hits it (Zombie::EffectedByDamage); plants' weapons by default. One under water (Zombie.submerged) only what reaches
+ * there (`submerged`) hits.
  */
-export function isTargetableZombie(zombie: Zombie, attacker: Team = 'plants'): boolean {
+export function isTargetableZombie(zombie: Zombie, attacker: Team = 'plants', submerged = false): boolean {
     return zombie.health > 0 && !zombie.riseTicks && (zombie.state === 'walking' || zombie.state === 'eating') && isHostile(zombieTeam(zombie), attacker)
+        && (submerged || !zombie.submerged())
 }

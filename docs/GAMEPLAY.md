@@ -75,6 +75,7 @@ The adventure rule (`server/rules/adventure.ts`) builds the waves as `Board::Pic
 A zombie costs its `zombiePool` entry's points, otherwise its own `wave.points` (table in [Zombies](#zombies)). Each zombie of a wave picks its row as the original does: the last two picks are smoothed out, and a row whose lawn mower has just gone off is picked far less often for the next wave and half as often for the one after. Only the rows it may come down are picked from (`Board::RowCanHaveZombieType`); the others keep their last picks as they are:
 
 - A pool row (every cell of it water) takes none in the first five waves, and after them only the Zombie, the Flag Zombie, the Conehead and the Buckethead (`spawn.poolRows`; `Zombie::ZombieTypeCanGoInPool`). A row with only some cells of water takes any.
+- The Snorkel Zombie goes down pool rows alone, in the first five waves too (`spawn.poolRows: "only"`; `Board::IsZombieTypePoolOnly`). With no pool row, no row takes it and it comes on in the last one (`Board::PickRowForNewZombie`).
 - On a lawn with no water, the Dancing Zombie comes down only a row with a row for zombies on either side, where its Backup Dancers go (`dance.lead.troupe`): rows 2–4 of the front yard.
 - With no row it may come down, it comes down the last one.
 
@@ -366,7 +367,7 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 
 These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); they work on any level, through `/seed` or a level's `seedPackets`, and have no recharge.
 
-- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie). Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie and Backup Dancer, which the original has none for, 50, 75 and 100; the Football Zombie's 175.
+- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie). Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer and Snorkel Zombie, which the original has none for, 50, 75, 100 and 75; the Football Zombie's 175.
   - It goes into any cell of an active row, whatever stands there, 30 px left of the cell (`Challenge::IZombiePlaceZombie`); one on the plants' side stands its `facingRightOffsetX` further.
   - **Differs from the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
   - Its packet draws the zombie at its presentation `packet` offset, scale and pose `clip` (the Pole Vaulting Zombie on `walk`, as the original's cache does).
@@ -579,7 +580,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **Differs from the original**: a zombie dragged under that reaches the water's left end goes on down, where the original's comes up again. A Pole Vaulting Zombie it holds does not jump, as the original's Dolphin Rider Zombie does not.
 - **Not in the original**, which has no kelp on the zombies' side: one there grabs the plants' zombies. Hostile plants in water (a Lily Pad, or one planted there) it grabs too, half a cell further ahead (`targeting.plantReach`): they go on as they were, and go under where a zombie starts to (`drownPlant`), heard as a zombie it drags under is (`plant_water`), or as the kelp goes before that (see [Teams and the Hypno-shroom](TEAMS.md)). A Chomper does not bite a hostile one, as zombies do not; anything else reaches it as any plant. Holding something it is not frozen.
 - **Not in the original**, whose Football Zombies and dancers never go into water: the vines lie 12 px further right on the former and 11 px further left on the latter (`grabbed`), on their bodies.
-- The Snorkel Zombie and the Dolphin Rider Zombie, which it holds at other places, are not in yet.
+- It reaches a Snorkel Zombie under the water (`targeting.submerged`), and holds it 43 px left of and 55 px below where it stands (`grabbed`). The Dolphin Rider Zombie, which it holds at another place, is not in yet.
 
 ### Jalapeno
 
@@ -654,6 +655,7 @@ From `mods/pvz-base/gameplay/definitions/zombies.json`. Health is the body's; ar
 | Football Zombie | 270 | football helmet 1400 | 0.66–0.68 | 7 | 2000 | 5 | −175 | 175 |
 | Dancing Zombie | 500 | — | 0.45 | 5 | 1000 | 5 | −130 | 350 |
 | Backup Dancer | 270 | — | 0.45 | 1 | 0 | called up only | −130 | 100 |
+| Snorkel Zombie | 270 | — | 0.66–0.68, under water 0.3 | 3 | 2000 | 10 | −130 | 75 |
 
 A zombie looks for something to eat on every 4th tick of its age, every 8th while chilled (`bite.cadenceTicks`, `Zombie::CheckIfPreyCaught`):
 
@@ -714,6 +716,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
   - **Differs from the original**, whose pool has no graves and opens none: the graves open as well.
 - A zombie a Tangle Kelp drags under sinks 1 px a tick wherever it has got to (`Zombie::DragUnder`, the `poolHeight` `under`; see [Tangle Kelp](#tangle-kelp)).
 - A Squash leaps on a zombie in water as on one on land, and goes with a splash (see [Squash](#squash)).
+- The Snorkel Zombie goes into the water and out of it in its own way, and swims under it (see [Snorkel Zombie](#snorkel-zombie)).
 
 ### Newspaper Zombie
 
@@ -802,6 +805,26 @@ The dancers are the zombies with a `dance`, of the `dancer` kind (`Dancer`, `ser
 - The original's Dancing Zombie packet is its 0.375 at (−19, −40) combined with `Plant::DrawSeedType`'s 0.8 and (20, 42). With that 0.8 in the base's art, the packet is 0.375 at (−4.25, −10), and in hand it is (6, 10) further off (the presentation's `held`), drawn as the original draws it. The original has no Backup Dancer seed: its packet and the zombie in hand are drawn as the other zombies' are, its packet at 0.35 at (−5, −8), its feet and middle where theirs are.
 - **Differs from the original:** in their small almanac windows the dancers are drawn at their lawn size, where the original draws its cached frame of them unscaled, a quarter larger, the Dancing Zombie 15 px and the Backup Dancer 20 px lower and 4 px left. They stand where v0.1.1's cached pictures put them (0.8 about the cache's middle, 16 px lower in it, the Backup Dancer a further (−8, 5)), a place with no counterpart in the original: `portrait` (24, 14.9) and (16, 19.9).
 
+### Snorkel Zombie
+
+The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/zombies/Snorkel.ts`; `Zombie::UpdateZombieSnorkel`).
+
+- Introduced in 3-3, not in yet; costs 3 points at weight 2000 from wave 10; 270 health; reaches the house at x = −130. Waves send it down pool rows alone (see [Waves](#waves)).
+- On land it walks at 0.66–0.68. Going left, it jumps into the water once x is at most 720 (`anim_jumpinpool` at 16 fps, 119 ticks), going 0.2 px a tick. In its jump it is in the air (`airborne`): only a burning blast reaches it, it is not frozen (an Ice-shroom still chills it), and it drops no arm. At 0.83 of the jump it splashes (`pvz:splash` at 1.2 by 0.8, 47 px left of it; `pvz:plantingpool` 10 px left of it; `zombie_entering_water`). Its body goes up to 10 px higher over the jump, and the water's line cuts it from 0.8 of the way.
+- Under the water it swims 0.3 px a tick on `anim_swim` at 12 fps, 0.12 chilled (`CHILLED_SPEED_FACTOR`), 10 px higher than it stands. Only what reaches under water hits it there (`Zombie::EffectedByDamage`'s `submerged`): burning blasts (the Jalapeno's fire among them), the Potato Mine, the Squash, the Tangle Kelp, lawn mowers and lobbed projectiles (`pvz:cabbage` and `pvz:melon`, whose plants are not in yet). Anything else passes it, and no other plant aims at it.
+  - A lobbed projectile hits it only once it has come down more than 45 px from where it was thrown (`Projectile::FindCollisionTarget`), and is aimed 40 px short of it (`Plant::Fire`). Its splash reaches it at any height (`Projectile::IsZombieHitBySplash`). Its splat on it lies 60 px lower (`Projectile::DoImpact`, the presentation's `swimSplatDrop`).
+  - **Not in the original**, whose projectiles that reach under water are all lobbed: one that flies level and reaches there (a Mod's) hits it as it meets it.
+- Reaching a plant, it comes up to eat (`anim_uptoeat` at 24 fps, 50 ticks). It bites from the first tick, but chews only once it is up, on `anim_eat` at 20 fps. Coming up and eating, anything hits it. Its plant gone, it goes back down on the same clip backwards (50 ticks; `madeClips`' `reverse` in `tools/pvz/anim-defs.json`) without moving, out of reach again, then picks its speed again and swims on. A plant it meets as it goes down brings it up again once it is down.
+- At x at most 25 it leaps out of the water: 15 px on, from 90 px down, coming up 2 px a tick, with a splash (`plant_water`), and walks on. Going right (mind-controlled) it leaps out at x above 640 instead. Until it is all the way up, still only what reaches under water hits it (`mInPool`).
+- Killed on land or in its jump, it is gone at once, without a fall (`Zombie::PlayDeathAnim`'s `DieNoLoot`). Its head lost as it swims under the water, it is gone at once too (`Zombie::UpdateDamageStates`); its loot drops as its head goes. Killed up eating, it sinks on `anim_death` at 14 fps (its `waterDeath`). Its head lost as it goes back down, it takes 1800 damage once it swims again, and sinks so too.
+- Going right on land, it does not jump in: it walks on over the water (`IsWalkingBackwards`).
+- A Tangle Kelp's splashes on one under the water are 37 px further left and 8 px lower than on another zombie (`Zombie::PoolSplash`); its splash leaping out is any zombie's. Its shadow is 35 px ahead (2 behind when it walks right) and 5 px lower (`Zombie::DrawShadow`).
+- It drops its own head (`IMAGE_REANIM_ZOMBIE_SNORKLE_HEAD`). The water round it is its animation's own (`parts.pool.water`), drawn whole and untinted.
+- On land it eats nothing: it walks on past plants (`Zombie::CheckIfPreyCaught`).
+- **Not in the original**, which has water in its pool rows alone: over any water it jumps in 41 px before another zombie would go in, and leaps out 31 px before another would come out (39 px after, going right). On the pool these are the original's 720, 25 and 641.
+- **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower. Its hidden zombie seed costs 75.
+- A Wall-nut's crumbs as it eats in water are where any zombie's are. The original's are 7 px further left and 70 px lower (`Zombie::AnimateChewEffect`), not in yet.
+
 ## Coins
 
 Coins follow `Board::DropLootPiece`.
@@ -850,3 +873,4 @@ Each is described in its section above. The README's [Bug Fixes](../README.md#bu
 - The dancers' almanac windows are drawn at their lawn size.
 - Once 1-4 has rolled its sod, the day's lawn is drawn whole as one picture.
 - Every zombie goes into water, not only those the original's pool takes: the Screen Door Zombie swims holding its door, and those without a ducky tube have foam round them.
+- Over water of any row, the Snorkel Zombie jumps in and leaps out as on the pool.

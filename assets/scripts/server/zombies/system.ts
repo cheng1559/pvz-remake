@@ -22,6 +22,7 @@ import { isWaterCell } from '@/shared/content/levelHelpers'
 import { checkForPool, updatePool } from './swim'
 
 const CHILLED_BITE_CADENCE_FACTOR = 2
+const NO_MARKS: readonly number[] = []
 /**
  * A plant's body span on its row; plants do not move during a run. `rolling`: a plant off the grid (a rolling nut),
  * which a pole vaulter vaults over (`vault.bowlingAttack`) but no zombie bites. `layer`: its layer of its cell (plantLayer).
@@ -132,7 +133,7 @@ export class ZombieSystem implements GameSystem {
                 continue
             }
             if (zombie.health <= 0) {
-                startZombieDeath(world, definitions, zombie)
+                startZombieDeath(world, definitions, zombie, commands)
                 continue
             }
             // Zombie::UpdatePlaying: the ice counts down first, so a zombie whose ice runs out acts on that tick.
@@ -142,7 +143,7 @@ export class ZombieSystem implements GameSystem {
                 // Zombie::IsImmobilizied: it neither moves nor eats, its body still (zombiePace); what it carries goes on,
                 // and a headless one goes on dying.
                 stepZombie(zombie, animation, random)
-                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie)
+                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie, commands)
                 continue
             }
             if (zombie.riseTicks) {
@@ -196,13 +197,12 @@ export class ZombieSystem implements GameSystem {
                 // Zombie::ZombieNotWalking: it walks unless its kind stands it still (a dancer off its walking steps).
                 } else if (zombie.walks(world)) walkZombie(zombie, definition, random, teamDirection(team))
                 else stepZombie(zombie, animation, random)
-                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie)
+                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie, commands)
             } else {
                 if (zombie.state !== 'eating') {
                     // Zombie::StartEating, having walked this tick before it looked (UpdateZombiePosition).
                     if (zombie.walks(world)) moveZombie(zombie, definition, teamDirection(team))
-                    zombie.state = 'eating'
-                    playZombie(zombie, animation, ZOMBIE_CLIPS.eat, random)
+                    zombie.startEating(random)
                 }
                 // Zombie::EatZombie bites through the shield and without a flash. EatPlant does not hurt a plant that is
                 // inedible now, nor one that mind-controls what eats it (an awake hypno-shroom).
@@ -213,14 +213,15 @@ export class ZombieSystem implements GameSystem {
                 } else if (target !== undefined && !target.inedible(world) && !target.mindControls(world)) {
                     damagePlant(world, definitions, target.id, definition.bite.damage, commands, undefined, entity)
                 }
-                const body = zombieBody(zombie), eat = animation.clips[ZOMBIE_CLIPS.eat], previous = body.time
+                // The clip it eats on: its eat, or another its kind has it on (a snorkel zombie coming up, which chews nothing).
+                const body = zombieBody(zombie), eat = animation.clips[body.clip], previous = body.time
                 stepZombie(zombie, animation, random)
                 if (!zombie.hasHead) {
-                    updateHeadlessZombie(world, definitions, zombie)
+                    updateHeadlessZombie(world, definitions, zombie, commands)
                 } else {
                     // Zombie::Animate: at its eat's chews, AnimateChewSound looks anew for the plant it chews. A loop, not
                     // `some`: no function made for each zombie.
-                    const marks = eat.marks!, time = body.time
+                    const marks = eat.marks ?? NO_MARKS, time = body.time
                     let chewed = false
                     for (let i = 0; i < marks.length && !chewed; i++) chewed = passedMark(eat, previous, time, marks[i])
                     if (chewed) {
@@ -242,7 +243,7 @@ export class ZombieSystem implements GameSystem {
         }
 
         // Zombie::CheckForPool: into the water or out of it, from where it stood as the tick began.
-        checkForPool(world, definitions, zombie, x, random)
+        if (zombie.checksPool()) checkForPool(world, definitions, zombie, x, random)
 
         // Zombie::CheckForBoardEdge: only headed zombies win; headless bodies die 70px earlier. Zombies walking right
         // left the lawn before this.

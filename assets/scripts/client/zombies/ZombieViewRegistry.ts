@@ -4,6 +4,7 @@ import { DancerView } from './DancerView'
 import { FlagZombieView } from './FlagZombieView'
 import { NewspaperView } from './NewspaperView'
 import { PoleVaulterView } from './PoleVaulterView'
+import { SnorkelView } from './SnorkelView'
 
 /** The views of zombies, by the `view` of their presentation: `zombie` when it names none. A Mod's extends ZombieView. */
 export class ZombieViewRegistry extends EntityViewRegistry<ZombieViewContext, ZombieView> {
@@ -13,6 +14,7 @@ export class ZombieViewRegistry extends EntityViewRegistry<ZombieViewContext, Zo
         // their own add to it.
         const views: Record<string, typeof ZombieView> = {
             zombie: ZombieView, flag: FlagZombieView, polevaulter: PoleVaulterView, newspaper: NewspaperView, dancer: DancerView,
+            snorkel: SnorkelView,
         }
         for (const [kind, View] of Object.entries(views)) this.registerView(kind, View)
     }

@@ -62,7 +62,7 @@ type Reach = (row: number, rect: Rect) => boolean
 function blast(
     world: World,
     definitions: GameplayDefinitions,
-    { damage, burn, warms }: { damage: number, burn: boolean, warms?: true },
+    { damage, burn, warms, submerged }: { damage: number, burn: boolean, warms?: true, submerged?: true },
     team: Team,
     remover: EntityRemover,
     reaches: Reach,
@@ -71,7 +71,7 @@ function blast(
     let kills = 0
     for (const zombie of world.zombies) {
         if (zombie.state === 'burned' || !isHostile(zombieTeam(zombie), team)) continue
-        if (!burn && !isTargetableZombie(zombie, team)) continue
+        if (!burn && !isTargetableZombie(zombie, team, submerged)) continue
         // Zombie::GetZombieRect, in whole pixels.
         const rect = zombieRect(world, definitions, zombie)
         if (rect.x > getBoardBounds(world).right || !reaches(zombie.position.row, rect)) continue

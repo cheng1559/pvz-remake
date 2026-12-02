@@ -227,7 +227,7 @@ flowchart LR
 - `system.ts` 运行每只僵尸的逻辑步（`Zombie::Update`）。
 - `animation.ts` 计算地面轨道和动画时间。
 - `damage.ts` 处理伤害与死亡。
-- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts` 和 `Dancer.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
+- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts`、`Dancer.ts` 和 `Snorkel.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
 - `spawn.ts` 包含所有僵尸共用的生成规则。
 
 其他：`projectiles/projectiles.ts` 运行子弹，`combat/explosions.ts` 处理范围爆炸，`combat/collision.ts` 只提供几何计算。
@@ -535,6 +535,7 @@ flowchart LR
 | `polevaulter` | `PoleVaulter` | `PoleVaulterView` | `vault` | `hasPole` | `hasPole` |
 | `dancer` | `Dancer` | `DancerView` | `dance` | `phase`、`phaseTicks`、`age`、`troupe`、`summonTicks`、`leader` | `phase`、`age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
+| `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 
 类型的专有定义字段随类型而定：一个定义只带有其类型接受的字段，不带其他类型的字段，在加载内容时检查。
 
@@ -707,7 +708,7 @@ flowchart LR
 
 #### 僵尸视图
 
-`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
+`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
 
 它按僵尸玩法定义的 `animation` 绘制各动画层：
 
@@ -717,7 +718,7 @@ flowchart LR
 - 减速只让身体的速率减半（`Zombie::ApplyAnimRate`），携带的东西保持自己的速率。旗子掉落即服务端删除 `flag` 层。
 - 视图还负责受损部件、减速时的颜色、旗子和被碾压。阴影写作 `shadow: {x, y, backwardsX?}`，与植物相同。
 
-`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts` 和 `clip`：
+`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts`、`clip`、`poolParts`、`sinkOf` 和 `drawnSink`：
 
 | 视图 | `view` | 额外表现 |
 | --- | --- | --- |
@@ -725,6 +726,7 @@ flowchart LR
 | `DancerView` | `dancer` | 朝向相反的太空步、领舞者的聚光灯、伴舞从地下钻出加入队伍、迪斯科音乐，以及被召唤者钻出时的泥土 |
 | `PoleVaulterView` | `polevaulter` | 落地时立即切换为行走、落地时被碾压、在水里跳跃时的水沫、撑杆跳的音效 |
 | `NewspaperView` | `newspaper` | 暴怒时的片段和头部、怒吼声 |
+| `SnorkelView` | `snorkel` | 用动画自带的水代替游泳圈的水；跳水时身体随跳跃抬高，被水面截断之前完整绘制 |
 
 数值、移动和能力状态都留在服务端。
 

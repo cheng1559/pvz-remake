@@ -119,7 +119,7 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 chilledTicks: nonNegativeInteger(source.chilledTicks, `${name}.chilledTicks`),
                 ...(source.frozenTicks === undefined ? {} : { frozenTicks: positiveInteger(source.frozenTicks, `${name}.frozenTicks`) }),
                 riseTicks: nonNegativeInteger(source.riseTicks, `${name}.riseTicks`),
-                ...(source.sunk === undefined ? {} : { sunk: nonNegativeInteger(source.sunk, `${name}.sunk`) }),
+                ...(source.sunk === undefined ? {} : { sunk: integer(source.sunk, `${name}.sunk`) }),
                 ...(source.poolHeight === undefined ? {} : { poolHeight: oneOf(source.poolHeight, POOL_HEIGHTS, `${name}.poolHeight`) }),
                 ...(source.tube === undefined ? {} : { tube: trueFlag(source.tube, `${name}.tube`) }),
                 ...(source.seaweed === undefined ? {} : { seaweed: trueFlag(source.seaweed, `${name}.seaweed`) }),

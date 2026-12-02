@@ -783,7 +783,7 @@ test("a tube's swimmer eats in water as it swims: its eat without legs, its tube
     const reanim = (reanimId: string): { tracks: { id: string, keyframes: { sprite: string | null }[] }[] } =>
         JSON.parse(readFileSync(`mods/pvz-base/${content.resources.reanim[reanimId]}`, 'utf8'))
     const eaters = Object.entries<any>(zombies).filter(([, zombie]) => zombie.clips.swimEat)
-    assert.deepEqual(eaters.map(([id]) => id).sort(), Object.keys(zombies).filter(id => zombies[id].parts.pool).sort(), 'those with a tube')
+    assert.deepEqual(eaters.map(([id]) => id).sort(), Object.keys(zombies).filter(id => zombies[id].parts.pool?.tube.length).sort(), 'those with a tube')
     for (const [id, zombie] of eaters) {
         const eat = reanim(zombie.clips.eat.reanimId).tracks.map(track => track.id), made = reanim(zombie.clips.swimEat.reanimId).tracks
         const legs = eat.filter(track => /^Zombie_(inner|outer)leg/.test(track))
@@ -1603,6 +1603,7 @@ test("a projectile's impact sounds and splats without a view of the projectile, 
     const zombieNode = {}
     const stage = {
         node: (id: number) => id === 7 ? zombieNode : undefined,
+        view: () => undefined,
         // The board's order of a projectile, by its type and row; what it draws at an order.
         projectileOrder: (typeId: string, row: number) => row * 1000 + (typeId === 'test:melon' ? 7 : 0),
         spawnParticle(order: number, args: object) { spawned.push({ ...args, order }) },
@@ -1891,7 +1892,7 @@ test('a tangle kelp has its vines on the zombie it holds, whose view cuts them o
     const vines = (sunk: number | undefined, mirrored = false, presentation: object = {}) => {
         let cut: { y: number, height: number } | null | undefined, scale: number | undefined
         const node = { isValid: true, position: { x: 0, y: 0 }, setPosition(x: number, y: number) { this.position = { x, y } }, setScale(x: number) { scale = x } }
-        const zombie = Object.assign(Object.create(RealView.prototype), { scale: 1, mirrored, presentation, context: { content: { presentation: { graves } } },
+        const zombie = Object.assign(Object.create(RealView.prototype), { scale: 1, mirrored, presentation, gameplay: {}, context: { content: { presentation: { graves } } },
             held: { ready: true, clip: { x: -13, y: -15 }, player: { node, setClip: (value: typeof cut) => { cut = value } } } })
         zombie.syncHeld({ sunk })
         return [node.position.x, node.position.y, scale, cut ? cut.y + cut.height - node.position.y : cut]
@@ -2040,6 +2041,8 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     assert.deepEqual(splash({ into: true }), ['splash', [160, 320], [123, 278, 0.8, 0.8]], 'Zombie::PoolSplash')
     assert.deepEqual(splash({ into: false }), ['water', [160, 320], [123, 278, 0.8, 0.8]])
     assert.deepEqual(splash({ into: true, jump: true }), ['entering', [160, 315], [104.5, 273, 1.2, 0.8]])
+    // Zombie::UpdateZombieSnorkel: PARTICLE_PLANTING_POOL at (mX - 10, mY + 115), REANIM_SPLASH at (mX - 47, mY + 73).
+    assert.deepEqual(splash({ into: true, dive: true }), ['entering', [90, 315], [53, 273, 1.2, 0.8]])
     // A plant going under (drowning.ts) splashes as a zombie going in there does, about its own middle: a zombie stands 30
     // higher in the row, its middle 60 right of it.
     const { PlantView } = loadClientModule('plants/PlantView', { ...sounds, ...splashes, '@/shared/content/teams': teamsModule })
@@ -2054,6 +2057,29 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
         { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
     assert.deepEqual([played.splice(0), ...drawn], [['water'], [160, 320], [123, 278, 0.8, 0.8]])
+})
+
+test("a snorkel zombie jumping in is drawn as far up as its jump has it, whole until the water cuts it, and has the water of its own animation", () => {
+    const base = { ZombieView: class {
+        protected sinkOf(): object { return { sunk: 7, hidden: 3 } }
+        protected drawnSink(zombie: object): object { return (this as unknown as { sinkOf(zombie: object): object }).sinkOf(zombie) }
+    } }
+    const { SnorkelView } = loadClientModule('zombies/SnorkelView', { './ZombieView': base, '@/shared/content/hitRects': hitRectsModule, '@/shared/content/gameplay': gameplayModule })
+    const pool = { tube: [], unclipped: [], water: ['water'] }
+    const view = Object.assign(Object.create(SnorkelView.prototype), { presentation: { parts: { pool }, swimSplatDrop: 60 },
+        context: { stage: {}, content: { definitions: { zombies: { 'pvz:snorkel': { animation: { clips: { dive: { frames: 20 } } } } } } } } })
+    const at = (time: number, state = 'airborne') => ({ typeId: 'pvz:snorkel', state, animations: { body: { clip: 'dive', time } } })
+    assert.equal(view.poolParts(at(0)), pool)
+    // GetDrawPos: up to 10 higher over its jump, cut 10 below from four fifths of the way.
+    const sunk = (sink: object) => ({ ...sink }), drawn = (zombie: object, of = view) => sunk(of.drawnSink(zombie))
+    assert.deepEqual([sunk(view.sinkOf(at(10))), drawn(at(10))], [{ sunk: -5, hidden: 0 }, { sunk: -5, hidden: -1000 }])
+    assert.deepEqual([sunk(view.sinkOf(at(16))), drawn(at(16))], [{ sunk: -8, hidden: -10 }, { sunk: -8, hidden: -10 }])
+    assert.deepEqual(drawn(at(30)), { sunk: -10, hidden: -10 })
+    // Projectile::DoImpact: a splat on it lies lower while it swims under the water, not up eating nor on land.
+    assert.deepEqual(['swimming', 'up', 'eating', 'down', 'land', 'diving'].map(phase => view.splatDrop({ own: { phase } })), [60, 0, 0, 0, 0, 0])
+    // Not jumping in, and off the board (a seed packet, the almanac), as any zombie.
+    assert.deepEqual(drawn(at(10, 'walking')), { sunk: 7, hidden: 3 })
+    assert.deepEqual(drawn(at(10), Object.assign(Object.create(SnorkelView.prototype), { context: {} })), { sunk: 7, hidden: 3 })
 })
 
 test("a plant a mower takes in water goes in a zombie's puff, about its own middle, one puff heard as one splat", () => {
@@ -2083,8 +2109,10 @@ test('a splat on a shield in water goes down as far as the body is drawn; one on
         '@/shared/content/teams': teamsModule,
     })
     const zombies = { 'test:door': { parts: { pool: {} }, shield: { impactSounds: [] } } }
+    let drop: number | undefined
     const stage = {
         node: () => ({}),
+        view: () => drop === undefined ? undefined : { splatDrop: (zombie: { sunk?: number }) => zombie.sunk === undefined ? 0 : drop },
         content: {
             definitions: { projectiles: { 'test:pea': { hitbox: { x: 0, y: 0, width: 28, height: 28 } } } },
             presentation: { zombies, projectiles: { 'test:pea': { impact: { id: 'test:splat', yRange: [20, 100] }, impactSounds: [] } } },
@@ -2100,6 +2128,9 @@ test('a splat on a shield in water goes down as far as the body is drawn; one on
     assert.equal(splat('test:door', { helm: true }), dry)
     assert.equal(splat('test:door', { shield: true }, {}), dry, 'on a shield out of the water')
     assert.equal(splat('test:door', { shield: true }), dry - 40, 'on a door 40 down in water, 40 lower')
+    // Projectile::DoImpact: lower on one its view has deep in the water, whatever it is hit on (a snorkel zombie's 60).
+    drop = 60
+    assert.deepEqual([splat('test:door', {}), splat('test:door', {}, {})], [dry - 60, dry])
 })
 
 test('a clip that ends plays over its own pictures and goes on where they end; a clip that fits its time is stretched', () => {

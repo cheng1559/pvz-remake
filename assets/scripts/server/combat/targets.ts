@@ -4,18 +4,17 @@ import type { Plant } from '../plants/Plant'
 import type { Zombie } from '../zombies/Zombie'
 import { isHostile, plantTeam, type Team, zombieTeam } from '@/shared/content/teams'
 import { liesOver, plantLayer } from '@/shared/content/planting'
-import { plantRectAt, zombieRectAt, zombieSink } from '@/shared/content/hitRects'
+import { plantRectAt, zombieRectAt } from '@/shared/content/hitRects'
 import { plantsInPlay } from '../level/lawn'
 import { LevelStateResource } from '../state/resources'
 
 /**
  * Zombie::GetZombieRect: a zombie's body (or `rect`, its attack: GetZombieAttackRect) as it faces, where it stands in
  * whole pixels (Zombie::mX and mY, which Zombie::Update leaves as it ends), down and cut short while it rises or is in
- * water (zombieSink): as plants find it, which act before the zombies, and projectiles meet it, after.
+ * water (Zombie.sink): as plants find it, which act before the zombies, and projectiles meet it, after.
  */
 export function zombieRect(world: World, definitions: GameplayDefinitions, zombie: Zombie, rect = definitions.zombies[zombie.typeId].body): Rect {
-    const { position } = zombie, definition = definitions.zombies[zombie.typeId]
-    const sink = zombieSink(zombie, definition, world.resources.get(LevelStateResource).board, zombie.calledUp())
+    const { position } = zombie, sink = zombie.sink(world.resources.get(LevelStateResource).board)
     return zombieRectAt(rect, zombieTeam(zombie), Math.trunc(position.x), Math.trunc(position.y), sink)
 }
 

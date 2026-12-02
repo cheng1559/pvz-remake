@@ -460,5 +460,45 @@
         "sounds": [{"audio": "pvz:gravestone_rumble", "foley": true, "pitchRange": 10}]
       }
     }
+  },
+  "pvz:snorkel": {
+    "view": "snorkel",
+    "packet": {"x": -8, "y": -10, "scale": 0.35},
+    "portrait": {"x": 11, "y": 14, "scale": 0.5},
+    "nameKey": "SNORKEL_ZOMBIE",
+    "shadow": {"x": 35, "y": -97, "backwardsX": -2},
+    "grabbed": {"x": -43, "y": 55},
+    "swimSplatDrop": 60,
+    "parts": {"head": ["anim_head1", "anim_head_jaw", "anim_head_lips", "anim_head_snorkle"], "hair": [], "tongue": [], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_snorkle_outerarm_upper", "ground": "_ground", "helms": [], "pool": {"tube": [], "unclipped": [], "water": ["Zombie_snorkle_whitewater", "Zombie_snorkle_whitewater2"]}},
+    "damagedArmSprite": "pvz:zombie_snorkle_outerarm_upper2",
+    "clips": {
+      "idle": {"reanimId": "pvz:snorkel_idle", "x": 15, "y": 8},
+      "walk": {"reanimId": "pvz:snorkel_walk", "x": 15, "y": 8},
+      "dive": {"reanimId": "pvz:snorkel_dive", "x": 15, "y": 8},
+      "under": {"reanimId": "pvz:snorkel_swim", "x": 15, "y": 8, "fullLastFrame": true},
+      "up": {"reanimId": "pvz:snorkel_up", "x": 15, "y": 8},
+      "down": {"reanimId": "pvz:snorkel_down", "x": 15, "y": 8},
+      "eat": {"reanimId": "pvz:snorkel_eat", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:snorkel_death", "x": 15, "y": 8},
+      "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
+    },
+    "drops": {
+      "head": {
+        "track": "anim_head1",
+        "effect": "pvz:zombiehead",
+        "offset": [58, -30],
+        "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
+        "image": "pvz:zombie_snorkle_head",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      },
+      "arm": {
+        "track": "Zombie_outerarm_lower",
+        "effect": "pvz:zombiearm",
+        "offset": [25, -55],
+        "moweredEffect": "pvz:moweredzombiearm",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      }
+    }
   }
 }

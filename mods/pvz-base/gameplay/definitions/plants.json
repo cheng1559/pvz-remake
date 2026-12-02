@@ -124,8 +124,8 @@
       "armingTicks": 1500,
       "riseTicks": 106,
       "attack": {"x": 0, "y": 0, "width": 55, "height": 80},
-      "explosion": {"offset": {"x": 20, "y": 40}, "radius": 60, "rowRange": 0, "damage": 1800, "burn": false},
-      "targeting": {"eatingExtraRange": 30, "insetKey": "pvz:mine", "plantReach": 40}
+      "explosion": {"offset": {"x": 20, "y": 40}, "radius": 60, "rowRange": 0, "damage": 1800, "burn": false, "submerged": true},
+      "targeting": {"eatingExtraRange": 30, "insetKey": "pvz:mine", "plantReach": 40, "submerged": true}
     },
     "animation": {
       "clips": {
@@ -412,7 +412,7 @@
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "squash": {
       "attack": {"x": 20, "y": 0, "width": 45, "height": 80}, "damage": 1800,
-      "reach": 70, "targeting": {"eatingExtraRange": 40, "insetKey": "pvz:squash"},
+      "reach": 70, "targeting": {"eatingExtraRange": 40, "insetKey": "pvz:squash", "submerged": true},
       "lookTicks": 80, "crouchTicks": 45, "riseTicks": 50, "hoverTicks": 20, "fallTicks": 10, "hitTicks": 5, "restTicks": 100
     },
     "animation": {
@@ -432,7 +432,7 @@
   "pvz:tanglekelp": {
     "kind": "tanglekelp",
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
-    "kelp": {"attack": {"x": 0, "y": 0, "width": 80, "height": 80}, "targeting": {"eatingExtraRange": 0, "plantReach": 40}, "ticks": 100, "dragTicks": 50, "splashTicks": 80},
+    "kelp": {"attack": {"x": 0, "y": 0, "width": 80, "height": 80}, "targeting": {"eatingExtraRange": 0, "plantReach": 40, "submerged": true}, "ticks": 100, "dragTicks": 50, "splashTicks": 80},
     "animation": {
       "clips": {
         "body": {"frames": 22, "fps": [10, 15]},

@@ -50582,7 +50582,15 @@
       "pvz:tanglekelp": "assets/reanim/tanglekelp.json",
       "pvz:tanglekelp_aquarium": "assets/reanim/tanglekelp_aquarium.json",
       "pvz:tanglekelp_grab": "assets/reanim/tanglekelp_grab.json",
-      "pvz:tanglekelp_blink": "assets/reanim/tanglekelp_blink.json"
+      "pvz:tanglekelp_blink": "assets/reanim/tanglekelp_blink.json",
+      "pvz:snorkel_idle": "assets/reanim/snorkel_idle.json",
+      "pvz:snorkel_walk": "assets/reanim/snorkel_walk.json",
+      "pvz:snorkel_dive": "assets/reanim/snorkel_dive.json",
+      "pvz:snorkel_swim": "assets/reanim/snorkel_swim.json",
+      "pvz:snorkel_up": "assets/reanim/snorkel_up.json",
+      "pvz:snorkel_eat": "assets/reanim/snorkel_eat.json",
+      "pvz:snorkel_death": "assets/reanim/snorkel_death.json",
+      "pvz:snorkel_down": "assets/reanim/snorkel_down.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

@@ -30,7 +30,7 @@ const ICE_TRAP_CHILL_TICKS = 2000
  */
 export function updatePool(zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
     if (zombie.poolHeight === 'out') {
-        if (--zombie.sunk! > 0) return
+        if ((zombie.sunk! -= zombie.poolRise()) > 0) return
         delete zombie.sunk
         delete zombie.poolHeight
     } else if (zombie.poolHeight === 'in') {
@@ -113,9 +113,9 @@ export function checkForPool(world: World, definitions: GameplayDefinitions, zom
  * splashes at its landing's `x` as the dolphin rider does (UpdateZombieDolphinRider).
  */
 export function poolSplash(world: World, zombie: Zombie, x: number, into: boolean, jump = false): void {
-    const { position } = zombie
+    const { position } = zombie, shift = zombie.splashShift()
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieSplashed', {
-        entityId: zombie.id, typeId: zombie.typeId, x, y: Math.trunc(position.y), row: position.row, into,
+        entityId: zombie.id, typeId: zombie.typeId, x: x + shift.x, y: Math.trunc(position.y) + shift.y, row: position.row, into,
         ...jump ? { jump: true } : {},
     })
 }
