@@ -1916,6 +1916,23 @@ test('a frozen plant in water is drawn without its block of ice, as a zombie the
     assert.ok(shown.every(on => !on))
 })
 
+test("a plant's ice is every plant's, its presentation's own, or none", async () => {
+    const made: unknown[] = []
+    const { PlantView } = loadClientModule('plants/PlantView', {
+        '@/client/reanim/ReanimAssets': { prepareReanims: async () => {} }, '@/client/view/uiNode': { uiNode: () => ({ node: {} }) },
+        '@/client/view/layerPlayback': { LayerPlayers: class {} }, '@/client/reanim/clips': { clipNamed: () => ({}) },
+        '@/client/view/IceTrapView': { IceTrapView: { create: async (...args: unknown[]) => { made.push(args[3]); return {} } } } })
+    for (const iceTrap of [undefined, { x: 1, y: 2 }, false]) {
+        const view = Object.create(PlantView.prototype)
+        Object.defineProperty(view, 'presentation', { value: { iceTrap } })
+        Object.assign(view, { animation: { clips: {}, layers: {} }, playable: () => [], pose() {}, context: { node: { isValid: true }, plant: {}, stage: {}, content: { presentation: { clips: {}, iceTrap: { plant: { x: 13, y: 51 } } } } } })
+        await view.initialize()
+    }
+    assert.deepEqual(made, [{ x: 13, y: 51 }, { x: 1, y: 2 }])
+    const plants = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/plants.json', 'utf8'))
+    assert.deepEqual(Object.keys(plants).filter(id => plants[id].iceTrap === false), ['pvz:lilypad', 'pvz:spikeweed', 'pvz:tanglekelp'])
+})
+
 test("a seed over the pool is previewed as far off its edges as its grave or grave buster goes, only the buster as low", () => {
     const shared = { worldTerrain: gameplayModule.worldTerrain, cellFloat: (_terrain: unknown, row: number) => row === 2 ? 1.5 : 0, cellPosition: (_board: unknown, row: number, column: number) => ({ x: column * 80, y: row * 85 }) }
     const { LevelPlantingPreview } = loadClientModule('level/LevelPlantingPreview', {

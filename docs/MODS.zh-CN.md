@@ -489,7 +489,7 @@ my-mod/
 
 #### 冰块
 
-基础表现的 `iceTrap` 是被冰冻的植物或僵尸下方的冰块：两张图像 `back`（后）和 `front`（前），冰碴粒子 `release`，以及 `zombie` 和 `plant` 各自的 `{ x, y, scale?, releaseAt }`（原版以实体左上角为原点、Y 轴向下的像素）。植物或僵尸的表现可以用自己的 `iceTrap: { x, y, scale? }` 替换其所属分组的位置（原版 `Zombie::DrawIceTrap` 为撑杆僵尸、巨人僵尸等设置的偏移）。
+基础表现的 `iceTrap` 是被冰冻的植物或僵尸下方的冰块：两张图像 `back`（后）和 `front`（前），冰碴粒子 `release`，以及 `zombie` 和 `plant` 各自的 `{ x, y, scale?, releaseAt }`（原版以实体左上角为原点、Y 轴向下的像素）。植物或僵尸的表现可以用自己的 `iceTrap: { x, y, scale? }` 替换其所属分组的位置（原版 `Zombie::DrawIceTrap` 为撑杆僵尸、巨人僵尸等设置的偏移）。植物的可以写 `false`：照常冻住，只是不画冰块（莲叶、地刺、缠绕水草）。
 
 ### 子弹表现
 

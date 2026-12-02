@@ -134,7 +134,7 @@ test('planted in water it is bitten as any other plant, by one it reaches struck
     }
 })
 
-test('a save in an attack goes on with it; an ice-shroom only chills it, and it attacks at half speed', () => {
+test('a save in an attack goes on with it; frozen it waits in it, and chilled it attacks at half speed', () => {
     const { server, world, plant, zombie, tick } = begin(), on = zombie(30), freeze = definitions.plants['pvz:iceshroom'].fuse!.freeze!
     tick(11)
     assert.equal(plant.attackTicks, 90)
@@ -145,7 +145,11 @@ test('a save in an attack goes on with it; an ice-shroom only chills it, and it 
     for (let each = 0; each < 15; each++) restored.tick()
     assert.deepEqual([again.attackTicks, [...session(restored).world.zombies][0].health], [75, 250])
     freezeHostiles(world, definitions, 'zombies', freeze, world)
-    assert.deepEqual([plant.frozenTicks, plant.chilledTicks, plant.health], [undefined, freeze.chillTicks, 300])
+    assert.ok(plant.frozenTicks! >= freeze.ticks.min && plant.frozenTicks! <= freeze.ticks.max)
+    assert.deepEqual([plant.chilledTicks, plant.health], [freeze.chillTicks, 300 - freeze.damage])
+    tick(100)
+    assert.deepEqual([plant.attackTicks, on.health], [90, 270])
+    delete plant.frozenTicks
     tick(29)
     assert.deepEqual([plant.attackTicks, on.health], [76, 270])
     tick()

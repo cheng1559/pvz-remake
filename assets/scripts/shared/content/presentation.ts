@@ -164,8 +164,8 @@ export interface PlantPresentationDefinition {
      */
     readonly freeze?: { readonly effect: string; readonly layer: RenderLayer }
     readonly freezeSounds?: readonly PresentationSound[]
-    /** Its ice when it is frozen, in place of every plant's (IceTrapPresentation.plant). */
-    readonly iceTrap?: IceTrapPlacement
+    /** Its ice when it is frozen, in place of every plant's (IceTrapPresentation.plant); `false`: it is drawn without. */
+    readonly iceTrap?: IceTrapPlacement | false
     /** Played when an area shooter, like the Fume-shroom, fires. */
     readonly fireSounds?: readonly PresentationSound[]
 }
@@ -1249,7 +1249,7 @@ function parsePlant(value: unknown, name: string): PlantPresentationDefinition {
         }),
         jitter: positiveFinite,
         freeze: (value, name) => allFields<NonNullable<Plant['freeze']>>(value, name, { effect: nonEmptyString, layer }),
-        iceTrap: (value, name) => iceTrapPlacement(value, name),
+        iceTrap: (value, name) => value === false ? false : iceTrapPlacement(value, name),
         plantedSounds: sounds, explosionSounds: sounds, freezeSounds: sounds, fireSounds: sounds,
     })
 }

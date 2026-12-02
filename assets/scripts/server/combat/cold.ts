@@ -36,8 +36,8 @@ export function plantCanBeChilled(plant: Plant): boolean {
 
 /**
  * A plant that can be chilled is frozen as a zombie is, unless its kind keeps it from the ice now (Plant.keptFromIce:
- * its `unfreezable`, the cherry bomb, the ice-shroom, the jalapeno, the bowled nuts, the grave buster, the lily pad, the
- * spikeweed; a potato mine rising). Those are only chilled.
+ * its `unfreezable`, the cherry bomb, the ice-shroom, the jalapeno, the bowled nuts, the grave buster; a potato mine
+ * rising). Those are only chilled.
  */
 export function plantCanBeFrozen(plant: Plant): boolean {
     return plantCanBeChilled(plant) && !plant.keptFromIce()

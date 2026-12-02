@@ -329,8 +329,8 @@ export interface PlantDefinition {
     unchillable?: true
     /**
      * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb, the ice-shroom and the
-     * jalapeno, the bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
-     * (Plant.keptFromIce: a potato mine rising, a squash that has found something, a tangle kelp that has grabbed a zombie).
+     * jalapeno, the bowled nuts, the grave buster). Its kind keeps it so at times of its own (Plant.keptFromIce: a potato
+     * mine rising, a squash that has found something, a tangle kelp that has grabbed a zombie).
      */
     unfreezable?: true
     /** Projectile::FindCollisionTargetPlant: so low that projectiles fly over it (the puff-shroom, the potato mine). */

@@ -292,6 +292,13 @@ test('definition registries reject collisions, unknown IDs of other namespaces a
         pictured.data.plants['example:rapid_pea'].packet = { layers }
         assert.throws(() => assertPresented(build(), buildPresentationDefinitions(source, [pictured]), views), /pictured on a layer or clip its animation does not have/)
     }
+    // A frozen one is drawn without its block of ice where it says `false`.
+    for (const iceTrap of [false, { x: 1, y: 2 }, true]) {
+        const frozen = presentation()
+        frozen.data.plants['example:rapid_pea'].iceTrap = iceTrap
+        if (iceTrap === true) assert.throws(() => buildPresentationDefinitions(source, [frozen]), /iceTrap/)
+        else assert.deepEqual(buildPresentationDefinitions(source, [frozen]).plants['example:rapid_pea'].iceTrap, iceTrap)
+    }
 })
 
 test('a Mod adds and changes item, award and rule presentations, and one missing fails at load', () => {

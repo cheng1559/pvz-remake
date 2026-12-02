@@ -142,8 +142,9 @@ export class PlantView implements EntityView<PlantSnapshot> {
         if (this.putDown && plant.asleep) this.pose({ ...plant, animations: this.startingPose() })
         this.pose(plant)
         if (!stage) return
-        const look = content.presentation.iceTrap
-        const ice = await IceTrapView.create(node, this.root, look, this.presentation.iceTrap ?? look.plant)
+        const look = content.presentation.iceTrap, at = this.presentation.iceTrap ?? look.plant
+        if (!at) return
+        const ice = await IceTrapView.create(node, this.root, look, at)
         if (node.isValid) this.ice = ice
     }
 
@@ -377,7 +378,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
 
     /**
      * A frozen plant in its ice, which is in its node, so it turns with it (a mowed plant has none, nor one in water,
-     * plantInWater, as a zombie there: Zombie::DrawIceTrap); what plays on it
+     * plantInWater, as a zombie there: Zombie::DrawIceTrap, nor one whose presentation says so); what plays on it
      * stands still with it, as its animation does on the server: the particles that belong to it (a grave buster's
      * chewing, a Mod's), looked at every frame it is frozen and once more as it thaws.
      */

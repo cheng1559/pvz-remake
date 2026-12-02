@@ -258,6 +258,7 @@
     },
     "drawHeightOffset": 25,
     "plantingEffectY": 15,
+    "iceTrap": false,
     "scale": 1
   },
   "pvz:threepeater": {
@@ -304,6 +305,7 @@
     },
     "drawHeightOffset": 15,
     "pointerOffsetY": -15,
+    "iceTrap": false,
     "scale": 1
   },
   "pvz:squash": {
@@ -332,6 +334,7 @@
       "blink": {"reanimId": "pvz:tanglekelp_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
     },
     "drawHeightOffset": 24,
+    "iceTrap": false,
     "scale": 1
   },
   "pvz:torchwood": {

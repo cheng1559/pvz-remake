@@ -335,7 +335,6 @@
     }
   },
   "pvz:lilypad": {
-    "unfreezable": true,
     "low": true, "layer": "under", "inedibleTicks": 100,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "animation": {
@@ -393,7 +392,6 @@
   },
   "pvz:spikeweed": {
     "kind": "spikeweed",
-    "unfreezable": true,
     "low": true,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "spikes": {"attack": {"x": 20, "y": 0, "width": 30, "height": 80}, "damage": 20, "ticks": 100, "hitTicks": 25},

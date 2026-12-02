@@ -252,12 +252,12 @@ test('the plants kept from the ice and a pole vaulter in the air are only chille
     mine(3, 1).phase = 'rising'
     mine(3, 3).phase = 'armed'
     freezeHostiles(world(server), definitions, 'zombies', ice, world(server))
-    for (const [row, column] of [[1, 1], [1, 3], [1, 5], [2, 1], [2, 3], [3, 1], [5, 1], [5, 3], [5, 5]]) {
+    for (const [row, column] of [[1, 1], [1, 3], [1, 5], [2, 1], [2, 3], [3, 1], [5, 5]]) {
         const kept = plant(row, column)
         assert.deepEqual([kept.typeId, kept.frozenTicks, kept.chilledTicks, kept.health], [kept.typeId, undefined, ice.chillTicks, kept.maxHealth],
             `${kept.typeId} on row ${row} is only chilled (unfreezable)`)
     }
-    for (const [row, column] of [[3, 3], [4, 1]]) {
+    for (const [row, column] of [[3, 3], [4, 1], [5, 1], [5, 3]]) {
         const frozen = plant(row, column)
         assert.ok(frozen.frozenTicks !== undefined && frozen.health === frozen.maxHealth - ice.damage, `${frozen.typeId} on row ${row} is frozen and hurt`)
     }

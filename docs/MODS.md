@@ -487,7 +487,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 
 #### Ice blocks
 
-The base presentation's `iceTrap` is the block of ice under a frozen plant or zombie: two images, `back` (behind) and `front` (in front), the ice shard particle `release`, and `{ x, y, scale?, releaseAt }` for each of `zombie` and `plant` (the original's Y-down pixels from the entity's top-left corner). A plant's or zombie's presentation can replace the position of its own group with its own `iceTrap: { x, y, scale? }` (the offsets the original's `Zombie::DrawIceTrap` gives the Pole Vaulting Zombie, the Gargantuar and others).
+The base presentation's `iceTrap` is the block of ice under a frozen plant or zombie: two images, `back` (behind) and `front` (in front), the ice shard particle `release`, and `{ x, y, scale?, releaseAt }` for each of `zombie` and `plant` (the original's Y-down pixels from the entity's top-left corner). A plant's or zombie's presentation can replace the position of its own group with its own `iceTrap: { x, y, scale? }` (the offsets the original's `Zombie::DrawIceTrap` gives the Pole Vaulting Zombie, the Gargantuar and others). A plant's may be `false`: it is frozen all the same, drawn without the block (the Lily Pad, the Spikeweed, the Tangle Kelp).
 
 ### Projectile presentation
 

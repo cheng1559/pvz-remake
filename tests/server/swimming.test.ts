@@ -485,24 +485,18 @@ test('an ice-shroom freezes a plant in water as a zombie there, for 300 whatever
     const pad = put('lilypad', 2, 1), held = put('lilypad', 2, 2), shooter = put('peashooter', 2, 2), dying = put('lilypad', 3, 4), onDying = put('wallnut', 3, 4)
     const cold = put('peashooter', 3, 1), coldShooter = put('peashooter', 1, 1), bare = put('peashooter', 2, 5), bomb = put('cherrybomb', 2, 6)
     const theirs = put('peashooter', 2, 7, 'zombies')
-    // Lily pads of a kind the ice does not spare, as a Mod's: in water, on land, and one it takes.
-    const soft = put('lilypad', 3, 6), dry = put('lilypad', 1, 2)
-    for (const id of [soft, dry, dying]) world.plants.get(id)!.keptFromIce = () => false
+    const dry = put('lilypad', 1, 2)
     for (const id of [cold, coldShooter]) world.plants.get(id)!.chilledTicks = 500
     world.plants.get(dying)!.health = freeze.damage
     freezeHostiles(world, definitions, 'zombies', freeze, world)
     const frozen = (id: number) => world.plants.get(id)?.frozenTicks
-    assert.deepEqual([bare, cold, soft].map(frozen), [300, 300, 300], 'in water with no pad under it, and a pad')
+    assert.deepEqual([bare, cold, pad, held].map(frozen), [300, 300, 300, 300], 'in water with no pad under it, and a pad')
     for (const id of [shooter, onDying, dry]) assert.ok(between(frozen(id)!, freeze.ticks), `on a pad, or a pad on land: ${frozen(id)}`)
     assert.ok(between(frozen(coldShooter)!, freeze.coldTicks))
     assert.equal(world.plants.get(dying), undefined, 'the ice took the pad, which held it as it froze')
-    for (const id of [bomb, pad, held]) {
-        const { frozenTicks, chilledTicks, health, maxHealth } = world.plants.get(id)!
-        assert.deepEqual([frozenTicks, chilledTicks, health], [undefined, freeze.chillTicks, maxHealth], 'kept from the ice, in water too')
-    }
+    assert.deepEqual([frozen(bomb), world.plants.get(bomb)!.chilledTicks], [undefined, freeze.chillTicks], 'kept from the ice, in water too')
     assert.equal(frozen(theirs), undefined, 'of its own side')
-    for (const id of [soft, shooter, bare]) assert.equal(world.plants.get(id)!.chilledTicks, freeze.chillTicks)
-    assert.equal(world.plants.get(bare)!.health, 300 - freeze.damage)
+    for (const id of [pad, shooter, bare]) assert.deepEqual([world.plants.get(id)!.chilledTicks, world.plants.get(id)!.health], [freeze.chillTicks, 300 - freeze.damage])
     // A freeze that says nothing of water freezes it as on land.
     const { waterTicks: _, ...anywhere } = freeze, other = swimmer().server
     const lone = planting.createPlant(session(other), 'pvz:peashooter', 2, 1)
