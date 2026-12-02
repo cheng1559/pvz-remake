@@ -33,5 +33,6 @@
   "pvz:football": {"ground": "day"},
   "pvz:dancer": {"ground": "day"},
   "pvz:backup_dancer": {"ground": "day"},
+  "pvz:ducky_tube": {"ground": "day"},
   "pvz:snorkel": {"ground": "day"}
 }

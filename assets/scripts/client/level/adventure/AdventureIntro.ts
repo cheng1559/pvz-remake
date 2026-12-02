@@ -119,7 +119,7 @@ export class AdventureIntro implements LevelIntro {
             ready.pause()
         }
         const previewTypes = new Map<Node, string>()
-        const types = layout.pan === false ? [] : streetZombies(level, previewZombies, content.definitions.flagWave.zombie)
+        const types = layout.pan === false ? [] : streetZombies(level, previewZombies, content.definitions)
         const introPositions: Array<{ x: number, y: number, order: number }> = []
         const introSpots = Array.from({ length: 5 }, (_, gridX) =>
             Array.from({ length: 5 }, (_, gridY) => ({ gridX, gridY })),

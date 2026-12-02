@@ -209,6 +209,6 @@ export function startSession(content: ServerContent, packet: StartSessionPacket)
     for (const row of level.activeRows) createMower(world, definitions, row)
     // CutScene::PlaceStreetZombies: the street's zombies, which only the client draws, hold slots of the zombies' list
     // until the intro is over (completeIntro), as the original's do.
-    world.zombies.reserve(streetZombies(level, waveZombieCounts(world), definitions.flagWave.zombie).length)
+    world.zombies.reserve(streetZombies(level, waveZombieCounts(world), definitions).length)
     return session
 }

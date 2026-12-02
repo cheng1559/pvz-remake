@@ -489,6 +489,7 @@ my-mod/
 - `clips.swimEat` 是僵尸沉到底后在水里啃食时用的片段，代替 `eat`（戴游泳圈的僵尸：啃食动作去掉腿，游泳圈换成水中的图片，再加上游泳时的水花）。有它时，啃食时水面线不上移 7 像素，碰撞框仍然少这 7 像素。
 - `shield.waterFoam: true` 让盾牌在水里有自己的水沫：普通僵尸的水沫，画在盾牌中间的下方，只在盾牌还在、身体也有水沫时出现（身体的 `water` 水沫，或片段里 `parts.pool.water` 的水花）。子弹打中水里的盾牌时，命中效果按身体在水里下沉的深度往下画。
 - `parts.pool: { tube, unclipped, water }` 是僵尸的游泳圈，和普通僵尸那几种一样：戴着游泳圈时显示 `tube`，不戴时隐藏。戴着游泳圈在水里时，`unclipped`（游泳圈、扶着它的手）和 `water`（周围的水花）不受水面裁剪，`water` 也不染色、不闪白；僵尸死后游泳圈也会被裁剪。
+  - 不写 `parts.pool` 时，片段里游泳圈的轨道在所有片段中照原样画出（图鉴用的鸭子救生圈僵尸 `pvz:ducky_tube`）。
 - `snorkel` 视图的僵尸把动画自带的水写在 `parts.pool.water` 里，`tube` 和 `unclipped` 为空，并显示它那个类型的片段：`dive`、`under`、`up`、`down` 和 `waterDeath`。
 - `seaweed: [{ track, x, y }]` 是僵尸从水里（水格上的墓碑）冒出后挂海草的位置：轨道图片的 (`x`, `y`) 处，紧接着该轨道绘制，轨道不显示时也不显示。省略时没有海草。
 - 带 `dance` 的僵尸，其表现可以有 `dance: { music?, spotlight?, rise? }`：
@@ -1051,7 +1052,7 @@ npm run mod:hosts                      # 重新生成宿主模块列表
 
 - 基础内容包总是最先加载，不能禁用或卸载。
 - 其源码 `mods/pvz-base/content.json` 像模组一样索引按类别拆分的 JSON，打包时合并为 `assets/gameplay.json` 和 `assets/presentation.json`。
-- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave`、泳池行的小推车 `poolMower` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
+- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave`、泳池行的小推车 `poolMower`、有水场地预览里固定出现的僵尸 `poolPreview` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
 - 每个资源（包括粒子）都在源码 `content.json` 的 `resources` 中显式登记；打包时不会扫描遗漏的资源。
 
 打包与发布：

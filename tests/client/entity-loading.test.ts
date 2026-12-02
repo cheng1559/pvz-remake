@@ -765,9 +765,10 @@ test('a zombie that swims has in its swim what it wears and holds: its helm, its
         .tracks.map((track: { id: string }) => track.id)
     const swimmers = Object.entries<any>(zombies).filter(([, zombie]) => zombie.clips.swim)
     // The plain zombie's five; the screen door zombie's door is made for its swim from its walk (anim-defs' madeTracks).
-    // The football zombie's swim is made from its run whole (madeClips), without a tube.
+    // The football zombie's swim is made from its run whole (madeClips), without a tube. The almanac's Ducky Tube Zombie
+    // has the plain zombie's clips.
     assert.deepEqual(swimmers.map(([id]) => id).sort(),
-        ['pvz:buckethead', 'pvz:conehead', 'pvz:flag', 'pvz:football', 'pvz:normal', 'pvz:screendoor'])
+        ['pvz:buckethead', 'pvz:conehead', 'pvz:ducky_tube', 'pvz:flag', 'pvz:football', 'pvz:normal', 'pvz:screendoor'])
     for (const [id, zombie] of swimmers) {
         const tracks = new Set(trackIds(zombie.clips.swim.reanimId))
         const { shieldArms, flagArm, pool } = zombie.parts

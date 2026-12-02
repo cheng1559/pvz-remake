@@ -389,7 +389,8 @@ test("a zombie seed's zombie that can wear a ducky tube wears one on water, in a
         executeDebugGameCommand(session(server), { name: 'sun', args: ['set', '9990'] })
         assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
         assert.equal(runCommand(server, { type: 'placePlant', row, column }), undefined)
-        const placed = server.snapshot().zombies.at(-1)!, water = row === 2 || column === 4
+        // By its type, not its place in the list: the pool's street zombie held a slot through the intro (streetZombies).
+        const placed = server.snapshot().zombies.find(zombie => zombie.typeId === seedId)!, water = row === 2 || column === 4
         assert.deepEqual([placed.row, placed.typeId, placed.tube, placed.sunk],
             [row, seedId, water && type !== 'football' ? true : undefined, water ? 40 : undefined], `${seedId} in ${row}, ${column}`)
     }
@@ -457,8 +458,8 @@ test('/zombie puts a zombie that can wear a ducky tube down with one on water, a
     for (const [at, tube] of [[['2', '5'], true], [['2', '5', 'plants'], true], [['2', '6'], undefined], [['2'], undefined]] as const) {
         assert.deepEqual(run('normal', ...at), ['pvz:normal', 1, tube], at.join())
     }
-    const { ok, failure } = executeDebugGameCommand(session(server), { name: 'zombie', args: ['ducky_tube', '3'] })
-    assert.deepEqual([ok, failure], [false, 'condition'])
+    // The almanac's Ducky Tube Zombie is a zombie of its own, whose tube is its pictures' alone: it wears none.
+    assert.deepEqual(run('ducky_tube', '3'), ['pvz:ducky_tube', 2, undefined])
 })
 
 test('a zombie that can wear a ducky tube needs a swim', () => {

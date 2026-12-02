@@ -461,6 +461,45 @@
       }
     }
   },
+  "pvz:ducky_tube": {
+    "packet": {"x": -3, "y": -7, "scale": 0.35},
+    "portrait": {"x": 21, "y": 14, "scale": 0.5},
+    "nameKey": "DUCKY_TUBE_ZOMBIE",
+    "seaweed": [{"track": "anim_head1", "x": 30, "y": 20}, {"track": "Zombie_outerarm_upper", "x": 5, "y": 5}, {"track": "Zombie_duckytube", "x": 77, "y": 20}],
+    "shadow": {"x": 23, "y": -92, "backwardsX": 11},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": ["anim_tongue"], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_outerarm_upper", "ground": "_ground", "helms": []},
+    "damagedArmSprite": "pvz:zombie_outerarm_upper2",
+    "clips": {
+      "idle": {"reanimId": "pvz:zombie", "x": 15, "y": 8},
+      "idle2": {"reanimId": "pvz:zombie_idle2", "x": 15, "y": 8},
+      "walk": {"reanimId": "pvz:zombie_walk", "x": 15, "y": 8},
+      "walk2": {"reanimId": "pvz:zombie_walk2", "x": 15, "y": 8},
+      "eat": {"reanimId": "pvz:zombie_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:zombie_swim", "x": 15, "y": 8},
+      "death": {"reanimId": "pvz:zombie_death", "x": 15, "y": 8},
+      "death2": {"reanimId": "pvz:zombie_death2", "x": 15, "y": 8},
+      "superLongDeath": {"reanimId": "pvz:zombie_superlongdeath", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:zombie_waterdeath", "x": 15, "y": 8},
+      "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
+    },
+    "drops": {
+      "head": {
+        "track": "anim_head1",
+        "effect": "pvz:zombiehead",
+        "offset": [58, -30],
+        "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      },
+      "arm": {
+        "track": "Zombie_outerarm_lower",
+        "effect": "pvz:zombiearm",
+        "offset": [25, -55],
+        "moweredEffect": "pvz:moweredzombiearm",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      }
+    }
+  },
   "pvz:snorkel": {
     "view": "snorkel",
     "packet": {"x": -8, "y": -10, "scale": 0.35},

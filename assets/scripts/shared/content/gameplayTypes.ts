@@ -58,6 +58,11 @@ export interface GameplayDefinitions {
      * level's `lawnMower`, once the player has bought the store's `item`. None when left out.
      */
     poolMower?: { id: string; item: string }
+    /**
+     * CutScene::PlaceStreetZombies: the zombie the street of a board with water always shows one of, whatever its
+     * waves bring (ZOMBIE_DUCKY_TUBE, `pvz:ducky_tube`). None when left out.
+     */
+    poolPreview?: string
     /** The board's tools by ID (the shovel), for the levels that offer or award them. */
     tools: Record<string, ToolDefinition>
     /** The store's items by ID, the key of their purchase count in the profile; each stands on a place of a page. */

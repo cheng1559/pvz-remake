@@ -145,7 +145,7 @@ test('1-3 and 1-4 start on three/five rows, wait 18 seconds and use the original
 
 test("the street's zombies hold the zombies' first slots through the intro, which the level's first zombies take back, the highest first", () => {
     const server = game(3, true)
-    const street = streetZombies(levels.levels[options(3).levelId], server.snapshot().wave.previewZombies!, definitions.flagWave.zombie).length
+    const street = streetZombies(levels.levels[options(3).levelId], server.snapshot().wave.previewZombies!, definitions).length
     assert.ok(street > 1)
     const slots = (of: IntegratedGameServer) => of.save().allocator.slots.zombies
     const restored = new IntegratedGameServer(definitions, levels)

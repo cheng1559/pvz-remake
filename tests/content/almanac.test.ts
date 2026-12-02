@@ -111,6 +111,25 @@ test('a zombie off the board stands, three times in four its second way when it 
         [true, true, true, true, true, false, false])
 })
 
+test("AlmanacDialog's Ducky Tube Zombie (ZOMBIE_DUCKY_TUBE): a zombie for its window alone, the plain one with its tube in every clip", () => {
+    const { wave, tube, spawn, ...own } = gameplay.zombies['pvz:ducky_tube'], { wave: _wave, tube: plainTube, spawn: plainSpawn, ...plain } = gameplay.zombies['pvz:normal']
+    assert.deepEqual(own, plain, 'the plain zombie')
+    // gZombieDefs: no wave picks it (mPickWeight 0), nor does one send it down a pool row (ZombieTypeCanGoInPool).
+    const { poolRows, ...land } = plainSpawn
+    assert.deepEqual([wave, spawn, tube, plainTube, poolRows], [{ points: 1, weight: 0, firstWave: 5 }, land, undefined, true, true])
+    assert.equal(gameplay.seeds['pvz:ducky_tube'], undefined, 'no seed puts it down')
+    assert.deepEqual(gameplay.almanac['pvz:ducky_tube'], { place: 10, startingLevel: 21 })
+    // Its pictures are the plain zombie's with the tube never hidden: it has no tube to put on (ZombieParts.pool).
+    const { parts: { pool, ...parts }, clips: { swimEat, ...clips }, nameKey, ...look } = presentationFixture.zombies['pvz:normal'] as any
+    assert.ok(pool.tube.length && swimEat && nameKey)
+    assert.deepEqual(presentationFixture.zombies['pvz:ducky_tube'], { ...look, nameKey: 'DUCKY_TUBE_ZOMBIE', parts, clips })
+    const window = (adventureLevel: number) => {
+        const shown = createAlmanacCatalog(gameplay).view({ adventureLevel, finishedAdventure: 0 } as PlayerProfile, [], gameplay.seeds).zombies.find(entry => entry.zombie === 'pvz:ducky_tube')!
+        return [shown.place, shown.shown, shown.described]
+    }
+    assert.deepEqual([20, 21, 22].map(window), [[10, false, false], [10, true, false], [10, true, true]], 'from 3-1')
+})
+
 test('/cheatseed opens the whole almanac, with each Mod\'s seeds and then the hidden cards on the plant pages after the first', () => {
     const catalog = createAlmanacCatalog(gameplay)
     const fresh = { adventureLevel: 1, finishedAdventure: 0 } as PlayerProfile

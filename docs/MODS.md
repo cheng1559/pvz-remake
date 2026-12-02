@@ -487,6 +487,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `clips.swimEat` is the clip a zombie eats on once all the way in water, in place of `eat` (the ducky tube swimmers' eat without legs, with the tube's in-water picture and the swim's foam). With it, the water's line does not go up the 7 px as it eats; its rects still lose them.
 - `shield.waterFoam: true` gives its shield foam of its own in water, the plain swimmer's under the shield's middle, while the shield is worn and the body has foam (its `water` foam, or its clip's `parts.pool.water`). A projectile's splat on a shield in water is drawn as far lower as the body sits in it.
 - `parts.pool: { tube, unclipped, water }` is its ducky tube, as the plain zombie's types have it: `tube` is shown on a zombie that wears one and hidden on one that does not. In water, with it on, the water's line does not cut off `unclipped` (the tube, the hand on it) nor `water`, which is also drawn untinted and unlit (the water round it); once it dies the tube is cut off too.
+  - Without `parts.pool`, tracks its clips have for a tube are drawn in every clip as they are (the almanac's Ducky Tube Zombie, `pvz:ducky_tube`).
 - A zombie of the view `snorkel` has the water of its own animation in `parts.pool.water`, with `tube` and `unclipped` empty, and shows the clips of its kind: `dive`, `under`, `up`, `down` and `waterDeath`.
 - `seaweed: [{ track, x, y }]` is where it has seaweed once it has come up out of water (a grave in a water cell): at (`x`, `y`) of the track's picture, drawn right after the track and only while it shows. Without it, it has none.
 - The presentation of a zombie with a `dance` can have `dance: { music?, spotlight?, rise? }`:
@@ -1049,7 +1050,7 @@ The base game's `assets/resources/base.zip` shares `manifest.json`, `content.jso
 
 - The base package always loads first and cannot be disabled or uninstalled.
 - Its source, `mods/pvz-base/content.json`, indexes categorized JSON as a Mod does, merged into `assets/gameplay.json` and `assets/presentation.json` when packed.
-- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave`, the pool rows' mower `poolMower` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
+- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave`, the pool rows' mower `poolMower`, the zombie a board with water always previews `poolPreview` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
 - Every resource (particles included) is registered explicitly in the source `content.json`'s `resources`; packing does not scan for missing ones.
 
 Packing and publishing:

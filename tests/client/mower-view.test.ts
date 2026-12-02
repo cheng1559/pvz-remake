@@ -285,8 +285,18 @@ test('the intro slides the seed bank right as the camera pans back, unrounded, f
 })
 
 test("the street before an adventure level leaves out the zombie that leads the flag waves (CutScene::PlaceStreetZombies)", () => {
-    const counts = { 'pvz:normal': 6, 'pvz:flag': 2, 'pvz:conehead': 2 }, level = { previewCapacity: 4 } as LevelDefinition
-    assert.deepEqual(streetZombies(level, counts, 'pvz:flag'), ['pvz:normal', 'pvz:normal', 'pvz:normal', 'pvz:conehead'])
-    assert.ok(streetZombies(level, counts, 'pvz:conehead').includes('pvz:flag'), 'whichever zombie the settings name')
-    assert.equal(streetZombies({} as LevelDefinition, { 'pvz:normal': 20 }, 'pvz:flag').length, 10, 'ten slots unless the level gives its own')
+    const counts = { 'pvz:normal': 6, 'pvz:flag': 2, 'pvz:conehead': 2 }, level = { previewCapacity: 4, board: 'lawn' } as LevelDefinition
+    const land = Array.from({ length: 5 }, () => Array<'land' | 'water'>(9).fill('land')), water = land.map((row, index) => index === 2 ? row.map(() => 'water' as const) : row)
+    const settings = (flag: string, poolPreview?: string) => ({ flagWave: { zombie: flag, plain: 'pvz:normal', maxPlain: 8 }, poolPreview,
+        boards: { lawn: { terrain: land }, pool: { terrain: water } } }) as unknown as Parameters<typeof streetZombies>[2]
+    assert.deepEqual(streetZombies(level, counts, settings('pvz:flag')), ['pvz:normal', 'pvz:normal', 'pvz:normal', 'pvz:conehead'])
+    assert.ok(streetZombies(level, counts, settings('pvz:conehead')).includes('pvz:flag'), 'whichever zombie the settings name')
+    assert.equal(streetZombies({ board: 'lawn' } as LevelDefinition, { 'pvz:normal': 20 }, settings('pvz:flag')).length, 10, 'ten slots unless the level gives its own')
+    // StageHasPool: one Ducky Tube Zombie besides, in no share of the slots, whatever the waves bring.
+    const pool = { ...level, board: 'pool' }
+    assert.deepEqual(streetZombies(pool, counts, settings('pvz:flag', 'pvz:ducky_tube')), ['pvz:normal', 'pvz:normal', 'pvz:normal', 'pvz:conehead', 'pvz:ducky_tube'])
+    assert.deepEqual(streetZombies(pool, { ...counts, 'pvz:ducky_tube': 5 }, settings('pvz:flag', 'pvz:ducky_tube')).filter(id => id === 'pvz:ducky_tube'), ['pvz:ducky_tube'])
+    assert.deepEqual(streetZombies(pool, {}, settings('pvz:flag', 'pvz:ducky_tube')), ['pvz:ducky_tube'])
+    assert.deepEqual(streetZombies(level, counts, settings('pvz:flag', 'pvz:ducky_tube')).includes('pvz:ducky_tube'), false, 'none without water')
+    assert.deepEqual(streetZombies(pool, counts, settings('pvz:flag')).includes('pvz:ducky_tube'), false, 'none unless the settings name one')
 })
