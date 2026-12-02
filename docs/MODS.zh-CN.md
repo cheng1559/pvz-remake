@@ -304,8 +304,8 @@ my-mod/
 | `position` | 种子在其分组内的格位（见下文）。 |
 | `sunCost`、`cooldownTicks` | 阳光花费与冷却。`initialCooldownTicks` 可选。 |
 | `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
-| `placement` | 仅 `plant` 种子：`ground`、`grave` 或 `water`。 |
-| `needsWater` | 仅 `water` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
+| `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸的）。 |
+| `needsWater` | 仅 `water` 的 `plant` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
 | `craterTicks` | 仅 `crater` 种子：其弹坑持续的时间。 |

@@ -302,8 +302,8 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `position` | The seed's cell within its group (below). |
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
 | `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
-| `placement` | `plant` seeds only: `ground`, `grave` or `water`. |
-| `needsWater` | `water` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
+| `placement` | A `plant` seed's: `ground`, `grave` or `water`. A `zombie` seed may have `water`: its zombie goes into water cells alone (the Snorkel Zombie's). |
+| `needsWater` | `water` `plant` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
 | `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |

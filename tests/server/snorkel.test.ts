@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { planting } from '@/server/seeds/planting'
+import { executeDebugGameCommand } from '@/server/debug/debugCommands'
 import { launchProjectile } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
 import type { Snorkel } from '@/server/zombies/Snorkel'
@@ -370,6 +371,35 @@ test('Zombie::CheckIfPreyCaught: on land it eats nothing, and walks on past a pl
     assert.ok(from > nut.position.x + 80, 'from before it to past it')
     assert.equal(nut.health, health)
     assert.deepEqual(server.drainEvents().filter(event => event.type === 'zombieChewedPlant'), [])
+})
+
+test('Not in the original: its seed goes into water cells alone, refused elsewhere without advice; /plantanywhere and /zombie put one down on land', () => {
+    const server = play(), game = session(server)
+    const debug = (name: string, ...args: string[]) => assert.equal(executeDebugGameCommand(game, { name, args }).ok, true, name)
+    assert.equal((definitions.seeds['pvz:snorkel'] as { placement?: string }).placement, 'water')
+    debug('seed', '1', 'pvz:snorkel')
+    debug('sun', 'set', '9990')
+    server.drainEvents()
+    const place = (row: number, column: number) => {
+        assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:snorkel' }), undefined)
+        const rejection = runCommand(server, { type: 'placePlant', row, column })
+        return [rejection, server.drainEvents().find(event => event.type === 'advice')?.data.key]
+    }
+    const placed = () => server.snapshot().zombies.map(zombie => [zombie.row, (zombie.own as { phase: string }).phase])
+    assert.deepEqual(place(1, 4), ['cell-needs-water', undefined])
+    assert.deepEqual(placed(), [])
+    assert.deepEqual(place(2, 4), [undefined, undefined])
+    assert.deepEqual(placed(), [[2, 'swimming']])
+    // A cell of water in a row of land takes it too.
+    debug('terrain', 'water', '2', '5')
+    assert.deepEqual(place(1, 3), ['cell-needs-water', undefined])
+    assert.deepEqual(place(1, 4), [undefined, undefined])
+    assert.deepEqual(placed(), [[2, 'swimming'], [1, 'swimming']])
+    // The debug commands put one down on land, where it walks.
+    debug('zombie', 'snorkel', '1', '3')
+    debug('plantanywhere')
+    assert.deepEqual(place(4, 4), [undefined, undefined])
+    assert.deepEqual(placed().slice(2), [[0, 'land'], [4, 'land']])
 })
 
 test('a save keeps its phase, and takes none it could not be in', () => {

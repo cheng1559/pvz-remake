@@ -178,8 +178,9 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     // `/plantanywhere`: whatever the level, the cell or what stands there. A plant goes over one there; a grave seed's
     // grave replaces one there (placeGrave), and a crater seed's crater likewise (placeCrater).
     if (lawn.anywhere) return undefined
-    // Challenge::IZombieMouseDownWithZombie: a zombie goes into any cell of an active row, whatever stands there.
-    if (seed.kind === 'zombie') return undefined
+    // Challenge::IZombieMouseDownWithZombie: a zombie goes into any cell of an active row, whatever stands there. Not in
+    // the original: one of a water seed (the snorkel zombie's) into a water cell alone.
+    if (seed.kind === 'zombie') return seed.placement === 'water' && !isWaterCell(lawn.terrain, row, column) ? 'cell-needs-water' : undefined
     // Like Grave Danger's graves (placeGrave): any cell of an active row without a grave or a crater (the plants there
     // die); a crater seed's crater likewise (placeCrater).
     if (seed.kind === 'grave' || seed.kind === 'crater') {

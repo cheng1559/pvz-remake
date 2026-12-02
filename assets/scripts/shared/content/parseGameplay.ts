@@ -197,7 +197,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
 
 /**
  * `kind` says what a seed puts down; a plant or zombie seed's `id`, the plant or zombie, is the seed's own ID unless
- * given. Only a plant seed has a `placement`, and a grave seed has no `id`.
+ * given. A plant seed has a `placement`, a zombie seed may have that of water, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
     const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'initialCooldownTicks', 'hidden', 'craterTicks'])
@@ -209,9 +209,9 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
         ...(source.initialCooldownTicks === undefined ? {} : { initialCooldownTicks: nonNegativeInteger(source.initialCooldownTicks, `${name}.initialCooldownTicks`) }),
     }
     if (source.kind !== 'plant' && source.kind !== 'zombie' && source.kind !== 'grave' && source.kind !== 'crater') throw new Error(`${name}.kind must be plant, zombie, grave or crater`)
-    if (source.kind !== 'plant' && source.placement !== undefined) throw new Error(`${name}.placement is for plant seeds`)
+    if (source.kind !== 'plant' && source.kind !== 'zombie' && source.placement !== undefined) throw new Error(`${name}.placement is for plant and zombie seeds`)
     if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
-    if (source.needsWater !== undefined && source.placement !== 'water') throw new Error(`${name}.needsWater is for water plant seeds`)
+    if (source.needsWater !== undefined && (source.kind !== 'plant' || source.placement !== 'water')) throw new Error(`${name}.needsWater is for water plant seeds`)
     if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
     switch (source.kind) {
@@ -223,7 +223,8 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
                 ...(source.needsWater === undefined ? {} : { needsWater: nonEmptyString(source.needsWater, `${name}.needsWater`) }),
             }
         case 'zombie':
-            return { ...common, kind: 'zombie', id: id() }
+            if (source.placement !== undefined && source.placement !== 'water') throw new Error(`${name}.placement of a zombie seed must be water`)
+            return { ...common, kind: 'zombie', id: id(), ...(source.placement === undefined ? {} : { placement: 'water' as const }) }
         case 'grave':
         case 'crater':
             if (source.id !== undefined) throw new Error(`${name}.id is for plant and zombie seeds`)

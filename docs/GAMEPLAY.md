@@ -369,6 +369,7 @@ These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); 
 
 - **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie). Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer and Snorkel Zombie, which the original has none for, 50, 75, 100 and 75; the Football Zombie's 175.
   - It goes into any cell of an active row, whatever stands there, 30 px left of the cell (`Challenge::IZombiePlaceZombie`); one on the plants' side stands its `facingRightOffsetX` further.
+  - **Not in the original**, which has no seed for it: the Snorkel Zombie's goes into water cells alone (`placement: "water"`), and is refused elsewhere without advice. `/plantanywhere` and `/zombie` still put one down on land.
   - **Differs from the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
   - Its packet draws the zombie at its presentation `packet` offset, scale and pose `clip` (the Pole Vaulting Zombie on `walk`, as the original's cache does).
   - A Pole Vaulting Zombie facing right vaults right, the jump mirrored across both widths; one put down on a plant's cell does not vault back.
@@ -822,7 +823,7 @@ The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/
 - It drops its own head (`IMAGE_REANIM_ZOMBIE_SNORKLE_HEAD`). The water round it is its animation's own (`parts.pool.water`), drawn whole and untinted.
 - On land it eats nothing: it walks on past plants (`Zombie::CheckIfPreyCaught`).
 - **Not in the original**, which has water in its pool rows alone: over any water it jumps in 41 px before another zombie would go in, and leaps out 31 px before another would come out (39 px after, going right). On the pool these are the original's 720, 25 and 641.
-- **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower. Its hidden zombie seed costs 75.
+- **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower. Its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)).
 - A Wall-nut's crumbs as it eats in water are where any zombie's are. The original's are 7 px further left and 70 px lower (`Zombie::AnimateChewEffect`), not in yet.
 
 ## Coins

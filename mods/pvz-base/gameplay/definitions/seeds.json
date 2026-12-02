@@ -36,7 +36,7 @@
   "pvz:football": {"kind": "zombie", "position": 15, "hidden": true, "sunCost": 175, "cooldownTicks": 0},
   "pvz:dancer": {"kind": "zombie", "position": 16, "hidden": true, "sunCost": 350, "cooldownTicks": 0},
   "pvz:backup_dancer": {"kind": "zombie", "position": 17, "hidden": true, "sunCost": 100, "cooldownTicks": 0},
-  "pvz:snorkel": {"kind": "zombie", "position": 18, "hidden": true, "sunCost": 75, "cooldownTicks": 0},
+  "pvz:snorkel": {"kind": "zombie", "position": 18, "hidden": true, "sunCost": 75, "cooldownTicks": 0, "placement": "water"},
   "pvz:grave": {"kind": "grave", "position": 19, "hidden": true, "sunCost": 0, "cooldownTicks": 0},
   "pvz:crater": {"kind": "crater", "position": 20, "hidden": true, "sunCost": 0, "cooldownTicks": 0, "craterTicks": 18000}
 }
