@@ -15,7 +15,7 @@ import { BoardFires } from './BoardFires'
 import { BoardRemains } from './BoardRemains'
 import { BoardShadows } from './BoardShadows'
 import { EntityFlashes } from './EntityFlashes'
-import { canShovel, cellPlant } from '@/shared/content/planting'
+import { shovelTarget } from '@/shared/content/planting'
 import { boardToLayer, type Content, type EntityView, type LevelStage, type ViewType, worldTime } from './LevelStage'
 
 /** What every frame is heard as, once its own events are: StageEventRegistry's `frame` handlers (the disco music's end). */
@@ -105,15 +105,14 @@ export class LevelEntityRenderer implements LevelStage {
         if (this.lastSnapshot) this.syncPlantHighlight(this.lastSnapshot)
     }
 
-    /** The shovel's target under the pointer is lit: the cell's plant, if the shovel can dig it up (tools.use). */
+    /** The shovel's target under the pointer is lit: the cell's plant it digs up (shovelTarget, as tools.use). */
     private syncPlantHighlight(snapshot: WorldSnapshot): void {
         if (!this.pointer && this.highlightedPlant === undefined) return
         const level = this.content.levels.levels[snapshot.levelId], { plants, tools } = this.content.definitions
         const shovel = snapshot.cursor.mode === 'tool' && tools[snapshot.cursor.toolId]?.kind === 'shovel'
         const cell = this.pointer && !levelStandsStill(snapshot) && shovel
             ? boardCell(this.content.definitions.boards[level.board], this.pointer.x, this.pointer.y) : undefined
-        const plant = cell?.inBounds ? cellPlant(plants, snapshot.plants, cell.row, cell.column) : undefined
-        const highlighted = plant && canShovel(plants, plant) ? plant.entityId : undefined
+        const highlighted = cell?.inBounds ? shovelTarget(plants, snapshot.plants, cell.row, cell.column)?.entityId : undefined
         if (highlighted !== this.highlightedPlant && this.highlightedPlant !== undefined) this.view(this.highlightedPlant, PlantView)?.highlight(false)
         if (highlighted !== undefined) this.view(highlighted, PlantView)?.highlight(true)
         this.highlightedPlant = highlighted

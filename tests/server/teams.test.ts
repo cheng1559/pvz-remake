@@ -357,6 +357,14 @@ test('the shovel cannot dig up a plant on the zombies’ side', () => {
     assert.equal(runCommand(server, { type: 'useToolAt', row: 2, column: 3 }), undefined)
     assert.ok(server.drainEvents().some(event => event.type === 'plantShoveled'))
     assert.deepEqual(plants(server).map(plant => plant.team), ['zombies'])
+    // Not in the original: under one of the zombies' side (stacked by /plant), a plant of the player's side is dug up.
+    debug(server, '/plant sunflower 3 5')
+    debug(server, '/plant sunflower 3 5 zombies')
+    runCommand(server, { type: 'selectTool', toolId: 'pvz:shovel' })
+    server.drainEvents()
+    assert.equal(runCommand(server, { type: 'useToolAt', row: 2, column: 4 }), undefined)
+    assert.ok(server.drainEvents().some(event => event.type === 'plantShoveled'))
+    assert.deepEqual(plants(server).map(plant => plant.team), ['zombies', 'zombies'])
 })
 
 test('two hostile bowling nuts that meet strike each other whichever the run reaches first', () => {

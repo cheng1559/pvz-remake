@@ -79,6 +79,27 @@ export function canShovel(plants: GameplayDefinitions['plants'], plant: { readon
     return !plants[plant.typeId].graveBuster && plantTeam(plant) === 'plants'
 }
 
+/**
+ * Board::ToolHitTestHelper's TOPPLANT_DIGGING_ORDER: what the shovel digs up in a cell, its plants top first (liesOver:
+ * the cell's own over the one under it, of two alike the later), if it can (canShovel). Not in the original, whose
+ * plants are of one side: it passes over those of the zombies' side to one of the plants' side under them; one of the
+ * plants' side it cannot dig up (a grave buster) keeps it from what is under, as the original's pumpkin keeps it from a
+ * lily pad.
+ */
+export function shovelTarget<T extends CellPlant>(plants: GameplayDefinitions['plants'], lawn: readonly T[], row: number, column: number): T | undefined {
+    for (const layer of SHOVEL_ORDER) {
+        for (let i = lawn.length - 1; i >= 0; i--) {
+            const plant = lawn[i]
+            if (!holdsCell(plants, plant, row, column) || plantLayer(plants[plant.typeId]) !== layer || plantTeam(plant) !== 'plants') continue
+            return canShovel(plants, plant) ? plant : undefined
+        }
+    }
+    return undefined
+}
+
+/** TOPPLANT_DIGGING_ORDER: mNormalPlant, then mUnderPlant. */
+const SHOVEL_ORDER: readonly PlantLayer[] = ['normal', 'under']
+
 /** What a planting decision reads of a lawn: the server builds one over its World, the client over a WorldSnapshot (snapshotLawn). */
 export interface PlantingLawn {
     readonly level: LevelDefinition

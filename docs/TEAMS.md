@@ -112,7 +112,7 @@ A row's mower is on the `plants` team. Only a zombie of the `zombies` team that 
 
 ### The shovel
 
-The shovel can dig up only plants of the `plants` team (`canShovel` in `shared/content/planting.ts`); plants of the `zombies` team are not highlighted and cannot be dug up, as the Grave Buster cannot be dug up.
+The shovel can dig up only plants of the `plants` team (`canShovel` in `shared/content/planting.ts`); plants of the `zombies` team are not highlighted and cannot be dug up, as the Grave Buster cannot be dug up. It digs up the cell's top plant of the `plants` team (`shovelTarget`): **not in the original**, whose plants are of one side, a plant of the `zombies` team over one of the `plants` team (a Lily Pad under a Chomper that turned on biting a Hypno-shroom) is passed over, and the one under it dug up; a plant of the `plants` team it cannot dig up keeps it from the one under, as the original's Pumpkin keeps it from a Lily Pad.
 
 ### Graves, craters and backup dancers
 

@@ -112,7 +112,7 @@
 
 ### 铁铲
 
-铁铲只能铲除 `plants` 阵营的植物（`shared/content/planting.ts` 的 `canShovel`）；`zombies` 阵营的植物不会高亮，也不能被铲除，与咬咬碑不能被铲除相同。
+铁铲只能铲除 `plants` 阵营的植物（`shared/content/planting.ts` 的 `canShovel`）；`zombies` 阵营的植物不会高亮，也不能被铲除，与咬咬碑不能被铲除相同。铁铲铲这一格里最上面的 `plants` 阵营植物（`shovelTarget`）：**原版没有**两个阵营的植物，`zombies` 阵营的植物叠在 `plants` 阵营的植物上面时（例如大嘴花咬了魅惑菇倒戈，下面是我方的莲叶），跳过上面那株，铲下面那株；铲不了的 `plants` 阵营植物仍然挡着下面的，和原版南瓜罩挡着莲叶一样。
 
 ### 墓碑、弹坑与伴舞
 

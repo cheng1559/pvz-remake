@@ -8,7 +8,7 @@ import { planting } from '@/server/seeds/planting'
 import { whackAZombieRule } from '@/server/rules/whackAZombie'
 import { GRAVE, graveAt } from '@/shared/content/graves'
 import { parseGameplayDefinitions, parseGameplayLevels, type LevelDefinition, type PlantSeedDefinition } from '@/shared/content/gameplay'
-import { canShovel, cellOutOfPlay, cellPlant, holdsCell, type LevelPlantingRule, type PlantingLawn, plantingRefusal, snapshotLawn } from '@/shared/content/planting'
+import { canShovel, shovelTarget, cellOutOfPlay, cellPlant, holdsCell, type LevelPlantingRule, type PlantingLawn, plantingRefusal, snapshotLawn } from '@/shared/content/planting'
 import type { StartSessionPacket, WorldSnapshot } from '@/shared/protocol'
 import { adventureSeeds } from './adventure-seeds'
 import { runCommand } from './run-command'
@@ -45,6 +45,15 @@ test('the shovel digs up neither a grave buster nor a plant on the zombies’ si
     assert.equal(canShovel(plants, { typeId: 'pvz:sunflower' }), true)
     assert.equal(canShovel(plants, { typeId: 'pvz:sunflower', team: 'zombies' }), false)
     assert.equal(canShovel(plants, { typeId: 'pvz:gravebuster' }), false)
+    // Not in the original: a plant of the zombies' side over one of the plants' is passed over; one of the plants' side it cannot dig up is not.
+    const pad = plant('pvz:lilypad', 2, 3), ours = plant('pvz:peashooter', 2, 3), theirs = plant('pvz:chomper', 2, 3, { team: 'zombies' })
+    const dug = (...cell: object[]) => shovelTarget(plants, cell as never[], 2, 3)
+    assert.deepEqual([dug(pad, ours), dug(ours, pad), dug(pad, theirs), dug(pad), dug(theirs), dug(pad, theirs, plant('pvz:chomper', 2, 3, { team: 'zombies' }))],
+        [ours, ours, pad, pad, undefined, pad], 'the top one of the plants, under those of the zombies')
+    // Of two alike (/plant), the later lies over the other.
+    const other = plant('pvz:sunflower', 2, 3)
+    assert.deepEqual([dug(other, ours), dug(other, theirs), dug(theirs, other), dug(pad, plant('pvz:gravebuster', 2, 3)), dug(plant('pvz:sunflower', 2, 4))],
+        [ours, other, other, undefined, undefined])
 })
 
 test('graveAt finds the grave of a cell among the things of the cells, as they are given', () => {

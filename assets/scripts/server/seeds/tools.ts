@@ -2,13 +2,12 @@ import { LevelStateResource, SeedBankResource } from '../state/resources'
 import { defineResource } from '../state/World'
 import { getDebugRules } from '../debug/debugRules'
 import { EventQueueResource, emitServerEvent } from '../state/events'
-import { planting } from './planting'
 import type { CommandRejectionCode, Session } from '../session/session'
 import { getActiveTutorial } from '../tutorials'
 import { levelTools } from '@/shared/content/gameplay'
 import { clearCursor } from './cursor'
-import { canShovel } from '@/shared/content/planting'
-import { plantInPlay } from '../level/lawn'
+import { shovelTarget } from '@/shared/content/planting'
+import { lawnPlants } from '../level/lawn'
 
 /**
  * The tools the player has collected from level awards, the profile's, from the start packet (StartSessionPacket.ownedTools).
@@ -43,11 +42,8 @@ export const tools = {
         const bank = world.resources.get(SeedBankResource)
         const tool = bank.selection.mode === 'tool' ? definitions.tools[bank.selection.toolId] : undefined
         if (tool?.kind !== 'shovel') return 'unsupported-command'
-        // Board::MouseDownWithTool for a shovel, Board::ToolHitTestHelper: the cell's plant, unless the shovel cannot dig
-        // it up (canShovel).
-        const found = planting.findPlantAt(session, row, column)
-        const plant = found === undefined ? undefined : plantInPlay(world, found)!
-        const entity = plant && canShovel(definitions.plants, plant) ? found : undefined
+        // Board::MouseDownWithTool for a shovel, Board::ToolHitTestHelper: the cell's plant it digs up (shovelTarget).
+        const entity = shovelTarget(definitions.plants, lawnPlants(world), row, column)?.id
         clearCursor(world)
         if (entity !== undefined) {
             world.destroyEntity(entity)

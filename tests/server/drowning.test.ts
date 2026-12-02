@@ -37,6 +37,17 @@ const standing = (server: IntegratedGameServer) => server.snapshot().plants.map(
 
 const drowned = (server: IntegratedGameServer) => server.drainEvents().filter(event => event.type === 'plantDrowned').map(event => event.data)
 
+test("the shovel digs up a lily pad of the player's from under a plant of the zombies' side, which goes under", () => {
+    const server = pool(), pad = put(server, 'lilypad', 2, 4), chomper = put(server, 'chomper', 2, 4, 'zombies')
+    server.tick()
+    runCommand(server, { type: 'selectTool', toolId: 'pvz:shovel' })
+    server.drainEvents()
+    assert.equal(runCommand(server, { type: 'useToolAt', row: 2, column: 4 }), undefined)
+    assert.deepEqual(server.drainEvents().filter(event => event.type === 'plantShoveled').map(event => event.data.entityId), [pad])
+    server.tick()
+    assert.deepEqual([standing(server), drowned(server).map(data => data.entityId)], [[], [chomper]])
+})
+
 test('whatever takes a lily pad in water, what stood on it goes under with it the same tick, with a splash and nothing else', () => {
     const server = pool(), { world } = session(server)
     const under = put(server, 'lilypad', 2, 4)
