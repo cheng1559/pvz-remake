@@ -283,7 +283,7 @@ A level save is one game save holding the server's and the client's parts. Every
 | Game save | `app/SaveCoordinator.ts` | 2 | The profile, the level, the content set (base and Mods), the server save and the client presentation |
 | Server save | `server/session/save.ts` | 5 | The level ID and board seed, the enabled Mods, the clock, the entity allocator, the RNG, the level, economy, seed bank, tutorial, sky-sun, wave and event-queue state, achievement progress, and one array per typed list |
 | Client presentation | `client/game/ClientPresentationSnapshot.ts` | 3 | The client's last two snapshots (which have `mowers`) and the level presentation |
-| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 5 | The flow, intro, end, advice, HUD and audio state, the views' entries, the hit `flashes`, the particles and the Mods' `extensions` |
+| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 6 | The flow, intro, end, advice, HUD and audio state, the views' entries, the hit `flashes`, what is played on the board for itself (`remains`: charred zombies, splashes, puffs, flames) and when its fires were lit (`fireTick`), the particles and the Mods' `extensions` |
 
 In the server save, each list entry is the object's fields with its `id`, its `position` (none for a grid item) and its Mods' `extensions`. Ids are unique across the lists and below `allocator.nextEntity`, and `session/savedLists.ts` parses and checks each list's entries.
 
@@ -666,7 +666,7 @@ The six kinds of view keep one contract (`EntityView` in `LevelStage.ts`):
 - **Creation**: a registry creates a view by its class (`registerView`), constructs it with the context `{ node, content, the entity, stage?, draw? }`, then `initialize`s it. On the board it has a `stage`, off it none; resources, the shadow image and the current level come from the `stage`.
 - **Sync**: on the board `sync(entity, world)` runs every frame, and the view places its node itself. A new view is synced once with the snapshot of the moment as soon as it is made.
 - **Off the board**: plants, zombies, grid items and projectiles can also be drawn off the board (`client/view/offBoard.ts`). They are created by the same registries with no `stage` in the context, drawn as the context has them from `initialize` on, never synced, and `destroy`ed when done.
-- **Saves**: what must survive a save a view keeps itself through `snapshot` / `restore`: a zombie's body and mower-driver animation, the sun's and coins' spin. Save entries are told apart by kind (`zombie`, `item`). Plant and zombie hit flashes are the board's (`stage.flashes`, `EntityFlashes`), saved with the renderer's state in the level presentation save's `flashes`, not by each view.
+- **Saves**: what must survive a save a view keeps itself through `snapshot` / `restore`: a zombie's body and mower-driver animation, the sun's and coins' spin. Save entries are told apart by kind (`zombie`, `item`). Plant and zombie hit flashes are the board's (`stage.flashes`, `EntityFlashes`), saved with the renderer's state in the level presentation save's `flashes`, not by each view. So is what is played on the board for itself and is no entity's (`playRemains`, `stage.remains`, `BoardRemains`: charred zombies, splashes, puffs, flames), in its `remains`.
 - **Shadows**: a shadow node outside the view's own (projectiles, mowers, and a zombie off the board) is its `shadowNode`, which the renderer puts on the ground layer. A zombie on the board has no node for its shadow: it is one of the board's (`stage.shadows`, `BoardShadows`), which draws a whole row's in one batch; the view sets its `shadow`'s place, size, row and whether it shows. With `draw.shadow: false` neither a plant nor a zombie builds one.
 
 A plant's or zombie's presentation may leave out `view` (`plant` / `zombie` by default).
@@ -753,7 +753,7 @@ What a server event shows and sounds is in the static handlers of the views it c
 
 `LevelEntityRenderer` does four things: it tracks which entities exist, creates and destroys their views through the registries, keeps the draw order, and hands server events to the registered handlers.
 
-It is the board as the views see it (`client/level/LevelStage`): the entity layer, resources, the current level, the flashes, particles at a draw order (`particle`), a node of its own in the draw order (`addScenery`), another entity's node (`node(id)`) and view (`view(id)`, or only one of a class, `view(id, PlantView)`).
+It is the board as the views see it (`client/level/LevelStage`): the entity layer, resources, the current level, the flashes, what is played on it for itself (`remains`) and its fires (`fires`), particles at a draw order (`particle`), a node of its own in the draw order (`addScenery`), another entity's node (`node(id)`) and view (`view(id)`, or only one of a class, `view(id, PlantView)`).
 
 While `quiet` (the level's first frame, a load), views show their state without the effects of getting there, such as a rising grave's dirt.
 

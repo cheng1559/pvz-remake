@@ -127,6 +127,7 @@ test("the board makes a waiting mower's view by the mowers' registry, syncs it w
         './EntityFlashes': load('level/EntityFlashes'),
         './BoardShadows': load('level/BoardShadows'),
         './BoardFires': load('level/BoardFires'),
+        './BoardRemains': load('level/BoardRemains'),
         './LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
     })
     const made: any[] = [], synced: number[] = []

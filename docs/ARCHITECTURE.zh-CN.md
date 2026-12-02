@@ -285,7 +285,7 @@ flowchart LR
 | 游戏存档 | `app/SaveCoordinator.ts` | 2 | 玩家档案、关卡、内容组合（基础内容与模组）、服务端存档和客户端表现 |
 | 服务端存档 | `server/session/save.ts` | 5 | 关卡 ID 与场地种子、启用的模组、时钟、实体分配器、随机数，关卡、经济、种子栏、教程、天降阳光、波次和事件队列的状态，成就进度，以及每个类型化列表各一个数组 |
 | 客户端表现 | `client/game/ClientPresentationSnapshot.ts` | 3 | 客户端最近两个快照（含 `mowers`）以及关卡表现 |
-| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 5 | 流程、开场、结束、提示、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，粒子，以及模组的 `extensions` |
+| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 6 | 流程、开场、结束、提示、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，场地上独立播放的动画 `remains`（烧焦的僵尸、水花、烟、火焰）及点火的时间 `fireTick`，粒子，以及模组的 `extensions` |
 
 在服务端存档中，列表的每一项是对象的字段，加上它的 `id`、`position`（格子物品没有）以及模组的 `extensions`。id 在所有列表间唯一，且小于 `allocator.nextEntity`；`session/savedLists.ts` 解析并检查每个列表的条目。
 
@@ -668,7 +668,7 @@ flowchart LR
 - **创建**：注册表按视图的类创建视图（`registerView`），以上下文 `{ node, content, 实体, stage?, draw? }` 构造，然后调用 `initialize`。在场地上的视图有 `stage`，场地外的没有；资源、阴影图片和当前关卡都来自 `stage`。
 - **同步**：在场地上，`sync(entity, world)` 每帧执行一次，由视图自己摆放节点。新建的视图会立即用当时的快照同步一次。
 - **场地外**：植物、僵尸、格子物品和子弹也可以在场地外绘制（`client/view/offBoard.ts`）。它们由同样的注册表创建，上下文中没有 `stage`，从 `initialize` 起按上下文绘制，从不同步，用完后调用 `destroy`。
-- **存档**：需要跨存档保留的内容由视图自己通过 `snapshot` / `restore` 保存：僵尸的身体动画和推车驾驶员动画、阳光和金币的旋转。存档条目按类别区分（`zombie`、`item`）。植物和僵尸的受击闪光属于场地（`stage.flashes`，`EntityFlashes`），随渲染器的状态保存在关卡表现存档的 `flashes` 中，而不是由各视图保存。
+- **存档**：需要跨存档保留的内容由视图自己通过 `snapshot` / `restore` 保存：僵尸的身体动画和推车驾驶员动画、阳光和金币的旋转。存档条目按类别区分（`zombie`、`item`）。植物和僵尸的受击闪光属于场地（`stage.flashes`，`EntityFlashes`），随渲染器的状态保存在关卡表现存档的 `flashes` 中，而不是由各视图保存。场地上独立播放、不属于任何实体的动画（`playRemains`、`stage.remains`、`BoardRemains`：烧焦的僵尸、水花、烟、火焰）也一样，保存在其 `remains` 中。
 - **阴影**：位于视图自身节点之外的阴影节点（子弹、小推车，以及场地外的僵尸）是视图的 `shadowNode`，由渲染器放到地面层。场地上的僵尸没有阴影节点：它的阴影属于场地（`stage.shadows`，`BoardShadows`），同一行的阴影由一个批次一起绘制；视图通过 `shadow` 设置它的位置、大小、所在行以及是否显示。设置 `draw.shadow: false` 时，植物和僵尸都不创建阴影。
 
 植物或僵尸的表现定义可以省略 `view`（默认分别为 `plant` / `zombie`）。
@@ -755,7 +755,7 @@ flowchart LR
 
 `LevelEntityRenderer` 负责四件事：跟踪哪些实体存在，通过注册表创建和销毁它们的视图，维护绘制顺序，以及把服务端事件交给注册的处理函数。
 
-它就是视图眼中的场地（`client/level/LevelStage`）：实体层、资源、当前关卡、受击闪光、按绘制顺序放置的粒子（`particle`）、按绘制顺序放置的自有节点（`addScenery`）、其他实体的节点（`node(id)`）和视图（`view(id)`，或只取某个类的视图 `view(id, PlantView)`）。
+它就是视图眼中的场地（`client/level/LevelStage`）：实体层、资源、当前关卡、受击闪光、独立播放的动画（`remains`）和火焰（`fires`）、按绘制顺序放置的粒子（`particle`）、按绘制顺序放置的自有节点（`addScenery`）、其他实体的节点（`node(id)`）和视图（`view(id)`，或只取某个类的视图 `view(id, PlantView)`）。
 
 处于 `quiet` 状态时（关卡的第一帧、读档），视图直接显示状态，不播放达到该状态的过程效果，例如墓碑升起时的泥土。
 

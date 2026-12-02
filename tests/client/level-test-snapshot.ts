@@ -13,7 +13,7 @@ export function reanim(id: string) {
 export function levelPresentation(current: WorldSnapshot): LevelPresentationSnapshot {
     const complete = current.phase === 'gameplay'
     return {
-        schemaVersion: 5,
+        schemaVersion: 6,
         flow: { introCompletionSent: complete, completionStarted: current.result === 'won' },
         intro: {
             ticks: complete ? 855 : 0,
@@ -34,6 +34,8 @@ export function levelPresentation(current: WorldSnapshot): LevelPresentationSnap
         },
         entities: [],
         flashes: [],
+        remains: [],
+        fireTick: 0,
         particles: [],
         extensions: {},
     }

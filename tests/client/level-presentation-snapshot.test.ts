@@ -14,7 +14,7 @@ function reanim(id: string) {
 
 function snapshot(): any {
     return {
-        schemaVersion: 5,
+        schemaVersion: 6,
         flow: { introCompletionSent: true, completionStarted: false },
         intro: {
             ticks: 855,
@@ -38,6 +38,14 @@ function snapshot(): any {
             kind: 'item', entityId: 4, data: { animation: null },
         }],
         flashes: [{ entityId: 1, tick: 10, ticks: 25 }, { entityId: 2, tick: 12, ticks: 25, part: 'shield' }],
+        remains: [{
+            name: 'CharredZombie', x: 400, y: 230, order: 302000, entityId: 7, mirrored: true, scaleX: 1, scaleY: 1,
+            clip: 'pvz:charred', playback: reanim('pvz:zombie_charred'),
+        }, {
+            name: 'Flame', x: 10, y: 270.5, order: 402001, mirrored: false, scaleX: 0.95, scaleY: 1,
+            clip: 'pvz:fire', playback: reanim('pvz:fire'), flame: { place: '2 10', index: 0, of: 12 },
+        }],
+        fireTick: 480,
         particles: [{
             instanceId: 1,
             owner: { kind: 'entity', entityId: 99, slot: 'award-back-effects', x: 0, y: 0, z: 0 },
@@ -101,6 +109,12 @@ test('Adventure 1-1 presentation snapshot rejects malformed and cross-linked sta
     assert.throws(invalid(value => { value.flashes[1].entityId = 1; delete value.flashes[1].part }), /flash entity ID and part must be unique/)
     assert.throws(invalid(value => { value.flashes[1].part = 'body' }), /flashes\[1\]\.part must be shield or recoil/)
     assert.throws(invalid(value => { delete value.flashes }), /flashes is required/, 'the board keeps its flashes, not each view')
+    assert.throws(invalid(value => { delete value.remains }), /remains is required/)
+    assert.throws(invalid(value => { value.remains[0].scaleX = 0 }), /remains\[0\]\.scaleX/)
+    assert.throws(invalid(value => { value.remains[0].playback = null }), /reanim snapshot/)
+    assert.throws(invalid(value => { value.remains[1].flame.of = 0 }), /remains\[1\]\.flame\.of/)
+    assert.throws(invalid(value => { value.remains[1].flame.index = 12 }), /flame\.index must be below/, 'one past them would never go out')
+    assert.throws(invalid(value => { value.fireTick = -1 }), /fireTick/)
     assert.throws(invalid(value => { value.particles[1].instanceId = 1 }), /particle instance ID must be unique/)
     assert.throws(invalid(value => { value.hud.progressMeterWidth = 151 }), /progressMeterWidth/)
     assert.throws(invalid(value => { value.hud.progressMeterWidth = 1.5 }), /progressMeterWidth/)

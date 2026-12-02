@@ -10,6 +10,7 @@ import type { RenderLayer } from '@/shared/content/renderOrder'
 import type { PlantSnapshot, ServerEvent, WorldSnapshot } from '@/shared/protocol/index'
 import type { TimeBlending } from './TimeBlends'
 import type { BoardFires } from './BoardFires'
+import type { BoardRemains } from './BoardRemains'
 import type { BoardShadows } from './BoardShadows'
 import type { EntityFlashes } from './EntityFlashes'
 import type { LevelIntro } from './LevelIntro'
@@ -84,6 +85,8 @@ export interface LevelStage {
      * mowers', drawn on their own sprites (attach), which change and blend with the time of day alike.
      */
     readonly shadows: BoardShadows
+    /** What is played on the board for itself, kept across a save: a burned zombie's remains, splashes, puffs (playRemains). */
+    readonly remains: BoardRemains
     /** The board's fires: the flames of what burns (a jalapeno's row). */
     readonly fires: BoardFires
     readonly content: Content

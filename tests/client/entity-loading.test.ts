@@ -67,6 +67,7 @@ clientStubs['@/client/view/waterFoam'] = loadClientModule('view/waterFoam', {})
 clientStubs['./EntityFlashes'] = loadClientModule('level/EntityFlashes', {})
 clientStubs['./BoardShadows'] = clientStubs['@/client/level/BoardShadows'] = loadClientModule('level/BoardShadows', {})
 clientStubs['./BoardFires'] = clientStubs['@/client/level/BoardFires'] = loadClientModule('level/BoardFires', {})
+clientStubs['./BoardRemains'] = loadClientModule('level/BoardRemains', {})
 clientStubs['./LevelStage'] = clientStubs['@/client/level/LevelStage'] = loadClientModule('level/LevelStage', {})
 clientStubs['./zombieParts'] = loadClientModule('zombies/zombieParts', { '@/shared/content/teams': teamsModule })
 
@@ -412,9 +413,10 @@ for (const kind of ['plant', 'zombie'] as const) test(`${kind} factories stay hi
     await creation
     assert.equal(node.active, false, 'factory completion alone does not show it')
     assert.deepEqual(synced, [current], 'a view made is shown as its entity is now, not as it was when it was asked for')
-    await board.restore({ entities: [{ kind, entityId: 1 }], flashes: [{ entityId: 1, tick: 0, ticks: 25 }] })
+    await board.restore({ entities: [{ kind, entityId: 1 }], flashes: [{ entityId: 1, tick: 0, ticks: 25 }], remains: [], fireTick: 40 })
     assert.equal(restored, true)
     assert.equal(board.flashes.zombie(1, 5).body, 20, 'the board takes back its flashes with what its views kept')
+    assert.equal(board.fires.litTick, 40, 'and when its fires were lit')
     assert.deepEqual(synced, [current, current])
     assert.equal(node.active, true, 'paused restore must reveal entities without waiting for another tick')
     settings.perfPlantsVisible = settings.perfZombiesVisible = false
@@ -1279,55 +1281,53 @@ test('sound playback loads overridden base effects and namespaced Mod effects th
     assert.equal(await SoundSystem.load('example:late'), modEffect, 'a missing effect must not poison future loads')
 })
 
-test("Board::DoFwoosh: a row's 12 flames stand from 10 to 760 over it, and go out from the left over the last 50 of 100 ticks, one countdown for all", async () => {
-    const shown: string[] = []
-    const { BoardFires, flamesIn } = loadClientModule('level/BoardFires', {
-        '@/client/reanim/clips': { clipNamed: (clips: Record<string, string>, id: string) => clips[id], prepareClips: async () => {},
-            showClip: (player: any, clip: string, { onFinish }: { onFinish: () => void }) => { shown.push(`${player.x} ${clip}`); player.clip = clip; player.finish = onFinish } },
-        './remains': { boardPlayer: (_stage: object, name: string, x: number, y: number, order: number, entityId: undefined, look: any) => {
-            const node = { isValid: true, name, x, y, order, entityId, look, destroy() { this.isValid = false } }
-            made.push(node)
-            return { node, player: { x } }
-        } },
-    })
-    const made: any[] = []
-    const clips = { 'pvz:fire': 'burning', 'pvz:fire-done': 'done' }
-    const board = { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } }
-    const stage = { content: { definitions: { boards: { day: board } }, presentation: { clips } }, level: { board: 'day' }, gameplayTick: 500 }
+/** The board's remains of a test: each with what it has shown, and gone as it is told to. */
+function testRemains() {
+    const made: any[] = [], played = new Set<any>()
+    const play = (place: any, clip: string) => {
+        const remains = { ...place, shown: [clip], show(next: string) { this.shown.push(next) }, destroy() { played.delete(this) } }
+        made.push(remains)
+        played.add(remains)
+        return remains
+    }
+    return { made, played, play }
+}
+const dayBoard = { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } }
+
+test("Board::DoFwoosh: a row's 12 flames stand from 10 to 760 over it, and go out from the left over the last 50 of 100 ticks, one countdown for all", () => {
+    const { BoardFires, flamesIn } = loadClientModule('level/BoardFires', {})
+    const remains = testRemains(), { made, played } = remains
+    const stage = { remains, content: { definitions: { boards: { day: dayBoard } } }, level: { board: 'day' }, gameplayTick: 500 }
     const fires = new BoardFires(stage)
     fires.light([{ row: 2 }])
     assert.deepEqual([...flamesIn({ row: 2 })].map(x => Math.round(x * 100) / 100), Array.from({ length: 12 }, (_, i) => Math.round((750 * i / 11 + 10) * 100) / 100))
-    assert.deepEqual(made.map(({ y, order }) => [y, order]), Array(12).fill([270, renderOrderModule.renderOrder('particle', 2, 1)]))
-    assert.ok(made.every(({ look }) => look.scaleX >= 0.9 && look.scaleX <= 1.1 && look.scaleY === 1 && typeof look.mirrored === 'boolean'))
-    await Promise.resolve()
-    assert.deepEqual(shown.splice(0).map(line => line.split(' ')[1]), Array(12).fill('burning'))
-    const at = (tick: number) => { stage.gameplayTick = tick; fires.sync(); return shown.splice(0).map(line => line.split(' ')[1]).join() }
+    assert.deepEqual(made.map(({ name, y, order, shown }) => [name, y, order, shown]), Array(12).fill(['Flame', 270, renderOrderModule.renderOrder('particle', 2, 1), ['pvz:fire']]))
+    assert.ok(made.every(({ mirrored, scaleX, scaleY }) => scaleX >= 0.9 && scaleX <= 1.1 && scaleY === 1 && typeof mirrored === 'boolean'))
+    const out = () => made.filter(({ shown }) => shown.length === 2).length
+    let before = 0
+    const at = (tick: number) => { stage.gameplayTick = tick; fires.sync(); const now = out(), count = now - before; before = now; return count }
     // The flames left are 12 times what is left of the last 50 ticks, rounded.
-    assert.deepEqual([at(501), at(550), at(552), at(553), at(560)], ['', '', '', 'done', 'done'])
+    assert.deepEqual([at(501), at(550), at(552), at(553), at(560)], [0, 0, 0, 1, 1])
+    // One going out burns no more, whatever else does, and stays until its clip has ended.
+    assert.deepEqual([made[0].flame, made[0].shown, played.has(made[0])], [undefined, ['pvz:fire', 'pvz:fire-done'], true])
     // Another lit: those still alight wait for it, and one standing where it is lit goes at once.
     fires.light([{ row: 3 }, { row: 2, left: 720, right: 800 }])
-    assert.equal(made.length, 25)
-    await Promise.resolve()
-    shown.length = 0
-    assert.equal(at(610), '')
-    assert.equal(at(660).split(',').length, 9 + 13, 'one of the 10 left gave way')
-    assert.equal(at(700), '', 'all out')
+    assert.deepEqual([made.length, fires.litTick, played.has(made[11])], [25, 560, false])
+    assert.equal(at(610), 0)
+    assert.equal(at(660), 9 + 13, 'one of the 10 left gave way')
+    assert.equal(at(700), 0, 'all out')
     fires.light([{ row: 2 }])
     fires.light([{ row: 2 }])
-    assert.deepEqual(made.slice(25).map(({ isValid }) => isValid), [...Array(12).fill(false), ...Array(12).fill(true)], 'the same places')
+    assert.deepEqual(made.slice(25).map(each => played.has(each)), [...Array(12).fill(false), ...Array(12).fill(true)], 'the same places')
 })
 
-test("the zombies' side's flames go out from the right, a strip after another as any", async () => {
+test("the zombies' side's flames go out from the right, a strip after another as any", () => {
     const order = (team?: string) => {
-        const out: number[][] = []
-        const { BoardFires } = loadClientModule('level/BoardFires', {
-            '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: async () => {}, showClip() {} },
-            './remains': { boardPlayer: (_stage: object, _name: string, x: number, y: number) => ({ node: { isValid: true, destroy() {} }, player: { x: Math.round(x), y } }) },
-        })
-        const stage = { content: { definitions: { boards: { day: { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } } } }, presentation: {} }, level: { board: 'day' }, gameplayTick: 0 }
+        const { BoardFires } = loadClientModule('level/BoardFires', {}), remains = testRemains(), out: number[][] = []
+        const stage = { remains, content: { definitions: { boards: { day: dayBoard } } }, level: { board: 'day' }, gameplayTick: 0 }
         const fires = new BoardFires(stage)
-        fires.show = (flame: any) => { if (flame.out) out.push([flame.player.x, flame.player.y]) }
         fires.light([{ row: 0, left: 0, right: 140 }, { row: 1, left: 0, right: 140 }], team)
+        for (const flame of remains.made) flame.show = () => out.push([Math.round(flame.x), flame.y])
         for (stage.gameplayTick = 0; stage.gameplayTick <= 100; stage.gameplayTick++) fires.sync()
         return out
     }
@@ -1345,30 +1345,83 @@ test("a shorter stretch's flames stand about as close, each in the middle of wha
     assert.equal(flamesIn({ row: 0, right: 400 }).length, 6)
 })
 
-test('a flame that goes out before its pictures are in memory is shown going out, and is gone as it has', async () => {
-    const players: any[] = [], nodes: any[] = []
-    let ready = () => {}
-    const { BoardFires } = loadClientModule('level/BoardFires', {
-        '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: () => new Promise<void>(resolve => { ready = resolve }),
-            showClip: (player: any, clip: string, { onFinish }: { onFinish: () => void }) => Object.assign(player, { clip, onFinish }) },
-        './remains': { boardPlayer: () => {
-            const made = { node: { isValid: true, destroy() { this.isValid = false } }, player: {} as any }
-            nodes.push(made.node)
-            players.push(made.player)
-            return made
+/** The board's remains themselves, on nodes and players of a test: `ready` has their pictures in memory, as they are asked for. */
+function boardRemains() {
+    const nodes: any[] = [], players: any[] = [], scenery: unknown[][] = [], pending: Array<() => void> = []
+    const { BoardRemains } = loadClientModule('level/BoardRemains', {
+        '@/client/level/LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) }, './LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
+        '@/client/reanim/clips': {
+            clipNamed: (clips: Record<string, unknown>, id: string) => clips[id] ?? assert.fail(id),
+            prepareClips: () => new Promise<void>(resolve => { pending.push(resolve) }),
+            showClip: (player: any, { reanimId }: { reanimId: string }, { rateScale = 1, onFinish }: any) => Object.assign(player, { id: reanimId, rate: rateScale, time: 0, onFinish }),
+        },
+        '@/client/view/uiNode': { uiNode: ({ name, position }: any) => {
+            const node = { name, position, isValid: true, scale: [1, 1], setScale(x: number, y: number) { this.scale = [x, y] }, destroy() { this.isValid = false },
+                addComponent: () => {
+                    const player = { id: '', rate: 1, time: 0, snapshot() { return { id: this.id, rate: this.rate, time: this.time } },
+                        restore(saved: object) { Object.assign(this, saved, { onFinish: null }) }, setOnFinish(finish: unknown) { Object.assign(this, { onFinish: finish }) } }
+                    players.push(player)
+                    return player
+                } }
+            if (position) nodes.push(node)
+            return { node }
         } },
     })
-    const stage = { content: { definitions: { boards: { day: { origin: { x: 40, y: 80 }, cell: { width: 80, height: 100 } } } }, presentation: {} }, level: { board: 'day' }, gameplayTick: 0 }
-    const fires = new BoardFires(stage)
-    fires.light([{ row: 0, left: 0, right: 80 }])
-    stage.gameplayTick = 100
-    fires.sync()
-    assert.equal(players[0].clip, undefined)
-    ready()
-    await Promise.resolve()
-    assert.deepEqual([players[0].clip, nodes[0].isValid], ['pvz:fire-done', true])
+    const clips = Object.fromEntries(['pvz:charred', 'pvz:puff', 'pvz:fire', 'pvz:fire-done'].map(id => [id, { reanimId: `${id}-reanim` }]))
+    const stage = { layer: {}, content: { presentation: { clips } }, addScenery: (...args: unknown[]) => scenery.push(args) }
+    const ready = async () => {
+        for (const resolve of pending.splice(0)) resolve()
+        for (let each = 0; each < 5; each++) await Promise.resolve()
+    }
+    return { board: new BoardRemains(stage), nodes, players, scenery, ready }
+}
+
+test('one of the board\'s remains plays its clip where it was put, and is gone as it ends', async () => {
+    const { board, nodes, players, scenery, ready } = boardRemains()
+    board.play({ name: 'CharredZombie', x: 100, y: 200, order: 50, entityId: 7, mirrored: true }, 'pvz:charred', 1.2)
+    board.play({ name: 'PoolSplash', x: 10, y: 20, order: 60, entityId: 8, scaleX: 0.8 }, 'pvz:puff')
+    assert.deepEqual(nodes.map(({ name, position, scale }) => [name, { ...position }, scale]), [['CharredZombie', { x: 100, y: 200 }, [-1, 1]], ['PoolSplash', { x: 10, y: 20 }, [0.8, 0.8]]])
+    assert.deepEqual(scenery.map(([, ...rest]) => rest), [[50, 7], [60, 8]])
+    await ready()
+    assert.deepEqual(players.map(({ id, rate }) => [id, rate]), [['pvz:charred-reanim', 1.2], ['pvz:puff-reanim', 1]])
     players[0].onFinish()
-    assert.equal(nodes[0].isValid, false)
+    assert.deepEqual([nodes.map(node => node.isValid), board.played.size], [[false, true], 1])
+})
+
+test('a flame that goes out before its pictures are in memory is shown going out, and is gone as it has', async () => {
+    const { board, nodes, players, ready } = boardRemains()
+    const flame = board.play({ name: 'Flame', x: 0, y: 0, order: 1 }, 'pvz:fire')
+    flame.show('pvz:fire-done')
+    assert.equal(players[0].id, '')
+    await ready()
+    assert.deepEqual([players[0].id, nodes[0].isValid], ['pvz:fire-done-reanim', true])
+    players[0].onFinish()
+    assert.deepEqual([nodes[0].isValid, board.played.size], [false, 0])
+})
+
+test('a save keeps what is played on the board for itself, once its pictures are in memory, and it goes on from there', async () => {
+    const before = boardRemains()
+    before.board.play({ name: 'CharredZombie', x: 100, y: 200, order: 50, entityId: 7, mirrored: true }, 'pvz:charred', 1.2)
+    before.board.play({ name: 'Flame', x: 10, y: 20, order: 60, scaleX: 0.95, scaleY: 1 }, 'pvz:fire').flame = { place: '2 10', index: 3, of: 12 }
+    const going = before.board.play({ name: 'Puff', x: 0, y: 0, order: 1, entityId: 9 }, 'pvz:puff'), saving = before.board.snapshot()
+    await before.ready()
+    assert.equal((await saving).length, 3)
+    before.players[0].time = 0.5
+    going.destroy()
+    const saved = JSON.parse(JSON.stringify(await before.board.snapshot()))
+    assert.equal(saved.length, 2, 'not one that has gone')
+    assert.deepEqual(saved[1], { name: 'Flame', x: 10, y: 20, order: 60, mirrored: false, scaleX: 0.95, scaleY: 1, clip: 'pvz:fire',
+        playback: { id: 'pvz:fire-reanim', rate: 1, time: 0 }, flame: { place: '2 10', index: 3, of: 12 } })
+    const after = boardRemains()
+    after.board.play({ name: 'Puff', x: 1, y: 1, order: 1, entityId: 9 }, 'pvz:puff')
+    const restoring = after.board.restore(saved)
+    await after.ready()
+    await restoring
+    assert.deepEqual(after.nodes.map(({ name, isValid, scale }) => [name, isValid, scale]), [['Puff', false, [1, 1]], ['CharredZombie', true, [-1, 1]], ['Flame', true, [0.95, 1]]])
+    assert.deepEqual(after.players.slice(1).map(({ id, rate, time }) => [id, rate, time]), [['pvz:charred-reanim', 1.2, 0.5], ['pvz:fire-reanim', 1, 0]])
+    assert.deepEqual([...after.board.played].map(({ flame }: any) => flame && { ...flame }), [undefined, { place: '2 10', index: 3, of: 12 }])
+    after.players[1].onFinish()
+    assert.deepEqual([after.nodes[1].isValid, after.board.played.size], [false, 1], 'gone as it ends')
 })
 
 test('Plant::Animate jitters a cherry bomb and a jalapeno a tick at a time on the board, not while frozen, and in the almanac', () => {
@@ -2015,14 +2068,9 @@ test("a plant a mower takes in water goes in a zombie's puff, about its own midd
     ZombieView.puffed(stage, { eventId: 2, type: 'zombiePuffed', data: { mowerId: 9, zombieId: 3, typeId: 'pvz:normal', x: 100, y: 200, row: 2 } }, {})
     assert.deepEqual(drawn, [[100, 200, 50, 2], [100, 200, 80, 3]])
     const puffs: unknown[] = []
-    const { mowerPuff } = loadClientModule('level/remains', { ...sounds, '@/client/level/LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
-        '@/client/reanim/clips': { clipNamed: (_clips: object, id: string) => id, prepareClips: () => new Promise(() => {}) },
-        '@/client/view/uiNode': { uiNode: (options: { name: string, position?: object }) => {
-            if (options.position) puffs.push([options.name, options.position])
-            return { node: { addComponent: () => ({}) } }
-        } } })
-    mowerPuff({ content: { presentation: {} }, particle: (...cloud: unknown[]) => puffs.push(cloud), addScenery: (_node: object, order: number, id: number) => puffs.push([order, id]) }, 100, 200, 50, 2)
-    assert.deepEqual([played, puffs], [['splat'], [['pvz:mowercloud', 210, 200, 51], ['MowerPuff', { x: 100, y: 200 }], [52, 2]]])
+    const { mowerPuff } = loadClientModule('level/remains', sounds)
+    mowerPuff({ particle: (...cloud: unknown[]) => puffs.push(cloud), remains: { play: ({ ...place }: object, clip: string) => puffs.push([place, clip]) } }, 100, 200, 50, 2)
+    assert.deepEqual([played, puffs], [['splat'], [['pvz:mowercloud', 210, 200, 51], [{ name: 'MowerPuff', x: 100, y: 200, order: 52, entityId: 2 }, 'pvz:puff']]])
 })
 
 test('a splat on a shield in water goes down as far as the body is drawn; one on the body or the helm splats as on land', () => {
@@ -2199,7 +2247,7 @@ test("the board's flashes are raised by their handlers before the frame's views 
     board.sync({ ...snapshot, gameplayTick: 12 }, { added: [], removed: [] }, [
         { eventId: 1, type: 'zombieHit', data: { entityId: 1, body: true } }, { eventId: 2, type: 'zombieHit', data: { entityId: 9, body: true } }])
     assert.deepEqual(drawn.slice(-1), [25], 'a hit shows in the frame it comes in')
-    assert.deepEqual(JSON.parse(JSON.stringify(await board.snapshot())), { entities: [], flashes: [{ entityId: 1, tick: 12, ticks: 25 }] })
+    assert.deepEqual(JSON.parse(JSON.stringify(await board.snapshot())), { entities: [], flashes: [{ entityId: 1, tick: 12, ticks: 25 }], remains: [], fireTick: 0 })
 })
 
 test('the winner of a lost level takes its shadow with it into the house, and shows both, the shadow under its body', () => {

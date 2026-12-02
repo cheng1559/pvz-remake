@@ -12,6 +12,7 @@ import type { LevelParticleOwnerSnapshot, LevelPresentationSnapshot } from './Le
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { boardCell } from './LevelGeometry'
 import { BoardFires } from './BoardFires'
+import { BoardRemains } from './BoardRemains'
 import { BoardShadows } from './BoardShadows'
 import { EntityFlashes } from './EntityFlashes'
 import { canShovel, cellPlant } from '@/shared/content/planting'
@@ -35,8 +36,8 @@ const KINDS = Object.keys(LISTS) as EntityKind[]
 
 interface Entity { kind: EntityKind, typeId: string, node: Node, view?: EntityView }
 
-/** What the board keeps across a save: what each view keeps of its own, and the flashes. */
-type BoardSnapshot = Pick<LevelPresentationSnapshot, 'entities' | 'flashes'>
+/** What the board keeps across a save: what each view keeps of its own, the flashes, and what is played on it for itself. */
+type BoardSnapshot = Pick<LevelPresentationSnapshot, 'entities' | 'flashes' | 'remains' | 'fireTick'>
 
 /**
  * What is on the board, drawn by the views of its entities (plants, zombies, projectiles, mowers, the things of a cell, items):
@@ -58,6 +59,7 @@ export class LevelEntityRenderer implements LevelStage {
     private readonly creationTasks = new Map<number, Promise<void>>()
     readonly flashes = new EntityFlashes()
     readonly shadows: BoardShadows
+    readonly remains: BoardRemains
     readonly fires: BoardFires
     private pointer?: { x: number; y: number }
     private lastSnapshot?: WorldSnapshot
@@ -77,6 +79,7 @@ export class LevelEntityRenderer implements LevelStage {
         readonly graveRise: LevelStage['graveRise'],
     ) {
         this.shadows = new BoardShadows(layer)
+        this.remains = new BoardRemains(this)
         this.fires = new BoardFires(this)
     }
 
@@ -147,9 +150,10 @@ export class LevelEntityRenderer implements LevelStage {
         return entity.view?.particleAnchors?.[owner.slot] ?? entity.node
     }
 
-    /** What each view keeps of its own across a save, and the flashes of the entities on the board. */
+    /** What each view keeps of its own across a save, the flashes of the entities on the board, and the board's remains and fires. */
     async snapshot(): Promise<BoardSnapshot> {
         await Promise.all(this.creationTasks.values())
+        const remains = await this.remains.snapshot()
         const entities: BoardSnapshot['entities'] = []
         for (const [entityId, { view }] of this.entities) {
             const saved = view?.snapshot?.(entityId)
@@ -157,15 +161,17 @@ export class LevelEntityRenderer implements LevelStage {
         }
         // A flash of an entity that came and went between two frames is no entity's.
         const flashes = this.flashes.snapshot(entityId => this.entities.has(entityId))
-        return { entities, flashes }
+        return { entities, flashes, remains, fireTick: this.fires.litTick }
     }
 
-    /** The flashes and what each view kept come back, and the board is shown again quietly, as it was. */
-    async restore({ entities: snapshots, flashes }: BoardSnapshot): Promise<void> {
+    /** The flashes, the board's remains and fires and what each view kept come back, and the board is shown again quietly, as it was. */
+    async restore({ entities: snapshots, flashes, remains, fireTick }: BoardSnapshot): Promise<void> {
         this.restoring = true
         try {
             await Promise.all(this.creationTasks.values())
             this.flashes.restore(flashes)
+            this.fires.litTick = fireTick
+            await this.remains.restore(remains)
             for (const snapshot of snapshots) {
                 const entity = this.entities.get(snapshot.entityId)
                 if (entity?.kind === snapshot.kind) await entity.view?.restore?.(snapshot)
