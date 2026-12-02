@@ -111,6 +111,39 @@ test('a mushroom wakes in its own 70 ticks as the time turns to night, and falls
     assert.equal(game.drainEvents().some(event => event.type === 'plantAwoke'), false, 'falling asleep is not heard')
 })
 
+test('/nosleep keeps the level\'s mushrooms awake by day: they wake in their own ticks, and fall asleep at once as it is off; a save keeps it', () => {
+    const game = play('pvz:sandbox-day')
+    assert.ok(game.debugCommand('/plant puffshroom 3 3').ok)
+    run(game)
+    assert.equal(plant(game, 'pvz:puffshroom')!.asleep, true)
+    game.drainEvents()
+    assert.deepEqual(game.debugCommand('/nosleep'), { ok: true, message: 'nosleep: on', enabled: true,
+        advice: { key: 'DEBUG_SWITCH_ON', args: ['DEBUG_SWITCH_NOSLEEP'] } })
+    run(game)
+    assert.deepEqual([plant(game, 'pvz:puffshroom')!.asleep, plant(game, 'pvz:puffshroom')!.waking], [true, PLANT_WAKE_TICKS - 1], 'as the night wakes it')
+    run(game, PLANT_WAKE_TICKS - 1)
+    assert.deepEqual([plant(game, 'pvz:puffshroom')!.asleep, game.drainEvents().filter(event => event.type === 'plantAwoke').length], [undefined, 1])
+    // One put down now is awake from the start; a save keeps the switch.
+    assert.ok(game.debugCommand('/plant sunshroom 3 4').ok)
+    run(game)
+    const restored = new LocalIntegratedGame(definitions, levels, undefined, true)
+    restored.start({ ...options, levelId: 'pvz:sandbox-day', save: game.saveAtBoundary() })
+    run(restored)
+    assert.deepEqual(['pvz:puffshroom', 'pvz:sunshroom'].map(id => plant(restored, id)!.asleep), [undefined, undefined])
+    assert.equal((game.saveAtBoundary() as { level: { noSleep?: true } }).level.noSleep, true)
+    assert.equal(restored.debugCommand('/nosleep').enabled, false)
+    run(restored)
+    assert.deepEqual(['pvz:puffshroom', 'pvz:sunshroom'].map(id => plant(restored, id)!.asleep), [true, true], 'off, they fall asleep at once')
+    assert.equal((restored.saveAtBoundary() as { level: { noSleep?: true } }).level.noSleep, undefined)
+    // At night it changes nothing.
+    const night = play('pvz:sandbox-night')
+    assert.ok(night.debugCommand('/plant puffshroom 3 3').ok)
+    run(night)
+    assert.ok(night.debugCommand('/nosleep').ok)
+    run(night)
+    assert.deepEqual([plant(night, 'pvz:puffshroom')!.asleep, plant(night, 'pvz:puffshroom')!.waking], [undefined, undefined])
+})
+
 test('a save keeps a mushroom waking as the lawn turns to night', () => {
     const game = play('pvz:sandbox-day')
     assert.ok(game.debugCommand('/plant puffshroom 3 3').ok)

@@ -147,10 +147,10 @@ export class Plant {
         return !this.keepsAwake() && this.sleepTime(world)
     }
 
-    /** The level is at a time of day its kind sleeps at: a nocturnal plant at one that is not night. */
+    /** The level is at a time of day its kind sleeps at: a nocturnal plant at one that is not night, unless `/nosleep` keeps it awake. */
     protected sleepTime(world: World): boolean {
         const level = world.resources.get(LevelStateResource)
-        return isPlantAsleep(this.definition, level.board.times[level.time])
+        return !level.noSleep && isPlantAsleep(this.definition, level.board.times[level.time])
     }
 
     /** Its own waking starts (Plant::mWakeUpCounter): asleep meanwhile, it wakes PLANT_WAKE_TICKS on (updateWaking). */

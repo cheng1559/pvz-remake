@@ -64,12 +64,13 @@ export interface ServerSaveSnapshot extends SavedLists {
     /**
      * `iceTrap`: LevelState.iceTrap, a side the board keeps frozen; `time`: LevelState.time, when `/time` put it at
      * another than its own; `timeChange`: LevelState.timeChange, the lawn turning; `terrain`: LevelState.terrain, when
-     * `/terrain` made another of its board's.
+     * `/terrain` made another of its board's; `noSleep`: LevelState.noSleep (`/nosleep`).
      */
     level: {
         phase: 'intro' | 'gameplay', result: 'playing' | 'won' | 'lost', paused: boolean, iceTrap?: Partial<Record<Team, number>>, time?: string
         timeChange?: { from: string, to: string, ticks: number }
         terrain?: TerrainTable
+        noSleep?: true
     }
     economy: { sun: number, money: number, pendingSunSpend: number, packetUpgrades: number }
     /** Crazy Dave's seed-slot offer of a game started with one, so a restored intro can still sell it. */
@@ -113,7 +114,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
     } as DeterministicRngState
     DeterministicRng.restore(random)
 
-    const levelSource = exact(save.level, ['phase', 'result', 'paused'], 'server save.level', ['iceTrap', 'time', 'timeChange', 'terrain'])
+    const levelSource = exact(save.level, ['phase', 'result', 'paused'], 'server save.level', ['iceTrap', 'time', 'timeChange', 'terrain', 'noSleep'])
     const level = {
         phase: oneOf(levelSource.phase, ['intro', 'gameplay'] as const, 'server save.level.phase'),
         result: oneOf(levelSource.result, ['playing', 'won', 'lost'] as const, 'server save.level.result'),
@@ -122,6 +123,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
         ...(levelSource.time === undefined ? {} : { time: nonEmptyString(levelSource.time, 'server save.level.time') }),
         ...(levelSource.timeChange === undefined ? {} : { timeChange: parseTimeChange(levelSource.timeChange, 'server save.level.timeChange') }),
         ...(levelSource.terrain === undefined ? {} : { terrain: parseTerrain(levelSource.terrain, 'server save.level.terrain') }),
+        ...(levelSource.noSleep === undefined ? {} : { noSleep: trueFlag(levelSource.noSleep, 'server save.level.noSleep') }),
     }
 
     const economySource = exact(save.economy, ['sun', 'money', 'pendingSunSpend', 'packetUpgrades'], 'server save.economy', ['firstCoinDropped', 'mowerCoinTicks'])

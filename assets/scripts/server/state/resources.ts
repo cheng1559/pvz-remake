@@ -90,6 +90,8 @@ export interface LevelState {
      * TIME_CHANGE_TICKS it has turned; the level at the time it turns to from TIME_SWITCH_TICKS on. Kept by the save.
      */
     timeChange?: { from: string, to: string, ticks: number }
+    /** `/nosleep`: its nocturnal plants keep awake by day (Plant.sleepTime). Kept by the save. */
+    noSleep?: true
     phase: 'intro' | 'gameplay'
     result: 'playing' | 'won' | 'lost'
     paused: boolean

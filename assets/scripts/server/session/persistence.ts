@@ -53,6 +53,7 @@ export function saveSession(session: Session): ServerSaveSnapshot {
             ...(level.time === level.definition.time ? {} : { time: level.time }),
             ...(level.timeChange ? { timeChange: { ...level.timeChange } } : {}),
             ...(level.terrain === level.board.terrain ? {} : { terrain: level.terrain }),
+            ...(level.noSleep ? { noSleep: true } : {}),
         },
         // The upgrades owned are the profile's, which a restore takes again (EconomyState.ownedUpgrades).
         economy: asSaved({ ...world.resources.get(EconomyStateResource), ownedUpgrades: undefined }),

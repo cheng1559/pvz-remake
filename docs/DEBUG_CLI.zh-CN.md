@@ -139,6 +139,7 @@
 | `/raisezombies` | 让每座墓碑立即召唤一只僵尸，泳池里的也一起冒出 |
 | `/mower {trigger\|reset} [row] [mower_name]` | 启动或重置指定行（或所有启用行）的小推车，`reset` 可以指定类型 |
 | `/time {time_of_day}` | 把关卡切换到所在场景的另一个时段，如 `/time night` |
+| `/nosleep` | 打开或关闭本关蘑菇白天不睡 |
 
 #### `/plant`
 
@@ -187,6 +188,13 @@
 - 切换进行中再输入 `/time` 会被拒绝（"Time of day is changing"）。
 - 指定关卡当前的时段不会有变化。
 - 草坪上的东西都留在原处，具体变化见[场景](GAMEPLAY.zh-CN.md#场景)。
+
+#### `/nosleep`
+
+- 打开时，本关昼伏夜出的植物（蘑菇）白天不睡，敌我两方都一样。夜晚没有影响。
+- 白天打开时，睡着的蘑菇和切到夜晚时一样，用 70 逻辑步醒来；种下就点燃的蘑菇（冰川菇、末日菇）醒来时点燃。关闭时，醒着的蘑菇和切到白天时一样，立刻睡着。
+- 它属于本关：存档会保存，新的一关从关闭开始。
+- 选卡时白天选蘑菇的提示照旧出现。
 
 ### 种子、阳光、金币、掉落物与成就
 
@@ -413,7 +421,7 @@
 
 ## 开关与保存的设置
 
-开关类指令不带参数：每执行一次就切换一次状态，并在屏幕上提示新的状态，如"Recharge: off"。开关类指令包括各规则开关，以及 `/autopause`、`/hotkeys`、`/haptics`、`/cursor`、`/highresolution`、`/tilted`、`/fps`、`/hitboxes`、`/hp`、`/id`、`/cooldowntime`、`/mobile`、`/fullscreen`、`/resize` 和 `/perf {category}`。
+开关类指令不带参数：每执行一次就切换一次状态，并在屏幕上提示新的状态，如"Recharge: off"。开关类指令包括各规则开关，以及 `/nosleep`、`/autopause`、`/hotkeys`、`/haptics`、`/cursor`、`/highresolution`、`/tilted`、`/fps`、`/hitboxes`、`/hp`、`/id`、`/cooldowntime`、`/mobile`、`/fullscreen`、`/resize` 和 `/perf {category}`。
 
 | 设置 | 指令 | 默认值 | 保存方式 |
 | --- | --- | --- | --- |
@@ -421,6 +429,7 @@
 | 阳光消耗 | `/suncost` | 开 | 保存在本机 |
 | 植物无敌 | `/plantinvincible` | 关 | 保存在本机 |
 | 随意种植 | `/plantanywhere` | 关 | 保存在本机 |
+| 蘑菇不睡 | `/nosleep` | 关 | 随关卡存档 |
 | 全卡模式 | `/cheatseed` | 关 | 保存在本机 |
 | 收集方式 | `/collect` | `click` | 保存在本机 |
 | 帧率 | `/fps` | 关 | 保存在本机 |

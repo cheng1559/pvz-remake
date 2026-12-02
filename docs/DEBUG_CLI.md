@@ -137,6 +137,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | `/raisezombies` | Raises a zombie from every grave at once, and the pool's |
 | `/mower {trigger\|reset} [row] [mower_name]` | Sets off or resets the lawn mower of one row, or of every active row; `reset` can name its type |
 | `/time {time_of_day}` | Changes the level to another time of day of its board, such as `/time night` |
+| `/nosleep` | Turns on or off the level's mushrooms keeping awake by day |
 
 #### `/plant`
 
@@ -185,6 +186,13 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - While a change is in progress, `/time` is refused ("Time of day is changing").
 - The time the level is already at changes nothing.
 - Everything on the lawn stays where it is. See [Boards](GAMEPLAY.md#boards) for what changes.
+
+#### `/nosleep`
+
+- While it is on, the level's nocturnal plants (the mushrooms), of either side, do not sleep by day. At night it changes nothing.
+- Turned on by day, those asleep wake in their own 70 ticks, as when the time turns to night: a fuse mushroom (the Ice-shroom, the Doom-shroom) lights its fuse as it wakes. Turned off, those awake fall asleep at once, as when the time turns to day.
+- It is the level's: its save keeps it, and a new level starts with it off.
+- The seed chooser still warns of mushrooms by day.
 
 ### Seeds, sun, coins, drops and achievements
 
@@ -411,7 +419,7 @@ Hotkeys work only in a level, while no dialog covers the board. `F` works whenev
 
 ## Switches and saved settings
 
-The switches take no argument: each run turns its switch over and shows where it now stands, such as "Recharge: off". They are the rule switches, `/autopause`, `/hotkeys`, `/haptics`, `/cursor`, `/highresolution`, `/tilted`, `/fps`, `/hitboxes`, `/hp`, `/id`, `/cooldowntime`, `/mobile`, `/fullscreen`, `/resize` and `/perf {category}`.
+The switches take no argument: each run turns its switch over and shows where it now stands, such as "Recharge: off". They are the rule switches, `/nosleep`, `/autopause`, `/hotkeys`, `/haptics`, `/cursor`, `/highresolution`, `/tilted`, `/fps`, `/hitboxes`, `/hp`, `/id`, `/cooldowntime`, `/mobile`, `/fullscreen`, `/resize` and `/perf {category}`.
 
 | Setting | Command | Default | Kept |
 | --- | --- | --- | --- |
@@ -419,6 +427,7 @@ The switches take no argument: each run turns its switch over and shows where it
 | Sun cost | `/suncost` | On | On this device |
 | Invincible plants | `/plantinvincible` | Off | On this device |
 | Plant anywhere | `/plantanywhere` | Off | On this device |
+| Awake mushrooms | `/nosleep` | Off | In the level's save |
 | Cheat seeds | `/cheatseed` | Off | On this device |
 | Collection | `/collect` | `click` | On this device |
 | Frame rate | `/fps` | Off | On this device |

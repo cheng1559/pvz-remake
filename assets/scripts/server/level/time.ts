@@ -45,18 +45,26 @@ export function createTimeChangeSystem(): GameSystem {
 export function changeTime(world: World, id: string, tick: number): void {
     const level = world.resources.get(LevelStateResource), time = level.board.times[id]
     if (!time) throw new Error(`${id} is not a time of day of the level's board`)
-    const plants = [...plantsInPlay(world)], asleep = plants.map(plant => plant.asleep(world))
     const falling = levelSkySun(level.definition, level.board.times[level.time])
-    level.time = id
+    changeSleep(world, () => { level.time = id })
     const sky = world.resources.get(SkySunResource), random = world.resources.get(RandomResource)
     if (!levelSkySun(level.definition, time)) delete sky.atTick
     else if (!falling) sky.atTick = tick + random.integer(425, 700)
-    const events = world.resources.get(EventQueueResource)
+    emitServerEvent(world.resources.get(EventQueueResource), 'timeChanged', { time: id })
+}
+
+/**
+ * What a change of when plants sleep (`change`: another time of day, `/nosleep`) does to those in play: one it sends to
+ * sleep falls asleep at once (Plant.setSleeping), one it wakes wakes in its own ticks (Plant.startWaking). See changeTime.
+ */
+export function changeSleep(world: World, change: () => void): void {
+    const plants = [...plantsInPlay(world)], asleep = plants.map(plant => plant.asleep(world))
+    change()
+    const random = world.resources.get(RandomResource)
     plants.forEach((plant, index) => {
         const now = plant.asleep(world)
         if (now === asleep[index]) return
         if (now) plant.setSleeping(true, random)
         else plant.startWaking()
     })
-    emitServerEvent(events, 'timeChanged', { time: id })
 }

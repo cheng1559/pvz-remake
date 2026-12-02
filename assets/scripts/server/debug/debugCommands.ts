@@ -26,7 +26,7 @@ import { AchievementsResource, grantAchievement } from '../achievements/achievem
 import { spawnLevelAward } from '../level/levelAward'
 import { cellPosition, LEVEL_AWARD, type Terrain, zombieRowY } from '@/shared/content/gameplay'
 import { setTerrain } from '../level/terrain'
-import { startTimeChange } from '../level/time'
+import { changeSleep, startTimeChange } from '../level/time'
 
 export const executor = { execute: executeCommand }
 
@@ -197,6 +197,12 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             if (level.timeChange) return debugCondition('DEBUG_TIME_CHANGING')
             startTimeChange(level, time)
             return debugSuccess(`Time: ${time}`)
+        }
+        case 'nosleep': {
+            // The level's nocturnal plants keep awake by day (Plant.sleepTime): those it wakes or sends to sleep do so as at
+            // another time of day (changeSleep).
+            changeSleep(world, () => { if (level.noSleep) delete level.noSleep; else level.noSleep = true })
+            return debugSwitched(name, !!level.noSleep)
         }
         case 'win':
         case 'lose':
