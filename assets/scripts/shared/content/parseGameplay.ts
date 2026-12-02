@@ -199,7 +199,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
  * given. Only a plant seed has a `placement`, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
-    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'initialCooldownTicks', 'hidden', 'craterTicks'])
+    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'initialCooldownTicks', 'hidden', 'craterTicks'])
     const common = {
         position: nonNegativeInteger(source.position, `${name}.position`),
         ...(source.hidden === undefined ? {} : { hidden: trueFlag(source.hidden, `${name}.hidden`) }),
@@ -210,6 +210,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
     if (source.kind !== 'plant' && source.kind !== 'zombie' && source.kind !== 'grave' && source.kind !== 'crater') throw new Error(`${name}.kind must be plant, zombie, grave or crater`)
     if (source.kind !== 'plant' && source.placement !== undefined) throw new Error(`${name}.placement is for plant seeds`)
     if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
+    if (source.needsWater !== undefined && source.placement !== 'water') throw new Error(`${name}.needsWater is for water plant seeds`)
     if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
     switch (source.kind) {
@@ -218,6 +219,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
             return {
                 ...common, kind: 'plant', id: id(), placement: source.placement,
                 ...(source.needsSoil === undefined ? {} : { needsSoil: nonEmptyString(source.needsSoil, `${name}.needsSoil`) }),
+                ...(source.needsWater === undefined ? {} : { needsWater: nonEmptyString(source.needsWater, `${name}.needsWater`) }),
             }
         case 'zombie':
             return { ...common, kind: 'zombie', id: id() }
@@ -243,7 +245,7 @@ function modFields(value: unknown, name: string): [Record<string, unknown>, Reco
 }
 
 function parsePlant(value: unknown, name: string): PlantDefinition {
-    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'squash', 'spikes', 'torch', 'graveBuster'] as const
+    const abilities = ['shooter', 'producer', 'fuse', 'mine', 'chomper', 'squash', 'kelp', 'spikes', 'torch', 'graveBuster'] as const
     const [fields, mods] = modFields(value, name)
     const source = exact(fields, ['maxHealth', 'body'], name, ['kind', ...abilities, 'fire', 'fright', 'mindControl', 'deathExplosion', 'bowling', 'occupiesCell', 'nocturnal', 'low', 'layer', 'inedibleTicks', 'plantingOffset', 'animation', 'unchillable', 'unfreezable'])
     if (abilities.filter(key => source[key] !== undefined).length > 1) {
@@ -400,6 +402,19 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
         if (result.squash.hoverTicks >= result.squash.riseTicks) throw new Error(`${block}.hoverTicks must be less than riseTicks`)
         if (result.squash.hitTicks > result.squash.fallTicks) throw new Error(`${block}.hitTicks must not exceed fallTicks`)
     }
+    if (source.kelp) {
+        const kelp = exact(source.kelp, ['attack', 'targeting', 'ticks', 'dragTicks', 'splashTicks'], `${name}.kelp`)
+        result.kelp = {
+            attack: rect(kelp.attack, `${name}.kelp.attack`),
+            targeting: parsePlantTargeting(kelp.targeting, `${name}.kelp.targeting`),
+            ticks: positiveInteger(kelp.ticks, `${name}.kelp.ticks`),
+            dragTicks: positiveInteger(kelp.dragTicks, `${name}.kelp.dragTicks`),
+            splashTicks: positiveInteger(kelp.splashTicks, `${name}.kelp.splashTicks`),
+        }
+        for (const key of ['dragTicks', 'splashTicks'] as const) {
+            if (result.kelp[key] > result.kelp.ticks) throw new Error(`${name}.kelp.${key} must not exceed ticks`)
+        }
+    }
     if (source.spikes) {
         const spikes = exact(source.spikes, ['attack', 'damage', 'ticks', 'hitTicks'], `${name}.spikes`)
         result.spikes = {
@@ -413,7 +428,7 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     if (source.torch) result.torch = { attack: rect(exact(source.torch, ['attack'], `${name}.torch`).attack, `${name}.torch.attack`) }
     if (source.fright !== undefined) {
         // A fright is a shooter's ability, beside its shots; the other abilities are its own.
-        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.squash || result.spikes || result.torch || result.graveBuster) {
+        if (result.producer?.growth || result.fuse || result.mine || result.chomper || result.squash || result.kelp || result.spikes || result.torch || result.graveBuster) {
             throw new Error(`${name}.fright does not go with another ability`)
         }
         const fright = exact(source.fright, ['center', 'radius', 'rowRange', 'lowerTicks', 'raiseTicks'], `${name}.fright`)

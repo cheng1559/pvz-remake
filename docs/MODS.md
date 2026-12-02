@@ -303,6 +303,7 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
 | `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
 | `placement` | `plant` seeds only: `ground`, `grave` or `water`. |
+| `needsWater` | `water` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
 | `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |
@@ -325,7 +326,7 @@ The plant presentation requires `scale` and `visual`.
 
 - `visual.nameKey` (required) and `visual.tooltipKey` give the text keys of the plant's name and of its seed chooser description; the text goes in the Mod's `pvz:strings` resource. Without `tooltipKey`, the original's `<nameKey>_TOOLTIP` convention applies.
 - A seed packet draws its own plant by default. When `visual.packetPlant` gives another plant's full ID, it draws that one (a bowling nut draws the ordinary Wall-nut).
-- The place and size of the plant picture in the packet are in `packet.placement` (`{ scale, offsetX, offsetY }`, the original's `SeedPacket::DrawSeedPacket` offsets), or `seedPackets.defaultPlacement` when it is absent. `packet`'s other fields are the original's `Plant::DrawSeedType` offsets and pose.
+- The place and size of the plant picture in the packet are in `packet.placement` (`{ scale, offsetX, offsetY }`, the original's `SeedPacket::DrawSeedPacket` offsets), or `seedPackets.defaultPlacement` when it is absent. `packet`'s other fields are the original's `Plant::DrawSeedType` offsets and pose: `phase` and `layers` (`{ layer: clip }`, clips of the gameplay animation) have it in a phase or on clips of its own there, in place of all it is off the board (the Tangle Kelp's, without the water round it).
 - `packet.phase` gives the phase the plant is in in the picture (a small Sun-shroom, a lit Potato Mine). When absent, it is the same as off the board (the gameplay animation's `offBoard`).
 - The particle that follows a plant's shot is written in the plant presentation's `fireParticle: { id, x, y, delayTicks }` (the Fume-shroom's smoke).
 - `plantingEffectY` puts the dirt or splash of the plant being put down that much lower (the Lily Pad's 15, `Board::DoPlantingEffects`).
@@ -366,7 +367,7 @@ The `scaredyshroom` kind is a shooter with a `fright` ability as well (`Plant::U
 
 - When a hostile zombie's body comes within `radius` of the plant's top-left corner plus `center`, no more than `rowRange` rows away, the plant goes through four states in turn: `calm`, `lowering` (`lowerTicks`), `scared` and `raising` (a `raiseTicks` range).
 - It does not shoot outside `calm`. Once back in `calm`, it waits a whole cadence (`cadenceTicks.max`) before shooting.
-- It cannot be written together with a fuse, mine, chomper, squash, spikes, torch, grave buster or growth ability.
+- It cannot be written together with a fuse, mine, chomper, squash, kelp, spikes, torch, grave buster or growth ability.
 
 #### Fuses
 
@@ -441,6 +442,10 @@ A plant of the kind `squash` has `squash: { attack, damage, reach, targeting, lo
 - A zombie's `squash: { behind?, margin? }` is how far behind the attack rect a squash still leaps on it (the pole vaulter's and the Football Zombie's 60), and how far off it the squash crushes it still (the Football Zombie's 20).
 - The animation's `phases` may name `look-back` and `look-ahead` (it looks behind it or ahead), `crouching`, `rising`, `falling` and `landed`.
 
+#### Tangle Kelp
+
+A plant of the kind `tanglekelp` has `kelp: { attack, targeting, ticks, dragTicks, splashTicks }`: the zombie in water that its `attack` rect touches, or the hostile plant in water, `targeting.plantReach` further forward, it holds for `ticks`, drags under `dragTicks` in and splashes `splashTicks` in. At the end both are gone. What it holds them with is the presentation's clip `pvz:tanglekelp-grab`, from where the zombie stands (or the zombie's `grabbed`), or `pvz:tanglekelp-grab-plant`, from where the plant is drawn.
+
 #### Torchwood
 
 A plant of the kind `torchwood` has `torch: { attack }`, where its flame is. A projectile of its side that flies along the lawn through it becomes the projectile its definition's `lit` names (the pea's `pvz:fire_pea`, the Snow Pea's `pvz:pea`), and none without `lit` is lit.
@@ -462,6 +467,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `held: { x, y, scale? }` scales the cached picture held in hand by `scale` (1 by default), then moves it by (`x`, `y`) (the original's `Plant::DrawSeedType`; the Dancing Zombie's (6, 10)).
 - `portrait` can have a `clip`, whose first frame the almanac's small window draws (`idle` by default, drawn at the zombie's `scale`). The seed packet's `packet.clip` and the held picture are drawn at the Reanim's own size.
 - A part in `drops` can have `behind: true`, to be drawn one layer behind the zombie when it falls (the Dancing Zombie's head), and a `scale`, to enlarge it beyond the effect's and the zombie's size. A `poolEffect` is its effect in water, unless it is mowed (the heads' `pvz:zombieheadpool`). An arm that drops in water plays no effect, only its sounds.
+- `grabbed: { x, y }` is where what a plant holds it with (a Tangle Kelp's vines) lies from where the zombie stands, down positive, in place of where the clip has it (the Football Zombie's (-1, 15), the dancers' (-24, 15)).
 - `water: { foamX?, vaultTrack? }` is how a zombie without a ducky tube on is drawn in water. Once all the way in, it has the plain swimmer's foam round it (the `pvz:zombie-foam` clip), drawn whole and untinted at the water's line, `foamX` further right in its body's pixels than the plain swimmer's foam (the Pole Vaulting Zombie's 6, the Football Zombie's 21.5; 0 by default). `vaultTrack` is the track of a pole vaulter's jump its foam goes along with while it is in the water; without it, it has no foam in the air. As it eats, its line does not go up the 7 px the original's swimmers' does; its rects still lose them.
 - `clips.swimEat` is the clip a zombie eats on once all the way in water, in place of `eat` (the ducky tube swimmers' eat without legs, with the tube's in-water picture and the swim's foam). With it, the water's line does not go up the 7 px as it eats; its rects still lose them.
 - `shield.waterFoam: true` gives its shield foam of its own in water, the plain swimmer's under the shield's middle, while the shield is worn and the body has foam (its `water` foam, or its clip's `parts.pool.water`). A projectile's splat on a shield in water is drawn as far lower as the body sits in it.
@@ -800,16 +806,16 @@ const regenerating = (Base) => class extends Base {
 
 #### Plant kinds
 
-Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `spikeweed`, `torchwood`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
+Plants are divided by the gameplay definition's `kind` (`plant` by default; the base game also has `shooter`, `threepeater`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `tanglekelp`, `spikeweed`, `torchwood`, `gravebuster`, `hypnoshroom`, `wallnut`, `tallnut` and `bowlingnut`). It matches the presentation definition's `view` one to one (`Shooter` and `ShooterView`, `Chomper` and `ChomperView`, ...).
 
 - Each plant is an instance of its class, in the world's `plants` list, with an `id` and a `position`. Its fields are saved as they are: a shooter's next shot time `readyAtTick`, a Chomper's stage `phase` and so on are all fields of the class.
 - The state every plant has is `state` (`PLANT_STATES` in `shared/content/plantKinds.ts`): `idle` is on the lawn, `airborne` is in the air (a Squash in its leap: it still acts and is animated), and `mowered` has been crushed by a lawn mower and stays in the list until the crush animation finishes. A plant not in play does not count as a plant; take plants in play with `plantsInPlay(world)` / `plantInPlay(world, id)` from `server/level/lawn` (the opposite of the original's `Plant::NotOnGround`).
 - A custom class extends `Plant` from `server/plants/Plant` or one of the base game's classes, and overrides the methods it changes: `attack` (shooting), `produce` (producing), `act` (its own ability), `roll` (rolling). A shooter's `rows(world)` are the rows it looks along and shoots, its own unless overridden: each row's shot is launched with that `row`, and how it gets there is its motion's. Its `firingLayers(world)` are the layers that play their firing clips.
-- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it; when `troddenOn(world)` returns `true`, zombies walk over it, neither biting nor vaulting over it, and a hostile Chomper does not bite it; when `squished(world, remover)` returns `true`, it has done something of its own in place of being crushed by what came down on it (a Squash). `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
+- When `inedible(world)` returns `true`, zombies eating it do it no damage; when `mindControls(world)` returns `true`, zombies eating it are mind-controlled; when `blocksVault()` returns `true`, a pole vaulter jumping over it is stopped by it; when `troddenOn(world)` returns `true`, zombies walk over it, neither biting nor vaulting over it, and a hostile Chomper does not bite it; when `squished(world, remover)` returns `true`, it has done something of its own in place of being crushed by what came down on it (a Squash). `holding()` is the zombie or plant it holds, if any: a zombie bites nothing new, and mowers, Potato Mines, Chompers, Squashes and kelps leave it alone, and a plant only kelps do. `removed(world)` is called once it has been taken out of the world, whatever took it (a zombie has it too). `keptFromCold()` / `keptFromIce()` decide whether it is immune to chilling / freezing at that moment, and `sitOut()` pushes its own timers back on the ticks it is frozen.
 - Register it with `registry.plants.register(assets.id, kind, Class)`, then write `kind` in the plant definition.
 - When it is planted, `start(random, tick)` runs first (drawing the initial wait and other random values). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn` to read them back from the save.
 - What `snapshotOwn(tick?)` returns for the client appears in the snapshot's `own`, and the client view reads it with `this.own(plant, field, validate)`.
-- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `fire`, `mine`, `chomper`, `squash`, `spikes`, `torch`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
+- A class's own definition fields (`shooter`, `fright`, `producer`, `fuse`, `fire`, `mine`, `chomper`, `squash`, `kelp`, `spikes`, `torch`, `graveBuster`, `mindControl`, `bowling`) may only be written with the class that takes them. The animation's `phases`, `offBoard.phase` and `blink.phases` and the presentation definition's `packet.phase` and `shadow.phases` may only name phases its class has (`shared/content/plantKinds.ts`).
 
 #### Zombie kinds
 

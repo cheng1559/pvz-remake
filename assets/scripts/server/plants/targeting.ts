@@ -4,6 +4,8 @@ import { plantFacingRect, plantTeam, teamDirection } from '@/shared/content/team
 import { getBoardBounds, rectOverlap } from '../combat/collision'
 import { hostilePlants, topStacked, zombieRect } from '../combat/targets'
 import { isTargetableZombie } from '../zombies/damage'
+import { heldEntities } from '../level/lawn'
+import type { Zombie } from '../zombies/Zombie'
 import type { Plant } from './Plant'
 
 /** Plant::FindTargetZombie for most plants: it reaches no further for a zombie eating. */
@@ -14,8 +16,9 @@ export const PLAIN_TARGETING: PlantTargeting = { eatingExtraRange: 0 }
  * reach, the leftmost for a plant facing right, a zombie where it stands in whole pixels (zombieRect). A plant facing
  * left mirrors the attack rect, the zombie's inset on its far side. Of plants stacked on one cell it takes the top one
  * (topStacked).
- * `headless`: it takes a zombie that has lost its head too, as every plant but the potato mine, the chomper and the
- * tangle kelp does. `spares`: the hostile plants it passes over.
+ * `headless`: it takes a zombie that has lost its head too, and one a plant holds (entityHeld), as every plant but the
+ * potato mine, the chomper and the tangle kelp does. `takes`: the zombies it takes of those; `spares`: the hostile plants
+ * it passes over.
  * `biting`: a chomper biting reaches a little further for a zombie (its `eatingExtraRange`), which may walk on or stop
  * eating between the start of the bite and the bite. A plant does neither, so the bite reaches no further for one: a
  * plant dug up meanwhile makes it miss, not take the one beyond.
@@ -24,14 +27,14 @@ export function findAbilityTarget(
     world: World,
     definitions: GameplayDefinitions,
     plant: Plant,
-    { attack, targeting, headless = false, spares }: {
-        attack: { x: number, width: number }, targeting: PlantTargeting, headless?: boolean, spares?: (plant: Plant) => boolean
+    { attack, targeting, headless = false, takes, spares }: {
+        attack: { x: number, width: number }, targeting: PlantTargeting, headless?: boolean, takes?: (zombie: Zombie) => boolean, spares?: (plant: Plant) => boolean
     },
     biting = false,
 ): number | undefined {
     const plantPosition = plant.position, team = plantTeam(plant), forward = teamDirection(team) > 0
     let target: number | undefined
-    let targetX = Infinity
+    let targetX = Infinity, held: ReadonlySet<number> | undefined
     const bounds = getBoardBounds(world)
     const consider = (entity: number, rect: { x: number, width: number }, inset: number, reach: number, ahead = 0) => {
         if (rect.x > bounds.right) return
@@ -47,7 +50,8 @@ export function findAbilityTarget(
     }
     for (const zombie of world.zombies) {
         const { id: entity, position } = zombie
-        if (position.row !== plantPosition.row || !headless && !zombie.hasHead || !isTargetableZombie(zombie, team)) continue
+        if (position.row !== plantPosition.row || !isTargetableZombie(zombie, team) || takes && !takes(zombie)) continue
+        if (!headless && (!zombie.hasHead || (held ??= heldEntities(world)).has(entity))) continue
         // Plant::FindTargetZombie passes over a zombie its kind keeps from this targeting, or reaches less far for it (a
         // potato mine's, a pole vaulter).
         const key = targeting.insetKey

@@ -17,8 +17,12 @@ const random = (...values: number[]): AnimationRandom => {
 }
 const shown = (id: string, picture: 'offBoard' | 'packet' = 'offBoard') => {
     const packet = picture === 'packet' ? presentationFixture.plants[id].packet : undefined
-    return startOffBoardPlant(gameplay.plants[id].animation!, random(0), { phase: packet?.phase, at: packet?.time })
+    return startOffBoardPlant(gameplay.plants[id].animation!, random(0), { phase: packet?.phase, layers: packet?.layers, at: packet?.time })
 }
+
+test("a tangle kelp's packet pictures it without the water round it (Plant::DrawSeedType), where the almanac has it as in play", () => {
+    assert.deepEqual(['offBoard', 'packet'].map(picture => shown('pvz:tanglekelp', picture as 'packet').animations!.body.clip), ['body', 'picture'])
+})
 
 test('every almanac card and window is a plant or a zombie its view can draw off the board, on its ground', () => {
     // The plant page is the chooser's grid; the zombie windows are the `almanac` table's.

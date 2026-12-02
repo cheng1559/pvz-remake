@@ -320,6 +320,7 @@
     "nameKey": "FOOTBALL_ZOMBIE",
     "shadow": {"x": 41, "y": -92, "backwardsX": -11},
     "water": {"foamX": 21.5},
+    "grabbed": {"x": -1, "y": 15},
     "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["anim_hair"], "tongue": [], "arm": ["zombie_football_leftarm_lower", "zombie_football_leftarm_hand"], "upperArm": "zombie_football_leftarm_upper", "ground": "_ground", "helms": ["zombie_football_helmet"]},
     "damagedArmSprite": "pvz:zombie_football_leftarm_upper2",
     "clips": {
@@ -364,6 +365,7 @@
     "packet": {"x": -4.25, "y": -10, "scale": 0.375, "clip": "moonwalk"},
     "portrait": {"x": 24, "y": 14.9, "scale": 0.5, "clip": "moonwalk"},
     "held": {"x": 6, "y": 10},
+    "grabbed": {"x": -24, "y": 15},
     "nameKey": "DANCING_ZOMBIE",
     "shadow": {"x": 19, "y": -92, "backwardsX": 7},
     "turnedOffsetX": -6,
@@ -419,6 +421,7 @@
     "packet": {"x": -6, "y": -7, "scale": 0.35, "clip": "walk"},
     "portrait": {"x": 16, "y": 19.9, "scale": 0.5, "clip": "walk"},
     "nameKey": "BACKUP_DANCER",
+    "grabbed": {"x": -24, "y": 15},
     "shadow": {"x": 19, "y": -92, "backwardsX": 7},
     "turnedOffsetX": -6,
     "parts": {"head": ["anim_head1", "anim_head2"], "hair": ["Zombie_disco_chops", "Zombie_disco_chops_2", "Zombie_backup_stash"], "tongue": [], "arm": ["Zombie_disco_outerarm_lower", "Zombie_disco_outerhand"], "upperArm": "Zombie_disco_outerarm_upper", "ground": "_ground", "helms": []},

@@ -322,6 +322,18 @@
     "shadow": {"x": -3, "y": -56},
     "scale": 1
   },
+  "pvz:tanglekelp": {
+    "visual": {"nameKey": "TANGLE_KELP"},
+    "view": "tanglekelp",
+    "packet": {"placement": {"scale": 0.4, "offsetX": 8.0, "offsetY": 12.0}, "layers": {"body": "picture"}},
+    "clips": {
+      "body": {"reanimId": "pvz:tanglekelp", "x": 0, "y": -24},
+      "picture": {"reanimId": "pvz:tanglekelp_aquarium", "x": 0, "y": -24},
+      "blink": {"reanimId": "pvz:tanglekelp_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
+    },
+    "drawHeightOffset": 24,
+    "scale": 1
+  },
   "pvz:torchwood": {
     "visual": {"nameKey": "TORCHWOOD"},
     "view": "torchwood",

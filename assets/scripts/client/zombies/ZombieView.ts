@@ -22,6 +22,7 @@ import { ASSET_FPS, passedMark } from '@/shared/content/animation'
 import { zombieClip } from '@/shared/content/zombieAnimation'
 import { zombieSwims } from '@/shared/content/zombieStates'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
+import { EntityHold } from '@/client/view/EntityHold'
 import { type LayerClips, layerPlayback, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import type { ZombieFlash } from '@/client/level/EntityFlashes'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
@@ -64,6 +65,9 @@ export interface ZombieViewContext {
     draw?: ZombieDraw
 }
 
+
+/** Zombie::Draw's clip of what holds it: how far round it that reaches. */
+const HELD_REACH = 400
 
 /** Off the board a zombie is whole: it swaps in none of the sprites of a damaged one. */
 const NO_FLASH: ZombieFlash = { body: 0, shield: 0, recoil: 0 }
@@ -116,6 +120,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     private shieldFoam?: ReanimPlayer
     /** The seaweed on it, once it is drawn with it (syncSeaweed). */
     private seaweed?: ZombieSeaweed
+    /** What a plant holds it with, drawn on it, once one does (hold). */
+    private held?: EntityHold
     /** How far the game over has gone at its last syncGameOverWalk, in ticks: its blend goes on by what has gone since. */
     private gameOverTicks = 0
     /** Where its walk into the house had it on the board at the last syncGameOverWalk, which the server no longer moves. */
@@ -241,6 +247,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         this.onBoard(zombie, world)
         this.syncFoam(zombie, world.gameplayTick)
         this.syncSeaweed(zombie)
+        this.syncHeld(zombie)
     }
 
     /** The seaweed of one that came up out of water, on its body as it is drawn (ZombieSeaweed). */
@@ -249,6 +256,34 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (!places || !player) return
         this.seaweed ??= new ZombieSeaweed(places, player, this.attachments, zombie.entityId)
         this.seaweed.sync(player)
+    }
+
+    /**
+     * What a plant holds it with (`clip`, its place from where the zombie stands, unless its presentation has another:
+     * `grabbed`) is drawn on it from now on, `ticks` into it; a plant that holds it says so each frame.
+     */
+    hold(clip: ClientAnimationClip, ticks: number): void {
+        this.held ??= new EntityHold(this.root, this.attachments, clip, ticks, () => { if (this.latestZombie) this.syncHeld(this.latestZombie) })
+    }
+
+    /**
+     * What holds it goes down with its body (mBodyY), cut off at the water's line as its body is, turned round across its
+     * width on one facing right.
+     */
+    private syncHeld(zombie: ShownZombie): void {
+        if (!this.held?.ready) return
+        const { player, clip } = this.held
+        const at = this.presentation.grabbed ?? { x: clip.x ?? 0, y: -(clip.y ?? 0) }
+        const x = mirrorX(at.x, ZOMBIE_WIDTH, this.mirrored), y = -at.y - (zombie.sunk ?? 0)
+        player.node.setPosition(x, y)
+        player.node.setScale(this.mirrored ? -1 : 1, 1, 1)
+        if (zombie.sunk === undefined) {
+            player.setClip(null)
+            return
+        }
+        // Down to the water's line from where it stands (syncSink), as its body.
+        const line = zombie.sunk + this.context.content.presentation.graves.zombie.clip.bottom - swum(zombie.sunk, this.scale, false).hidden
+        player.setClip({ x: -HELD_REACH, y: -HELD_REACH, width: 2 * HELD_REACH, height: Math.max(0, HELD_REACH + line + y) })
     }
 
     /**
@@ -464,7 +499,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     /**
      * Zombie::DrawReanim for a body sitting down, coming up out of a grave or in water (zombieSink): it is drawn as far
      * down, cut off at its rect (its rise's, a grave's in water) as much higher as it is hidden. In water a
-     * tube, the hand on it and the water round it are drawn whole (ZombieParts.pool), the tube cut off once it dies.
+     * tube, the hand on it and the water round it are drawn whole (ZombieParts.pool), the tube cut off once it dies, and all
+     * of them once it is dragged under (Zombie::ReanimReenableClipping).
      */
     private syncSink(zombie: ShownZombie): void {
         // Only a sink owns this offset; a pending landing keeps its jump-origin compensation.
@@ -499,7 +535,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             y: (top + y) / this.scale,
             width: clip.width / this.scale,
             height: Math.max(0, bottom - top) / this.scale,
-            ...pool && !zombie.riseTicks ? { ignore: [...pool.unclipped.filter(track => zombie.state !== 'dying' || !pool.tube.includes(track)), ...pool.water] } : {},
+            ...pool && !zombie.riseTicks && zombie.poolHeight !== 'under' ? { ignore: [...pool.unclipped.filter(track => zombie.state !== 'dying' || !pool.tube.includes(track)), ...pool.water] } : {},
         })
     }
 

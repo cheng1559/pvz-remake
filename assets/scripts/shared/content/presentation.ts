@@ -130,13 +130,14 @@ export interface PlantPresentationDefinition {
      * SeedPacket::DrawSeedPacket's place and size of the picture in the packet (seedPackets.defaultPlacement without).
      * The rest is Plant::DrawSeedType: where the plant goes from that place and at what size (the potato mine's), how
      * far towards its clips' last frame it is posed (`time`, the sunflower's), and the phase of its kind it is
-     * pictured in, in place of all it is off the board (`phase`: the potato mine armed with its light lit, the
-     * sun-shroom small).
+     * pictured in or the clips its layers show (`layers`), in place of all it is off the board (`phase`: the potato mine
+     * armed with its light lit, the sun-shroom small; `layers`: the tangle kelp without the water round it).
      */
     readonly packet?: {
         readonly placement?: SeedPacketPlacement
         readonly x?: number; readonly y?: number; readonly scale?: number; readonly time?: number
         readonly phase?: PlantPhase
+        readonly layers?: Readonly<Record<string, string>>
     }
     /** AlmanacDialog: how far from a plant's usual place the almanac shows it, in original Y-down pixels (the grave buster's 55 down). */
     readonly almanacOffset?: readonly [number, number]
@@ -404,6 +405,11 @@ export interface ZombiePresentationDefinition {
      * jump its foam goes along with while it is in the water still or again (PoleVaulterView.foamShift).
      */
     readonly water?: { readonly foamX?: number; readonly vaultTrack?: string }
+    /**
+     * Where what a plant holds it with lies from where it stands, down positive, in place of where its clip has it
+     * (Plant::UpdateTanglekelp's aVinesPosX and aVinesPosY): for a body drawn elsewhere than the plain zombie's.
+     */
+    readonly grabbed?: { readonly x: number; readonly y: number }
     /**
      * Its zombie seed's packet (SeedPacket::DrawSeedPacket for SEED_ZOMBIE_*): where the original has the cached
      * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation whose first frame
@@ -1232,7 +1238,7 @@ function parsePlant(value: unknown, name: string): PlantPresentationDefinition {
         clips: layerClips,
         packet: (value, name) => fields<NonNullable<Plant['packet']>>(value, name, [], {
             placement, x: finite, y: finite, scale: positiveFinite, time: finite,
-            phase: nonEmptyString,
+            phase: nonEmptyString, layers: (value, name) => named(value, name, nonEmptyString),
         }),
         almanacOffset: pair,
         chewParticle: nonEmptyString,
@@ -1281,6 +1287,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         shadow: (value, name) => fields<Zombie['shadow']>(value, name, ['x', 'y'], { x: finite, y: finite, backwardsX: finite, scale: positiveFinite }),
         turnedOffsetX: finite,
         water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, vaultTrack: nonEmptyString }),
+        grabbed: (value, name) => allFields<NonNullable<Zombie['grabbed']>>(value, name, { x: finite, y: finite }),
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
             x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString,
         }),

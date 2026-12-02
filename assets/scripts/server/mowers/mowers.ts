@@ -4,6 +4,7 @@ import { LevelStateResource, RandomResource } from '../state/resources'
 import { stepLayers } from '@/shared/content/animation'
 import { MOWERED_ANIMATION, squashed } from '@/shared/content/zombieAnimation'
 import { zombieRect } from '../combat/targets'
+import { entityHeld } from '../level/lawn'
 import { mowsZombie } from '../projectiles/MowingProjectile'
 import { Mower, rollingX } from './Mower'
 
@@ -68,11 +69,11 @@ export function createMowerSystem(definitions: GameplayDefinitions): GameSystem 
             if (ready.length) for (const zombie of world.zombies) {
                 const { position } = zombie
                 const waiting = ready[position.row]
-                // Dead zombies cannot set a mower off themselves (LawnMower::Update).
+                // Dead zombies cannot set a mower off themselves, nor those a plant holds (LawnMower::Update).
                 if (waiting === undefined || !zombie.hasHead || !mowsZombie(zombie, 'plants')) continue
                 // Against Zombie::GetZombieRect, in whole pixels too.
                 const body = zombieRect(world, definitions, zombie)
-                if (Math.min(waiting.right, body.x + body.width) > Math.max(waiting.left, body.x)) {
+                if (Math.min(waiting.right, body.x + body.width) > Math.max(waiting.left, body.x) && !entityHeld(world, zombie.id)) {
                     ready[position.row] = undefined
                     waiting.mower.setOff(world, definitions, zombie)
                 }

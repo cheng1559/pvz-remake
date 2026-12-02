@@ -11,5 +11,7 @@
   "pvz:charred": {"reanimId": "pvz:zombie_charred"},
   "pvz:fire": {"reanimId": "pvz:fire", "rateScale": [0.7, 1.3], "loop": true, "fullLastFrame": true},
   "pvz:fire-done": {"reanimId": "pvz:fire_done", "fps": 15, "fullLastFrame": true},
-  "pvz:fire-burst": {"reanimId": "pvz:fire_done", "fps": 24.6}
+  "pvz:fire-burst": {"reanimId": "pvz:fire_done", "fps": 24.6},
+  "pvz:tanglekelp-grab": {"reanimId": "pvz:tanglekelp_grab", "x": -13, "y": -15, "fps": 24, "hold": true},
+  "pvz:tanglekelp-grab-plant": {"reanimId": "pvz:tanglekelp_grab", "x": -46, "y": 22, "fps": 24, "hold": true}
 }

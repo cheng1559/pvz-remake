@@ -516,12 +516,20 @@
         "anim_idle",
         "anim_idle_aquarium",
         "anim_grab"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:tanglekelp",
+        "anim_idle_aquarium": "pvz:tanglekelp_aquarium",
+        "anim_grab": "pvz:tanglekelp_grab"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:tanglekelp_blink"
+      }
     }
   },
   "jalapeno": {

@@ -10,8 +10,11 @@ export type ZombieState = 'walking' | 'eating' | 'airborne' | 'dying' | 'burned'
 
 export const ZOMBIE_STATES: readonly ZombieState[] = ['walking', 'eating', 'airborne', 'dying', 'burned', 'mowered']
 
-/** Zombie::mZombieHeight in water: going into it (HEIGHT_IN_TO_POOL) or coming out of it (HEIGHT_OUT_OF_POOL). */
-export const POOL_HEIGHTS = ['in', 'out'] as const
+/**
+ * Zombie::mZombieHeight in water: going into it (HEIGHT_IN_TO_POOL), coming out of it (HEIGHT_OUT_OF_POOL) or dragged
+ * under it (HEIGHT_DRAGGED_UNDER).
+ */
+export const POOL_HEIGHTS = ['in', 'out', 'under'] as const
 export type PoolHeight = (typeof POOL_HEIGHTS)[number]
 
 /**

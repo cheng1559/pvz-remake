@@ -222,6 +222,8 @@ export interface PlantSeedDefinition extends SeedCommon {
      * spikeweed: PLANTING_NEEDS_GROUND).
      */
     needsSoil?: string
+    /** A `water` seed's: the advice given for a cell that is not water (Board::MouseDownWithPlant's PLANTING_ONLY_IN_POOL); none without. */
+    needsWater?: string
 }
 
 /**
@@ -311,8 +313,8 @@ export interface PlantDefinition {
     [field: ModField]: JsonObject | undefined
     /**
      * Its kind, the server's class of it and the client's view of it (`plant` when omitted; PLANT_KIND_STATES): the
-     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `spikeweed`, `torchwood`,
-     * `gravebuster`, `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
+     * base's `shooter`, `scaredyshroom`, `producer`, `sunshroom`, `fuse`, `jalapeno`, `potatomine`, `chomper`, `squash`, `tanglekelp`, `spikeweed`,
+     * `torchwood`, `gravebuster`, `hypnoshroom`, `wallnut` and `bowlingnut`, or a Mod's. Its own fields (`shooter`, `producer`, `fuse`, ...) go
      * with the kind that takes them.
      */
     kind?: string
@@ -328,7 +330,7 @@ export interface PlantDefinition {
     /**
      * Kept from an ice-shroom's ice: it is only chilled, not frozen nor hurt (the cherry bomb, the ice-shroom and the
      * jalapeno, the bowled nuts, the grave buster, the lily pad, the spikeweed). Its kind keeps it so at times of its own
-     * (Plant.keptFromIce: a potato mine rising, a squash that has found something).
+     * (Plant.keptFromIce: a potato mine rising, a squash that has found something, a tangle kelp that has grabbed a zombie).
      */
     unfreezable?: true
     /** Projectile::FindCollisionTargetPlant: so low that projectiles fly over it (the puff-shroom, the potato mine). */
@@ -429,6 +431,12 @@ export interface PlantDefinition {
         attack: Rect; damage: number; reach: number; targeting: PlantTargeting
         lookTicks: number; crouchTicks: number; riseTicks: number; hoverTicks: number; fallTicks: number; hitTicks: number; restTicks: number
     }
+    /**
+     * Plant::UpdateTanglekelp: the zombie in water that its `attack` rect touches (its targeting's `plantReach` further for a
+     * hostile plant in water) it grabs, for `ticks`: `dragTicks` in it drags it under, `splashTicks` in it splashes, and at the
+     * end both are gone.
+     */
+    kelp?: { attack: Rect; targeting: PlantTargeting; ticks: number; dragTicks: number; splashTicks: number }
     /** Plant::UpdateSpikeweed: what treads on its `attack` rect sets off an attack of `ticks`, which takes `damage` off all on it `hitTicks` in. */
     spikes?: { attack: Rect; damage: number; ticks: number; hitTicks: number }
     /** Plant::UpdateTorchwood: what flies through its `attack` rect and can be lit (ProjectileDefinition.lit) is. */

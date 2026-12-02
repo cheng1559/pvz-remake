@@ -15,11 +15,16 @@ import type { Plant } from './Plant'
 /** Plant::mWidth / 2 and mHeight / 2. */
 const PLANT_MIDDLE = 40
 
-/** A plant goes under (`plantDrowned`): it is gone, neither eaten nor going off. Its ice breaks off, as off one struck down. */
-export function drownPlant(world: World, plant: Plant, remover: EntityRemover): void {
+/**
+ * A plant goes under (`plantDrowned`): it is gone, neither eaten nor going off. Its ice breaks off, as off one struck down.
+ * One `dragged` under (by a tangle kelp) says so.
+ */
+export function drownPlant(world: World, plant: Plant, remover: EntityRemover, dragged = false): void {
     breakIce(world, plant)
     const { id, typeId, position } = plant
-    emitServerEvent(world.resources.get(EventQueueResource), 'plantDrowned', { entityId: id, typeId, x: position.x, y: position.y, row: position.row })
+    emitServerEvent(world.resources.get(EventQueueResource), 'plantDrowned', {
+        entityId: id, typeId, x: position.x, y: position.y, row: position.row, ...dragged ? { dragged } : {},
+    })
     remover.destroyEntity(id)
 }
 

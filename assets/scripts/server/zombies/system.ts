@@ -16,7 +16,7 @@ import { plantRect, zombieRect } from '../combat/targets'
 import { isDeadOrDying } from '@/shared/content/zombieStates'
 import { mindControl } from './mindControl'
 import { meltIce } from '../combat/ice'
-import { plantsInPlay } from '../level/lawn'
+import { heldEntities, plantsInPlay } from '../level/lawn'
 import { liesOver, plantLayer, type PlantLayer } from '@/shared/content/planting'
 import { isWaterCell } from '@/shared/content/levelHelpers'
 import { checkForPool, updatePool } from './swim'
@@ -42,6 +42,8 @@ export class ZombieSystem implements GameSystem {
     private plantRows: PlantTarget[][] = []
     /** A row's plants that a zombie of a side bites, by the side and the row: sorted out once a run for all its zombies. */
     private hostileRows = new Map<ReturnType<typeof zombieTeam>, PlantTarget[][]>()
+    /** The zombies a plant holds, which bite nothing new (heldEntities), as the run starts. */
+    private held: ReadonlySet<number> = new Set()
     /** Both sides have zombies on the lawn this run; otherwise no zombie can bite another. */
     private bothSides = false
     /**
@@ -63,6 +65,7 @@ export class ZombieSystem implements GameSystem {
         this.events = world.resources.get(EventQueueResource)
 
         for (const plant of plantsInPlay(world)) if (plant.recentlyEatenCounter > 0) plant.recentlyEatenCounter--
+        this.held = heldEntities(world)
         this.plantRows = []
         this.hostileRows.clear()
         for (const plant of plantsInPlay(world)) {
@@ -174,10 +177,10 @@ export class ZombieSystem implements GameSystem {
         if (!zombie.act(context, (attack, rollingAttack) => findPlantTarget(world, hostilePlants, x, attack, inWater, rollingAttack))) {
             // Zombie::CheckIfPreyCaught: on every `cadenceTicks`-th tick of its age, twice as far apart while it is chilled,
             // it looks for an enemy zombie, then a plant, to bite; between, it goes on as it was. It does not look while
-            // it goes into the water or comes out of it.
+            // it goes into the water or comes out of it, nor while a plant holds it.
             const attack = zombieFacingRect(zombie.attackRect(), team)
             const cadence = definition.bite.cadenceTicks * (zombie.chilledTicks > 0 ? CHILLED_BITE_CADENCE_FACTOR : 1)
-            const looks = zombie.age % cadence === 0 && zombie.eats() && zombie.poolHeight === undefined
+            const looks = zombie.age % cadence === 0 && zombie.eats() && zombie.poolHeight === undefined && !this.held.has(entity)
             const prey = looks && this.bothSides ? findZombieTarget(world, definitions, zombie, x, attack) : undefined
             let target = looks && prey === undefined ? findPlantTarget(world, hostilePlants, x, attack, inWater)?.plant : undefined
             // Zombie::EatPlant: a plant its kind does not bite (it ends a leader's moonwalk).

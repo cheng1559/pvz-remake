@@ -441,6 +441,7 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Lily Pad | 25 | 750 | — | Water only |
 | Squash | 50 | 3000 | 2000 | Leaps on the first zombie near it: 1800 to all it lands on |
 | Threepeater | 325 | 750 | — | Peas of 20 in three rows every 136–150 ticks |
+| Tangle Kelp | 25 | 3000 | 2000 | Water only; drags the first zombie that touches it under |
 | Jalapeno | 125 | 5000 | 3500 | 100-tick fuse; burns its whole row |
 | Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
 | Torchwood | 175 | 750 | — | Peas through it become fire peas of 40; a Snow Pea's becomes a pea |
@@ -515,7 +516,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - **A frozen zombie** (`frozenTicks`, the snapshot's `frozen`) neither moves nor eats; a headless one goes on dying. Its body stands still (`zombiePace` 0) while what it carries goes on. It is drawn blue in a block of ice: `IMAGE_ICETRAP2` behind it and `IMAGE_ICETRAP` over it at (46, 92) (the presentation's `iceTrap`, `IceTrapView`).
 - **Thaw.** The ice breaks off with `PARTICLE_ICE_TRAP_RELEASE` at (75, 106) when it runs out, the zombie acting again on that tick, or when the zombie dies in it (the `iceReleased` event). A mowed or burned zombie loses it without the effect.
 - The board keeps the side frozen for 300 ticks (`LevelState.iceTrap`, `Board::mIceTrapCounter`, saved and in the snapshot), for what waits on it: a zombie at the water's edge, the pool's waves and the zombies that come up out of the pool (see [Zombies in water](#zombies-in-water)), and in the original those from the sky, not in yet.
-- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Jalapeno, the Grave Buster, the Lily Pad, the Spikeweed, a Potato Mine that is rising and a Squash that has found something are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
+- **Differs from the original:** a zombies' Ice-shroom freezes the plants' side, its plants too (see [Teams and the Hypno-shroom](TEAMS.md)). Of the plants, the Cherry Bomb, the Ice-shroom, the Doom-shroom, the bowling nuts, the Jalapeno, the Grave Buster, the Lily Pad, the Spikeweed, a Potato Mine that is rising, a Squash that has found something and a Tangle Kelp that has grabbed something are `unfreezable` and only chilled. A plant in water with no Lily Pad under it is frozen as a zombie there: for 300 ticks, and drawn without its block of ice, which breaks off all the same. One on a Lily Pad is frozen as on land.
 
 ### Doom-shroom
 
@@ -566,6 +567,19 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A pea for a row next to its own is on that row from the start and hits nothing in another. It slants there as it flies along (`MOTION_THREEPEATER`): 3 px in its first tick and 0.97 of that each tick after, 100 px in all, on the pool too, whose rows are 85 apart.
 - A blink is one head's, any of the three (`Plant::DoBlink`).
 - **Differs from the original:** a slanting pea's shadow goes from the ground of the plant's row to the ground of its own. The original puts it 80 px off, which is 17 to 20 px too high for a pea going up and as much too low for one going down.
+
+### Tangle Kelp
+
+- 25 sun, 3000-tick recharge starting at 2000, 300 health, water only. No level awards it yet. A land cell refuses it in its own words (`ADVICE_TANGLEKELP_ON_WATER`, the seed's `needsWater`).
+- Each tick it looks for a zombie on its row, in water (going in or coming out of it too), with its head, that touches its cell (80 px wide, `kelp`), and grabs the leftmost (`Plant::UpdateTanglekelp`): with `floop`, its vines on the zombie (`anim_grab`) and a splash there. 50 ticks on it drags the zombie under, 1 px a tick, with another splash. 80 ticks on it splashes itself, at 1.3 times the size, and at 100 both are gone, the zombie with its loot (`DieWithLoot`).
+- A zombie it holds swims on meanwhile, and is hit and killed as any other. It bites nothing new: one that was eating goes on chewing till it is dragged under, hurting nothing. Mowers neither are set off by it nor take it, and Potato Mines, Chompers, Squashes and other kelps leave it alone (`Zombie::IsTangleKelpTarget`, `Plant.holding`). Frozen, it does not sink, and goes all the same. Killed meanwhile, it falls, and the kelp goes on to its end.
+- However the kelp goes while it holds a zombie (dug up, blown up, shot), the zombie goes with it, with its loot (`Plant::Die`, `removed`).
+- Zombies go over it: they neither bite it nor vault over it (`Zombie::CanTargetPlant`). **Not in the original**, whose kelp is in water alone: on land (`/plant`, `/terrain`) they eat it and vault over it, and a hostile Chomper bites it, as a Spikeweed in water.
+- It is drawn 24 px low, without a shadow. Its packet, the plant in hand and its preview show it without the water round it (`anim_idle_aquarium`, `packet.layers`). **Not in the original**, whose kelp is never on land: one there (`/plant`, `/terrain`) is drawn so too. The vines go down with the zombie's body, cut off at the water's line. Dragged under, its ducky tube and the hand on it are cut off as well (`Zombie::ReanimReenableClipping`), and the foam of one without a tube is gone.
+- **Differs from the original**: a zombie dragged under that reaches the water's left end goes on down, where the original's comes up again. A Pole Vaulting Zombie it holds does not jump, as the original's Dolphin Rider Zombie does not.
+- **Not in the original**, which has no kelp on the zombies' side: one there grabs the plants' zombies. Hostile plants in water (a Lily Pad, or one planted there) it grabs too, half a cell further ahead (`targeting.plantReach`): they go on as they were, and go under where a zombie starts to (`drownPlant`), heard as a zombie it drags under is (`plant_water`), or as the kelp goes before that (see [Teams and the Hypno-shroom](TEAMS.md)). A Chomper does not bite a hostile one, as zombies do not; anything else reaches it as any plant. Holding something it is not frozen.
+- **Not in the original**, whose Football Zombies and dancers never go into water: the vines lie 12 px further right on the former and 11 px further left on the latter (`grabbed`), on their bodies.
+- The Snorkel Zombie and the Dolphin Rider Zombie, which it holds at other places, are not in yet.
 
 ### Jalapeno
 
@@ -699,6 +713,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
   - None comes up once the award has dropped, nor if the board keeps the zombies' side frozen then, and none later.
   - The original has two in its levels 3-1, 3-2, 4-1 and 4-2, not in yet.
   - **Differs from the original**, whose pool has no graves and opens none: the graves open as well.
+- A zombie a Tangle Kelp drags under sinks 1 px a tick wherever it has got to (`Zombie::DragUnder`, the `poolHeight` `under`; see [Tangle Kelp](#tangle-kelp)).
 - A Squash leaps on a zombie in water as on one on land, and goes with a splash (see [Squash](#squash)).
 
 ### Newspaper Zombie

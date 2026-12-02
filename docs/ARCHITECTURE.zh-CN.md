@@ -169,7 +169,7 @@ flowchart LR
 实体就是它在某个列表中的对象：
 
 - `createEntity` 只分配 id，id 永不复用。
-- `insert` 把对象放入列表，`destroyEntity` 将其移出。
+- `insert` 把对象放入列表，`destroyEntity` 将其移出并通知它（植物和僵尸的 `removed`）：缠绕水草由此带走它抓着的僵尸或植物（`Plant::Die`）。
 - 系统的 `commands`（一个 `CommandBuffer`）把这两种操作推迟到所在阶段结束时执行。`commands.destroyEntity` 会让实体立即从所有列表中隐藏（`markDestroy`）。
 
 ### 会话与调度
@@ -469,6 +469,7 @@ flowchart LR
 | `potatomine` | `PotatoMine` | 土豆地雷 |
 | `chomper` | `Chomper` | 大嘴花 |
 | `squash` | `Squash` | 窝瓜 |
+| `tanglekelp` | `TangleKelp` | 缠绕水草 |
 | `spikeweed` | `Spikeweed` | 地刺 |
 | `torchwood` | `Torchwood` | 火炬树桩 |
 | `gravebuster` | `GraveBuster` | 咬咬碑 |
@@ -489,6 +490,7 @@ flowchart LR
 | `mine` | 土豆地雷：1500 个逻辑步后出土，出土过程 106 步，爆炸伤害 1800，不留尸体。 |
 | `chomper` | 大嘴花：咬合 70 个逻辑步，之后消化 4000 个逻辑步。 |
 | `squash` | 窝瓜：对靠近的目标张望、蓄力，然后扑上去，落点上的各造成 1800 伤害。 |
+| `kelp` | 缠绕水草：抓住第一个碰到它的水中僵尸或敌对植物，100 个逻辑步后一起消失（`holding`、`removed`）。 |
 | `spikes` | 地刺：一次攻击 100 个逻辑步，第 25 步对踩在上面的各造成 20 伤害。 |
 | `torch` | 火炬树桩：被它的火焰点燃的子弹变成另一种子弹（`lit`）。 |
 | `graveBuster` | 咬咬碑。 |
@@ -693,6 +695,7 @@ flowchart LR
 | `TallNutView` | 裂开时掉渣的位置 |
 | `GraveBusterView` | 下沉 |
 | `SquashView` | 跳起时画在子弹层（`drawnLayer`），影子留在地面（`shadowDrop`），以及张望和落地（`looked`、`landed`） |
+| `TangleKelpView` | 缠在被抓僵尸身上的藤蔓，由那只僵尸的视图绘制（`ZombieView.hold`），缠在被抓植物身上的由 `PlantView.hold` 绘制，以及抓住和溅水（`grabbed`、`splashed`） |
 | `SpikeweedView` | 在各格画得多低，以及攻击的声音 |
 | `PotatoMineView` | 出土时的泥土与音效（其类型的 `rose` 事件） |
 | `BowlingNutView` | 向下滚动的坚果与上一行一起绘制（`drawnRow`），以及撞击（`bowled`） |

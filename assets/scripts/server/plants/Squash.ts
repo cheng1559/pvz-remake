@@ -7,6 +7,7 @@ import type { JsonObject } from '@/shared/protocol'
 import { finite, nonNegativeInteger, oneOf } from '@/shared/validate'
 import { rectOverlap } from '../combat/collision'
 import { hostilePlants, plantRect, topStacked, zombieRect } from '../combat/targets'
+import { heldEntities } from '../level/lawn'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { damageZombie, isTargetableZombie } from '../zombies/damage'
@@ -157,12 +158,13 @@ export class Squash extends Plant {
 
     /**
      * Plant::FindSquashTarget: what it went for already, while it is still in reach; or the nearest hostile zombie with its
-     * head, or hostile plant, on its row: within `reach` of its attack rect, further for a zombie eating, and behind it
+     * head that no plant holds (entityHeld), or hostile plant, on its row: within `reach` of its attack rect, further for a zombie eating, and behind it
      * no further than its type lets it (ZombieDefinition.squash). Of plants stacked on one cell it takes the top one.
      */
     private findPrey(world: World): Prey | undefined {
         const { attack, reach, targeting } = this.squash, definitions = this.definitions
         const team = plantTeam(this), forward = teamDirection(team) > 0, { row } = this.position, key = targeting.insetKey
+        const held = heldEntities(world)
         let nearest: Prey | undefined, least = Infinity
         /** Whether it can go for it and did already. */
         const consider = (prey: Prey, own: Rect, within: number, behind: number): boolean => {
@@ -176,7 +178,7 @@ export class Squash extends Plant {
         }
         const own = plantRect(definitions, this, attack)
         for (const zombie of world.zombies) {
-            if (zombie.position.row !== row || !zombie.hasHead || !isTargetableZombie(zombie, team)) continue
+            if (zombie.position.row !== row || !zombie.hasHead || !isTargetableZombie(zombie, team) || held.has(zombie.id)) continue
             if (key !== undefined && zombie.evades(key, this)) continue
             const inset = key === undefined ? 0 : zombie.targetingInset(key)
             const from = inset ? plantRect(definitions, this, { ...attack, x: attack.x + inset, width: attack.width - inset }) : own

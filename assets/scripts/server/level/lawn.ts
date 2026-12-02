@@ -18,6 +18,22 @@ export function* livePlants(world: World): Generator<Plant> {
     for (const plant of world.plants) if (plant.inPlay || plant.state === 'airborne') yield plant
 }
 
+/** Zombie::IsTangleKelpTarget of them all: the zombies and the plants a plant holds (Plant.holding, a tangle kelp's). */
+export function heldEntities(world: World): ReadonlySet<EntityId> {
+    const held = new Set<EntityId>()
+    for (const plant of plantsInPlay(world)) {
+        const entity = plant.holding()
+        if (entity !== undefined) held.add(entity)
+    }
+    return held
+}
+
+/** Zombie::IsTangleKelpTarget: a plant holds this one. */
+export function entityHeld(world: World, id: EntityId): boolean {
+    for (const plant of plantsInPlay(world)) if (plant.holding() === id) return true
+    return false
+}
+
 /** The plant of `id` while it is in play. */
 export function plantInPlay(world: World, id: EntityId): Plant | undefined {
     const plant = world.plants.get(id)

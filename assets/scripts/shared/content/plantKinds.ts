@@ -29,6 +29,11 @@ export type SquashPhase = 'waiting' | 'look-back' | 'look-ahead' | 'crouching' |
 
 export const SQUASH_PHASES: readonly SquashPhase[] = ['waiting', 'look-back', 'look-ahead', 'crouching', 'rising', 'falling', 'landed']
 
+/** The tangle kelp's grab (Plant::UpdateTanglekelp). */
+export type TangleKelpPhase = 'waiting' | 'grabbing'
+
+export const TANGLE_KELP_PHASES: readonly TangleKelpPhase[] = ['waiting', 'grabbing']
+
 /** The grave buster's meal (Plant::UpdateGraveBuster). */
 export type GraveBusterPhase = 'landing' | 'eating'
 
@@ -53,6 +58,7 @@ export const PLANT_KIND_PHASES: Readonly<Record<string, readonly string[]>> = {
     potatomine: POTATO_MINE_PHASES,
     chomper: CHOMPER_PHASES,
     squash: SQUASH_PHASES,
+    tanglekelp: TANGLE_KELP_PHASES,
     spikeweed: ['attacking'],
     torchwood: [],
     gravebuster: GRAVE_BUSTER_PHASES,

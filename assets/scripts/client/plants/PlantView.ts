@@ -13,6 +13,7 @@ import { POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { EntityAttachments } from '@/client/view/EntityAttachments'
+import { EntityHold } from '@/client/view/EntityHold'
 import { type LayerClips, LayerPlayers, type LayerShown, ownFrames, shownLayer } from '@/client/view/layerPlayback'
 import { uiNode } from '@/client/view/uiNode'
 import { type BoardDefinition, PLANT_BLINK_LAYER, type PlantAnimationDefinition, type Rect, type TerrainTable } from '@/shared/content/gameplay'
@@ -96,6 +97,8 @@ export class PlantView implements EntityView<PlantSnapshot> {
     private shadow?: { node: Node, width: number, height: number, board?: AttachedShadow }
     /** The ice it stands in while a hostile ice-shroom has it frozen, around its layers; on the board only. */
     private ice?: IceTrapView
+    /** What another plant holds it with, drawn on it, once one does (hold). */
+    private held?: EntityHold
     /** Its own particles stand still while it is frozen (syncFrozen). */
     private particlesPaused = false
     /** It was drawn waking (stretchWaking), so its layers are put back on their base once it is not. */
@@ -346,9 +349,10 @@ export class PlantView implements EntityView<PlantSnapshot> {
         this.onBoard(plant, world)
         // A plant mind-controlled draws purple, one chilled by a hostile snow pea or frozen by a hostile ice-shroom blue
         // (its slower or stopped animation is the server's). Its players are revisited every frame while tinted, since a
-        // layer may start a new clip, and once more as it thaws.
+        // layer may start a new clip, and once more as it thaws. Its layers alone: what holds it (a tangle kelp's vines)
+        // keeps its own colors, as on a zombie.
         const tint = entityTint(!!plant.mindControlled, (plant.chilledTicks ?? 0) > 0 || !!plant.frozen)
-        if (tint || this.hasTint) for (const player of node.getComponentsInChildren(ReanimPlayer)) player.setTint(tint)
+        if (tint || this.hasTint) for (const player of this.root.getComponentsInChildren(ReanimPlayer)) player.setTint(tint)
         this.hasTint = !!tint
         if (this.highlighted) this.glow()
     }
@@ -390,7 +394,17 @@ export class PlantView implements EntityView<PlantSnapshot> {
         return this.context.stage?.flashes.plant(plant.entityId, tick) ?? 0
     }
 
-    /** Plant::mHighlighted: the shovel is over it, so all of it is lit; without it, as much as its flash. */
+    /**
+     * What another plant holds it with (`clip`, its place from where a plant is drawn) is drawn on it from now on, `ticks`
+     * into it; the plant that holds it says so each frame.
+     */
+    hold(clip: ClientAnimationClip, ticks: number): void {
+        const { node } = this.context
+        this.held ??= new EntityHold(node, this.attachments, clip, ticks, () =>
+            this.held!.player.node.setPosition(clip.x ?? 0, (clip.y ?? 0) - (this.presentation.drawHeightOffset ?? 0)))
+    }
+
+    /** Plant::mHighlighted: the shovel is over it, so all of its layers are lit; without it, as much as its flash. */
     highlight(on: boolean): void {
         if (on === this.highlighted) return
         this.highlighted = on
@@ -400,7 +414,7 @@ export class PlantView implements EntityView<PlantSnapshot> {
     private glow(): void {
         const gray = Math.min(255, this.flash * 3)
         const color = this.highlighted ? new Color(255, 255, 255, 196) : new Color(gray, gray, gray)
-        for (const player of this.context.node.getComponentsInChildren(ReanimPlayer)) player.setExtraAdditiveDraw(this.highlighted || this.flash > 0, color)
+        for (const player of this.root.getComponentsInChildren(ReanimPlayer)) player.setExtraAdditiveDraw(this.highlighted || this.flash > 0, color)
     }
 
     /**
@@ -524,11 +538,16 @@ export class PlantView implements EntityView<PlantSnapshot> {
     /** Chilled by a hostile snow pea, as a zombie's first chill sounds (FOLEY_FROZEN). */
     static readonly chilled: StageEvent = () => { void SoundSystem.play(SoundEffect.Frozen, { foley: true }) }
 
-    /** It goes under water (drowning.ts), with the splash of a zombie going in, about its middle. A zombie stands 30 higher in its row. */
+    /**
+     * It goes under water (drowning.ts), with the splash of a zombie going in, about its middle; one dragged under (by a
+     * tangle kelp) is heard as a zombie dragged under is (Plant::UpdateTanglekelp's PoolSplash(false)). A zombie stands 30
+     * higher in its row.
+     */
     static readonly drowned: StageEvent = (stage, event) => {
-        const { x, y, row, entityId, typeId } = event.data
+        const { x, y, row, entityId, typeId, dragged } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number' || typeof typeId !== 'string') return
-        waterSplash(stage, POOL_SPLASH, SoundEffect.ZombieSplash, x + PLANT_WIDTH / 2, y - 30, stage.plantOrder({ typeId, row, x }) + 1, entityId)
+        const sound = dragged === true ? SoundEffect.PlantWater : SoundEffect.ZombieSplash
+        waterSplash(stage, POOL_SPLASH, sound, x + PLANT_WIDTH / 2, y - 30, stage.plantOrder({ typeId, row, x }) + 1, entityId)
     }
 
     /** Taken by a mower in water, in a zombie's puff about its own middle: a zombie's is 60 right of it, and it stands 30 higher. */

@@ -35,6 +35,9 @@ export function assertPresented(content: { definitions: Pick<GameplayDefinitions
         for (const phase of [...definition.packet?.phase ? [definition.packet.phase] : [], ...Object.keys(definition.shadow?.phases ?? {})]) {
             if (phases && !phases.includes(phase)) throw new Error(`${id} is drawn in a phase its kind does not have: ${phase}`)
         }
+        for (const [layer, clip] of Object.entries(definition.packet?.layers ?? {})) {
+            if (!plant.animation?.clips[clip] || !Object.hasOwn(plant.animation.layers, layer)) throw new Error(`${id} is pictured on a layer or clip its animation does not have: ${layer}, ${clip}`)
+        }
     }
     for (const [id, zombie] of Object.entries(definitions.zombies)) {
         const definition = presentation.zombies[id]

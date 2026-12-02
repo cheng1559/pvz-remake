@@ -46,7 +46,7 @@ export async function createOffBoardPlant(node: Node, typeId: string, options: {
     const animation = game.definitions.plants[typeId]?.animation
     if (!animation || !node.isValid) return null
     const packet = options.packet ? plantDefinition(game.presentation, typeId).packet : undefined
-    const { animations, blinkTicks, phase } = startOffBoardPlant(animation, random, { phase: packet?.phase, at: packet?.time })
+    const { animations, blinkTicks, phase } = startOffBoardPlant(animation, random, { phase: packet?.phase, layers: packet?.layers, at: packet?.time })
     // In the phase of its kind it is in there (a grown sun-shroom), as its view reads it on the board (PlantView.own).
     const plant: ShownPlant = { typeId, animations, ...(blinkTicks === undefined ? {} : { blinkTicks }), ...(phase === undefined ? {} : { own: { phase } }) }
     return game.views.plants.create({ node, content: game, plant, draw: options.draw })

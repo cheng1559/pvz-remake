@@ -52,6 +52,8 @@ export function defineResource<T>(name: string): Resource<T> {
 export interface Entity {
     id: EntityId
     extensions?: Record<string, JsonObject>
+    /** It has been taken out of its list, however (World.destroyEntity): what its kind does then (Plant::Die, Zombie::DieNoLoot). */
+    removed?(world: World): void
 }
 
 /**
@@ -309,7 +311,12 @@ export class World {
     destroyEntity(entity: EntityId): boolean {
         this.pendingDestroy.delete(entity)
         let held = false
-        for (const list of this.lists()) held = list.delete(entity) || held
+        for (const list of this.lists()) {
+            const gone = list.get(entity)
+            if (!list.delete(entity)) continue
+            held = true
+            gone?.removed?.(this)
+        }
         return held
     }
 

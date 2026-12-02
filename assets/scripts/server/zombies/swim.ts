@@ -3,6 +3,7 @@ import type { AnimationRandom } from '@/shared/content/animation'
 import { type GameplayDefinitions, overWater, type ZombieDefinition } from '@/shared/content/gameplay'
 import { SURFACING } from '@/shared/content/hitRects'
 import { zombieTeam } from '@/shared/content/teams'
+import { isDeadOrDying } from '@/shared/content/zombieStates'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { LevelStateResource } from '../state/resources'
 import { chillZombie } from './damage'
@@ -24,7 +25,8 @@ const ICE_TRAP_CHILL_TICKS = 2000
 
 /**
  * Zombie::UpdateZombiePool, as its tick's actions start: going in, it goes a pixel further down a tick to its depth,
- * where it sets off swimming (StartWalkAnim); coming out, a pixel up a tick until it is out of the water.
+ * where it sets off swimming (StartWalkAnim); coming out, a pixel up a tick until it is out of the water; dragged under, a
+ * pixel down a tick.
  */
 export function updatePool(zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
     if (zombie.poolHeight === 'out') {
@@ -38,7 +40,24 @@ export function updatePool(zombie: Zombie, definition: ZombieDefinition, random:
         delete zombie.poolHeight
         // Going in it walked, never ate (CheckIfPreyCaught waits); a kind's own move (a vault) sets it off as it ends.
         if (zombie.state === 'walking') zombie.walkAgainAtWater(random)
+    } else if (zombie.poolHeight === 'under') zombie.sunk!++
+}
+
+/**
+ * Zombie::DragUnder: it goes under, and stops eating, with a splash, wherever it has got to: out of the water by now too. One
+ * dying or burned stays as it is. Differs from the original, whose zombie comes up out of the water again if it reaches its
+ * end meanwhile (checkForPool).
+ */
+export function dragUnder(world: World, zombie: Zombie, random: AnimationRandom): void {
+    if (!isDeadOrDying(zombie)) {
+        zombie.sunk ??= 0
+        zombie.poolHeight = 'under'
+        if (zombie.state === 'eating') {
+            zombie.state = 'walking'
+            zombie.stopEating(random)
+        }
     }
+    poolSplash(world, zombie, Math.trunc(zombie.position.x), false)
 }
 
 /**

@@ -637,6 +637,11 @@ test("every zombie in water is cut at one line over the board, however high its 
         const { cut, shows } = drawn('pvz:normal', 'eating', true, zombies['pvz:normal'], height)
         assert.deepEqual([cut, shows], [swimmer - 7, 'eat'], height)
     }
+    // Dragged under (Zombie::ReanimReenableClipping), its line stays, and its tube and what is on it and round it are cut as well.
+    for (const sunk of [41, 90]) {
+        const { line, whole } = drawn('pvz:normal', 'walking', true, zombies['pvz:normal'], 'under', undefined, sunk)
+        assert.deepEqual([line, whole], [120, undefined], `${sunk} down`)
+    }
     const { swimEat: _, ...clips } = zombies['pvz:normal'].clips
     assert.equal(drawn('pvz:normal', 'eating', true, { ...zombies['pvz:normal'], clips }).cut, swimmer - 7)
     assert.equal(drawn('pvz:football', 'eating').cut, football.cut)
@@ -1763,6 +1768,20 @@ test('a grave buster in water is where a grave is drawn there, on one or not; an
     assert.deepEqual([at(SpikeweedView, 2), at(SpikeweedView, 1), at(SpikeweedView, 5), at(SpikeweedView, 5, 7)], [[0, -13.5], [0, 0], [0, -3], [0, -14]])
 })
 
+test("a plant's tint and light reach its own layers, not what holds it (a tangle kelp's vines), as on a zombie", () => {
+    const { PlantView } = loadClientModule('plants/PlantView', { cc: { Color: class {} }, '@/shared/content/levelHelpers': { cellFloat: () => 0 },
+        '@/client/level/LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) }, '@/client/view/tints': { entityTint: () => 'blue' } })
+    const touched: string[] = [], player = (name: string) => ({ setTint: () => touched.push(`${name} tint`), setExtraAdditiveDraw: () => touched.push(`${name} light`) })
+    const layer = player('layer'), vines = player('vines')
+    const node = { position: {}, setPosition() {}, setScale() {}, getComponentsInChildren: () => [layer, vines] }
+    const view = Object.assign(Object.create(PlantView.prototype), { root: { getComponentsInChildren: () => [layer] },
+        context: { node, content: { definitions: { boards: { pool: { rows: 6 } } } }, stage: { terrain: waterRows(), level: { board: 'pool' } } } })
+    for (const name of ['flashed', 'syncFrozen', 'onBoard']) view[name] = () => 0
+    view.sync({ row: 1, column: 1, x: 0, y: 0, state: 'idle', frozen: true }, { gridItems: [], gameplayTick: 0, plants: [] })
+    view.highlight(true)
+    assert.deepEqual(touched, ['layer tint', 'layer light'])
+})
+
 test('PlantDrawHeightOffset: a spikeweed lies 15 low, 12 in the bottom row, 1 in the last columns of a six-row board and not at all in water; it is heard', () => {
     const played: unknown[][] = []
     const { SpikeweedView } = loadClientModule('plants/SpikeweedView', { './PlantView': { PlantView: class {} }, '@/shared/content/gameplay': gameplayModule,
@@ -1773,6 +1792,61 @@ test('PlantDrawHeightOffset: a spikeweed lies 15 low, 12 in the bottom row, 1 in
     assert.deepEqual([low(6, 2, 4, waterRows(2, 3)), low(6, 1, 4, waterRows(2, 3))], [0, 15])
     SpikeweedView.raised({}, { type: 'spikesRaised', data: {} }, {})
     assert.deepEqual(played, [['throw']], 'at its own pitch')
+})
+
+test('a tangle kelp has its vines on the zombie it holds, whose view cuts them off at the water, and is heard and seen', () => {
+    const held: unknown[][] = [], played: unknown[][] = [], remains: unknown[][] = [], seen: unknown[][] = [], splashes: unknown[][] = []
+    class ZombieView {}
+    class PlantView { playable() { return ['pvz:tanglekelp'] } onBoard() {} own(plant: any, field: string) { return plant.own?.[field] } shown(layer: string, plant: any) { return plant.animations[layer].clip } }
+    const { TangleKelpView } = loadClientModule('plants/TangleKelpView', {
+        './PlantView': { PlantView }, '@/shared/content/teams': teamsModule, '@/shared/content/gameplay': gameplayModule,
+        '@/client/level/waterSplash': { POOL_SPLASH: 'pool', waterSplash: (_stage: unknown, ...args: unknown[]) => splashes.push(args) },
+        '@/client/zombies/ZombieView': { ZombieView }, '@/client/reanim/clips': { clipNamed: (_clips: unknown, name: string) => ({ reanimId: name }) },
+        '@/client/level/remains': { playRemains: (_stage: unknown, ...args: unknown[]) => remains.push(args) },
+        '@/client/sound/SoundSystem': { SoundSystem: { play: (...sound: unknown[]) => played.push(sound) }, SoundEffect: { Floop: 'floop', ZombieEnteringWater: 'water', PlantWater: 'plantWater' } } })
+    const stage = { view: (id: number, type: unknown) => type === ZombieView && id === 7 || type === PlantView && id === 9 ? { hold: (...args: unknown[]) => held.push(args) } : undefined, plantOrder: () => 60,
+        particle: (...args: unknown[]) => seen.push(args) }
+    const view = Object.assign(Object.create(TangleKelpView.prototype), { context: { stage, content: { presentation: { clips: {} } } } })
+    view.onBoard({ own: { phase: 'waiting' } }, {})
+    view.onBoard({ own: { phase: 'grabbing', target: 8, ticks: 1 } }, {})
+    assert.deepEqual(held, [], 'none to hold yet')
+    view.onBoard({ own: { phase: 'grabbing', target: 7, ticks: 30 } }, {})
+    view.onBoard({ own: { phase: 'grabbing', target: 9, ticks: 40 } }, {})
+    assert.deepEqual(JSON.parse(JSON.stringify(held)), [[{ reanimId: 'pvz:tanglekelp-grab' }, 30], [{ reanimId: 'pvz:tanglekelp-grab-plant' }, 40]])
+    assert.deepEqual([...view.playable()], ['pvz:tanglekelp', 'pvz:tanglekelp-grab', 'pvz:tanglekelp-grab-plant', 'pvz:splash'])
+    // On land it is without the water round it, as its packet; in water, and off the board, as it is.
+    const posed = (row: number, onBoard = true) => {
+        view.context.stage = onBoard ? { ...stage, terrain: waterRows(2) } : undefined
+        return ['body', 'blink'].map(layer => view.shown(layer, { row, column: 4, animations: { body: { clip: 'body' }, blink: { clip: 'blink' } } }))
+    }
+    assert.deepEqual([posed(1), posed(2), posed(1, false)], [['picture', 'blink'], ['body', 'blink'], ['body', 'blink']])
+    view.context.stage = stage
+    TangleKelpView.grabbed(stage, { data: { entityId: 3, zombieId: 7 } }, {})
+    assert.deepEqual(splashes, [], 'a zombie splashes itself')
+    TangleKelpView.splashed(stage, { data: { entityId: 3, typeId: 'pvz:tanglekelp', x: 360, y: 250, row: 2 } }, {})
+    const order = renderOrderModule.renderOrder('particle', 2)
+    assert.deepEqual(JSON.parse(JSON.stringify([played, remains, seen])), [[['floop', { foley: true }], ['water', { foley: true }]],
+        [['KelpSplash', 'pvz:splash', 337, 257, order, 3, { scaleX: 1.3, scaleY: 1.3 }]], [['pvz:plantingpool', 391, 314, order]]])
+
+    TangleKelpView.grabbed(stage, { data: { entityId: 3, plantId: 9, plantTypeId: 'pvz:lilypad', x: 440, y: 250, row: 2 } }, {})
+    assert.deepEqual(JSON.parse(JSON.stringify(splashes)), [['pool', 'plantWater', 480, 220, 61, 9]])
+
+    // Zombie::Draw: they go down with its body, cut off 120 below where it stands; turned round across its width on one facing right.
+    const shared = { '@/shared/content/hitRects': hitRectsModule, '@/shared/content/teams': teamsModule, '@/shared/content/zombieStates': zombieStatesModule }
+    const { ZombieView: RealView } = loadClientModule('zombies/ZombieView', { ...shared, './zombieParts': loadClientModule('zombies/zombieParts', shared) })
+    const graves = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/graves.json', 'utf8'))
+    const vines = (sunk: number | undefined, mirrored = false, presentation: object = {}) => {
+        let cut: { y: number, height: number } | null | undefined, scale: number | undefined
+        const node = { isValid: true, position: { x: 0, y: 0 }, setPosition(x: number, y: number) { this.position = { x, y } }, setScale(x: number) { scale = x } }
+        const zombie = Object.assign(Object.create(RealView.prototype), { scale: 1, mirrored, presentation, context: { content: { presentation: { graves } } },
+            held: { ready: true, clip: { x: -13, y: -15 }, player: { node, setClip: (value: typeof cut) => { cut = value } } } })
+        zombie.syncHeld({ sunk })
+        return [node.position.x, node.position.y, scale, cut ? cut.y + cut.height - node.position.y : cut]
+    }
+    assert.deepEqual([vines(40), vines(90), vines(40, true), vines(undefined)], [[-13, -55, 1, 120], [-13, -105, 1, 120], [133, -55, -1, 120], [-13, -15, 1, null]])
+    // One whose body is drawn elsewhere has them where its presentation says, cut off at the same line.
+    const grabbed = { x: 6, y: -1 }
+    assert.deepEqual([vines(40, false, { grabbed }), vines(40, true, { grabbed })], [[6, -39, 1, 120], [114, -39, -1, 120]])
 })
 
 test('a squash in its leap is drawn among the projectiles, its shadow on the ground, and is heard and seen landing', () => {
@@ -1902,6 +1976,9 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     drawn.length = 0
     PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 2, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2 } }, {})
     assert.deepEqual([played.pop(), ...drawn], ['splash', [160, 320], [123, 278, 0.8, 0.8]])
+    // One a tangle kelp drags under is heard as a zombie it drags.
+    PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 3, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2, dragged: true } }, {})
+    assert.equal(played.pop(), 'water')
     // Out of a grave in water: the splash of one coming out of the pool, and no rumble or dirt.
     drawn.length = 0
     ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
@@ -2059,7 +2136,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
@@ -2248,7 +2325,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
     const statics = new Proxy({}, { get: () => () => {} })
     const views = Object.fromEntries([['plants/PlantView', 'PlantView'], ['plants/ShooterView', 'ShooterView'], ['plants/ProducerView', 'ProducerView'],
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
-        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
+        ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))

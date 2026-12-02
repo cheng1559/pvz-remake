@@ -58,7 +58,7 @@ export type SavedPlant = PlantFields & { readonly [own: string]: unknown }
  * A type's own definition fields, each taken by the kinds that say so (`config`): a shooter's `shooter`, ..., and a Mod
  * kind's, named by a qualified ID of its namespace (ModField).
  */
-export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'fire' | 'mine' | 'chomper' | 'squash' | 'spikes' | 'torch' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
+export type PlantConfig = 'shooter' | 'fright' | 'producer' | 'fuse' | 'fire' | 'mine' | 'chomper' | 'squash' | 'kelp' | 'spikes' | 'torch' | 'graveBuster' | 'mindControl' | 'bowling' | ModField
 
 /** Each plant's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Plant, { definition: PlantDefinition, definitions: GameplayDefinitions }>()
@@ -249,6 +249,18 @@ export class Plant {
     squished(_world: World, _remover: EntityRemover): boolean {
         return false
     }
+
+    /**
+     * Zombie::IsTangleKelpTarget: the zombie, or plant, it holds, if any (a tangle kelp's). A zombie bites nothing new, and
+     * mowers, potato mines, chompers, squashes and the others of its kind leave it alone; a plant only those of its kind do
+     * (lawn.entityHeld).
+     */
+    holding(): EntityId | undefined {
+        return undefined
+    }
+
+    /** Plant::Die: it has been taken out of the world, however: what goes with it (what a tangle kelp holds). */
+    removed(_world: World): void {}
 
     /** It mind-controls what eats it now (the hypno-shroom awake): its eater comes over to its side (mindControl). */
     mindControls(_world: World): boolean {

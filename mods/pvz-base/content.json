@@ -50578,7 +50578,11 @@
       "pvz:squash_lookright": "assets/reanim/squash_lookright.json",
       "pvz:squash_jumpup": "assets/reanim/squash_jumpup.json",
       "pvz:squash_jumpdown": "assets/reanim/squash_jumpdown.json",
-      "pvz:squash_blink": "assets/reanim/squash_blink.json"
+      "pvz:squash_blink": "assets/reanim/squash_blink.json",
+      "pvz:tanglekelp": "assets/reanim/tanglekelp.json",
+      "pvz:tanglekelp_aquarium": "assets/reanim/tanglekelp_aquarium.json",
+      "pvz:tanglekelp_grab": "assets/reanim/tanglekelp_grab.json",
+      "pvz:tanglekelp_blink": "assets/reanim/tanglekelp_blink.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

@@ -305,6 +305,7 @@ my-mod/
 | `sunCost`、`cooldownTicks` | 阳光花费与冷却。`initialCooldownTicks` 可选。 |
 | `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
 | `placement` | 仅 `plant` 种子：`ground`、`grave` 或 `water`。 |
+| `needsWater` | 仅 `water` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
 | `craterTicks` | 仅 `crater` 种子：其弹坑持续的时间。 |
@@ -327,7 +328,7 @@ my-mod/
 
 - `visual.nameKey`（必需）和 `visual.tooltipKey` 分别给出植物名称和选卡界面说明的文本键；文本写在模组的 `pvz:strings` 资源中。没有 `tooltipKey` 时，沿用原版的 `<nameKey>_TOOLTIP` 约定。
 - 种子包默认绘制自身的植物。`visual.packetPlant` 给出另一植物的完整 ID 时，改为绘制那个植物（保龄球坚果绘制普通坚果）。
-- 植物图像在种子包中的位置和大小写在 `packet.placement`（`{ scale, offsetX, offsetY }`，即原版 `SeedPacket::DrawSeedPacket` 的偏移）中，缺省时使用 `seedPackets.defaultPlacement`。`packet` 的其他字段是原版 `Plant::DrawSeedType` 的偏移和姿势。
+- 植物图像在种子包中的位置和大小写在 `packet.placement`（`{ scale, offsetX, offsetY }`，即原版 `SeedPacket::DrawSeedPacket` 的偏移）中，缺省时使用 `seedPackets.defaultPlacement`。`packet` 的其他字段是原版 `Plant::DrawSeedType` 的偏移和姿势：`phase` 和 `layers`（`{ 图层: 片段 }`，玩法动画中的片段）让它在图像中处于某个阶段或播放另外的片段，代替它离开草坪时的样子（缠绕水草的不带水线）。
 - `packet.phase` 指定图像中植物所处的阶段（小的阳光菇、已亮灯的土豆地雷）。缺省时与场外一致（玩法动画的 `offBoard`）。
 - 植物射击时伴随的粒子写在植物表现的 `fireParticle: { id, x, y, delayTicks }` 中（大喷菇的烟雾）。
 - `plantingEffectY` 让种下这株植物时的泥土或水花往下移这么多（莲叶为 15，`Board::DoPlantingEffects`）。
@@ -368,7 +369,7 @@ my-mod/
 
 - 当敌对僵尸的身体进入以植物左上角加 `center` 为中心、半径 `radius` 的范围，且相距不超过 `rowRange` 行时，植物依次经历四个状态：`calm`、`lowering`（`lowerTicks`）、`scared` 和 `raising`（`raiseTicks` 区间）。
 - 不在 `calm` 状态时不射击。回到 `calm` 后，要等待一个完整间隔（`cadenceTicks.max`）才会射击。
-- 不能与引信、地雷、大嘴花、窝瓜、地刺、火炬、咬咬碑或生长能力同时编写。
+- 不能与引信、地雷、大嘴花、窝瓜、缠绕水草、地刺、火炬、咬咬碑或生长能力同时编写。
 
 #### 引信
 
@@ -443,6 +444,10 @@ my-mod/
 - 僵尸的 `squash: { behind?, margin? }`：在攻击框后面多远以内窝瓜仍会扑向它（撑杆僵尸和橄榄球僵尸为 60），以及离攻击框多远以内仍会被压到（橄榄球僵尸为 20）。
 - 动画的 `phases` 可以写 `look-back` 和 `look-ahead`（向后、向前张望）、`crouching`、`rising`、`falling` 和 `landed`。
 
+#### 缠绕水草
+
+`tanglekelp` 类型的植物有 `kelp: { attack, targeting, ticks, dragTicks, splashTicks }`：抓住碰到 `attack` 框的水中僵尸，或向前延伸 `targeting.plantReach` 后碰到的水中敌对植物，持续 `ticks`，第 `dragTicks` 步拖下水，第 `splashTicks` 步溅水花，结束时两者一起消失。藤蔓是表现的片段：缠僵尸的为 `pvz:tanglekelp-grab`，位置从僵尸站立处算起（僵尸写了 `grabbed` 时用它）；缠植物的为 `pvz:tanglekelp-grab-plant`，位置从植物绘制处算起。
+
 #### 火炬树桩
 
 `torchwood` 类型的植物有 `torch: { attack }`，即火焰的位置。己方沿草坪飞行的子弹穿过它时，变成其定义中 `lit` 写的子弹（豌豆为 `pvz:fire_pea`，寒冰豌豆为 `pvz:pea`）；没有 `lit` 的不会被点燃。
@@ -464,6 +469,7 @@ my-mod/
 - `held: { x, y, scale? }` 先按 `scale`（默认 1）缩放手持时的缓存图像，再平移 (`x`, `y`)（原版 `Plant::DrawSeedType`；舞者僵尸的 (6, 10)）。
 - `portrait` 可以有 `clip`，图鉴小窗绘制它的第一帧（默认 `idle`，按僵尸的 `scale` 绘制）。种子包的 `packet.clip` 和手持图像按 Reanim 自身尺寸绘制。
 - `drops` 中的部件可以有 `behind: true`，在掉落时绘制在僵尸后面一层（舞者僵尸的头）；也可以有 `scale`，在特效和僵尸尺寸之外进一步放大。`poolEffect` 是它在水里掉落时的特效，被小推车碾过时除外（头的 `pvz:zombieheadpool`）。在水里掉落的手臂不播放特效，只有音效。
+- `grabbed: { x, y }` 是植物抓住它的东西（缠绕水草的藤蔓）从僵尸站立处算起的位置，向下为正，代替片段自己的位置（橄榄球僵尸为 (-1, 15)，舞王僵尸和伴舞僵尸为 (-24, 15)）。
 - `water: { foamX?, vaultTrack? }` 决定没戴游泳圈的僵尸在水里怎么画。它沉到底后身上有普通僵尸的水沫（`pvz:zombie-foam` 片段），贴着水面线，不受裁剪、不染色；`foamX` 是它在身体坐标里比普通僵尸的水沫再往右多少（撑杆僵尸 6，橄榄球僵尸 21.5；默认 0）。`vaultTrack` 是撑杆僵尸跳跃动画里的一条轨道，它在水里时水沫跟着这条轨道走；不写时它在空中没有水沫。它啃食时水面线不像原版游泳的僵尸那样上移 7 像素，碰撞框仍然少这 7 像素。
 - `clips.swimEat` 是僵尸沉到底后在水里啃食时用的片段，代替 `eat`（戴游泳圈的僵尸：啃食动作去掉腿，游泳圈换成水中的图片，再加上游泳时的水花）。有它时，啃食时水面线不上移 7 像素，碰撞框仍然少这 7 像素。
 - `shield.waterFoam: true` 让盾牌在水里有自己的水沫：普通僵尸的水沫，画在盾牌中间的下方，只在盾牌还在、身体也有水沫时出现（身体的 `water` 水沫，或片段里 `parts.pool.water` 的水花）。子弹打中水里的盾牌时，命中效果按身体在水里下沉的深度往下画。
@@ -802,16 +808,16 @@ const regenerating = (Base) => class extends Base {
 
 #### 植物类型
 
-植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`squash`、`spikeweed`、`torchwood`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
+植物按玩法定义的 `kind` 区分（默认为 `plant`；基础游戏另有 `shooter`、`threepeater`、`scaredyshroom`、`producer`、`sunshroom`、`fuse`、`jalapeno`、`potatomine`、`chomper`、`squash`、`tanglekelp`、`spikeweed`、`torchwood`、`gravebuster`、`hypnoshroom`、`wallnut`、`tallnut` 和 `bowlingnut`）。它与表现定义的 `view` 一一对应（`Shooter` 与 `ShooterView`、`Chomper` 与 `ChomperView` ……）。
 
 - 每株植物都是其类的实例，位于世界的 `plants` 列表中，带有 `id` 和 `position`。它的字段原样保存：射手的下次射击时间 `readyAtTick`、大嘴花的阶段 `phase` 等都是类的字段。
 - 每株植物都有的状态是 `state`（`shared/content/plantKinds.ts` 中的 `PLANT_STATES`）：`idle` 表示在草坪上，`airborne` 表示在空中（跳起的窝瓜，照常行动和播放动画），`mowered` 表示已被小推车碾压，会留在列表中直到碾压动画结束。不在场上的植物不算植物；用 `server/level/lawn` 中的 `plantsInPlay(world)` / `plantInPlay(world, id)` 获取场上的植物（与原版 `Plant::NotOnGround` 相反）。
 - 自定义类继承 `server/plants/Plant` 中的 `Plant` 或基础游戏的某个类，并覆写要改变的方法：`attack`（射击）、`produce`（生产）、`act`（自身能力）、`roll`（滚动）。射手的 `rows(world)` 是它寻找目标并射击的行，不覆写时只有本行；每一行的子弹发射时都带着这个 `row`，怎么飞过去由运动方式决定。`firingLayers(world)` 是播放射击片段的图层。
-- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制；`blocksVault()` 返回 `true` 时，跳过它的撑杆僵尸会被它挡下；`troddenOn(world)` 返回 `true` 时，僵尸从它上面走过，不啃也不跳，敌对的大嘴花也不咬它；`squished(world, remover)` 返回 `true` 时，它被压（窝瓜）时做了自己的事，不会被压扁。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
+- `inedible(world)` 返回 `true` 时，啃食它的僵尸不会造成伤害；`mindControls(world)` 返回 `true` 时，啃食它的僵尸会被它控制；`blocksVault()` 返回 `true` 时，跳过它的撑杆僵尸会被它挡下；`troddenOn(world)` 返回 `true` 时，僵尸从它上面走过，不啃也不跳，敌对的大嘴花也不咬它；`squished(world, remover)` 返回 `true` 时，它被压（窝瓜）时做了自己的事，不会被压扁。`holding()` 返回它抓着的僵尸或植物（没有则不返回）：被抓的僵尸不再咬新的目标，小推车、土豆地雷、大嘴花、窝瓜和水草都不管它；被抓的植物只有水草不管它。`removed(world)` 在它被删除之后调用，不论被什么删除（僵尸也有）。`keptFromCold()` / `keptFromIce()` 决定它此刻是否免疫减速 / 冰冻，`sitOut()` 在它被冰冻的逻辑步中推迟它自己的计时器。
 - 用 `registry.plants.register(assets.id, kind, Class)` 注册，然后在植物定义中写上 `kind`。
 - 种下时先运行 `start(random, tick)`（抽取初始等待等随机值）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn` 从存档中读回它们。
 - `snapshotOwn(tick?)` 返回给客户端的内容出现在快照的 `own` 中，客户端视图用 `this.own(plant, field, validate)` 读取。
-- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`squash`、`spikes`、`torch`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
+- 类自己的定义字段（`shooter`、`fright`、`producer`、`fuse`、`fire`、`mine`、`chomper`、`squash`、`kelp`、`spikes`、`torch`、`graveBuster`、`mindControl`、`bowling`）只能与接受它们的类一起编写。动画的 `phases`、`offBoard.phase` 和 `blink.phases`，以及表现定义的 `packet.phase` 和 `shadow.phases`，只能指定其类拥有的阶段（`shared/content/plantKinds.ts`）。
 
 #### 僵尸类型
 

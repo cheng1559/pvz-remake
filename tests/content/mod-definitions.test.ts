@@ -286,6 +286,12 @@ test('definition registries reject collisions, unknown IDs of other namespaces a
     const any = { draws: () => true }, views = { plants: any, zombies: any, projectiles: any, gridItems: any, items: any }
     assert.doesNotThrow(() => assertPresented(build(), installed, views))
     assert.throws(() => assertPresented(build(), buildPresentationDefinitions(source, [invalid]), views), /missing blink animation/)
+    // A packet's picture is on clips and layers of its animation.
+    for (const layers of [{ body: 'none' }, { none: 'body' }]) {
+        const pictured = presentation()
+        pictured.data.plants['example:rapid_pea'].packet = { layers }
+        assert.throws(() => assertPresented(build(), buildPresentationDefinitions(source, [pictured]), views), /pictured on a layer or clip its animation does not have/)
+    }
 })
 
 test('a Mod adds and changes item, award and rule presentations, and one missing fails at load', () => {

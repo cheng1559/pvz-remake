@@ -431,6 +431,20 @@
       "blink": {"clip": "blink"}
     }
   },
+  "pvz:tanglekelp": {
+    "kind": "tanglekelp",
+    "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "kelp": {"attack": {"x": 0, "y": 0, "width": 80, "height": 80}, "targeting": {"eatingExtraRange": 0, "plantReach": 40}, "ticks": 100, "dragTicks": 50, "splashTicks": 80},
+    "animation": {
+      "clips": {
+        "body": {"frames": 22, "fps": [10, 15]},
+        "picture": {"frames": 22, "fps": [10, 15]},
+        "blink": {"frames": 5, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body"},
+      "blink": {"clip": "blink"}
+    }
+  },
   "pvz:torchwood": {
     "kind": "torchwood",
     "unchillable": true,

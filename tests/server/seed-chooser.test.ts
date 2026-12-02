@@ -164,8 +164,8 @@ test("chooser levels share the original seeds' grid without a per-level pool, an
 
 test('a seed\'s position is its place in its group: the original grid, a Mod\'s own seeds, or the hidden cards', () => {
     const position = (id: string) => definitions.seeds[id].position
-    // The original seed types (SeedType), the tangle kelp not in yet.
-    assert.deepEqual(seeds.map(position), [...Array.from({ length: 19 }, (_, index) => index), 20, 21, 22, 23])
+    // The original seed types (SeedType), up to the pool's.
+    assert.deepEqual(seeds.map(position), Array.from({ length: 24 }, (_, index) => index))
     const hidden = Object.keys(definitions.seeds).filter(id => definitions.seeds[id].hidden)
     assert.deepEqual(hidden.map(position).sort((left, right) => left - right), [0, 1, 2, ...Array.from({ length: 12 }, (_, index) => 8 + index)])
     const build = (data: Record<string, unknown>) => buildGameplayContent(readBaseContent().gameplay, [{ ownerId: 'test', data }]).definitions

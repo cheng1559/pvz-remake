@@ -51,7 +51,7 @@ export interface ZombieFields {
      * ground.
      */
     sunk?: number
-    /** Zombie::mZombieHeight's HEIGHT_IN_TO_POOL and HEIGHT_OUT_OF_POOL: going down into the water, or up out of it. */
+    /** Zombie::mZombieHeight's HEIGHT_IN_TO_POOL, HEIGHT_OUT_OF_POOL and HEIGHT_DRAGGED_UNDER: going down into the water, up out of it, or dragged under it. */
     poolHeight?: PoolHeight
     /** It wears a ducky tube (ZombieDefinition.tube), as it has from where it came on (spawnZombie). */
     tube?: true
@@ -198,7 +198,7 @@ export class Zombie {
      */
     walkAgain(random: AnimationRandom): void {
         this.speedPerTick = this.pickSpeed(random)
-        if (this.sunk !== undefined && this.poolHeight === undefined && this.swimsOn(ZOMBIE_CLIPS.swim)) {
+        if (this.sunk !== undefined && this.poolHeight !== 'in' && this.poolHeight !== 'out' && this.swimsOn(ZOMBIE_CLIPS.swim)) {
             startWalk(this, this.definition, ZOMBIE_CLIPS.swim, random)
             return
         }
@@ -290,6 +290,9 @@ export class Zombie {
 
     /** Zombie::StartMindControlled: it has come over to a plant's side (mindControl). */
     changedSides(_world: World): void {}
+
+    /** Zombie::DieNoLoot: it has been taken out of the world, however: what goes with it, nothing of every zombie's. */
+    removed(_world: World): void {}
 
     /** Plant::UpdateChomper's doMiss: a chomper's bite misses it now. */
     dodgesBite(): boolean {

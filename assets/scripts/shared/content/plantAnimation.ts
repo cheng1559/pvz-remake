@@ -32,12 +32,12 @@ export interface OffBoardPlant extends AnimatedPlant {
  * the board, which gives each its pace, and then show the clips of the phase of its kind it is in there (`phases`) and the
  * clips `offBoard.layers` has, in place of their own (an armed potato mine goes at the 12 it is buried at). A layer that
  * only has a clip there starts that; one with none there is not there. A picture of the plant (a packet's) may have it
- * in a `phase` of its own, in place of all of `offBoard`; `at`: how far each layer starts towards its clip's last
- * frame, as a part.
+ * in a `phase` or on `layers` of its own, in place of all of `offBoard`; `at`: how far each layer starts towards its
+ * clip's last frame, as a part.
  */
 export function startOffBoardPlant(animation: PlantAnimationDefinition, random: AnimationRandom,
-    picture: { phase?: PlantPhase, at?: number } = {}): OffBoardPlant {
-    const offBoard = picture.phase === undefined ? animation.offBoard : { phase: picture.phase }, phase = offBoard?.phase
+    picture: { phase?: PlantPhase, layers?: Readonly<Record<string, string>>, at?: number } = {}): OffBoardPlant {
+    const offBoard = picture.phase === undefined && picture.layers === undefined ? animation.offBoard : picture, phase = offBoard?.phase
     const shown: Record<string, string | null> = { ...(phase === undefined ? {} : animation.phases?.[phase]), ...offBoard?.layers }
     const plant: OffBoardPlant = {}
     startPlantLayers(animation, plant, Object.fromEntries(Object.entries(animation.layers).map(([layer, clip]) => [layer, clip ?? shown[layer] ?? null])), random)

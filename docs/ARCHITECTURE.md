@@ -167,7 +167,7 @@ The world (`state/World.ts`) is typed lists, with no ECS components: `items`, `g
 An entity is its object in one of the lists:
 
 - `createEntity` only allocates the id; ids are never reused.
-- `insert` puts the object in, and `destroyEntity` takes it out.
+- `insert` puts the object in, and `destroyEntity` takes it out, telling it so (`removed`, a plant's or a zombie's): a Tangle Kelp takes what it holds along (`Plant::Die`).
 - A system's `commands` (a `CommandBuffer`) defer both to the end of its phase. `commands.destroyEntity` hides the entity from every list at once (`markDestroy`).
 
 ### Session and schedule
@@ -467,6 +467,7 @@ Each plant is of a kind, the server's class of it, chosen by its gameplay defini
 | `potatomine` | `PotatoMine` | Potato Mine |
 | `chomper` | `Chomper` | Chomper |
 | `squash` | `Squash` | Squash |
+| `tanglekelp` | `TangleKelp` | Tangle Kelp |
 | `spikeweed` | `Spikeweed` | Spikeweed |
 | `torchwood` | `Torchwood` | Torchwood |
 | `gravebuster` | `GraveBuster` | Grave Buster |
@@ -487,6 +488,7 @@ A type has exactly the definition fields its kind takes and none another kind ta
 | `mine` | The Potato Mine: up after 1500 ticks, risen in 106, an 1800 blast that leaves no body. |
 | `chomper` | The Chomper: a 70-tick bite, then 4000 ticks digesting. |
 | `squash` | The Squash: looks, crouches and leaps on what comes near, crushing all it lands on for 1800. |
+| `kelp` | The Tangle Kelp: holds the first zombie or hostile plant in water that touches it, and takes it along 100 ticks on (`holding`, `removed`). |
 | `spikes` | The Spikeweed: 20 to all on it 25 ticks into an attack of 100. |
 | `torch` | The Torchwood: what its flame lights becomes another projectile (`lit`). |
 | `graveBuster` | The Grave Buster. |
@@ -691,6 +693,7 @@ Each kind of plant (the gameplay `kind`, its server class in `server/plants`) ha
 | `TallNutView` | Where it crumbles as it cracks |
 | `GraveBusterView` | The sinking |
 | `SquashView` | In its leap drawn among the projectiles (`drawnLayer`) with its shadow on the ground (`shadowDrop`), and its looking and landing (`looked`, `landed`) |
+| `TangleKelpView` | Its vines on the zombie it holds, in that zombie's view (`ZombieView.hold`), or on the plant it holds (`PlantView.hold`), and its grab and splash (`grabbed`, `splashed`) |
 | `SpikeweedView` | How low it lies in each cell, and its attack's sound |
 | `PotatoMineView` | Its rising's dirt and sound (its kind's `rose` event) |
 | `BowlingNutView` | A nut rolling down drawn with the row above (`drawnRow`), and its hit (`bowled`) |

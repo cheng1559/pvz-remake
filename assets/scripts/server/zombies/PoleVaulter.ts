@@ -5,6 +5,7 @@ import type { JsonObject } from '@/shared/protocol'
 import { boolean } from '@/shared/validate'
 import { PLANT_WIDTH, plantTeam, teamDirection, ZOMBIE_WIDTH, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
 import { vaultAttack } from '@/shared/content/hitRects'
+import { entityHeld } from '../level/lawn'
 import type { Plant } from '../plants/Plant'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
@@ -80,7 +81,8 @@ export class PoleVaulter extends Zombie {
         if (!this.hasPole || !this.hasHead || this.state !== 'walking' || this.poolHeight !== undefined) return false
         const team = zombieTeam(this), attack = this.attackRect()
         const target = plants(zombieFacingRect(attack, team), zombieFacingRect(this.vault.bowlingAttack ?? attack, team))
-        if (!target) return false
+        // Zombie::UpdateZombieDolphinRider: nor does one a plant holds jump.
+        if (!target || entityHeld(world, this.id)) return false
         this.startVault(target.plant.position, random, target.rolling)
         return true
     }
