@@ -290,6 +290,7 @@
   },
   "pvz:snorkel": {
     "kind": "snorkel",
+    "facingRightOffsetX": 14.29,
     "unfreezable": ["airborne"],
     "waterLine": {"below": 5, "perScale": 20, "eating": 0},
     "wave": {"points": 3, "weight": 2000, "firstWave": 10},

@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 
-test('the pole vaulter’s facing-right corrections follow from the original’s numbers', () => {
+test('the facing-right corrections (facingRightOffsetX) follow from the original’s numbers', () => {
     const presentation = read('mods/pvz-base/presentation/definitions/zombies.json')
     const gameplay = read('mods/pvz-base/gameplay/definitions/zombies.json')
     const pole = presentation['pvz:pole_vaulter'], plain = presentation['pvz:normal']
@@ -24,6 +24,16 @@ test('the pole vaulter’s facing-right corrections follow from the original’s
         const dancer = presentation[id], inFrame = (middle - dancer.packet.x) / dancer.packet.scale - (middle - plain.packet.x) / plain.packet.scale
         assert.ok(Math.abs(gameplay[id].facingRightOffsetX - (inFrame - dancer.turnedOffsetX)) < 0.01, `${id}: ${inFrame - dancer.turnedOffsetX}`)
     }
+    // The snorkel zombie and the Zomboni, which the original never puts down facing right, the same way: the Zomboni takes
+    // back its GetDrawPos too (its clips 68 right of the plain zombie's) and the 136 it turns round further left.
+    for (const id of ['pvz:snorkel', 'pvz:zomboni']) {
+        const zombie = presentation[id], inFrame = (middle - zombie.packet.x) / zombie.packet.scale - (middle - plain.packet.x) / plain.packet.scale
+        const expected = inFrame - (zombie.clips.idle.x - plain.clips.idle.x) - (zombie.turnedOffsetX ?? 0)
+        assert.ok(Math.abs(gameplay[id].facingRightOffsetX - expected) < 0.01, `${id}: ${expected}`)
+    }
+    // So put down facing right, the Zomboni's rect (mirrored across Zombie::mWidth, 120) lies within 1.5 of where it does facing left.
+    const { body } = gameplay['pvz:zomboni']
+    assert.ok(Math.abs(120 - body.x - body.width + gameplay['pvz:zomboni'].facingRightOffsetX - body.x) < 1.6)
 })
 
 test('the dirt of a zombie coming up lies under its feet, where its shadow is, turned round with it on the plants side', async () => {
