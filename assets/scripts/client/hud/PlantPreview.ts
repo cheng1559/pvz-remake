@@ -7,7 +7,7 @@ import { createOffBoardPlant, holdStill } from '@/client/view/offBoard'
 import { uiNode } from '@/client/view/uiNode'
 import { flattenTranslucent } from '@/client/view/bakeSprite'
 import { PLANT_WIDTH } from '@/shared/content/teams'
-import { mirrorInPacket, PacketPictureStyle, PLANT_TILT, placePacketPicture } from './packetPicture'
+import { mirrorInPacket, PacketPictureStyle } from './packetPicture'
 
 const { ccclass } = _decorator
 
@@ -41,7 +41,7 @@ export class PlantPreview extends Component {
         this.plantId = plantId
         this.placement = placement
         this.packetScale = packetScale
-        this.picture ??= new PacketPictureStyle(this.node, 'right')
+        this.picture ??= new PacketPictureStyle(this.node)
         this.refresh()
     }
 
@@ -143,7 +143,7 @@ export class PlantPreview extends Component {
     }
 
     private applyPlacement(): void {
-        placePacketPicture(this.rendered!, this.placement, this.packetScale, this.picture.tilted, PLANT_TILT)
+        this.picture.place(this.rendered!, this.placement, this.packetScale)
     }
 
     private async load(root: Node, plantId: string): Promise<void> {

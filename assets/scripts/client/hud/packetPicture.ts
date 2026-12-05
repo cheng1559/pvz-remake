@@ -3,9 +3,9 @@ import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { SEED_PACKET_SIZE } from '@/shared/content/gameplay'
 
 /**
- * How a seed packet's picture is drawn, shared by plants (PlantPreview) and zombies (ZombiePreview). Each kind sets
- * its tilt for the way it faces in its packet (`facing`); a picture facing the other way is turned around whole by
- * its preview, its tilt and clip with it.
+ * How a seed packet's picture is drawn: turned round in a packet of the other side, a plant's (PlantPreview) and a
+ * zombie's (ZombiePreview) alike; tilted (/tilted), a plant's alone, as it faces right in its packet. A plant of the
+ * zombies' side is turned round whole by its preview, its tilt and clip with it.
  */
 
 /** SeedPacket's width, in its own units. */
@@ -17,37 +17,16 @@ export function mirrorInPacket(node: Node, mirrored: boolean, packetScale: numbe
     node.setPosition(mirrored ? SEED_PACKET_WIDTH * packetScale : 0, node.position.y)
 }
 
-/** /tilted: how much larger, the turn in degrees and its pivot in the packet. */
-export interface PacketTilt { readonly factor: number, readonly angle: number, readonly pivot: readonly [number, number] }
+/** /tilted: half as large again, leaning right (`angle`, in degrees) about the packet's lower centre (`pivot`, in it). */
+const TILT = { factor: 1.5, angle: -12, pivot: [23, -25] } as const
 
-/** A plant faces right: half as large again, leaning right about the packet's lower centre. */
-export const PLANT_TILT: PacketTilt = { factor: 1.5, angle: -12, pivot: [23, -25] }
-
-/** The tilted clip: the inner image's side border behind the picture and bottom border. */
+/** The tilted clip: the inner image's left border, behind the plant, and its bottom border. */
 const CLIP = { side: 3.5, bottom: 52, width: 220.5, height: 220 }
 
-/** Places the picture's root at `placement`; `tilted` (/tilted, in a packet of `packetScale`), tilted by `tilt`. */
-export function placePacketPicture(root: Node, placement: { x: number, y: number, scale: number }, packetScale: number | undefined,
-    tilted: boolean | undefined, tilt: PacketTilt): void {
-    const { x, y, scale } = placement
-    const enlarged = !!tilted && packetScale !== undefined
-    const factor = enlarged ? tilt.factor : 1
-    root.angle = enlarged ? tilt.angle : 0
-    root.setScale(scale * factor, scale * factor, 1)
-    if (!enlarged) { root.setPosition(x, y); return }
-    // Turn about the pivot, so the picture leans the way it faces.
-    const pivotX = tilt.pivot[0] * packetScale!
-    const pivotY = tilt.pivot[1] * packetScale!
-    const radians = root.angle * Math.PI / 180
-    const cos = Math.cos(radians), sin = Math.sin(radians)
-    root.setPosition(pivotX + ((x - pivotX) * cos - (y - pivotY) * sin) * factor,
-        pivotY + ((x - pivotX) * sin + (y - pivotY) * cos) * factor)
-}
-
 /**
- * Whether a picture is tilted (/tilted: a packet's; the held and grid previews never are), and its tilted clip on its
- * node, which its preview syncs before placing it (`sync`). The clip, made when first needed, cuts at the inner
- * image's bottom border and its side behind the picture (the left for one facing right), free above and in front.
+ * Whether a plant's picture is tilted (/tilted: a packet's; the held and grid previews never are), and its tilted clip
+ * on its node, which its preview syncs before placing it (`sync`). The clip, made when first needed, cuts at the inner
+ * image's bottom border and its left border, behind the plant, free above and in front.
  */
 export class PacketPictureStyle {
     /** Whether the picture is tilted, once synced. */
@@ -56,7 +35,7 @@ export class PacketPictureStyle {
     /** What the clip is drawn for: a node not shown yet may not have its mask's graphics, to try again. */
     private drawn?: boolean
 
-    constructor(private readonly node: Node, private readonly facing: 'left' | 'right') {}
+    constructor(private readonly node: Node) {}
 
     /** Takes up /tilted for a picture in a packet of `packetScale` (or none); whether it is to be placed again. */
     sync(packetScale: number | undefined): boolean {
@@ -65,6 +44,23 @@ export class PacketPictureStyle {
         this.tilted = tilted
         this.drawn = this.drawClip(packetScale, tilted) ? tilted : undefined
         return true
+    }
+
+    /** Places the picture's root at `placement`, tilted when it is (in a packet of `packetScale`). */
+    place(root: Node, placement: { x: number, y: number, scale: number }, packetScale: number | undefined): void {
+        const { x, y, scale } = placement
+        const enlarged = !!this.tilted && packetScale !== undefined
+        const factor = enlarged ? TILT.factor : 1
+        root.angle = enlarged ? TILT.angle : 0
+        root.setScale(scale * factor, scale * factor, 1)
+        if (!enlarged) { root.setPosition(x, y); return }
+        // Turn about the pivot, so the picture leans the way it faces.
+        const pivotX = TILT.pivot[0] * packetScale!
+        const pivotY = TILT.pivot[1] * packetScale!
+        const radians = root.angle * Math.PI / 180
+        const cos = Math.cos(radians), sin = Math.sin(radians)
+        root.setPosition(pivotX + ((x - pivotX) * cos - (y - pivotY) * sin) * factor,
+            pivotY + ((x - pivotX) * sin + (y - pivotY) * cos) * factor)
     }
 
     /** Sets the clip; false while the mask has no graphics yet. */
@@ -77,8 +73,7 @@ export class PacketPictureStyle {
         const graphics = mask.subComp as Graphics | null
         if (!graphics) return false
         graphics.clear()
-        const left = this.facing === 'right' ? CLIP.side : SEED_PACKET_WIDTH - CLIP.side - CLIP.width
-        graphics.rect(left * packetScale, -CLIP.bottom * packetScale, CLIP.width * packetScale, CLIP.height * packetScale)
+        graphics.rect(CLIP.side * packetScale, -CLIP.bottom * packetScale, CLIP.width * packetScale, CLIP.height * packetScale)
         graphics.fill()
         return true
     }

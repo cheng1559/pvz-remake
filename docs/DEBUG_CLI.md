@@ -319,7 +319,7 @@ The switch is off by default and persists locally. It turns in any state of a le
 | `/id` | Shows or hides slot numbers on the lawn |
 | `/highresolution` | Draws the game at the window's own pixels instead of the original's |
 | `/sharpness {0-1}` | Sets how crisp an enlarged pixel is; 0.5 by default |
-| `/tilted` | Enlarges and tilts the pictures in seed packets |
+| `/tilted` | Enlarges and tilts the plant pictures in seed packets |
 | `/cooldowntime` | Shows or hides the seconds left on recharging seed packets |
 | `/cursor` | Switches between the original mouse cursors and the system's |
 | `/hotkeys` | Turns the keyboard hotkeys on or off; see [Hotkeys](#hotkeys) |
@@ -343,7 +343,7 @@ The switch is off by default and persists locally. It turns in any state of a le
 #### Seed packet pictures
 
 - A seed packet shows its plant or zombie drawn by its view, in the pose the original's cached art has, with four samples to a screen pixel, which is what that cached art comes to when scaled into a packet.
-- `/tilted` enlarges and tilts the picture: a plant's to 1.5 times its size, turned 12° clockwise, and a zombie's to twice its size. Plants are clipped only at the image area's inner left and bottom borders, and may overflow at the top and right.
+- `/tilted` enlarges a plant's picture to 1.5 times its size and turns it 12° clockwise. It is clipped only at the image area's inner left and bottom borders, and may overflow at the top and right. A zombie's picture is not tilted.
 - Packet backgrounds, costs and hit areas keep their original size, and the loaded picture is reused when the switch turns. The pictures held in hand and previewed on the lawn are never tilted.
 - A seed whose plant no view draws yet shows the original's cached art.
 - It is off by default and saved locally.
