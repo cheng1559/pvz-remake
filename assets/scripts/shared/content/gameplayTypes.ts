@@ -787,6 +787,9 @@ export const ZOMBIE_CLIPS = {
     swimEat: 'swimEat', moonwalk: 'moonwalk', point: 'point', raise: 'raise',
 } as const
 
+/** The snorkel zombie's clips beyond every zombie's (Snorkel): its jump in, its swim under the water, its way up and back down. */
+export const SNORKEL_CLIPS = { dive: 'dive', under: 'under', up: 'up', down: 'down' } as const
+
 /** The zomboni's clips beyond its drive, its `walk` (Zomboni): its tires popped (anim_wheelie1), and the other way (anim_wheelie2). */
 export const ZOMBONI_CLIPS = { popped: 'popped', poppedHigh: 'poppedHigh' } as const
 

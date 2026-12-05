@@ -1043,16 +1043,14 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /**
      * Zombie::RiseFromGrave: PARTICLE_ZOMBIE_RISE on the row's particle layer (riseDirt), through the dirt of the grave in
-     * the event's cell, with the grave's rumble; out of a grave in water, the splash of one coming out of the pool
-     * (PoolSplash(false), the original's for a zombie that rises from it).
+     * the event's cell, with the grave's rumble; out of a grave in water none of these, its splash its own as it comes
+     * (riseOutOfWater, zombieSplashed).
      */
     static readonly rose: StageEvent = (stage, event, world) => {
-        const { row, column } = event.data, zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
-        if (isWaterCell(stage.terrain, Number(row), Number(column))) {
-            if (zombie) waterSplash(stage, POOL_SPLASH, SoundEffect.PlantWater, zombie.x + 60, zombie.y, stage.zombieOrder(zombie.row, zombie.typeId) + 1, zombie.entityId)
-            return
-        }
+        const { row, column } = event.data
+        if (isWaterCell(stage.terrain, Number(row), Number(column))) return
         void SoundSystem.playSounds(stage.graveRise.sounds)
+        const zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
         if (!zombie) return
         const grave = graveAt(world.gridItems, zombie.row, Number(event.data.column)) as GraveSnapshot | undefined
         const dirt = riseDirt(zombie, stage.content.presentation.zombies[zombie.typeId].shadow, grave?.offsetX ?? 0)

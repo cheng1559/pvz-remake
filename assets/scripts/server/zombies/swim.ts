@@ -61,19 +61,23 @@ export function dragUnder(world: World, zombie: Zombie, random: AnimationRandom)
 }
 
 /**
- * Zombie::RiseFromGrave on a pool's board: it comes up out of the water it is in (SURFACING), in it from the start as deep
- * as it swims, on its swim (StartWalkAnim), with seaweed on it. It neither goes in nor splashes again once it is up.
+ * Zombie::RiseFromGrave on a pool's board: it comes up out of the water it is in (SURFACING), with a splash
+ * (PoolSplash(false)), in it from the start as deep as it swims, on its swim (StartWalkAnim), with seaweed on it. It
+ * neither goes in nor splashes again once it is up. Its splash is as it is in the water: a snorkel zombie's under it
+ * (PoolSplash's PHASE_SNORKEL_WALKING_IN_POOL, Snorkel.splashShift).
  */
-export function riseOutOfWater(zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
+export function riseOutOfWater(world: World, zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
     zombie.riseTicks = SURFACING.ticks
     zombie.sunk = poolDepth(definition)
     zombie.seaweed = true
     zombie.walkAgainAtWater(random)
+    poolSplash(world, zombie, Math.trunc(zombie.position.x), false)
 }
 
 /**
- * A zombie put down over water (overWater), which the original has none of: in it at once as deep as it swims, setting off
- * on its swim, with a splash, heard as a plant's put down in water is.
+ * A zombie put down over water (zombieOverWater), which the original has none of: in it at once as deep as it swims, setting off
+ * on its swim, with a splash, heard as a plant's put down in water is, as it is in the water: a snorkel zombie's under it
+ * (PoolSplash's PHASE_SNORKEL_WALKING_IN_POOL, Snorkel.splashShift).
  */
 export function putInWater(world: World, zombie: Zombie, definition: ZombieDefinition, random: AnimationRandom): void {
     zombie.sunk = poolDepth(definition)

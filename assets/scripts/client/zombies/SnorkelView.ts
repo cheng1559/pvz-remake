@@ -1,4 +1,4 @@
-import { ZOMBIE_BODY_LAYER } from '@/shared/content/gameplay'
+import { SNORKEL_CLIPS, ZOMBIE_BODY_LAYER } from '@/shared/content/gameplay'
 import { dived, DIVE, type ZombieSink } from '@/shared/content/hitRects'
 import type { ZombiePresentationDefinition } from '@/shared/content/presentation'
 import type { ZombieSnapshot } from '@/shared/protocol/index'
@@ -16,6 +16,11 @@ export class SnorkelView extends ZombieView {
     /** The water of its own animation (ZombieParts.pool's `water`), which it has without a ducky tube. */
     protected poolParts(_zombie: ShownZombie): ZombiePresentationDefinition['parts']['pool'] {
         return this.presentation.parts.pool
+    }
+
+    /** Zombie::UpdateZombieSnorkel: leaping out of the water, it takes its walk at once (StartWalkAnim(0)). */
+    protected bodyBlend(zombie: ShownZombie): number {
+        return this.bodyClip === SNORKEL_CLIPS.under && (zombie as ZombieSnapshot).own?.phase === 'land' ? 0 : super.bodyBlend(zombie)
     }
 
     /** Jumping in (Zombie::GetDrawPos, PHASE_SNORKEL_INTO_POOL), as its jump has it; otherwise as any zombie. */

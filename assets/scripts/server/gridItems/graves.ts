@@ -7,7 +7,7 @@ import type { GraveSnapshot } from '@/shared/protocol'
 import { pickWeighted } from '@/shared/random'
 import { BoardSeedResource, LevelStateResource, RandomResource, WaveResource } from '../state/resources'
 import { spawnZombie } from '../zombies/spawn'
-import { poolSplash, riseOutOfWater } from '../zombies/swim'
+import { riseOutOfWater } from '../zombies/swim'
 import type { Zombie } from '../zombies/Zombie'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { levelAwardDropped } from '../level/levelAward'
@@ -97,10 +97,11 @@ function spawnZombieInCell(world: World, definitions: GameplayDefinitions, typeI
 export function raiseZombieFromGrave(world: World, definitions: GameplayDefinitions, grave: Pick<Grave, 'row' | 'column' | 'team'>,
     typeId: string, riseTicks: number): EntityId {
     const zombie = spawnZombieInCell(world, definitions, typeId, grave.row, grave.column), entityId = zombie.id
-    if (isWaterCell(world.resources.get(LevelStateResource).terrain, grave.row, grave.column)) {
-        riseOutOfWater(zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
-    } else zombie.riseTicks = riseTicks
+    // Its side first: its splash out of water goes by it.
     if (grave.team) zombie.team = grave.team
+    if (isWaterCell(world.resources.get(LevelStateResource).terrain, grave.row, grave.column)) {
+        riseOutOfWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+    } else zombie.riseTicks = riseTicks
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieRoseFromGrave', { entityId, row: grave.row, column: grave.column })
     return entityId
 }
@@ -151,8 +152,7 @@ function spawnZombiesFromPool(world: World, definitions: GameplayDefinitions, ch
     for (let raised = 0; raised < count; raised++) {
         const [[row, column]] = cells.splice(random.integer(0, cells.length - 1), 1), { id } = pickWeighted(choices, random)
         const zombie = spawnZombieInCell(world, definitions, id, row, column)
-        riseOutOfWater(zombie, definitions.zombies[id], random)
-        poolSplash(world, zombie, Math.trunc(zombie.position.x), false)
+        riseOutOfWater(world, zombie, definitions.zombies[id], random)
     }
     return count
 }

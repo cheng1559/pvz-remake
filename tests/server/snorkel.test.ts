@@ -10,6 +10,7 @@ import { STRAIGHT } from '@/server/projectiles/motions'
 import type { Snorkel } from '@/server/zombies/Snorkel'
 import { zombieBody } from '@/server/zombies/animation'
 import { spawnZombie } from '@/server/zombies/spawn'
+import { raiseZombieFromGrave } from '@/server/gridItems/graves'
 import { explode } from '@/server/combat/explosions'
 import { freezeHostiles } from '@/server/combat/freeze'
 import { chillZombie, damageZombie, isTargetableZombie } from '@/server/zombies/damage'
@@ -134,7 +135,7 @@ test('Zombie::UpdateZombieSnorkel: it jumps in at 720, going 0.2 a tick in the a
     assert.ok(Math.abs(chilled - zombie().position.x - 1.2) < 1e-6, `${chilled - zombie().position.x}`)
 })
 
-test('on land going right it walks on over the water, and one put down over water swims under it at once, with the splash of any zombie put down there', () => {
+test('on land going right it walks on over the water, and one put down over water swims under it at once, with the splash of any zombie put down there as its splashes under the water are', () => {
     const { server, zombie } = walker(2, 600)
     zombie().team = 'plants'
     for (let tick = 0; tick < 300; tick++) server.tick()
@@ -144,6 +145,10 @@ test('on land going right it walks on over the water, and one put down over wate
     // Zombie::PoolSplash under the water: 37 left and 8 down of another zombie's, heard as coming out of the pool.
     assert.deepEqual(put.server.drainEvents().filter(event => event.type === 'zombieSplashed').map(({ data }) => [data.into, data.x, data.y]),
         [[false, Math.trunc(put.zombie().position.x) - 37, Math.trunc(put.zombie().position.y) + 8]])
+    // So is its splash out of a grave in water.
+    const risen = play(), { world } = session(risen), raised = world.zombies.get(raiseZombieFromGrave(world, definitions, { row: 2, column: 5 }, 'pvz:snorkel', 150)) as Snorkel
+    assert.deepEqual([raised.phase, risen.drainEvents().filter(event => event.type === 'zombieSplashed').map(({ data }) => [data.x, data.y])],
+        ['swimming', [[Math.trunc(raised.position.x) - 37, Math.trunc(raised.position.y) + 8]]])
     // On land it stands on land.
     const dry = play(), id = planting.placeZombie(session(dry), 'pvz:snorkel', 1, 7)
     assert.equal((session(dry).world.zombies.get(id) as Snorkel).phase, 'land')

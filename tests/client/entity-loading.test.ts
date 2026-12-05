@@ -2058,16 +2058,16 @@ test("a zombie's splash: going in or out about where it stands, as wide as its w
     // One a tangle kelp drags under is heard as a zombie it drags.
     PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 3, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2, dragged: true } }, {})
     assert.equal(played.pop(), 'water')
-    // Out of a grave in water: the splash of one coming out of the pool, and no rumble or dirt.
     // Not in the original: one crushed in water goes as one a tangle kelp drags under, and is not left flat.
     drawn.length = 0
     PlantView.squished({ ...stage, plantOrder: () => 50, squished: { add: () => assert.fail('left flat') } },
         { eventId: 4, type: 'plantSquished', data: { plantId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2, water: true } }, {})
     assert.deepEqual([played.pop(), ...drawn], ['water', [160, 320], [123, 278, 0.8, 0.8]])
+    // Out of a grave in water: no rumble or dirt, and no splash of its own here; the zombie's comes as it does (zombieSplashed).
     drawn.length = 0
     ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
         { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
-    assert.deepEqual([played.splice(0), ...drawn], [['water'], [160, 320], [123, 278, 0.8, 0.8]])
+    assert.deepEqual([played.splice(0), ...drawn], [[]])
 })
 
 test("a snorkel zombie jumping in is drawn as far up as its jump has it, whole until the water cuts it, and has the water of its own animation", () => {

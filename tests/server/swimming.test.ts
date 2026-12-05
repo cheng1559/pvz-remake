@@ -525,7 +525,7 @@ test('Zombie::RiseFromGrave in the pool: out of a grave in water it comes up swi
     assert.deepEqual(shown(), [50, 40, true])
     const { x } = wet.position
     const events: string[] = server.drainEvents().map(event => event.type)
-    assert.equal(events.filter(type => type === 'zombieRoseFromGrave').length, 2)
+    assert.deepEqual(['zombieRoseFromGrave', 'zombieSplashed'].map(type => events.filter(other => other === type).length), [2, 1])
     for (let tick = 0; tick < 49; tick++) server.tick()
     assert.deepEqual([wet.riseTicks, wet.position.x, shown()], [1, x, [1, 40, true]], 'it stands still as it comes')
     // A save keeps it coming, with its seaweed.

@@ -1,6 +1,6 @@
 import type { BoardDefinition } from '@/shared/content/gameplayTypes'
-import { type AnimationClip, overWater, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import type { EntityRemover, SystemContext, World } from '@/server/state/World'
+import { type AnimationClip, overWater, SNORKEL_CLIPS, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, passedMark } from '@/shared/content/animation'
 import { dived, DIVE, type ZombieSink } from '@/shared/content/hitRects'
 import { teamDirection, zombieTeam } from '@/shared/content/teams'
@@ -19,9 +19,6 @@ import { type PlantFinder, Zombie } from './Zombie'
  */
 export const SNORKEL_PHASES = ['land', 'diving', 'swimming', 'up', 'eating', 'down'] as const
 export type SnorkelPhase = typeof SNORKEL_PHASES[number]
-
-/** Its clips beyond every zombie's (ZOMBIE_CLIPS). */
-export const SNORKEL_CLIPS = { dive: 'dive', under: 'under', up: 'up', down: 'down' } as const
 
 /** Zombie::UpdateZombieSnorkel and PickRandomSpeed: how fast it goes jumping in, and under water (CHILLED_SPEED_FACTOR slows the latter). */
 const DIVE_SPEED = 0.2, SWIM_SPEED = 0.3, CHILLED_SPEED_FACTOR = 0.4
@@ -45,7 +42,7 @@ const LOB_DEPTH = 45
 /** Plant::Fire: a thrower aims this much short of it under the water. */
 const LOB_SHORT = 40
 
-/** Zombie::PoolSplash under the water (WALKING_IN_POOL): its splash is this far left and down (a tangle kelp's on it). */
+/** Zombie::PoolSplash under the water (WALKING_IN_POOL), its swim drawn further ahead than its walk: its splash is this far left and down. */
 const SPLASH_SHIFT = { x: -37, y: 8 }
 
 export interface Snorkel {
