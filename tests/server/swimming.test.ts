@@ -579,8 +579,8 @@ const command = (...args: string[]) => (game: Session) => assert.equal(executeDe
 test('a zombie put down over water is in it at once, as deep as it swims and setting off there, with one splash', () => {
     for (const [args, clips, tube] of [
         [['normal', '3', '5'], ['swim'], true], [['screendoor', '4', '9'], ['swim'], true],
-        [['football', '3', '5'], ['swim'], undefined], [['newspaper', '4', '1'], ['walk'], undefined], [['pole_vaulter', '3', '9'], ['run'], undefined],
-        [['dancer', '4', '5'], ['moonwalk'], undefined], [['normal', '3', '9', 'plants'], ['swim'], true], [['football', '3', '9', 'plants'], ['swim'], undefined],
+        [['football', '3', '5'], ['walk'], undefined], [['newspaper', '4', '1'], ['walk'], undefined], [['pole_vaulter', '3', '9'], ['run'], undefined],
+        [['dancer', '4', '5'], ['moonwalk'], undefined], [['normal', '3', '9', 'plants'], ['swim'], true], [['football', '3', '9', 'plants'], ['walk'], undefined],
     ] as const) {
         const { server, zombie, events } = putDown(command(...args)), name = args.join(' ')
         assert.deepEqual([zombie.sunk, zombie.poolHeight, zombie.tube, zombie.seaweed], [40, undefined, tube, undefined], name)
@@ -621,14 +621,13 @@ test("a zombie seed's zombie goes straight into the water, with the board frozen
     assert.equal(vaulter.zombie.state, 'airborne')
 })
 
-test('the football zombie swims all the way in, on a swim made from its run, as fast, and runs again as it comes out', () => {
-    const { clips } = definitions.zombies['pvz:football'].animation
-    assert.deepEqual([clips.swim.frames, clips.swim.ground], [clips.walk.frames, clips.walk.ground])
+test('the football zombie runs all the way into water as on land, and as fast', () => {
+    assert.equal(definitions.zombies['pvz:football'].animation.clips.swim, undefined)
     const { server, zombie } = swimmer('football'), clip = () => zombieBody(zombie()).clip
     for (let tick = 0; tick < 1000 && zombie().sunk === undefined; tick++) server.tick()
     assert.equal(clip(), ZOMBIE_CLIPS.walk, 'it runs as it goes down')
     for (let tick = 0; tick < 40; tick++) server.tick()
-    assert.deepEqual([zombie().sunk, zombie().poolHeight, clip()], [40, undefined, ZOMBIE_CLIPS.swim])
+    assert.deepEqual([zombie().sunk, zombie().poolHeight, clip()], [40, undefined, ZOMBIE_CLIPS.walk])
     // As fast as it runs on land: how far each goes over three rounds of its clip (30 frames at some 31.6 a second).
     const land = swimmer('football', 1)
     const goes = (game: typeof land) => {
