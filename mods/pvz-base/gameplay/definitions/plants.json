@@ -378,7 +378,7 @@
     "unfreezable": true,
     "maxHealth": 300, "body": {"x": 10, "y": 0, "width": 60, "height": 80},
     "fuse": {"ticks": 100},
-    "fire": {"damage": 1800},
+    "fire": {"damage": 1800, "iceTicks": 20},
     "animation": {
       "clips": {
         "explode": {"frames": 13, "fps": [10, 15], "hold": true},

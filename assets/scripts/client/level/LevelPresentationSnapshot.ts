@@ -14,7 +14,7 @@ import {
 } from '@/client/music/MusicPlaybackSnapshot'
 import { assertJsonValue, jsonRoundTrip, type JsonValue } from '@/shared/protocol/index'
 import type { FlashSnapshot } from './EntityFlashes'
-import { parseRemainsSnapshot, type RemainsSnapshot } from './RemainsSnapshot'
+import { parseRemainsSnapshot, parseSquishedSnapshot, type RemainsSnapshot, type SquishedSnapshot } from './RemainsSnapshot'
 import { isQualifiedId } from '@/shared/mod/index'
 import {
     parseAdviceWidgetSnapshot,
@@ -117,7 +117,7 @@ export interface LevelParticleSnapshot {
 }
 
 export interface LevelPresentationSnapshot {
-    schemaVersion: 6
+    schemaVersion: 7
     flow: LevelFlowSnapshot
     intro: LevelIntroSnapshot
     end: LevelEndSnapshot
@@ -131,6 +131,8 @@ export interface LevelPresentationSnapshot {
     remains: RemainsSnapshot[]
     /** The gameplay tick the board's fires were last lit at (BoardFires). */
     fireTick: number
+    /** The plants squished flat on the board (BoardSquished). */
+    squished: SquishedSnapshot[]
     particles: LevelParticleSnapshot[]
     extensions: Record<string, JsonValue>
 }
@@ -139,9 +141,9 @@ export function parseLevelPresentationSnapshot(value: unknown): LevelPresentatio
     assertJsonValue(value)
     const source = exact(value, [
         'schemaVersion', 'flow', 'intro', 'end', 'advice', 'hud',
-        'audio', 'entities', 'flashes', 'remains', 'fireTick', 'particles', 'extensions',
+        'audio', 'entities', 'flashes', 'remains', 'fireTick', 'squished', 'particles', 'extensions',
     ], 'Level presentation')
-    if (source.schemaVersion !== 6) throw new TypeError('Level presentation.schemaVersion must be 6')
+    if (source.schemaVersion !== 7) throw new TypeError('Level presentation.schemaVersion must be 7')
 
     const flow = parseFlow(source.flow)
     const intro = parseIntro(source.intro)
@@ -153,7 +155,7 @@ export function parseLevelPresentationSnapshot(value: unknown): LevelPresentatio
     }
 
     return {
-        schemaVersion: 6,
+        schemaVersion: 7,
         flow,
         intro,
         end,
@@ -164,6 +166,7 @@ export function parseLevelPresentationSnapshot(value: unknown): LevelPresentatio
         flashes: parseFlashes(source.flashes),
         remains: array(source.remains, 'Level remains').map((value, index) => parseRemainsSnapshot(value, `Level remains[${index}]`)),
         fireTick: nonNegativeInteger(source.fireTick, 'Level fireTick'),
+        squished: array(source.squished, 'Level squished').map((value, index) => parseSquishedSnapshot(value, `Level squished[${index}]`)),
         particles,
         extensions: parseExtensions(source.extensions),
     }

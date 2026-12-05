@@ -227,7 +227,7 @@ flowchart LR
 - `system.ts` 运行每只僵尸的逻辑步（`Zombie::Update`）。
 - `animation.ts` 计算地面轨道和动画时间。
 - `damage.ts` 处理伤害与死亡。
-- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts`、`Dancer.ts` 和 `Snorkel.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
+- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts`、`Dancer.ts`、`Snorkel.ts` 和 `Zomboni.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
 - `spawn.ts` 包含所有僵尸共用的生成规则。
 
 其他：`projectiles/projectiles.ts` 运行子弹，`combat/explosions.ts` 处理范围爆炸，`combat/collision.ts` 只提供几何计算。
@@ -285,7 +285,7 @@ flowchart LR
 | 游戏存档 | `app/SaveCoordinator.ts` | 2 | 玩家档案、关卡、内容组合（基础内容与模组）、服务端存档和客户端表现 |
 | 服务端存档 | `server/session/save.ts` | 5 | 关卡 ID 与场地种子、启用的模组、时钟、实体分配器、随机数，关卡、经济、种子栏、教程、天降阳光、波次和事件队列的状态，成就进度，以及每个类型化列表各一个数组 |
 | 客户端表现 | `client/game/ClientPresentationSnapshot.ts` | 3 | 客户端最近两个快照（含 `mowers`）以及关卡表现 |
-| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 6 | 流程、开场、结束、提示、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，场地上独立播放的动画 `remains`（烧焦的僵尸、水花、烟、火焰）及点火的时间 `fireTick`，粒子，以及模组的 `extensions` |
+| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 7 | 流程、开场、结束、提示、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，场地上独立播放的动画 `remains`（烧焦的僵尸、水花、烟、火焰）及点火的时间 `fireTick`，场地上被压扁的植物 `squished`，粒子，以及模组的 `extensions` |
 
 在服务端存档中，列表的每一项是对象的字段，加上它的 `id`、`position`（格子物品没有）以及模组的 `extensions`。id 在所有列表间唯一，且小于 `allocator.nextEntity`；`session/savedLists.ts` 解析并检查每个列表的条目。
 
@@ -536,6 +536,7 @@ flowchart LR
 | `dancer` | `Dancer` | `DancerView` | `dance` | `phase`、`phaseTicks`、`age`、`troupe`、`summonTicks`、`leader` | `phase`、`age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
+| `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`、`chewCountdown` | — |
 
 类型的专有定义字段随类型而定：一个定义只带有其类型接受的字段，不带其他类型的字段，在加载内容时检查。
 
@@ -708,7 +709,7 @@ flowchart LR
 
 #### 僵尸视图
 
-`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
+`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
 
 它按僵尸玩法定义的 `animation` 绘制各动画层：
 
@@ -727,6 +728,7 @@ flowchart LR
 | `PoleVaulterView` | `polevaulter` | 落地时立即切换为行走、落地时被碾压、在水里跳跃时的水沫、撑杆跳的音效 |
 | `NewspaperView` | `newspaper` | 暴怒时的片段和头部、怒吼声 |
 | `SnorkelView` | `snorkel` | 用动画自带的水代替游泳圈的水；跳水时身体随跳跃抬高，被水面截断之前完整绘制 |
+| `ZomboniView` | `zomboni` | 爆胎后的破损车身和冒烟、爆胎和爆炸的效果，以及按自己的速度开进房子 |
 
 数值、移动和能力状态都留在服务端。
 

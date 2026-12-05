@@ -4,7 +4,7 @@ import { PLANT_STATES, type PlantState } from '@/shared/content/plantKinds'
 import { GRAVE, checkGraveRanges } from '@/shared/content/graves'
 import { CRATER } from '@/shared/content/craters'
 import type { TerrainTable } from '@/shared/content/gameplayTypes'
-import { parseTerrain } from '@/shared/content/levelHelpers'
+import { type IceTrail, parseIceTrails, parseTerrain } from '@/shared/content/levelHelpers'
 import type { JsonObject, JsonValue } from '@/shared/protocol/json'
 import type { ServerTick } from '@/shared/protocol/packets'
 
@@ -114,6 +114,8 @@ export interface WorldSnapshot {
     paused: boolean
     /** Board::mIceTrapCounter: the ticks left of a side an ice-shroom froze, by side. */
     iceTrap?: Partial<Record<Team, number>>
+    /** Board::mIceMinX and mIceTimer: the ice zombonis left, a row's of each side. */
+    iceTrails?: IceTrail[]
     sun: number
     money: number
     wave: WaveSnapshot
@@ -429,6 +431,7 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
             nonNegativeInteger(ticks, `snapshot.iceTrap.${side}`)
         }
     }
+    if (snapshot.iceTrails !== undefined) parseIceTrails(snapshot.iceTrails, 'snapshot.iceTrails')
     nonNegativeInteger(snapshot.sun, 'snapshot.sun')
     nonNegativeInteger(snapshot.money, 'snapshot.money')
     const wave = record(snapshot.wave, 'snapshot.wave')

@@ -20,6 +20,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { Haptics } from '@/platform/Haptics'
 import { ZombieView } from '@/client/zombies/ZombieView'
 import { DancerView } from '@/client/zombies/DancerView'
+import { ZomboniView } from '@/client/zombies/ZomboniView'
 import { NewspaperView } from '@/client/zombies/NewspaperView'
 import { PoleVaulterView } from '@/client/zombies/PoleVaulterView'
 import { renderOrder } from '@/shared/content/renderOrder'
@@ -110,11 +111,13 @@ export class StageEventRegistry {
             dancerSnapped: DancerView.snapped, dancerCalledUp: DancerView.calledUp,
             zombieEnraged: NewspaperView.enraged, zombieGroaned: ZombieView.groaned, zombieDying: ZombieView.fell,
             zombieMowered: ZombieView.mowered, zombieCharred: ZombieView.charred, zombiePuffed: ZombieView.puffed,
+            zombieAppeared: ZombieView.appeared, zomboniPopped: ZomboniView.popped, zomboniExploded: ZomboniView.exploded,
             itemSpawned: ItemView.spawned, itemLanded: ItemView.landed, itemCollected: ItemView.collected, levelAwardDropped: AwardView.dropped, levelAwardCollected: AwardView.collected,
         }
         for (const [type, handler] of Object.entries(before)) this.register(type, handler, 'before')
         for (const [type, handler] of Object.entries(after)) this.register(type, handler)
         this.register('plantPlaced', PlantView.planted)
+        this.register('zombieHit', ZombieView.hit)
         this.register('projectileFired', ShooterView.shot)
         // Every frame, once its own events are heard (LevelEntityRenderer's FRAME_EVENT).
         this.register('frame', DancerView.danced)

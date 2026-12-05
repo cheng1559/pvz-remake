@@ -361,7 +361,10 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
             }),
         }
     }
-    if (source.fire !== undefined) result.fire = { damage: positiveInteger(exact(source.fire, ['damage'], `${name}.fire`).damage, `${name}.fire.damage`) }
+    if (source.fire !== undefined) {
+        const fire = exact(source.fire, ['damage', 'iceTicks'], `${name}.fire`)
+        result.fire = { damage: positiveInteger(fire.damage, `${name}.fire.damage`), iceTicks: positiveInteger(fire.iceTicks, `${name}.fire.iceTicks`) }
+    }
     if (source.mine) {
         const mine = exact(source.mine, ['armingTicks', 'riseTicks', 'attack', 'targeting', 'explosion'], `${name}.mine`)
         result.mine = {
@@ -510,7 +513,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -558,12 +561,36 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
         result.waterLine = { below: finite(line.below, `${name}.waterLine.below`), perScale: finite(line.perScale, `${name}.waterLine.perScale`),
             eating: finite(line.eating, `${name}.waterLine.eating`) }
     }
+    if (source.poolProbe !== undefined) {
+        const probe = exact(source.poolProbe, ['front', 'back'], `${name}.poolProbe`)
+        result.poolProbe = { front: integer(probe.front, `${name}.poolProbe.front`), back: integer(probe.back, `${name}.poolProbe.back`) }
+    }
     if (source.squash !== undefined) {
         const squash = exact(source.squash, [], `${name}.squash`, ['behind', 'margin'])
         result.squash = {
             ...(squash.behind === undefined ? {} : { behind: positiveFinite(squash.behind, `${name}.squash.behind`) }),
             ...(squash.margin === undefined ? {} : { margin: positiveFinite(squash.margin, `${name}.squash.margin`) }),
         }
+    }
+    if (source.zomboni !== undefined) {
+        const zomboni = exact(source.zomboni, ['speed', 'failingHealth', 'runDown', 'ice', 'popped'], `${name}.zomboni`)
+        const runDown = exact(zomboni.runDown, ['chewTicks', 'speedScale'], `${name}.zomboni.runDown`)
+        const ice = exact(zomboni.ice, ['behind', 'leastX', 'ticks'], `${name}.zomboni.ice`)
+        const speed = exact(zomboni.speed, ['fromX', 'toX', 'fast', 'slow', 'untilX'], `${name}.zomboni.speed`)
+        const popped = exact(zomboni.popped, ['ticks', 'highOneIn', 'highWithinX'], `${name}.zomboni.popped`)
+        result.zomboni = {
+            speed: { fromX: finite(speed.fromX, `${name}.zomboni.speed.fromX`), toX: finite(speed.toX, `${name}.zomboni.speed.toX`),
+                fast: positiveFinite(speed.fast, `${name}.zomboni.speed.fast`), slow: positiveFinite(speed.slow, `${name}.zomboni.speed.slow`),
+                untilX: finite(speed.untilX, `${name}.zomboni.speed.untilX`) },
+            failingHealth: nonNegativeInteger(zomboni.failingHealth, `${name}.zomboni.failingHealth`),
+            runDown: { chewTicks: positiveInteger(runDown.chewTicks, `${name}.zomboni.runDown.chewTicks`),
+                speedScale: fraction(runDown.speedScale, `${name}.zomboni.runDown.speedScale`) },
+            ice: { behind: finite(ice.behind, `${name}.zomboni.ice.behind`), leastX: finite(ice.leastX, `${name}.zomboni.ice.leastX`),
+                ticks: positiveInteger(ice.ticks, `${name}.zomboni.ice.ticks`) },
+            popped: { ticks: positiveInteger(popped.ticks, `${name}.zomboni.popped.ticks`), highOneIn: positiveInteger(popped.highOneIn, `${name}.zomboni.popped.highOneIn`),
+                highWithinX: finite(popped.highWithinX, `${name}.zomboni.popped.highWithinX`) },
+        }
+        if (result.zomboni.speed.fromX === result.zomboni.speed.toX) throw new Error(`${name}.zomboni.speed.fromX and toX must differ`)
     }
     if (source.enrage !== undefined) {
         const enrage = exact(source.enrage, ['pauseTicks', 'speedPerTick'], `${name}.enrage`)
@@ -620,8 +647,12 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     // Its body first, walking; over it what it carries, on its own clips (a flag, a balloon's propeller).
     if (Object.keys(layers)[0] !== ZOMBIE_BODY_LAYER || layers[ZOMBIE_BODY_LAYER] !== clip.walk) throw new Error(`${name}.animation.layers must start with ${ZOMBIE_BODY_LAYER}: ${clip.walk}`)
     for (const [layer, carried] of Object.entries(layers)) if (layer !== ZOMBIE_BODY_LAYER && carried === null) throw new Error(`${name}.animation.layers.${layer} must start a clip`)
-    for (const id of [clip.walk, ...(result.walk2Chance > 0 ? [clip.walk2] : []), ...(result.vault ? [clip.run] : [])]) needs(id, walked => walked.ground && !walked.fps, 'walks on its ground at its speed, without fps')
-    needs(clip.eat, eaten => eaten.fps && eaten.marks, 'has fps and marks its bites')
+    // One that drives goes at a speed of its own on its walk, and bites nothing.
+    if (result.zomboni) needs(clip.walk, driven => driven.fps && !driven.ground, 'has fps, without a ground')
+    else {
+        for (const id of [clip.walk, ...(result.walk2Chance > 0 ? [clip.walk2] : []), ...(result.vault ? [clip.run] : [])]) needs(id, walked => walked.ground && !walked.fps, 'walks on its ground at its speed, without fps')
+        needs(clip.eat, eaten => eaten.fps && eaten.marks, 'has fps and marks its bites')
+    }
     // Whether it needs one to fall on is its kind's to say (Zombie.validate): any but one that never falls on land.
     for (const id of [clip.death, clip.death2, clip.superLongDeath]) {
         if (clips[id]) needs(id, death => death.fps && death.hold && death.marks?.length === 1, 'is held, has fps and marks its fall')

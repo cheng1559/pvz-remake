@@ -367,7 +367,7 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 
 These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); they work on any level, through `/seed` or a level's `seedPackets`, and have no recharge.
 
-- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer and Snorkel Zombie, which the original has none for, 50, 75, 100 and 75; the Football Zombie's 175.
+- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer and Snorkel Zombie, which the original has none for, 50, 75, 100 and 75; the Football Zombie's and the Zomboni's 175.
   - It goes into any cell of an active row, whatever stands there, 30 px left of the cell (`Challenge::IZombiePlaceZombie`); one on the plants' side stands its `facingRightOffsetX` further.
   - **Not in the original**, which has no seed for it: the Snorkel Zombie's goes into water cells alone (`placement: "water"`), and is refused elsewhere without advice. `/plantanywhere` and `/zombie` still put one down on land.
   - **Differs from the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
@@ -559,7 +559,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - It is drawn among the row's projectiles from its leap on, its shadow staying on the ground.
 - Over water it goes at once as it comes down, with a splash (`REANIM_SPLASH`, `splat` and `zombiesplash`), and the Lily Pad it leapt from stays. **Differs from the original**, which goes by the cell its corner is over, the last column's for all past it, and so splashes on the pool's deck: here it is where its middle comes down.
 - **Not in the original**, which has no squash on the zombies' side: one there is mirrored, and leaps on the plants' zombies. Hostile plants it leaps on too, and crushes (see [Teams and the Hypno-shroom](TEAMS.md)).
-- The flattened plant the original leaves where one is crushed (`Plant::Squish`), and the Imp, the Dolphin Rider Zombie and the Digger Zombie, which it finds by rules of their own, are not in yet.
+- A plant it crushes on land lies there flat for 500 ticks, as one a Zomboni crushes (see [Zomboni](#zomboni)). The Imp, the Dolphin Rider Zombie and the Digger Zombie, which it finds by rules of their own, are not in yet.
 
 ### Threepeater
 
@@ -590,7 +590,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - Its whole row then burns (`Plant::BurnRow`, `fire`), but for what lies wholly off the board's right. A zombie is first rid of its chill and its ice, which does not break off (`Zombie::RemoveColdEffects`), then burned with 1800 as by a [burning blast](#animation-chill-and-burning): dying, in the air or rising too, whatever it wears. Graves and craters stay, and it counts towards no achievement.
 - 12 flames stand along the row from x 10 to 760, over what is in it, each at 0.9–1.1 of its width and 0.7–1.3 of its pace, turned round or not (`Board::DoFwoosh`, `client/level/BoardFires.ts`). They burn 50 ticks and go out from the left over the next 50. One countdown goes for the whole board: another jalapeno starts it over, and lights its own row anew. The board shakes by (3, -4).
 - **Not in the original**, which has no jalapeno on the zombies' side: one there burns the plants' zombies and destroys the plants of its row, as any [blast on plants](TEAMS.md#plant-targets-projectiles-and-blasts) does. Its own side it neither burns nor thaws. Its flames go out from the right. The original's Jalapeno Zombie, whose fire goes out from the left as all do, is to light its own the same way.
-- The Zomboni's ice, which it melts, the ladders it burns and Dr. Zomboss's ball of ice are not in yet.
+- It melts the other side's ice in its row in 20 ticks (`Board::mIceTimer`, `fire.iceTicks`; see [Zomboni](#zomboni)). The ladders it burns and Dr. Zomboss's ball of ice are not in yet.
 
 ### Spikeweed
 
@@ -601,7 +601,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - Zombies walk over it: they neither bite it nor, holding a pole, vault over it (`Zombie::CanTargetPlant`, `Plant.troddenOn`). The only ones that bite it are in water, where only a cheat plants it. Most bite it from out of its reach; a Football Zombie bites from just within it.
 - It has no shadow. It lies 15 px low: 12 in the bottom row's first seven columns, 1 in the last two on a six-row board, and not at all in water, where it floats (`PlantDrawHeightOffset`, `SpikeweedView.riseAt`). The attack is heard as a throw, and its blow as a splat.
 - **Not in the original**, which has no spikeweed on the zombies' side: one there strikes the plants' zombies, and whatever plant of the other side is on it (a rolling nut). A Chomper does not bite a hostile one, as zombies do not; blasts, thrown shots, fumes, mowers and nuts reach it as any plant.
-- The Zomboni and the Catapult Zombie, whose tires it pops, and the Gargantuar, which smashes it, are not in yet.
+- It pops a Zomboni's tires, and is gone with them (see [Zomboni](#zomboni)). The Catapult Zombie, whose tires it pops too, and the Gargantuar, which smashes it, are not in yet.
 
 ### Torchwood
 
@@ -613,7 +613,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A zombie that is `fireproof`, or holds a shield that is (the screen door), it only hits as any pea, the shield first, and splashes nothing (`Zombie::IsFireResistant`). Another's splash passes it by as well.
 - **Differs from the original:** the trail of the Snow Pea's shot fades where it was turned, where the original's is gone at once.
 - **Not in the original**, whose projectiles are all the plants': a torchwood lights its own side's alone, its flame mirrored on the zombies' side, and none thrown or homing over it. A hostile plant a fire pea hits is rid of its cold too. What a plant has its own way of the pea it fires (`shooter.projectile`) goes as it is lit.
-- The Zomboni and the Catapult Zombie, which are fireproof, the Ladder Zombie's ladder, and the fog it lights up are not in yet.
+- The Zomboni is fireproof. The Catapult Zombie, which is too, the Ladder Zombie's ladder, and the fog it lights up are not in yet.
 
 ### Tall-nut
 
@@ -658,6 +658,7 @@ From `mods/pvz-base/gameplay/definitions/zombies.json`. Health is the body's; ar
 | Backup Dancer | 270 | — | 0.45 | 1 | 0 | called up only | −130 | 100 |
 | Ducky Tube Zombie | 270 | — | 0.23–0.37 | 1 | 0 | the almanac and the preview only | −100 | — |
 | Snorkel Zombie | 270 | — | 0.66–0.68, under water 0.3 | 3 | 2000 | 10 | −130 | 75 |
+| Zomboni | 1350 | — | 0.25 down to 0.10, by where it is | 7 | 2000 | 10 | −175 | 175 |
 
 A zombie looks for something to eat on every 4th tick of its age, every 8th while chilled (`bite.cadenceTicks`, `Zombie::CheckIfPreyCaught`):
 
@@ -826,6 +827,24 @@ The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/
 - **Not in the original**, which has water in its pool rows alone: over any water it jumps in 41 px before another zombie would go in, and leaps out 31 px before another would come out (39 px after, going right). On the pool these are the original's 720, 25 and 641.
 - **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower. Its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)).
 - A Wall-nut's crumbs as it eats in water are where any zombie's are. The original's are 7 px further left and 70 px lower (`Zombie::AnimateChewEffect`), not in yet.
+
+### Zomboni
+
+The Zomboni (`pvz:zomboni`) is of the `zomboni` kind (`Zomboni`, `server/zombies/Zomboni.ts`; `Zombie::UpdateZamboni`). Its values are its definition's `zomboni`.
+
+- Introduced in 3-6, not in yet; costs 7 points at weight 2000 from wave 10; 1350 health; comes on at x 800–809 and reaches the house at x = −175. Waves send it down no pool row. It has no shadow, and is heard as it comes on (`zamboni`).
+- It drives at a speed that goes by where it is: 0.25 px a tick at x 700 and beyond, down to 0.05 at 300, set each tick only while x is above 400, so from there on it keeps about 0.10. One put down nearer the house keeps the speed it came on with (0.23–0.37, `PickRandomSpeed`). Nothing chills or freezes it (`unchillable`), and it is fireproof.
+- It bites no plant. Each tick it crushes the cell of the first plant its attack rect (10, −13, 133, 140) is over by 20 (`Zombie::CheckSquish`), every plant of that cell at once (`SquishAllInSquare`), as a Squash crushes those under it (`squishPlant`). It does not drive over a Spikeweed, a Squash or an awake plant with a fuse (the Cherry Bomb, the Jalapeno, an Ice-shroom or a Doom-shroom awake), and leaves a Spikeweed that shares a crushed cell (`Plant.drivenOver`; `Plant.spiky`, `Plant::IsSpiky`). A risen Potato Mine it crushes goes off under it.
+- A plant crushed on land lies there flat for 500 ticks, a quarter as tall, and keeps no plant off its cell (`Plant::Squish`; `BoardSquished`, which a save keeps). So does one a Squash crushes.
+- No part of it drops (`Zombie::CanLoseBodyParts`). A hit that reaches its body is heard on its metal (`shieldhit`); below two thirds of its health and below a third its body shows it, and below a third it smokes. Below 200 health it runs down of itself, 3 a tick, one tick in five. With none left it blows up and is gone at once, with its loot (`Zombie::ZamboniDeath`; `explosion`). A lawn mower blows it up too. A burning blast that takes all its health leaves its own charred remains. A Chomper swallows it whole.
+- A Spikeweed's spikes pop its tires, and are spent on it: the Spikeweed is gone. It stops where it is and takes no more hits, and blows up 280 ticks on. Nearer the house than x 600 it rears up its other way once in four (`anim_wheelie2`), and blows up as that has it.
+- Below 200 health it is drawn up to 1 px off each way, anew each tick. With popped tires it shakes over the last 0.3 of its clip, by more and more up to 1 px, and on until it blows up (`Zombie::UpdateReanim`; `ZomboniView.shake`).
+- **The ice.** It leaves its row iced behind it (`Board::mIceMinX`, `mIceTimer`; `LevelState.iceTrails`): the ice ends 118 px right of its corner, never left of x 25, and runs from there to the board's right side. Each tick it lays ice, the ice has 3000 ticks again (`zomboni.ice: { behind, leastX, ticks }`); it fades over its last 10. Sparkles lie over it from its end, their alpha a tenth of the ticks it has left, at most 255, so that they fade from 2550 ticks before it is gone (`Board::UpdateIce`). A cell has ice from the column of its end + 12 on (`Board::IsIceAt`), and takes no plant then, with no advice given (`PLANTING_NOT_HERE`); a Grave Buster on a grave and a zombie seed go there all the same. A plant that stands on ice is left as it is.
+- **Not in the original**, which has the zombies' Zomboni alone: one of the plants' side is its mirror image. It is drawn turned round across its width (`turnedOffsetX`), drives right, crushes the zombies' side's plants and leaves its own side's ice, which runs from the board's left side. A row has a trail of each side. Ice keeps only the other side's plants off, and only a Jalapeno of the other side melts it.
+- **Not in the original**, whose Zomboni meets no zombie of another side: it runs a hostile zombie down as a zombie bites another (`Zombie::EatZombie`): on every 4th tick of its age 5 damage (its `bite`, 1.25 times a zombie's), through a shield and with no flash, to the first that `FindZombieTarget` finds, one at a time. It does not stop, but goes at 0.5 of its speed from the tick it first bites one to the first bite tick that finds none, slowing and speeding up at once; a save keeps it (`zomboni.runDown.speedScale`, `Zomboni.runningDown`). It is heard chewing it as a zombie chews another as it first bites it, then at its first bite 150 ticks on, so every 152 ticks while it has one; with none, the next it meets is heard as it first bites it (`zomboni.runDown.chewTicks`, `Zomboni.chewCountdown`, `zombieChewedZombie`). There is no gulp as it is gone. Two hostile Zombonis run each other down, both slowed.
+- **Not in the original**, whose Zomboni never goes into water: it goes into water and comes out of it about its middle, by two points of its own in place of x + 45 and x + 75 (`poolProbe`). It is in water while the pixels 1 and 140 right of where it stands are both over water, so that it goes in at x 619 and comes out at x 38; one of the plants' side has them mirrored, and goes in at x 61 and comes out at x 642. Its splash is 20 px nearer its back than a zombie's, about the vehicle's middle at the water's line, and 2.5 times as wide, as tall (`water.splashWidth`). In water it sinks as any zombie, with the plain swimmer's foam round its middle 3.5 times as wide, as tall, a little wider than the vehicle at the water's line (`water.foamX`, `foamWidth`), crushes what is in water, which goes as a plant a Tangle Kelp drags under does, with a splash about its middle (`plant_water`), and is not left flat, and lays no ice; a cell of water never has ice. Its seed and `/zombie` put it down there by the same two points: one put down in the last column of a pool row (the plants' side's in the first) is not in at once, and goes in as it drives on.
+- In the almanac it stands on ice, its small window 3 px lower and its large one 30 px left and 5 px lower (`AlmanacDialog::DrawZombies`). On the street before a level it stands 30 px left and 10 px higher, and only in the last column (`CutScene::PlaceAZombie`, `CanZombieGoInGridSpot`; `previewOffset`, `previewBlockedCells`).
+- No level of the original gives its seed, whose cached picture (`ReanimatorCache::MakeCachedZombieFrame`) cuts off the vehicle's front. Its packet and the zombie in hand show it whole: the packet at 0.23 at (14, 3), 2 px right of the original's so that its front stays inside the frame, and in hand (68, −23) further off (`held`), its body's offset on the board (`Zombie::GetDrawPos`), so that the pointer is on the vehicle and not on the driver's legs.
 
 ## Coins
 

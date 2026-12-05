@@ -1452,6 +1452,28 @@
       }
     }
   },
+  "zombie_zamboni": {
+    "body": {
+      "animations": [
+        "anim_drive",
+        "anim_wheelie1",
+        "anim_wheelie2"
+      ],
+      "exports": {
+        "anim_drive": "pvz:zomboni_drive",
+        "anim_wheelie1": "pvz:zomboni_popped",
+        "anim_wheelie2": "pvz:zomboni_popped_high"
+      }
+    }
+  },
+  "zombie_charred_zamboni": {
+    "default": {
+      "animations": [],
+      "exports": {
+        "default": "pvz:zombie_charred_zamboni"
+      }
+    }
+  },
   "zombie_football": {
     "body": {
       "animations": [

@@ -1,4 +1,4 @@
-import type { BoardDefinition, LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
+import type { BoardDefinition, IceTrail, LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
 import type { JsonObject, Team } from '@/shared/protocol'
 import type { WavePlan } from '../rules/registry'
 import type { DeterministicRng } from './DeterministicRng'
@@ -101,6 +101,8 @@ export interface LevelState {
      * which do too, are not yet in.
      */
     iceTrap?: Partial<Record<Team, number>>
+    /** Board::mIceMinX and mIceTimer: the ice zombonis left, a row's of each side (level/iceTrails.ts). Kept by the save. */
+    iceTrails?: IceTrail[]
 }
 
 export const LevelStateResource = defineResource<LevelState>('pvz:level-state')

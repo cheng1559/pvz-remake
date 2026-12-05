@@ -84,6 +84,11 @@ export class Squash extends Plant {
         return super.keptFromIce() || this.phase !== 'waiting'
     }
 
+    /** Zombie::CanTargetPlant: nothing drives over it. */
+    drivenOver(): boolean {
+        return false
+    }
+
     /** Plant::Squish: having found something, it is not squished. */
     squished(): boolean {
         return this.phase !== 'waiting'

@@ -106,6 +106,7 @@ export class MowingProjectile extends Projectile {
     protected mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
         const { id: entity, position } = zombie
         this.chompCounter = CHOMP_ACTIVE_TICKS
+        if (zombie.mowedOwnWay(world, world)) return
         const events = world.resources.get(EventQueueResource)
         if (!isFlattenableZombie(zombie)) {
             emitServerEvent(events, 'zombiePuffed', { mowerId: this.id, zombieId: entity, typeId: zombie.typeId, x: position.x, y: position.y, row: position.row })

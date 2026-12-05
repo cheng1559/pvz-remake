@@ -30,6 +30,8 @@ export interface ZombieHit {
     shieldOnly?: boolean
     /** A zombie's bite on another passes its shield (DAMAGE_BYPASSES_SHIELD, Zombie::EatZombie). */
     bypassShield?: boolean
+    /** Spikes it stands on (DAMAGE_SPIKE), which pop a zomboni's tires. */
+    spike?: boolean
 }
 
 /** Shield first, then helm, then body, following Zombie::TakeDamage. */
@@ -90,6 +92,7 @@ export function damageZombie(
     }
     if (remaining <= 0 || hit.helmOnly) return
     zombie.health = Math.max(0, zombie.health - remaining)
+    if (zombie.bodyHit(world, hit, remover)) return
     if (zombie.health === 0 && hit.leaveBody === false) {
         destroyZombie(world, definitions, entity, remover)
         return
@@ -177,11 +180,8 @@ export function countZombiesOnScreen(world: World, except?: number): number {
 
 export function startZombieDeath(world: World, definitions: GameplayDefinitions, zombie: Zombie, remover: EntityRemover = world): void {
     if (zombie.state === 'dying') return
-    // Zombie::PlayDeathAnim: one that does not fall where it is, is gone (DieNoLoot).
-    if (zombie.diesAtOnce()) {
-        remover.destroyEntity(zombie.id)
-        return
-    }
+    // Zombie::PlayDeathAnim: one that does not fall where it is, dies its kind's way.
+    if (zombie.dieOwnWay(world, remover)) return
     // Zombie::PlayDeathAnim: the ice it dies in breaks off, and it falls at its pace.
     breakIce(world, zombie)
     zombie.dropCarried(world)

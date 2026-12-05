@@ -12,6 +12,8 @@ import type { LevelParticleOwnerSnapshot, LevelPresentationSnapshot } from './Le
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { boardCell } from './LevelGeometry'
 import { BoardFires } from './BoardFires'
+import { BoardIceTrails } from './BoardIceTrails'
+import { BoardSquished } from './BoardSquished'
 import { BoardRemains } from './BoardRemains'
 import { BoardShadows } from './BoardShadows'
 import { EntityFlashes } from './EntityFlashes'
@@ -37,7 +39,7 @@ const KINDS = Object.keys(LISTS) as EntityKind[]
 interface Entity { kind: EntityKind, typeId: string, node: Node, view?: EntityView }
 
 /** What the board keeps across a save: what each view keeps of its own, the flashes, and what is played on it for itself. */
-type BoardSnapshot = Pick<LevelPresentationSnapshot, 'entities' | 'flashes' | 'remains' | 'fireTick'>
+type BoardSnapshot = Pick<LevelPresentationSnapshot, 'entities' | 'flashes' | 'remains' | 'fireTick' | 'squished'>
 
 /**
  * What is on the board, drawn by the views of its entities (plants, zombies, projectiles, mowers, the things of a cell, items):
@@ -61,6 +63,8 @@ export class LevelEntityRenderer implements LevelStage {
     readonly shadows: BoardShadows
     readonly remains: BoardRemains
     readonly fires: BoardFires
+    readonly squished: BoardSquished
+    private readonly iceTrails: BoardIceTrails
     private pointer?: { x: number; y: number }
     private lastSnapshot?: WorldSnapshot
     private highlightedPlant?: number
@@ -81,6 +85,8 @@ export class LevelEntityRenderer implements LevelStage {
         this.shadows = new BoardShadows(layer)
         this.remains = new BoardRemains(this)
         this.fires = new BoardFires(this)
+        this.squished = new BoardSquished(this)
+        this.iceTrails = new BoardIceTrails(this)
     }
 
     get quiet(): boolean { return this.firstFrame || this.restoring }
@@ -160,17 +166,18 @@ export class LevelEntityRenderer implements LevelStage {
         }
         // A flash of an entity that came and went between two frames is no entity's.
         const flashes = this.flashes.snapshot(entityId => this.entities.has(entityId))
-        return { entities, flashes, remains, fireTick: this.fires.litTick }
+        return { entities, flashes, remains, fireTick: this.fires.litTick, squished: this.squished.snapshot() }
     }
 
     /** The flashes, the board's remains and fires and what each view kept come back, and the board is shown again quietly, as it was. */
-    async restore({ entities: snapshots, flashes, remains, fireTick }: BoardSnapshot): Promise<void> {
+    async restore({ entities: snapshots, flashes, remains, fireTick, squished }: BoardSnapshot): Promise<void> {
         this.restoring = true
         try {
             await Promise.all(this.creationTasks.values())
             this.flashes.restore(flashes)
             this.fires.litTick = fireTick
             await this.remains.restore(remains)
+            this.squished.restore(squished)
             for (const snapshot of snapshots) {
                 const entity = this.entities.get(snapshot.entityId)
                 if (entity?.kind === snapshot.kind) await entity.view?.restore?.(snapshot)
@@ -216,6 +223,8 @@ export class LevelEntityRenderer implements LevelStage {
         // Once every view has placed its own.
         this.shadows.sync()
         this.fires.sync()
+        this.squished.sync()
+        this.iceTrails.sync(snapshot.iceTrails)
         this.syncLayerOrder(snapshot)
         if (!this.intro.complete) this.intro.sync()
         this.firstFrame = false

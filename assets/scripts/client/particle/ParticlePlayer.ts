@@ -309,6 +309,12 @@ export class ParticlePlayer extends Component {
         if (this.simulation) this.render()
     }
 
+    /** TodParticleSystem::OverrideColor: what it is tinted with from now on, as its spawn's `tint`. */
+    overrideColor(tint: Color | null): void {
+        this.particleTint = tint?.clone() ?? null
+        if (this.simulation) this.render()
+    }
+
     private initialize(assets: LoadedParticle): void {
         if (this.counted && !this.heldEmitters && assets.emitters.length) {
             // A save had room for what it kept.

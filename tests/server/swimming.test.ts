@@ -222,7 +222,7 @@ test('Zombie::PlayDeathAnim in water: anim_waterdeath, its roll taken all the sa
     }
     assert.equal(restored.snapshot().zombies.length, 0)
     const zombies = save.zombies.map(zombie => ({ ...zombie, animations: { body: { clip: 'swim', time: 1, rate: 12 } } }))
-    assert.throws(() => new IntegratedGameServer(definitions, levels).start({ ...options, save: { ...save, zombies } as unknown as JsonValue }), /invalid animation state/)
+    assert.throws(() => new IntegratedGameServer(definitions, levels).start({ ...options, save: { ...save, zombies } as unknown as JsonValue }), /is invalid for its kind/)
 })
 
 test('Zombie::ApplyBurn in water (mInPool): a burning blast takes a zombie out at once with its loot, leaving no charred remains', () => {

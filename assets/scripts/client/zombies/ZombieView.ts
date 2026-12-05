@@ -11,6 +11,7 @@ import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { prepareClips, showClip } from '@/client/reanim/clips'
 import { entityTint } from '@/client/view/tints'
 import { uiNode } from '@/client/view/uiNode'
+import { ParticlePlayer } from '@/client/particle/ParticlePlayer'
 import type { ClientAnimationClip } from '@/client/content/ClientAnimationRegistry'
 import { type GraveSnapshot, jsonRoundTrip, type JsonObject, type ZombieSnapshot, type WorldSnapshot } from '@/shared/protocol/index'
 import { graveAt } from '@/shared/content/graves'
@@ -182,7 +183,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     async initialize(): Promise<void> {
         const { content, stage, zombie } = this.context
         // Zombie::DrawShadow under it, unless it is drawn without.
-        const shadow = this.draw.shadow === false ? undefined : await plantShadow(content, stage)
+        const shadow = this.draw.shadow === false || !this.presentation.shadow ? undefined : await plantShadow(content, stage)
         if (stage) {
             this.sprites = Object.fromEntries(await Promise.all(swapSprites(this.presentation).map(async id => [id, await modResources.sprite(id)] as const)))
             const look = content.presentation.iceTrap
@@ -193,7 +194,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (shadow && stage) {
             // On the board it is one of the board's shadows; a zombie of another size has its shadow so (placeShadow).
             this.shadow = stage.shadows.add(shadow)
-            this.shadow.scale = this.presentation.shadow.scale ?? 1
+            this.shadow.scale = this.presentation.shadow!.scale ?? 1
         } else if (shadow) {
             // Off the board its shadow goes beside its node.
             this.shadowNode = this.shadowBeside(shadow, this.node.parent!)
@@ -321,7 +322,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /**
      * One foam of syncFoam's, if `shown`: at the body's water line, `shift` on (foamShift), or with its middle under the
-     * middle of `under` (a track of the body's).
+     * middle of `under` (a track of the body's). One of another width (`water.foamWidth`) is so about its own middle.
      */
     private syncFoamPlayer(foam: ReanimPlayer | undefined, shown: boolean, zombie: ZombieSnapshot, tick: number, shift = 0, under?: string): ReanimPlayer | undefined {
         if (!shown) {
@@ -332,9 +333,17 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         foam.node.active = true
         const body = this.player!, { position, scale } = body.node
         foam.node.setPosition(position.x + ((this.presentation.water?.foamX ?? 0) + shift) * scale.x, position.y - this.imageUp)
-        foam.node.setScale(scale)
+        const { water } = this.presentation
+        const wide = water?.foamWidth ?? 1
+        foam.node.setScale(scale.x * wide, scale.y, 1)
         foam.node.setSiblingIndex(this.root.children.length - 1)
         if (!seekFoam(foam, tick, zombie.entityId)) return foam
+        const widened = wide !== 1 && foam.getTrackWorldPosition(foam.trackIds[0])
+        if (widened) {
+            // Its middle is `wide` times as far across from where it is drawn from: back to where it is at its own width.
+            const at = this.root.inverseTransformPoint(new Vec3(), widened), from = foam.node.position
+            foam.node.setPosition(from.x + (at.x - from.x) * (1 / wide - 1), from.y)
+        }
         const track = under && body.getTrackWorldPosition(under), middle = under && foam.getTrackWorldPosition(foam.trackIds[0])
         if (track && middle) {
             const over = this.root.inverseTransformPoint(new Vec3(), track).x - this.root.inverseTransformPoint(new Vec3(), middle).x
@@ -461,7 +470,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     private placeShadow(): void {
         const board = this.shadow, node = this.shadowNode
         if (!board && !node) return
-        const { y, scale = 1 } = this.presentation.shadow, { width, height } = this.shadowSize
+        const { y, scale = 1 } = this.presentation.shadow!, { width, height } = this.shadowSize
         const shadowX = this.node.position.x + this.shadowX() + width * (1 - scale) / 2
         const shadowY = this.node.position.y + y - height * (1 - scale) / 2
         if (board) {
@@ -472,8 +481,9 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /** How far right of it its shadow starts; one of a zombie of another size is so about its middle. Zombie::DrawShadow's place differs for a zombie walking right. */
     private shadowX(): number {
-        const { x, backwardsX } = this.presentation.shadow
-        return this.mirrored ? backwardsX ?? x : x
+        const shadow = this.presentation.shadow
+        if (!shadow) return 0
+        return this.mirrored ? shadow.backwardsX ?? shadow.x : shadow.x
     }
 
     /** A shadow that is a node of its own in `parent` (layShadow), hidden until it is placed: off the board, and a winner's. */
@@ -482,7 +492,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             name: 'ZombieShadow', parent, anchor: { x: 0, y: 1 }, active: false,
             sprite: { frame, sizeMode: Sprite.SizeMode.RAW, trim: false },
         }).node
-        const scale = this.presentation.shadow.scale
+        const scale = this.presentation.shadow!.scale
         if (scale !== undefined) node.setScale(scale, scale, 1)
         this.layShadow(node, parent)
         return node
@@ -587,12 +597,14 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     }
 
     /**
-     * Where it stands on the board, what `/hp` has its bar under: the middle of its shadow, which it has none of in water,
-     * and the bottom of its body as it stands on the ground, whatever it sits down or rises (sinkOf).
+     * Where it stands on the board, what `/hp` has its bar under: the middle of its shadow, which it has none of in water
+     * (of its body, for one with no shadow at all), and the bottom of its body as it stands on the ground, whatever it sits
+     * down or rises (sinkOf).
      */
     footing(zombie: ZombieSnapshot): { x: number, y: number } {
         const { body } = this.context.content.definitions.zombies[zombie.typeId], { x, y } = this.walkPlace ?? zombie
-        return { x: x + this.shadowX() + this.shadowSize.width / 2, y: y + body.y + body.height }
+        const middle = this.presentation.shadow ? this.shadowX() + this.shadowSize.width / 2 : body.x + body.width / 2
+        return { x: x + middle, y: y + body.y + body.height }
     }
 
     /** Zombie::GetZombieAttackRect's rect (Zombie.attackRect): its `attack`, unless its view has its kind's. */
@@ -658,8 +670,9 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const { fps, timeSeconds } = this.playback(zombie, player), rate = fps / player.fps, cycle = player.durationSeconds, last = player.lastFrameTimeSeconds
         const start = timeSeconds + approachTicks / 100 * rate, time = start + ticks / 100 * rate
         const ground = this.presentation.parts.ground
-        const groundAt = (seconds: number) => player.sampleTrack(ground, seconds % cycle / cycle * last)?.x ?? 0
-        const distance = ((Math.floor(time / cycle) - Math.floor(start / cycle)) * (groundAt(cycle - 1e-9) - groundAt(0)) + groundAt(time) - groundAt(start)) * cycle / last
+        const groundAt = (seconds: number) => ground ? player.sampleTrack(ground, seconds % cycle / cycle * last)?.x ?? 0 : 0
+        const distance = this.glided(ticks)
+            ?? ((Math.floor(time / cycle) - Math.floor(start / cycle)) * (groundAt(cycle - 1e-9) - groundAt(0)) + groundAt(time) - groundAt(start)) * cycle / last
         this.walkPlace = { x: zombie.x - distance * this.scale, y }
         this.node.setPosition(this.walkPlace.x - 400, 300 - y)
         this.placeShadow()
@@ -669,6 +682,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         player.advanceBlend(Math.max(0, gone - this.gameOverTicks) / 100)
         this.gameOverTicks = gone
         player.seek(time % cycle)
+    }
+
+    /** How far it has gone in `ticks` of the game over's walk at a speed of its own; none for one that walks on its ground. */
+    protected glided(_ticks: number): number | undefined {
+        return undefined
     }
 
     destroy(): void {
@@ -823,9 +841,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         // Zombie::ShowDoorArms: an eating zombie lowers the shield arms; a dropped shield takes them away for good.
         const holdingShield = shieldStage >= 0 && zombie.state !== 'eating', own = this.ownParts(zombie)
         const pool = this.poolParts(zombie)
+        // Zombie::TakeBodyDamage: a body that shows its damage, below two thirds of its health and below a third.
+        const damage = this.presentation.bodyDamage, bodyStage = damage ? this.bodyStage(zombie) : 0, smokes = !!damage?.smoke && this.smokes(zombie)
         // Asked every frame: a number, where a string would be made anew each time. An armor's stage is -1 to 2.
         let signature = (zombie.hasHead ? 1 : 0) + (zombie.hasTongue ? 2 : 0) + (zombie.hasArm ? 4 : 0) + (holdingShield ? 8 : 0) +
-            (helmStage + 1) * 16 + (shieldStage + 1) * 64 + (pool ? 256 : 0)
+            (helmStage + 1) * 16 + (shieldStage + 1) * 64 + (pool ? 256 : 0) + bodyStage * 512 + (smokes ? 2048 : 0)
         for (const [, visible] of own) signature = signature * 2 + (visible ? 1 : 0)
         signature = signature * 32 + own.length
         if (!this.player || signature === this.parts) return
@@ -843,14 +863,41 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
                 }
             }
         }
-        this.player.setTrackSpriteOverride(parts.upperArm, zombie.hasArm ? null
-            : this.sprites[presentation.damagedArmSprite])
+        if (presentation.damagedArmSprite) this.player.setTrackSpriteOverride(parts.upperArm, zombie.hasArm ? null : this.sprites[presentation.damagedArmSprite])
+        for (const [track, sprites] of Object.entries(damage?.sprites ?? {})) {
+            this.player.setTrackSpriteOverride(track, bodyStage === 0 ? null : this.sprites[sprites[bodyStage - 1]] ?? null)
+        }
+        this.syncSmoke(smokes ? damage!.smoke : undefined, zombie)
         // Zombie::TakeHelmDamage and TakeShieldDamage swap in the dented sprite below 2/3 and 1/3 health.
         for (const [armor, stage] of [[presentation.helm, helmStage], [presentation.shield, shieldStage]] as const) {
             if (!armor || stage < 0 || !parts.helms.includes(armor.track)) continue
             this.player.setTrackSpriteOverride(armor.track, stage === 0 ? null : this.sprites[armor.damagedSprites[stage - 1]])
         }
         this.putOnParts(zombie, this.player)
+    }
+
+    /** How damaged its body shows (ZombiePresentationDefinition.bodyDamage): 0, or 1 and 2 below two thirds and a third of its health. */
+    protected bodyStage(zombie: ShownZombie): number {
+        return damageIndex(zombie.health, zombie.maxHealth)
+    }
+
+    /** Whether it smokes (`bodyDamage.smoke`): below a third of its health. */
+    protected smokes(zombie: ShownZombie): boolean {
+        return damageIndex(zombie.health, zombie.maxHealth) === 2
+    }
+
+    /** Its smoke (AddAttachedParticle), at its place from where it is drawn, across its width on one facing right, for as long as it smokes. */
+    private smoke?: Node
+    private syncSmoke(smoke: NonNullable<ZombiePresentationDefinition['bodyDamage']>['smoke'], zombie: ShownZombie): void {
+        if (!smoke) {
+            this.smoke?.destroy()
+            this.smoke = undefined
+            return
+        }
+        if (this.smoke?.isValid) return
+        this.smoke = uiNode({ name: 'Smoke', parent: this.root, position: { x: mirrorX(smoke.x, ZOMBIE_WIDTH, this.mirrored), y: -smoke.y } }).node
+        ParticlePlayer.spawn({ parent: this.smoke, id: smoke.effect, x: 0, y: 0, seed: ((zombie as ZombieSnapshot).entityId ?? 0) >>> 0, unsaved: true, mirrored: this.mirrored })
+        this.attachments.add(this.smoke)
     }
 
     /** The tracks only its kind shows or hides, shown or not: the flag zombie's arms, as it carries its flag or not. */
@@ -1089,7 +1136,20 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof rate !== 'number' || typeof entityId !== 'number') return
         const mirrored = event.data.team === 'plants'
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined)
-        playRemains(stage, 'CharredZombie', 'pvz:charred', x + (mirrored ? CHARRED_MIRRORED_SHIFT : 0), y, order, entityId, { rateScale: rate, mirrored })
+        const clip = typeof typeId === 'string' ? stage.content.presentation.zombies[typeId]?.charred : undefined
+        playRemains(stage, 'CharredZombie', clip ?? 'pvz:charred', x + (mirrored ? CHARRED_MIRRORED_SHIFT : 0), y, order, entityId, { rateScale: rate, mirrored })
+    }
+
+    /** Zombie::PlayZombieAppearSound: what is heard as one comes on, however it does (a zomboni's engine). */
+    static readonly appeared: StageEvent = (stage, event) => {
+        void SoundSystem.playSounds(stage.content.presentation.zombies[String(event.data.typeId)]?.appearSounds)
+    }
+
+    /** Zombie::TakeBodyDamage: what is heard of a hit that reached its body (a zomboni's metal). */
+    static readonly hit: StageEvent = (stage, event, world) => {
+        if (event.data.body !== true) return
+        const zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
+        if (zombie) void SoundSystem.playSounds(stage.content.presentation.zombies[zombie.typeId]?.hitSounds)
     }
 
     /** Zombie::MowDown for a zombie that is not flattened (mowerPuff). */
@@ -1100,8 +1160,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     }
 
     /**
-     * Zombie::PoolSplash, going into water or coming out of it: REANIM_SPLASH at four fifths of its size and
-     * PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER coming out. One
+     * Zombie::PoolSplash, going into water or coming out of it: REANIM_SPLASH at four fifths of its size, as many times
+     * as wide as its `water.splashWidth` has it, which the original has none of, and PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER coming out. One
      * that comes down into it from a jump (`jump`) has UpdateZombieDolphinRider's: a wider splash, with
      * FOLEY_ZOMBIE_ENTERING_WATER; one that jumps in from the bank (`dive`), UpdateZombieSnorkel's, heard the same, 10
      * left of where it stands.
@@ -1111,8 +1171,9 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
         const sound = jump === true || dive === true ? SoundEffect.ZombieEnteringWater : into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined) + 1
+        const width = typeof typeId === 'string' ? stage.content.presentation.zombies[typeId]?.water?.splashWidth : undefined
         if (dive === true) waterSplash(stage, DIVE_SPLASH, sound, x - 10, y, order, entityId)
-        else waterSplash(stage, jump === true ? JUMP_SPLASH : POOL_SPLASH, sound, x + 60, y, order, entityId)
+        else waterSplash(stage, jump === true ? JUMP_SPLASH : { ...POOL_SPLASH, width: width ?? POOL_SPLASH.width }, sound, x + 60, y, order, entityId)
     }
 }
 
@@ -1143,6 +1204,6 @@ function armorStage(health: number, armor: { readonly health: number } | undefin
 
 /** The sprites a zombie swaps in as it takes damage: its dented helm and shield, its bare arm, its enraged head. */
 function swapSprites(zombie: ZombiePresentationDefinition): string[] {
-    return [...zombie.helm?.damagedSprites ?? [], ...zombie.shield?.damagedSprites ?? [], zombie.damagedArmSprite,
-        ...zombie.enragedHead ? [zombie.enragedHead.sprite] : []]
+    return [...zombie.helm?.damagedSprites ?? [], ...zombie.shield?.damagedSprites ?? [], ...zombie.damagedArmSprite ? [zombie.damagedArmSprite] : [],
+        ...zombie.enragedHead ? [zombie.enragedHead.sprite] : [], ...Object.values(zombie.bodyDamage?.sprites ?? {}).flat()]
 }

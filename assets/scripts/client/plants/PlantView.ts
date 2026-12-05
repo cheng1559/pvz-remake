@@ -540,15 +540,18 @@ export class PlantView implements EntityView<PlantSnapshot> {
     static readonly chilled: StageEvent = () => { void SoundSystem.play(SoundEffect.Frozen, { foley: true }) }
 
     /**
-     * It goes under water (drowning.ts), with the splash of a zombie going in, about its middle; one dragged under (by a
-     * tangle kelp) is heard as a zombie dragged under is (Plant::UpdateTanglekelp's PoolSplash(false)). A zombie stands 30
-     * higher in its row.
+     * It goes under water (drowning.ts), with the splash of a zombie going in (splashUnder); one dragged under (by a
+     * tangle kelp) is heard as a zombie dragged under is (Plant::UpdateTanglekelp's PoolSplash(false)).
      */
     static readonly drowned: StageEvent = (stage, event) => {
         const { x, y, row, entityId, typeId, dragged } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number' || typeof typeId !== 'string') return
-        const sound = dragged === true ? SoundEffect.PlantWater : SoundEffect.ZombieSplash
-        waterSplash(stage, POOL_SPLASH, sound, x + PLANT_WIDTH / 2, y - 30, stage.plantOrder({ typeId, row, x }) + 1, entityId)
+        PlantView.splashUnder(stage, { typeId, x, y, row }, entityId, dragged === true ? SoundEffect.PlantWater : SoundEffect.ZombieSplash)
+    }
+
+    /** A plant gone under water: the splash of a zombie going in there, about its middle, heard as `sound`. A zombie stands 30 higher in its row. */
+    private static splashUnder(stage: Parameters<StageEvent>[0], plant: { typeId: string, x: number, y: number, row: number }, entityId: number, sound: SoundEffect): void {
+        waterSplash(stage, POOL_SPLASH, sound, plant.x + PLANT_WIDTH / 2, plant.y - 30, stage.plantOrder(plant) + 1, entityId)
     }
 
     /** Taken by a mower in water, in a zombie's puff about its own middle: a zombie's is 60 right of it, and it stands 30 higher. */
@@ -558,9 +561,20 @@ export class PlantView implements EntityView<PlantSnapshot> {
         mowerPuff(stage, x + PLANT_WIDTH / 2 - 60, y - 30, stage.plantOrder({ typeId, row, x }), plantId)
     }
 
-    /** Crushed by what came down on it (FOLEY_SQUISH); unheard in water, where that splashes. */
-    static readonly squished: StageEvent = (_stage, event) => {
-        if (!event.data.water) void SoundSystem.play(SoundEffect.Chomp, { foley: true })
+    /**
+     * Plant::Squish: crushed by what came down on it or drove over it (FOLEY_SQUISH), it lies there flat a while
+     * (BoardSquished). Not in the original, which crushes nothing in water: there it goes as one a tangle kelp drags
+     * under (drowned), and is not left.
+     */
+    static readonly squished: StageEvent = (stage, event) => {
+        const { plantId, typeId, x, y, row, team, water } = event.data
+        if (typeof plantId !== 'number' || typeof typeId !== 'string' || typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number') return
+        if (water) {
+            PlantView.splashUnder(stage, { typeId, x, y, row }, plantId, SoundEffect.PlantWater)
+            return
+        }
+        void SoundSystem.play(SoundEffect.Chomp, { foley: true })
+        stage.squished.add({ typeId, x, y, row, ...(team === 'zombies' ? { team } : {}) })
     }
 
     /** Crushed by a mower, as a zombie is (FOLEY_SPLAT). */

@@ -1,6 +1,6 @@
 import type { SeedAvailability } from '@/shared/protocol/index'
 import { seedTeam, type Team } from '@/shared/content/teams'
-import { cellPosition, isWaterCell, overWater, type SeedDefinition, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, isWaterCell, type SeedDefinition, zombieOverWater, zombieRowY } from '@/shared/content/gameplay'
 import { spawnZombie } from '../zombies/spawn'
 import { putInWater } from '../zombies/swim'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
@@ -31,6 +31,7 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
     'not-on-grave': 'cell-has-grave', 'cell-needs-grave': 'cell-needs-grave', 'cell-has-own-grave': 'cell-has-own-grave',
     'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater',
     'cell-needs-water': 'cell-needs-water', 'cell-needs-lily-pad': 'cell-needs-lily-pad', 'cell-needs-soil': 'cell-needs-soil',
+    'cell-has-ice': 'cell-has-ice',
 }
 
 /** Board::MouseDownWithPlant: advice for terrain that refuses the held seed. */
@@ -176,7 +177,7 @@ export const planting = {
 
     /**
      * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side; one on the
-     * plants' side `facingRightOffsetX` further; over water it goes straight into it (putInWater).
+     * plants' side `facingRightOffsetX` further; over water (zombieOverWater) it goes straight into it (putInWater).
      */
     placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies'): number {
         const { world, definitions } = session
@@ -185,7 +186,8 @@ export const planting = {
         const x = cellPosition(board, row, column).x - 30 + offsetX
         const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row)), zombie = world.zombies.get(entity)!
         if (team === 'plants') zombie.team = 'plants'
-        if (overWater(board, terrain, row, Math.trunc(x))) putInWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+        const definition = definitions.zombies[typeId]
+        if (zombieOverWater(board, terrain, definition, team, row, Math.trunc(x))) putInWater(world, zombie, definition, world.resources.get(RandomResource))
         return entity
     },
 
@@ -225,9 +227,9 @@ export const planting = {
 /** The World as the shared planting decision reads it; its plants are planting.findPlantAt's, so a wrapper of it applies. */
 function sessionLawn(session: Session): PlantingLawn {
     const { world } = session
-    const { definition, board, terrain } = world.resources.get(LevelStateResource)
+    const { definition, board, terrain, iceTrails } = world.resources.get(LevelStateResource)
     return {
-        level: definition, board, terrain, rule: levelRule(world), anywhere: getDebugRules(world).plantAnywhere,
+        level: definition, board, terrain, iceTrails, rule: levelRule(world), anywhere: getDebugRules(world).plantAnywhere,
         plantAt: (row, column, layer) => {
             const entity = planting.findPlantAt(session, row, column, layer)
             return entity === undefined ? undefined : plantInPlay(world, entity)

@@ -1,5 +1,6 @@
-import { type BoardDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type Terrain, TERRAINS, type TerrainTable } from '@/shared/content/gameplayTypes'
-import { array, oneOf } from '@/shared/validate'
+import { type BoardDefinition, type GameplayDefinitions, type GameplayLevels, type ItemDefinition, type LevelDefinition, type Terrain, TERRAINS, type TerrainTable, type ZombieDefinition } from '@/shared/content/gameplayTypes'
+import { type Team, zombieFacingRect } from '@/shared/content/teams'
+import { array, exact, integer, nonNegativeInteger, oneOf, positiveInteger } from '@/shared/validate'
 
 /** What the definitions of a level and its board give: where its mowers ride, the tools it has and its award's size. */
 
@@ -138,6 +139,18 @@ export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'c
 }
 
 /**
+ * Zombie::CheckForPool's test for a zombie of `definition` and `team` at `x` in `row`: overWater, or, with a `poolProbe`
+ * (which the original has none of), where the pixels `front` and `back` right of it are both over water of the row
+ * (waterAt), one going right having them as far in from its right.
+ */
+export function zombieOverWater(board: Parameters<typeof overWater>[0], terrain: TerrainTable, definition: Pick<ZombieDefinition, 'poolProbe'>,
+    team: Team, row: number, x: number): boolean {
+    const probe = definition.poolProbe
+    if (!probe) return overWater(board, terrain, row, x)
+    return [probe.front, probe.back].every(at => waterAt(board, terrain, row, x + zombieFacingRect({ x: at, width: 1 }, team).x))
+}
+
+/**
  * Whether a zombie that comes on at `x` in `row` wears its ducky tube: one that can (ZombieDefinition.tube), in a pool row
  * (Zombie::LoadPlainZombieReanim) or, of which the original has none, on the water of another.
  */
@@ -188,4 +201,51 @@ export function levelTools(levels: GameplayLevels, level: LevelDefinition, owned
     const awards = Object.values(levels.levels).flatMap(entry => entry.award.kind === 'tool' ? [entry] : [])
         .sort((a, b) => (a.adventureIndex ?? Number.MAX_SAFE_INTEGER) - (b.adventureIndex ?? Number.MAX_SAFE_INTEGER))
     return [...new Set(awards.map(entry => entry.award.id).filter(id => owned === undefined || cheatSeeds || owned.includes(id)))]
+}
+
+/**
+ * Board::mIceMinX and mIceTimer of a row: the ice a zomboni left behind it, its side's. `edge`: where it ends, in its
+ * side's own board x (sideX): the zombies' runs from there to the board's right, as the original's; the plants', its
+ * mirror image, from the board's left (not in the original, which has the zombies' alone). `ticks`: how long it has left.
+ */
+export interface IceTrail { row: number; team: Team; edge: number; ticks: number }
+
+/** Board::IsIceAt: a cell has a trail's ice from `cell` past its end, unless it ends past `far`. */
+export const ICE_TRAIL = { cell: 12, far: 750 } as const
+
+/** Board x as a side going left has it: the zombies' own, the plants' mirrored across the board. */
+export function sideX(board: Pick<BoardDefinition, 'bounds'>, x: number, team: Team): number {
+    return team === 'zombies' ? x : board.bounds.left + board.bounds.right - x
+}
+
+/** A column as a side going left has it (sideX): the zombies' own, the plants' mirrored across the board. */
+export function sideColumn(board: Pick<BoardDefinition, 'columns'>, column: number, team: Team): number {
+    return team === 'zombies' ? column : board.columns - 1 - column
+}
+
+/**
+ * Board::IsIceAt for the ice of `side`: whether a cell has it. Not in the original, whose zomboni never goes into water:
+ * a cell of water has none.
+ */
+export function icedCell(trails: readonly IceTrail[] | undefined, board: Pick<BoardDefinition, 'bounds' | 'columns' | 'origin' | 'cell'>,
+    terrain: TerrainTable, row: number, column: number, side: Team): boolean {
+    if (!trails || isWaterCell(terrain, row, column)) return false
+    for (const trail of trails) {
+        if (trail.row !== row || trail.team !== side || trail.edge > ICE_TRAIL.far) continue
+        // Board::PixelToGridXKeepOnBoard, in the side's own columns.
+        const first = Math.max(0, pixelColumn(board, trail.edge + ICE_TRAIL.cell))
+        if (sideColumn(board, column, side) >= first) return true
+    }
+    return false
+}
+
+/** The ice trails of a save or a snapshot. */
+export function parseIceTrails(value: unknown, name: string): IceTrail[] {
+    return array(value, name).map((entry, index) => {
+        const source = exact(entry, ['row', 'team', 'edge', 'ticks'], `${name}[${index}]`)
+        return {
+            row: nonNegativeInteger(source.row, `${name}[${index}].row`), team: oneOf(source.team, ['plants', 'zombies'] as const, `${name}[${index}].team`),
+            edge: integer(source.edge, `${name}[${index}].edge`), ticks: positiveInteger(source.ticks, `${name}[${index}].ticks`),
+        }
+    })
 }

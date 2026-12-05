@@ -7,6 +7,7 @@ import { FlagZombie } from './FlagZombie'
 import { Newspaper } from './Newspaper'
 import { PoleVaulter } from './PoleVaulter'
 import { Snorkel } from './Snorkel'
+import { Zomboni } from './Zomboni'
 
 /** A kind of zombie: Zombie or a class that extends it. */
 export type ZombieClass = (new (typeId: string, definition: ZombieDefinition, definitions: GameplayDefinitions) => Zombie)
@@ -27,7 +28,7 @@ export class ZombieRegistry {
     private readonly kinds = new NameRegistry<ZombieKind>('zombie kind')
 
     constructor() {
-        const kinds: Record<string, ZombieClass> = { zombie: Zombie, flag: FlagZombie, polevaulter: PoleVaulter, newspaper: Newspaper, dancer: Dancer, snorkel: Snorkel }
+        const kinds: Record<string, ZombieClass> = { zombie: Zombie, flag: FlagZombie, polevaulter: PoleVaulter, newspaper: Newspaper, dancer: Dancer, snorkel: Snorkel, zomboni: Zomboni }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)
     }
 

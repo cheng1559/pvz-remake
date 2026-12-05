@@ -1,6 +1,6 @@
 import type { WorldSnapshot } from '@/shared/protocol'
 import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantDefinition, PlantSeedDefinition, SeedDefinition, TerrainTable } from './gameplay'
-import { isWaterCell, worldTerrain } from './levelHelpers'
+import { icedCell, type IceTrail, isWaterCell, worldTerrain } from './levelHelpers'
 import { graveAt } from './graves'
 import { craterAt } from './craters'
 import { graveTeam, isHostile, plantTeam, type Team } from './teams'
@@ -103,9 +103,11 @@ const SHOVEL_ORDER: readonly PlantLayer[] = ['normal', 'under']
 /** What a planting decision reads of a lawn: the server builds one over its World, the client over a WorldSnapshot (snapshotLawn). */
 export interface PlantingLawn {
     readonly level: LevelDefinition
-    readonly board: Pick<BoardDefinition, 'rows' | 'columns'>
+    readonly board: Pick<BoardDefinition, 'rows' | 'columns' | 'bounds' | 'origin' | 'cell'>
     /** What each cell is now (LevelState.terrain). */
     readonly terrain: TerrainTable
+    /** The ice zombonis left (LevelState.iceTrails). */
+    readonly iceTrails?: readonly IceTrail[]
     /** The level's rule, for its share of the decision. */
     readonly rule?: LevelPlantingRule
     /** `/plantanywhere` (DebugRules.plantAnywhere): any seed goes into any cell of the board. */
@@ -163,6 +165,8 @@ export type PlantingRefusal =
     | 'cell-needs-soil'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
+    /** A plant's cell has the ice a zomboni of the other side left (Board::IsIceAt, PLANTING_NOT_HERE). */
+    | 'cell-has-ice'
 
 /** Why a cell is out of play: off the board, or in a row the level does not play, which `/plantanywhere` plays too. */
 export function cellOutOfPlay(lawn: PlantingLawn, row: number, column: number): 'row-not-active' | 'column-out-of-range' | undefined {
@@ -200,6 +204,9 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     if (grave) return 'not-on-grave'
     // A crater keeps out every plant, of either side.
     if (lawn.craterAt(row, column)) return 'not-on-crater'
+    // Board::IsIceAt: none onto a zomboni's ice. Not in the original, which has the zombies' ice alone: a side's own ice
+    // keeps none of its plants out.
+    if (icedCell(lawn.iceTrails, lawn.board, lawn.terrain, row, column, team === 'plants' ? 'zombies' : 'plants')) return 'cell-has-ice'
     // Not in the original, which has one side's plants alone: none goes onto a plant under it of the other side (a lily
     // pad), which holds the cell.
     const under = lawn.plantAt(row, column, 'under')
@@ -216,9 +223,10 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
 
 /** The client's lawn: a snapshot's plants and things of the cells, on the level's board, with its rule's view. */
 export function snapshotLawn(definitions: Pick<GameplayDefinitions, 'plants' | 'boards'>, level: LevelDefinition,
-    snapshot: Pick<WorldSnapshot, 'plants' | 'gridItems' | 'debug' | 'terrain'>, rule?: LevelPlantingRule): PlantingLawn {
+    snapshot: Pick<WorldSnapshot, 'plants' | 'gridItems' | 'debug' | 'terrain' | 'iceTrails'>, rule?: LevelPlantingRule): PlantingLawn {
     return {
-        level, board: definitions.boards[level.board], terrain: worldTerrain(definitions, level, snapshot), rule, anywhere: snapshot.debug?.plantAnywhere === true,
+        level, board: definitions.boards[level.board], terrain: worldTerrain(definitions, level, snapshot), iceTrails: snapshot.iceTrails, rule,
+        anywhere: snapshot.debug?.plantAnywhere === true,
         plantAt: (row, column, layer) => cellPlant(definitions.plants, snapshot.plants, row, column, layer),
         graveAt: (row, column) => graveAt(snapshot.gridItems, row, column),
         craterAt: (row, column) => craterAt(snapshot.gridItems, row, column),

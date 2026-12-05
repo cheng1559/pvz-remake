@@ -2,6 +2,7 @@ import type { EntityRemover, World } from '@/server/state/World'
 import type { FireStrip } from '@/shared/content/gameplay'
 import { plantTeam } from '@/shared/content/teams'
 import { burnStrips } from '../combat/explosions'
+import { meltIce } from '../level/iceTrails'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { FusePlant } from './FusePlant'
 import type { PlantConfig } from './Plant'
@@ -26,6 +27,8 @@ export class Jalapeno extends FusePlant {
             entityId: this.id, typeId: this.typeId, strips, ...(team === 'zombies' ? { team } : {}),
         })
         burnStrips(world, this.definitions, strips, this.definition.fire!.damage, team, remover)
+        // Plant::DoSpecial: the other side's ice in a row it burns melts (Board::mIceTimer 20).
+        for (const { row } of strips) meltIce(world, row, team, this.definition.fire!.iceTicks)
         remover.destroyEntity(this.id)
     }
 }

@@ -225,7 +225,7 @@ Zombies (`server/zombies/`):
 - `system.ts` runs each zombie's tick (`Zombie::Update`).
 - `animation.ts` works out the ground track and animation time.
 - `damage.ts` handles damage and death.
-- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts`, `Dancer.ts` and `Snorkel.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
+- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts`, `Dancer.ts`, `Snorkel.ts` and `Zomboni.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
 - `spawn.ts` has the spawning rules every zombie shares.
 
 Elsewhere: `projectiles/projectiles.ts` runs the projectiles, `combat/explosions.ts` area blasts, and `combat/collision.ts` only provides geometry.
@@ -283,7 +283,7 @@ A level save is one game save holding the server's and the client's parts. Every
 | Game save | `app/SaveCoordinator.ts` | 2 | The profile, the level, the content set (base and Mods), the server save and the client presentation |
 | Server save | `server/session/save.ts` | 5 | The level ID and board seed, the enabled Mods, the clock, the entity allocator, the RNG, the level, economy, seed bank, tutorial, sky-sun, wave and event-queue state, achievement progress, and one array per typed list |
 | Client presentation | `client/game/ClientPresentationSnapshot.ts` | 3 | The client's last two snapshots (which have `mowers`) and the level presentation |
-| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 6 | The flow, intro, end, advice, HUD and audio state, the views' entries, the hit `flashes`, what is played on the board for itself (`remains`: charred zombies, splashes, puffs, flames) and when its fires were lit (`fireTick`), the particles and the Mods' `extensions` |
+| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 7 | The flow, intro, end, advice, HUD and audio state, the views' entries, the hit `flashes`, what is played on the board for itself (`remains`: charred zombies, splashes, puffs, flames) and when its fires were lit (`fireTick`), the plants squished flat on it (`squished`), the particles and the Mods' `extensions` |
 
 In the server save, each list entry is the object's fields with its `id`, its `position` (none for a grid item) and its Mods' `extensions`. Ids are unique across the lists and below `allocator.nextEntity`, and `session/savedLists.ts` parses and checks each list's entries.
 
@@ -534,6 +534,7 @@ Each zombie is of a kind, the server's class of it, chosen by its gameplay defin
 | `dancer` | `Dancer` | `DancerView` | `dance` | `phase`, `phaseTicks`, `age`, `troupe`, `summonTicks`, `leader` | `phase`, `age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
+| `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`, `chewCountdown` | — |
 
 A kind's own definition fields go with it: a type has those its kind takes and none another's, checked as the content loads.
 
@@ -706,7 +707,7 @@ A Mod's plant view extends `PlantView` (module `client/plants/PlantView`) and pu
 
 #### Zombie views
 
-`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
+`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
 
 It draws a zombie's layers by its gameplay `animation`:
 
@@ -725,6 +726,7 @@ It draws a zombie's layers by its gameplay `animation`:
 | `PoleVaulterView` | `polevaulter` | Taking its walk at once as it lands, mowed as it lands, its foam as it jumps in water, the vault's sounds |
 | `NewspaperView` | `newspaper` | Its enraged clips and head, its roar |
 | `SnorkelView` | `snorkel` | The water of its own animation in place of a tube's, and its body as far up as its jump into the water has it, whole until the water cuts it |
+| `ZomboniView` | `zomboni` | Its damaged body and its smoke with popped tires, the tire that pops and its blowing up, and its drive into the house at its own speed |
 
 Numbers, movement and ability states stay with the server.
 

@@ -1,6 +1,6 @@
 import type { BoardDefinition } from '@/shared/content/gameplayTypes'
-import type { SystemContext } from '@/server/state/World'
 import { type AnimationClip, overWater, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import type { EntityRemover, SystemContext, World } from '@/server/state/World'
 import { type AnimationRandom, passedMark } from '@/shared/content/animation'
 import { dived, DIVE, type ZombieSink } from '@/shared/content/hitRects'
 import { teamDirection, zombieTeam } from '@/shared/content/teams'
@@ -227,9 +227,11 @@ export class Snorkel extends Zombie {
         return this.phase === 'swimming' ? SPLASH_SHIFT : { x: 0, y: 0 }
     }
 
-    /** PlayDeathAnim: on land or jumping in, it is gone at once. */
-    diesAtOnce(): boolean {
-        return !this.inWater
+    /** PlayDeathAnim: on land or jumping in, it is gone at once (DieNoLoot). */
+    dieOwnWay(_world: World, remover: EntityRemover): boolean {
+        if (this.inWater) return false
+        remover.destroyEntity(this.id)
+        return true
     }
 
     /** UpdateDamageStates: its head lost swimming, it is gone, with its loot. */

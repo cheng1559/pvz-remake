@@ -1,4 +1,4 @@
-import { defineResource, type EntityId, type Position, type SystemContext, type World } from '@/server/state/World'
+import { defineResource, type EntityId, type EntityRemover, type Position, type SystemContext, type World } from '@/server/state/World'
 import { type AnimationClip, type GameplayDefinitions, type ModField, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, type LayerState, pacedLayers } from '@/shared/content/animation'
 import type { BoardDefinition } from '@/shared/content/gameplayTypes'
@@ -7,6 +7,7 @@ import { type PoolHeight, zombieSwims, type ZombieState } from '@/shared/content
 import { jsonRoundTrip, type JsonObject, type Team, type ZombieSnapshot } from '@/shared/protocol'
 import type { Plant } from '../plants/Plant'
 import { pickWalkClip, playZombie, startWalk, zombiePace } from './animation'
+import type { ZombieHit } from './damage'
 
 /** What any zombie is: the fields of every zombie, which its save and its snapshot have; its kind's own go beside them. */
 export interface ZombieFields {
@@ -87,16 +88,16 @@ export type SavedZombie = ZombieFields & { readonly [own: string]: unknown }
 
 /**
  * The first plant a zombie's attack reaches on its row, a rolling nut by `rollingAttack`, from where it stood as its tick
- * began (ZombieSystem's findPlantTarget).
+ * began; with `drives`, the first it drives over, stacked or not (ZombieSystem's findPlantTarget).
  */
-export type PlantFinder = (attack: { x: number, width: number }, rollingAttack?: { x: number, width: number }) =>
+export type PlantFinder = (attack: { x: number, width: number }, rollingAttack?: { x: number, width: number }, drives?: boolean) =>
     { plant: Plant, rolling: boolean } | undefined
 
 /**
  * A type's own definition fields, each taken by the kinds that say so (`config`): a pole vaulter's `vault`, ..., and a
  * Mod kind's, named by a qualified ID of its namespace (ModField).
  */
-export type ZombieConfig = 'vault' | 'dance' | 'enrage' | ModField
+export type ZombieConfig = 'vault' | 'dance' | 'enrage' | 'zomboni' | ModField
 
 /** Each zombie's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Zombie, { definition: ZombieDefinition, definitions: GameplayDefinitions }>()
@@ -327,8 +328,39 @@ export class Zombie {
         return 0
     }
 
-    /** Zombie::PlayDeathAnim: it does not fall, gone at once without loot (DieNoLoot). */
-    diesAtOnce(): boolean {
+    /**
+     * Zombie::PlayDeathAnim: its kind's own way to die where it does not fall, true if it took it: gone at once without
+     * loot (DieNoLoot: a snorkel zombie on land), or blown up with it (a zomboni).
+     */
+    dieOwnWay(_world: World, _remover: EntityRemover): boolean {
+        return false
+    }
+
+    /**
+     * Zombie::TakeBodyDamage: what its kind does with a hit that reached its body, its health already less by it, true
+     * if that is all there is to it: no part of it drops, and it does not fall (a zomboni, whose tires pop on spikes).
+     */
+    bodyHit(_world: World, _hit: ZombieHit, _remover: EntityRemover): boolean {
+        return false
+    }
+
+    /** Zombie::UpdatePlaying: it runs down of itself (updateHeadlessZombie): one without its head. */
+    failing(): boolean {
+        return !this.hasHead
+    }
+
+    /** Zombie::UpdateDeath: its death is through, and it is gone. */
+    deathOver(_world: World, remover: EntityRemover): void {
+        remover.destroyEntity(this.id)
+    }
+
+    /** Zombie::MowDown: its kind's own way under a mower, true if it took it (a zomboni blows up). */
+    mowedOwnWay(_world: World, _remover: EntityRemover): boolean {
+        return false
+    }
+
+    /** Plant::DoRowAreaDamage: the spikes that hit it are spent on it (a zomboni's tires). */
+    popsOnSpikes(): boolean {
         return false
     }
 
@@ -431,7 +463,10 @@ export class Zombie {
      * walks on a clip with ground.
      */
     validSaved(body: AnimationClip): boolean {
-        return this.state !== 'airborne' && (this.state !== 'walking' || body.ground !== undefined)
+        const { clips } = this.definition.animation
+        // Its walk is one with ground; it dies on a clip that marks its fall, or on its water death, which has none to mark.
+        return this.state !== 'airborne' && (this.state !== 'walking' || body.ground !== undefined) && clips[this.walkClip]?.ground !== undefined
+            && (this.state !== 'dying' || body.marks !== undefined || body === clips[ZOMBIE_CLIPS.waterDeath])
     }
 }
 

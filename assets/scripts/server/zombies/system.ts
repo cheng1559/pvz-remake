@@ -12,8 +12,7 @@ import type { Plant } from '../plants/Plant'
 import type { Zombie } from './Zombie'
 import { damagePlant } from '../plants/damage'
 import { zombieFacingRect, isHostile, plantTeam, teamDirection, zombieTeam } from '@/shared/content/teams'
-import { plantRect, zombieRect } from '../combat/targets'
-import { isDeadOrDying } from '@/shared/content/zombieStates'
+import { findZombieTarget, plantRect } from '../combat/targets'
 import { mindControl } from './mindControl'
 import { meltIce } from '../combat/ice'
 import { heldEntities, plantsInPlay } from '../level/lawn'
@@ -125,7 +124,7 @@ export class ZombieSystem implements GameSystem {
                         clip: body.clip,
                     })
                 }
-                if (--zombie.deathTicksRemaining <= 0) commands.destroyEntity(entity)
+                if (--zombie.deathTicksRemaining <= 0) zombie.deathOver(world, commands)
                 continue
             }
             if (zombie.state === 'burned') {
@@ -143,7 +142,7 @@ export class ZombieSystem implements GameSystem {
                 // Zombie::IsImmobilizied: it neither moves nor eats, its body still (zombiePace); what it carries goes on,
                 // and a headless one goes on dying.
                 stepZombie(zombie, animation, random)
-                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie, commands)
+                if (zombie.failing()) updateHeadlessZombie(world, definitions, zombie, commands)
                 continue
             }
             if (zombie.riseTicks) {
@@ -175,7 +174,7 @@ export class ZombieSystem implements GameSystem {
         if (zombie.sunk !== undefined) updatePool(zombie, definition, random)
         // Zombie::CanTargetPlant: out of the water it reaches no plant in water.
         const inWater = zombie.sunk !== undefined
-        if (!zombie.act(context, (attack, rollingAttack) => findPlantTarget(world, hostilePlants, x, attack, inWater, rollingAttack))) {
+        if (!zombie.act(context, (attack, rollingAttack, drives) => findPlantTarget(world, hostilePlants, x, attack, inWater, rollingAttack, drives))) {
             // Zombie::CheckIfPreyCaught: on every `cadenceTicks`-th tick of its age, twice as far apart while it is chilled,
             // it looks for an enemy zombie, then a plant, to bite; between, it goes on as it was. It does not look while
             // it goes into the water or comes out of it, nor while a plant holds it.
@@ -197,7 +196,7 @@ export class ZombieSystem implements GameSystem {
                 // Zombie::ZombieNotWalking: it walks unless its kind stands it still (a dancer off its walking steps).
                 } else if (zombie.walks(world)) walkZombie(zombie, definition, random, teamDirection(team))
                 else stepZombie(zombie, animation, random)
-                if (!zombie.hasHead) updateHeadlessZombie(world, definitions, zombie, commands)
+                if (zombie.failing()) updateHeadlessZombie(world, definitions, zombie, commands)
             } else {
                 if (zombie.state !== 'eating') {
                     // Zombie::StartEating, having walked this tick before it looked (UpdateZombiePosition).
@@ -216,9 +215,8 @@ export class ZombieSystem implements GameSystem {
                 // The clip it eats on: its eat, or another its kind has it on (a snorkel zombie coming up, which chews nothing).
                 const body = zombieBody(zombie), eat = animation.clips[body.clip], previous = body.time
                 stepZombie(zombie, animation, random)
-                if (!zombie.hasHead) {
-                    updateHeadlessZombie(world, definitions, zombie, commands)
-                } else {
+                if (zombie.failing()) updateHeadlessZombie(world, definitions, zombie, commands)
+                if (zombie.hasHead) {
                     // Zombie::Animate: at its eat's chews, AnimateChewSound looks anew for the plant it chews. A loop, not
                     // `some`: no function made for each zombie.
                     const marks = eat.marks ?? NO_MARKS, time = body.time
@@ -264,37 +262,12 @@ export class ZombieSystem implements GameSystem {
 }
 
 /**
- * Zombie::FindZombieTarget: the first enemy zombie on the row, standing, whose body the attack rect overlaps by 20, or
- * at all while it eats. `x` is where the zombie stood as its tick began, in whole pixels (Zombie::mX); each other's
- * body is where it stands (zombieRect: Zombie::GetZombieRect).
- */
-function findZombieTarget(
-    world: World,
-    definitions: GameplayDefinitions,
-    zombie: Zombie,
-    x: number,
-    attack: { x: number, width: number },
-): number | undefined {
-    const { id: self, position } = zombie, team = zombieTeam(zombie)
-    const left = x + attack.x, right = left + attack.width
-    for (const other of world.zombies) {
-        const { id: entity, position: at } = other
-        if (entity === self) continue
-        const otherTeam = zombieTeam(other)
-        if (at.row !== position.row || !isHostile(team, otherTeam) || other.health <= 0 || !world.hasEntity(entity) || isDeadOrDying(other)) continue
-        const body = zombieRect(world, definitions, other)
-        const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
-        if (overlap >= 20 || overlap >= 0 && other.state === 'eating') return entity
-    }
-    return undefined
-}
-
-/**
  * Zombie::FindPlantTarget: the first of the row's plants, in slot order (EntityList), that `attack` overlaps by 20
  * from `x`, where the zombie stood as its tick began in whole pixels (Zombie::mX); a rolling nut by `rollingAttack`, and
  * none without it; none in water but for a zombie `inWater` (Zombie::CanTargetPlant). Of plants stacked on one cell it
  * takes none but the top one (CanTargetPlant, Board::GetTopPlantAt: liesOver), whether it reaches that one yet or not: it
- * walks on over a lily pad to the puff-shroom that stands off to the left on it.
+ * walks on over a lily pad to the puff-shroom that stands off to the left on it. What drives over plants (`drives`,
+ * ATTACKTYPE_DRIVE_OVER) takes the first it reaches that it drives over (Plant.drivenOver), stacked or not.
  */
 function findPlantTarget(
     world: World,
@@ -304,12 +277,17 @@ function findPlantTarget(
     attack: { x: number, width: number },
     inWater: boolean,
     rollingAttack?: { x: number, width: number },
+    drives?: boolean,
 ): PlantTarget | undefined {
     const left = x + attack.x, right = left + attack.width, rolls = !!rollingAttack
     const rollingLeft = rollingAttack ? x + rollingAttack.x : 0, rollingRight = rollingAttack ? rollingLeft + rollingAttack.width : 0
     for (let i = 0; i < plants.length; i++) {
         const candidate = plants[i]
         if (candidate.water && !inWater || !reaches(world, candidate, left, right, rolls, rollingLeft, rollingRight)) continue
+        if (drives) {
+            if (candidate.plant.drivenOver(world)) return candidate
+            continue
+        }
         if (!candidate.rolling) {
             const { column } = candidate.plant
             let covered = false

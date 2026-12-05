@@ -40,3 +40,16 @@ function parseFlame(value: unknown, name: string): FlameMark {
     if (index >= of) throw new TypeError(`${name}.index must be below ${name}.of`)
     return { place: nonEmptyString(source.place, `${name}.place`), index, of }
 }
+
+/** A squished plant as a save keeps it: what it was, where it stood, its side when the zombies', and the gameplay tick it is gone at. */
+export interface SquishedSnapshot { typeId: string, x: number, y: number, row: number, team?: 'zombies', goneTick: number }
+
+export function parseSquishedSnapshot(value: unknown, name: string): SquishedSnapshot {
+    const source = exact(value, ['typeId', 'x', 'y', 'row', 'goneTick'], name, ['team'])
+    if (source.team !== undefined && source.team !== 'zombies') throw new TypeError(`${name}.team must be zombies when present`)
+    return {
+        typeId: nonEmptyString(source.typeId, `${name}.typeId`), x: finite(source.x, `${name}.x`), y: finite(source.y, `${name}.y`),
+        row: nonNegativeInteger(source.row, `${name}.row`), ...(source.team ? { team: 'zombies' as const } : {}),
+        goneTick: nonNegativeInteger(source.goneTick, `${name}.goneTick`),
+    }
+}

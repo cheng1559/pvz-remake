@@ -1,6 +1,6 @@
 import type { World } from '@/server/state/World'
 import type { AnimationRandom } from '@/shared/content/animation'
-import { type GameplayDefinitions, overWater, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type GameplayDefinitions, type ZombieDefinition, zombieOverWater } from '@/shared/content/gameplay'
 import { SURFACING } from '@/shared/content/hitRects'
 import { zombieTeam } from '@/shared/content/teams'
 import { isDeadOrDying } from '@/shared/content/zombieStates'
@@ -83,13 +83,14 @@ export function putInWater(world: World, zombie: Zombie, definition: ZombieDefin
 
 /**
  * Zombie::CheckForPool, once it has walked or eaten, from `x` (Zombie::mX, where it stood as its tick began): over
- * water (overWater), neither going in nor out already, nor in the air, it goes in with a splash
+ * water (zombieOverWater), neither going in nor out already, nor in the air, it goes in with a splash
  * (`zombieSplashed`), unless its side is frozen (LevelState.iceTrap), which freezes it on the edge as long as that and
  * chills it; out of water it comes up out of it, walking again (StartWalkAnim), with a splash too.
  */
 export function checkForPool(world: World, definitions: GameplayDefinitions, zombie: Zombie, x: number, random: AnimationRandom): void {
     if (zombie.poolHeight !== undefined || zombie.state === 'airborne') return
-    const level = world.resources.get(LevelStateResource), water = overWater(level.board, level.terrain, zombie.position.row, x)
+    const level = world.resources.get(LevelStateResource)
+    const water = zombieOverWater(level.board, level.terrain, definitions.zombies[zombie.typeId], zombieTeam(zombie), zombie.position.row, x)
     if (zombie.sunk === undefined && water) {
         const frozen = level.iceTrap?.[zombieTeam(zombie)]
         if (frozen) {

@@ -1,6 +1,7 @@
 import type { DeterministicRng } from '../state/DeterministicRng'
 import { type GameplayDefinitions, wearsTube, type ZombieDefinition } from '@/shared/content/gameplay'
 import { LevelStateResource, RandomResource } from '../state/resources'
+import { EventQueueResource, emitServerEvent } from '../state/events'
 import type { World } from '@/server/state/World'
 import { pickWalkClip, startWalk, startZombie } from './animation'
 import { ZombieFactoryResource } from './Zombie'
@@ -15,7 +16,7 @@ export function pickZombieSpawnX(definition: ZombieDefinition, random: Determini
  * A zombie of a type comes on at (x, y) in `row`, walking, as Zombie::ZombieInitialize has it: made as its kind
  * (ZombieFactoryResource), with what only it has (a pole vaulter its pole), it takes its speed and walk and starts
  * what it does of its own (a dancer's dance). One that can wear a ducky tube wears it where it comes on in water
- * (wearsTube), or as `tube` says.
+ * (wearsTube), or as `tube` says. It is heard coming on (zombieAppeared: PlayZombieAppearSound).
  */
 export function spawnZombie(
     world: World,
@@ -42,5 +43,6 @@ export function spawnZombie(
     startZombie(zombie, definition.animation, random)
     startWalk(zombie, definition, zombie.setOffClip(), random)
     zombie.start(random)
+    emitServerEvent(world.resources.get(EventQueueResource), 'zombieAppeared', { entityId: entity, typeId })
     return entity
 }

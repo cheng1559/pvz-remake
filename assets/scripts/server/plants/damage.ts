@@ -60,7 +60,11 @@ export function squishPlant(world: World, definitions: GameplayDefinitions, plan
     if (plantInPlay(world, plant.id) !== plant || plant.health <= 0 || plant.squished(world, remover)) return
     const { board, terrain } = world.resources.get(LevelStateResource), { id, position } = plant
     const water = waterAt(board, terrain, position.row, position.x + PLANT_WIDTH / 2)
-    emitServerEvent(world.resources.get(EventQueueResource), 'plantSquished', { plantId: id, ...(water ? { water } : {}) })
+    // What it was and where it stood: it lies there flat a while, which only the client draws.
+    emitServerEvent(world.resources.get(EventQueueResource), 'plantSquished', {
+        plantId: id, typeId: plant.typeId, x: position.x, y: position.y, row: position.row, ...(plant.team === 'zombies' ? { team: 'zombies' } : {}),
+        ...(water ? { water } : {}),
+    })
     destroyEatenPlant(world, definitions, id, remover)
 }
 

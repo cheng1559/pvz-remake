@@ -73,6 +73,7 @@ export const snapshot = {
             result: level.result,
             paused: level.paused,
             ...(level.iceTrap ? { iceTrap: { ...level.iceTrap } } : {}),
+            ...(level.iceTrails ? { iceTrails: level.iceTrails.map(trail => ({ ...trail })) } : {}),
             sun: economy.sun,
             money: economy.money,
             wave: {

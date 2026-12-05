@@ -14,7 +14,7 @@ function reanim(id: string) {
 
 function snapshot(): any {
     return {
-        schemaVersion: 6,
+        schemaVersion: 7,
         flow: { introCompletionSent: true, completionStarted: false },
         intro: {
             ticks: 855,
@@ -46,6 +46,7 @@ function snapshot(): any {
             clip: 'pvz:fire', playback: reanim('pvz:fire'), flame: { place: '2 10', index: 0, of: 12 },
         }],
         fireTick: 480,
+        squished: [{ typeId: 'pvz:wallnut', x: 200, y: 180, row: 1, goneTick: 700 }, { typeId: 'pvz:sunflower', x: 520, y: 280, row: 2, team: 'zombies', goneTick: 900 }],
         particles: [{
             instanceId: 1,
             owner: { kind: 'entity', entityId: 99, slot: 'award-back-effects', x: 0, y: 0, z: 0 },

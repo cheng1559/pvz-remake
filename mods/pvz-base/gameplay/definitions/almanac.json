@@ -10,5 +10,6 @@
   "pvz:dancer": {"place": 8, "startingLevel": 18},
   "pvz:backup_dancer": {"place": 9, "startingLevel": 18, "spawnedOnly": true},
   "pvz:ducky_tube": {"place": 10, "startingLevel": 21},
-  "pvz:snorkel": {"place": 11, "startingLevel": 23}
+  "pvz:snorkel": {"place": 11, "startingLevel": 23},
+  "pvz:zomboni": {"place": 12, "startingLevel": 26}
 }

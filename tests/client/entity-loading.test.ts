@@ -68,6 +68,8 @@ clientStubs['./EntityFlashes'] = loadClientModule('level/EntityFlashes', {})
 clientStubs['./BoardShadows'] = clientStubs['@/client/level/BoardShadows'] = loadClientModule('level/BoardShadows', {})
 clientStubs['./BoardFires'] = clientStubs['@/client/level/BoardFires'] = loadClientModule('level/BoardFires', {})
 clientStubs['./BoardRemains'] = loadClientModule('level/BoardRemains', {})
+clientStubs['./BoardSquished'] = loadClientModule('level/BoardSquished', {})
+clientStubs['./BoardIceTrails'] = loadClientModule('level/BoardIceTrails', {})
 clientStubs['./LevelStage'] = clientStubs['@/client/level/LevelStage'] = loadClientModule('level/LevelStage', {})
 clientStubs['./zombieParts'] = loadClientModule('zombies/zombieParts', { '@/shared/content/teams': teamsModule })
 
@@ -413,7 +415,7 @@ for (const kind of ['plant', 'zombie'] as const) test(`${kind} factories stay hi
     await creation
     assert.equal(node.active, false, 'factory completion alone does not show it')
     assert.deepEqual(synced, [current], 'a view made is shown as its entity is now, not as it was when it was asked for')
-    await board.restore({ entities: [{ kind, entityId: 1 }], flashes: [{ entityId: 1, tick: 0, ticks: 25 }], remains: [], fireTick: 40 })
+    await board.restore({ entities: [{ kind, entityId: 1 }], flashes: [{ entityId: 1, tick: 0, ticks: 25 }], remains: [], fireTick: 40, squished: [] })
     assert.equal(restored, true)
     assert.equal(board.flashes.zombie(1, 5).body, 20, 'the board takes back its flashes with what its views kept')
     assert.equal(board.fires.litTick, 40, 'and when its fires were lit')
@@ -2025,7 +2027,7 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     assert.deepEqual([held(), nodes.gridPreview.active], [[undefined, undefined], false])
 })
 
-test("a zombie's splash: going in or out about where it stands; down from a jump wider and heard as the dolphin rider's", () => {
+test("a zombie's splash: going in or out about where it stands, as wide as its water.splashWidth; down from a jump wider and heard as the dolphin rider's", () => {
     const played: string[] = [], drawn: unknown[] = []
     const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { ZombieEnteringWater: 'entering', ZombieSplash: 'splash', PlantWater: 'water' } } }
     const remains = { playRemains(_stage: object, _name: string, _id: string, x: number, y: number, _order: number, _entity: number, { scaleX, scaleY }: { scaleX: number, scaleY: number }) {
@@ -2033,7 +2035,8 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     } }
     const splashes = { '@/client/level/waterSplash': loadClientModule('level/waterSplash', { ...sounds, './remains': remains }), '@/client/level/remains': remains }
     const { ZombieView } = loadClientModule('zombies/ZombieView', { ...sounds, ...splashes })
-    const stage = { zombieOrder: () => 100, particle: (_id: string, x: number, y: number) => drawn.push([x, y]) }
+    const zombies = JSON.parse(readFileSync('mods/pvz-base/presentation/definitions/zombies.json', 'utf8'))
+    const stage = { content: { presentation: { zombies } }, zombieOrder: () => 100, particle: (_id: string, x: number, y: number) => drawn.push([x, y]) }
     const splash = (data: object) => {
         drawn.length = 0
         ZombieView.splashed(stage, { eventId: 1, type: 'zombieSplashed', data: { entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2, ...data } }, {})
@@ -2044,6 +2047,8 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     assert.deepEqual(splash({ into: true, jump: true }), ['entering', [160, 315], [104.5, 273, 1.2, 0.8]])
     // Zombie::UpdateZombieSnorkel: PARTICLE_PLANTING_POOL at (mX - 10, mY + 115), REANIM_SPLASH at (mX - 47, mY + 73).
     assert.deepEqual(splash({ into: true, dive: true }), ['entering', [90, 315], [53, 273, 1.2, 0.8]])
+    // Not in the original: one whose splash is wider (water.splashWidth), as tall, about the same middle.
+    assert.deepEqual(splash({ into: true, typeId: 'pvz:zomboni' }), ['splash', [160, 320], [67.5, 278, 2, 0.8]])
     // A plant going under (drowning.ts) splashes as a zombie going in there does, about its own middle: a zombie stands 30
     // higher in the row, its middle 60 right of it.
     const { PlantView } = loadClientModule('plants/PlantView', { ...sounds, ...splashes, '@/shared/content/teams': teamsModule })
@@ -2054,6 +2059,11 @@ test("a zombie's splash: going in or out about where it stands; down from a jump
     PlantView.drowned({ ...stage, plantOrder: () => 50 }, { eventId: 3, type: 'plantDrowned', data: { entityId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2, dragged: true } }, {})
     assert.equal(played.pop(), 'water')
     // Out of a grave in water: the splash of one coming out of the pool, and no rumble or dirt.
+    // Not in the original: one crushed in water goes as one a tangle kelp drags under, and is not left flat.
+    drawn.length = 0
+    PlantView.squished({ ...stage, plantOrder: () => 50, squished: { add: () => assert.fail('left flat') } },
+        { eventId: 4, type: 'plantSquished', data: { plantId: 2, typeId: 'pvz:wallnut', x: 120, y: 230, row: 2, water: true } }, {})
+    assert.deepEqual([played.pop(), ...drawn], ['water', [160, 320], [123, 278, 0.8, 0.8]])
     drawn.length = 0
     ZombieView.rose({ ...stage, terrain: waterRows(2, 3) }, { eventId: 3, type: 'zombieRoseFromGrave', data: { entityId: 1, row: 2, column: 4 } },
         { zombies: [{ entityId: 1, typeId: 'pvz:normal', x: 100, y: 200, row: 2 }] })
@@ -2081,6 +2091,89 @@ test("a snorkel zombie jumping in is drawn as far up as its jump has it, whole u
     // Not jumping in, and off the board (a seed packet, the almanac), as any zombie.
     assert.deepEqual(drawn(at(10, 'walking')), { sunk: 7, hidden: 3 })
     assert.deepEqual(drawn(at(10), Object.assign(Object.create(SnorkelView.prototype), { context: {} })), { sunk: 7, hidden: 3 })
+})
+
+test("a zomboni's view: its body shows its damage, the worst with popped tires; it smokes then on one of its two clips; its tire and its blowing up are where it stood", () => {
+    const played: unknown[] = [], drawn: unknown[] = []
+    const base = { ZombieView: class {
+        typeId = 'test:zomboni'
+        context = { content: { definitions: { zombies: { 'test:zomboni': {
+            zomboni: { speed: { fromX: 700, toX: 300, fast: 0.25, slow: 0.05, untilX: 400 }, failingHealth: 200 },
+        } } } } }
+        animation = { clips: { popped: { frames: 16 } } }
+        root = { position: { x: 0, y: 0 }, setPosition(x: number, y: number) { this.position = { x, y } } }
+        protected onBoard(): void {}
+        protected bodyStage(zombie: { health: number, maxHealth: number }): number { return zombie.health < zombie.maxHealth / 3 ? 2 : zombie.health < zombie.maxHealth * 2 / 3 ? 1 : 0 }
+        protected smokes(zombie: { health: number, maxHealth: number }): boolean { return zombie.health < zombie.maxHealth / 3 }
+    } }
+    const { ZomboniView } = loadClientModule('zombies/ZomboniView', {
+        './ZombieView': base, '@/shared/content/gameplay': gameplayModule, '@/shared/content/teams': teamsModule,
+        '@/client/sound/SoundSystem': { SoundSystem: { playSounds(sounds: unknown) { played.push(sounds) } } },
+    })
+    const view = new ZomboniView()
+    const at = (health: number, state = 'walking', clip = 'walk', time = 0) => ({ health, maxHealth: 1350, state, animations: { body: { clip, time, rate: 12 } } })
+    // Zombie::UpdateReanim: a pixel each way once it runs down; with popped tires over the last 0.3 of its clip, eased
+    // out, and on at its end.
+    assert.deepEqual([view.shake(at(200)), view.shake(at(199)), view.shake(at(1350, 'dying', 'popped', 11.2)), view.shake(at(1350, 'dying', 'popped', 13.6)),
+        view.shake(at(1350, 'dying', 'popped', 16))].map(by => Math.round(by * 100) / 100), [0, 1, 0, 0.75, 1])
+    // Anew each tick, not each frame, and back where it stands once it shakes no more.
+    view.onBoard(at(199), { gameplayTick: 5 })
+    const shaken = view.root.position
+    assert.ok(Math.abs(shaken.x) <= 1 && Math.abs(shaken.y) <= 1 && (shaken.x !== 0 || shaken.y !== 0))
+    view.onBoard(at(199), { gameplayTick: 5 })
+    assert.equal(view.root.position, shaken)
+    view.onBoard(at(1350), { gameplayTick: 6 })
+    assert.deepEqual({ ...view.root.position }, { x: 0, y: 0 })
+    assert.deepEqual([1350, 899, 449].map(health => [view.bodyStage(at(health)), view.smokes(at(health))]), [[0, false], [1, false], [2, true]])
+    // Zombie::ZamboniDeath on spikes: the worst of its damage whatever its health, smoking on anim_wheelie1 alone.
+    assert.deepEqual([view.bodyStage(at(1330, 'dying', 'popped')), view.smokes(at(1330, 'dying', 'popped')), view.smokes(at(1330, 'dying', 'poppedHigh'))], [2, true, false])
+    // It drives into the house at the speed it has near it: 0.25 less three quarters of the way to 0.05.
+    assert.ok(Math.abs(view.glided(100) - 10) < 1e-9)
+    const look = {
+        popped: { effect: 'test:tire', x: 29, y: 114, sounds: ['pop'] },
+        explosion: { effect: 'test:boom', highEffect: 'test:boom2', x: 80, y: 60, sounds: ['bang'] },
+    }
+    const stage = { content: { presentation: { zombies: { 'test:zomboni': look } } }, zombieOrder: () => 100,
+        particle: (...args: unknown[]) => drawn.push(args) }
+    const event = (type: string, data: object) => ({ eventId: 1, type, data: { entityId: 3, typeId: 'test:zomboni', x: 400, y: 100, row: 1, ...data } })
+    ZomboniView.popped(stage, event('zomboniPopped', {}), {})
+    ZomboniView.exploded(stage, event('zomboniExploded', {}), {})
+    ZomboniView.exploded(stage, event('zomboniExploded', { high: true, team: 'plants' }), {})
+    assert.deepEqual(drawn, [['test:tire', 429, 214, 101, undefined, false], ['test:boom', 480, 160, 101, undefined, false], ['test:boom2', 440, 160, 101, undefined, true]])
+    assert.deepEqual(played, [['pop'], ['bang'], ['bang']])
+})
+
+test('Plant::Squish: what is crushed on land is heard and lies there flat a while, a save keeping it', () => {
+    const played: string[] = []
+    const { PlantView } = loadClientModule('plants/PlantView', {
+        '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { Chomp: 'chomp' } },
+        '@/shared/content/teams': teamsModule,
+    })
+    const flat: unknown[] = [], stage = { squished: { add: (plant: unknown) => flat.push(plant) } }
+    const squish = (data: object) => PlantView.squished(stage, { eventId: 1, type: 'plantSquished', data: { plantId: 4, typeId: 'pvz:wallnut', x: 360, y: 180, row: 1, ...data } }, {})
+    squish({})
+    squish({ team: 'zombies' })
+    assert.deepEqual([played, JSON.parse(JSON.stringify(flat))], [['chomp', 'chomp'], [{ typeId: 'pvz:wallnut', x: 360, y: 180, row: 1 }, { typeId: 'pvz:wallnut', x: 360, y: 180, row: 1, team: 'zombies' }]])
+    // The board keeps them until their time is over (mDisappearCountdown 500), and a save keeps them with it.
+    const nodes: any[] = [], stageOf = { layer: {}, gameplayTick: 100, addScenery: (node: unknown, order: number) => nodes.push([node, order]) }
+    const uiNode = () => ({ node: { isValid: true, scale: { x: 1, y: 1 }, setScale(x: number, y: number) { this.scale = { x, y } }, destroy() { this.isValid = false } } })
+    const { BoardSquished } = loadClientModule('level/BoardSquished', {
+        '@/client/view/offBoard': { createOffBoardPlant: async () => null, holdStill() {} }, '@/client/view/uiNode': { uiNode },
+        './LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) }, '@/shared/content/renderOrder': renderOrderModule, '@/shared/content/teams': teamsModule,
+    })
+    const board = new BoardSquished(stageOf)
+    board.add({ typeId: 'pvz:wallnut', x: 360, y: 180, row: 1 })
+    stageOf.gameplayTick = 300
+    board.add({ typeId: 'pvz:sunflower', x: 120, y: 280, row: 2, team: 'zombies' })
+    assert.deepEqual(JSON.parse(JSON.stringify(board.snapshot())), [{ typeId: 'pvz:wallnut', x: 360, y: 180, row: 1, goneTick: 600 },
+        { typeId: 'pvz:sunflower', x: 120, y: 280, row: 2, team: 'zombies', goneTick: 800 }])
+    // Among the graves of its row, a quarter as tall; the zombies' side's turned round.
+    assert.deepEqual(nodes.map(([node, order]) => [order, node.scale.x, node.scale.y]), [[renderOrderModule.renderOrder('graveStone', 1, 8), 1, 0.25], [renderOrderModule.renderOrder('graveStone', 2, 8), -1, 0.25]])
+    stageOf.gameplayTick = 600
+    board.sync()
+    assert.deepEqual([...board.snapshot()].map((plant: { typeId: string }) => plant.typeId), ['pvz:sunflower'])
+    board.restore([{ typeId: 'pvz:wallnut', x: 360, y: 180, row: 1, goneTick: 650 }])
+    assert.deepEqual(JSON.parse(JSON.stringify(board.snapshot())), [{ typeId: 'pvz:wallnut', x: 360, y: 180, row: 1, goneTick: 650 }])
 })
 
 test("a plant a mower takes in water goes in a zombie's puff, about its own middle, one puff heard as one splat", () => {
@@ -2235,6 +2328,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
+        ['zombies/ZomboniView', 'ZomboniView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
@@ -2279,7 +2373,7 @@ test("the board's flashes are raised by their handlers before the frame's views 
     board.sync({ ...snapshot, gameplayTick: 12 }, { added: [], removed: [] }, [
         { eventId: 1, type: 'zombieHit', data: { entityId: 1, body: true } }, { eventId: 2, type: 'zombieHit', data: { entityId: 9, body: true } }])
     assert.deepEqual(drawn.slice(-1), [25], 'a hit shows in the frame it comes in')
-    assert.deepEqual(JSON.parse(JSON.stringify(await board.snapshot())), { entities: [], flashes: [{ entityId: 1, tick: 12, ticks: 25 }], remains: [], fireTick: 0 })
+    assert.deepEqual(JSON.parse(JSON.stringify(await board.snapshot())), { entities: [], flashes: [{ entityId: 1, tick: 12, ticks: 25 }], remains: [], fireTick: 0, squished: [] })
 })
 
 test('the winner of a lost level takes its shadow with it into the house, and shows both, the shadow under its body', () => {
@@ -2424,6 +2518,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
+        ['zombies/ZomboniView', 'ZomboniView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
@@ -2598,4 +2693,39 @@ test('the flag zombie shows the arm that holds its flag while it carries it, and
     assert.deepEqual(shown(view.ownParts({ animations: { ...walk, flag: { clip: 'flag', time: 0, rate: 15 } } })), [[flagArm.free, false], [flagArm.holding, true]])
     assert.deepEqual(shown(view.ownParts({ animations: walk })), [[flagArm.free, true], [flagArm.holding, false]], 'Zombie::DropFlag')
     assert.deepEqual(shown(plain.ownParts({ animations: walk })), [])
+})
+
+test("the ice's sparkle (Board::UpdateIce): at its end, turned round with the plants' side's ice, its alpha a tenth of the ticks the ice has left", async () => {
+    class Color { constructor(public r: number, public g: number, public b: number, public a: number) {} }
+    const node = () => ({ isValid: true, active: true, setScale() {}, setPosition() {}, destroy() { this.isValid = false } })
+    const { BoardIceTrails } = loadClientModule('level/BoardIceTrails', {
+        cc: { Color, Mask: { Type: { GRAPHICS_RECT: 0 } }, Sprite: { SizeMode: { RAW: 0 } } },
+        '@/client/content/ModResources': { modResources: { sprite: async () => ({ originalSize: { width: 100, height: 50 } }) } },
+        '@/client/view/uiNode': { uiNode: () => ({ node: node(), transform: { contentSize: { height: 50 }, setContentSize() {} }, opacity: { opacity: 255 } }) },
+        './LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
+    })
+    const definitions = gameplayModule.parseGameplayDefinitions(readGameplaySource('definitions')), board = definitions.boards['pvz:frontyard']
+    const sparkles: any[] = []
+    const stage = { layer: node(), content: { definitions }, level: { board: 'pvz:frontyard' }, terrain: waterRows(), addScenery() {},
+        spawnParticle: (_order: number, args: object) => {
+            const sparkle = { ...args, isValid: true, alpha: [] as number[], node: { setPosition() {} }, overrideColor(color: Color) { this.alpha.push(color.a) }, stop() {} }
+            sparkles.push(sparkle)
+            return sparkle
+        } }
+    const trails = new BoardIceTrails(stage)
+    const sync = (ticks: number) => trails.sync([{ row: 1, team: 'zombies', edge: 300, ticks }, { row: 3, team: 'plants', edge: 300, ticks }])
+    sync(3000)
+    await trails.loading
+    for (const ticks of [3000, 2550, 1000, 5]) sync(ticks)
+    assert.deepEqual(sparkles.map(({ id, x, mirrored }) => [id, x, mirrored]),
+        [['pvz:icesparkle', 300, false], ['pvz:icesparkle', gameplayModule.sideX(board, 300, 'plants'), true]])
+    // Tinted again only as its alpha changes.
+    assert.deepEqual(sparkles.map(({ alpha }) => alpha), Array(2).fill([255, 100, 0]))
+})
+
+test('a snorkel zombie leaping out of the water takes its walk at once (StartWalkAnim(0)); its other clips blend as any zombie\'s', () => {
+    const base = { ZombieView: class { protected bodyBlend(): number { return 0.2 } } }
+    const { SnorkelView } = loadClientModule('zombies/SnorkelView', { './ZombieView': base })
+    const blend = (from: string, phase: string) => Object.assign(Object.create(SnorkelView.prototype), { bodyClip: from }).bodyBlend({ state: 'walking', own: { phase } })
+    assert.deepEqual([blend('under', 'land'), blend('dive', 'swimming'), blend('under', 'up'), blend('walk', 'land')], [0, 0.2, 0.2, 0.2])
 })

@@ -18,6 +18,7 @@ import { planting } from '../seeds/planting'
 import { createPlantAbilitySystem } from '../plants/abilities'
 import { createPlantChillSystem } from '../plants/chill'
 import { createBoardIceSystem } from '../combat/freeze'
+import { createIceTrailSystem } from '../level/iceTrails'
 import { createCraterSystem } from '../gridItems/craters'
 import { createPlantAnimationSystem } from '../plants/animation'
 import { createProductionSystem } from '../plants/production'
@@ -51,6 +52,8 @@ export type CommandRejectionCode =
     | 'cell-has-crater'
     | 'cell-needs-grave'
     | 'cell-needs-water'
+    /** A zomboni of the other side left ice on the cell (Board::IsIceAt). */
+    | 'cell-has-ice'
     /** A land plant's water cell has no lily pad (PLANTING_NOT_ON_WATER). */
     | 'cell-needs-lily-pad'
     /** A water cell takes no plant that needs soil, a lily pad or not (the potato mine). */
@@ -132,6 +135,7 @@ export function createSession(content: ServerContent, world: World, clock: { tic
         { phase: 'spawn', system: createTimeChangeSystem() },
         { phase: 'spawn', system: createWaveSystem(definitions) },
         { phase: 'spawn', system: createBoardIceSystem() },
+        { phase: 'spawn', system: createIceTrailSystem() },
         { phase: 'spawn', system: createCraterSystem() },
         ...rule?.systems?.(definitions) ?? [],
         { phase: 'plant', system: createPlantChillSystem() },

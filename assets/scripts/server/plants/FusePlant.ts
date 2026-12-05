@@ -67,6 +67,11 @@ export class FusePlant extends Plant {
         return !this.asleep(world)
     }
 
+    /** Zombie::CanTargetPlant: awake, nothing drives over it. */
+    drivenOver(world: World): boolean {
+        return this.asleep(world) && super.drivenOver(world)
+    }
+
     /** Plant::Squish: awake, it goes off at once. */
     squished(world: World, remover: EntityRemover): boolean {
         if (this.asleep(world)) return false

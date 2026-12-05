@@ -392,7 +392,8 @@ export interface ZombiePresentationDefinition {
      * Zombie::DrawShadow: where its shadow lies from the zombie's place, as a plant's; `backwardsX` in place of `x`
      * for a zombie walking right (mind-controlled), `x` by default; `scale`, the zombie's own size, about its middle.
      */
-    readonly shadow: { readonly x: number; readonly y: number; readonly backwardsX?: number; readonly scale?: number }
+    /** Zombie::DrawShadow: where its shadow lies; none without (Zombie::HasShadow: a zomboni). */
+    readonly shadow?: { readonly x: number; readonly y: number; readonly backwardsX?: number; readonly scale?: number }
     /**
      * How much further right than the original's 90 (MIRRORED_SHIFT) its body is drawn turned round, at its size. The
      * dancers' -6 keeps them where the original has them: it draws their art, a quarter larger, at 0.8 about (30, 120).
@@ -401,10 +402,12 @@ export interface ZombiePresentationDefinition {
     /**
      * Not in the original, whose zombies of other bodies never go into water: one without a ducky tube (parts.pool) has
      * the plain swimmer's foam round it there (the `pvz:zombie-foam` clip), drawn whole and untinted at the water's line,
-     * `foamX` further right in its body's pixels than the plain swimmer's. `vaultTrack`: the track of a pole vaulter's
-     * jump its foam goes along with while it is in the water still or again (PoleVaulterView.foamShift).
+     * `foamX` further right in its body's pixels than the plain swimmer's, `foamWidth` times as wide about its own
+     * middle, as tall. `splashWidth`: how many times as wide as the plain one its splash going in or coming out is
+     * (ZombieView.splashed), as tall. `vaultTrack`: the track of a pole vaulter's jump its foam goes along with while it
+     * is in the water still or again (PoleVaulterView.foamShift).
      */
-    readonly water?: { readonly foamX?: number; readonly vaultTrack?: string }
+    readonly water?: { readonly foamX?: number; readonly foamWidth?: number; readonly splashWidth?: number; readonly vaultTrack?: string }
     /**
      * Where what a plant holds it with lies from where it stands, down positive, in place of where its clip has it
      * (Plant::UpdateTanglekelp's aVinesPosX and aVinesPosY): for a body drawn elsewhere than the plain zombie's.
@@ -425,7 +428,8 @@ export interface ZombiePresentationDefinition {
     /**
      * Plant::DrawSeedType: its seed's cached zombie in hand drawn at `scale` (1 by default), its frame `x`, `y` further
      * (original Y-down pixels), and as it is without. The Dancing Zombie's (6, 10) is what is left of the original's 0.8
-     * and (20, 42) with its art at the others' size. Its `packet` has the same in it already.
+     * and (20, 42) with its art at the others' size. Its `packet` has the same in it already. The Zomboni's (68, -23)
+     * is its body's offset on the board (Zombie::GetDrawPos), which the original's cache leaves out.
      */
     readonly held?: { readonly x: number; readonly y: number; readonly scale?: number }
     /**
@@ -439,14 +443,34 @@ export interface ZombiePresentationDefinition {
     /** Zombie::DrawIceTrap: its ice when it is frozen, in place of every zombie's (IceTrapPresentation.zombie). */
     readonly iceTrap?: IceTrapPlacement
     readonly parts: ZombieParts
-    /** Zombie::TakeDamage's bare arm: the upper arm's sprite once the arm has dropped. */
-    readonly damagedArmSprite: string
+    /** Zombie::TakeDamage's bare arm: the upper arm's sprite once the arm has dropped; none for one that loses no arm. */
+    readonly damagedArmSprite?: string
+    /**
+     * Zombie::TakeBodyDamage for one whose body shows its damage (a zomboni): each track's sprite below two thirds of its
+     * health and below a third, and the particle that smokes on it below a third, at (`x`, `y`) of where it is drawn.
+     */
+    readonly bodyDamage?: {
+        readonly sprites: Readonly<Record<string, readonly [string, string]>>
+        readonly smoke?: { readonly effect: string; readonly x: number; readonly y: number }
+    }
+    /** Zombie::TakeBodyDamage: heard at each hit that reaches its body (a zomboni's FOLEY_SHIELD_HIT). */
+    readonly hitSounds?: readonly PresentationSound[]
+    /** Zombie::PlayZombieAppearSound: heard as it comes on. */
+    readonly appearSounds?: readonly PresentationSound[]
+    /** Zombie::ApplyBurn: the clip of its charred remains (the presentation's `clips`); every zombie's without. */
+    readonly charred?: string
+    /** Zombie::ZamboniDeath on spikes: the particle of its popped tire, from where it stands, and what is heard. */
+    readonly popped?: { readonly effect: string; readonly x: number; readonly y: number; readonly sounds: readonly PresentationSound[] }
+    /** Zombie::ZamboniDeath: the particle it blows up in, from where it stands (`highEffect` after its other clip with popped tires), and what is heard. */
+    readonly explosion?: { readonly effect: string; readonly highEffect?: string; readonly x: number; readonly y: number; readonly sounds: readonly PresentationSound[] }
     /** Zombie::UpdateZombieNewspaper: the head track takes this sprite while enraged. */
     readonly enragedHead?: { readonly track: string; readonly sprite: string }
     /** Zombie::UpdateZombieNewspaper: the roar on losing the paper, when the server allows it. */
     readonly enrageSounds?: readonly PresentationSound[]
     /** Unavailable cells in the 5x5 street-preview grid. */
     readonly previewBlockedCells?: readonly { readonly column: number; readonly row: number }[]
+    /** CutScene::PlaceAZombie: how far right and down of its place in the street it stands there (a zomboni's -30 and -10). */
+    readonly previewOffset?: readonly [number, number]
     readonly drops: Readonly<Partial<Record<'head' | 'arm' | 'flag', ZombieDrop>>>
     /**
      * Zombie::UpdateZombieWalking: an effect under its feet each time its walk comes to one of `marks` (`at`, of the
@@ -509,7 +533,7 @@ export interface ZombieParts {
     /** Every helm and shield track in the clips; only the worn ones (helm.track, shield.track) show. */
     readonly helms: readonly string[]
     /** The walk's ground track: how far a cycle moves (the house-entry walk). */
-    readonly ground: string
+    readonly ground?: string
     /** Zombie::DropPole: dropped with the head. */
     readonly held?: readonly string[]
     /** The flag zombie's inner arm with and without the flag; the flag draws behind `front`, the arm gripping the pole. */
@@ -1281,7 +1305,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         track: nonEmptyString, effect: nonEmptyString, moweredEffect: nonEmptyString, poolEffect: nonEmptyString, offset: pair, image: nonEmptyString,
         sounds, behind: trueFlag, scale: positiveFinite,
     })
-    const zombie = fields<Zombie>(value, name, ['nameKey', 'clips', 'shadow', 'parts', 'damagedArmSprite', 'drops'], {
+    const zombie = fields<Zombie>(value, name, ['nameKey', 'clips', 'parts', 'drops'], {
         nameKey: nonEmptyString,
         seaweed: (value, name) => array(value, name).map((entry, index) =>
             allFields<NonNullable<Zombie['seaweed']>[number]>(entry, `${name}[${index}]`, { track: nonEmptyString, x: finite, y: finite })),
@@ -1289,9 +1313,9 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         view: nonEmptyString,
         viewConfig,
         clips: layerClips,
-        shadow: (value, name) => fields<Zombie['shadow']>(value, name, ['x', 'y'], { x: finite, y: finite, backwardsX: finite, scale: positiveFinite }),
+        shadow: (value, name) => fields<NonNullable<Zombie['shadow']>>(value, name, ['x', 'y'], { x: finite, y: finite, backwardsX: finite, scale: positiveFinite }),
         turnedOffsetX: finite,
-        water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, vaultTrack: nonEmptyString }),
+        water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, foamWidth: positiveFinite, splashWidth: positiveFinite, vaultTrack: nonEmptyString }),
         grabbed: (value, name) => allFields<NonNullable<Zombie['grabbed']>>(value, name, { x: finite, y: finite }),
         swimSplatDrop: finite,
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
@@ -1305,8 +1329,24 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         iceTrap: (value, name) => iceTrapPlacement(value, name),
         parts: parseZombieParts,
         damagedArmSprite: nonEmptyString,
+        bodyDamage: (value, name) => fields<NonNullable<Zombie['bodyDamage']>>(value, name, ['sprites'], {
+            sprites: (value, name) => Object.fromEntries(Object.entries(record(value, name)).map(([track, stages]) => {
+                const sprites = nonEmptyStrings(stages, `${name}.${track}`)
+                if (sprites.length !== 2) throw new TypeError(`${name}.${track} must be two sprites`)
+                return [track, [sprites[0], sprites[1]] as const]
+            })) as NonNullable<Zombie['bodyDamage']>['sprites'],
+            smoke: (value, name) => allFields<NonNullable<NonNullable<Zombie['bodyDamage']>['smoke']>>(value, name, { effect: nonEmptyString, x: finite, y: finite }),
+        }),
+        hitSounds: sounds,
+        appearSounds: sounds,
+        charred: nonEmptyString,
+        popped: (value, name) => allFields<NonNullable<Zombie['popped']>>(value, name, { effect: nonEmptyString, x: finite, y: finite, sounds }),
+        explosion: (value, name) => fields<NonNullable<Zombie['explosion']>>(value, name, ['effect', 'x', 'y', 'sounds'], {
+            effect: nonEmptyString, highEffect: nonEmptyString, x: finite, y: finite, sounds,
+        }),
         enragedHead: (value, name) => allFields<NonNullable<Zombie['enragedHead']>>(value, name, { track: nonEmptyString, sprite: nonEmptyString }),
         enrageSounds: sounds,
+        previewOffset: pair,
         previewBlockedCells: (value, name) => array(value, name).map((entry, index) =>
             allFields<NonNullable<Zombie['previewBlockedCells']>[number]>(entry, `${name}[${index}]`, { column: cell, row: cell })),
         drops: (value, name) => fields<Zombie['drops']>(value, name, [], { head: drop, arm: drop, flag: drop }),
@@ -1344,7 +1384,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
 }
 
 function parseZombieParts(value: unknown, name: string): ZombieParts {
-    return fields<ZombieParts>(value, name, ['head', 'hair', 'tongue', 'arm', 'upperArm', 'helms', 'ground'], {
+    return fields<ZombieParts>(value, name, ['head', 'hair', 'tongue', 'arm', 'upperArm', 'helms'], {
         head: nonEmptyStrings, hair: nonEmptyStrings, tongue: nonEmptyStrings, arm: nonEmptyStrings, upperArm: nonEmptyString,
         helms: nonEmptyStrings, ground: nonEmptyString, held: nonEmptyStrings,
         flagArm: (value, name) => allFields<NonNullable<ZombieParts['flagArm']>>(value, name, {

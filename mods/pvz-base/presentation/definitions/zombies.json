@@ -539,5 +539,39 @@
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       }
     }
+  },
+  "pvz:zomboni": {
+    "view": "zomboni",
+    "packet": {"x": 15, "y": 3, "scale": 0.23},
+    "held": {"x": 68, "y": -23},
+    "portrait": {"x": 21, "y": 17, "scale": 0.5},
+    "almanacOffset": [-30, 5],
+    "nameKey": "ZOMBONI",
+    "renderOffset": 8,
+    "previewBlockedCells": [{"column": 0, "row": 0}, {"column": 0, "row": 1}, {"column": 0, "row": 2}, {"column": 0, "row": 3}, {"column": 0, "row": 4}, {"column": 1, "row": 0}, {"column": 1, "row": 1}, {"column": 1, "row": 2}, {"column": 1, "row": 3}, {"column": 1, "row": 4}, {"column": 2, "row": 0}, {"column": 2, "row": 1}, {"column": 2, "row": 2}, {"column": 2, "row": 3}, {"column": 2, "row": 4}, {"column": 3, "row": 0}, {"column": 3, "row": 1}, {"column": 3, "row": 2}, {"column": 3, "row": 3}, {"column": 3, "row": 4}],
+    "previewOffset": [-30, -10],
+    "turnedOffsetX": -136,
+    "water": {"foamX": -54.3, "foamWidth": 3.5, "splashWidth": 2.5},
+    "parts": {"head": [], "hair": [], "tongue": [], "arm": [], "upperArm": "Zombie_zambonidriver_upperarm", "helms": []},
+    "bodyDamage": {
+      "sprites": {
+        "Zombie_zamboni_1": ["pvz:zombie_zamboni_1_damage1", "pvz:zombie_zamboni_1_damage2"],
+        "Zombie_zamboni_2": ["pvz:zombie_zamboni_2_damage1", "pvz:zombie_zamboni_2_damage2"]
+      },
+      "smoke": {"effect": "pvz:zambonismoke", "x": 27, "y": 72}
+    },
+    "hitSounds": [{"audio": "pvz:shieldhit", "foley": true}],
+    "appearSounds": [{"audio": "pvz:zamboni", "foley": true, "pitchRange": 5}],
+    "charred": "pvz:charred-zomboni",
+    "popped": {"effect": "pvz:zambonitire", "x": 29, "y": 114, "sounds": [{"audio": "pvz:balloon_pop", "foley": true}]},
+    "explosion": {"effect": "pvz:zamboniexplosion", "highEffect": "pvz:zamboniexplosion2", "x": 80, "y": 60, "sounds": [{"audio": "pvz:explosion", "foley": true}]},
+    "clips": {
+      "idle": {"reanimId": "pvz:zomboni_drive", "x": 83, "y": 31},
+      "walk": {"reanimId": "pvz:zomboni_drive", "x": 83, "y": 31},
+      "popped": {"reanimId": "pvz:zomboni_popped", "x": 83, "y": 31},
+      "poppedHigh": {"reanimId": "pvz:zomboni_popped_high", "x": 83, "y": 31},
+      "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
+    },
+    "drops": {}
   }
 }

@@ -243,6 +243,19 @@ export class Plant {
     }
 
     /**
+     * Zombie::CanTargetPlant for what drives (ATTACKTYPE_DRIVE_OVER): reaching it, a zomboni crushes its cell. Not one
+     * zombies go over nor one spiky, nor an awake plant with a fuse or a squash.
+     */
+    drivenOver(world: World): boolean {
+        return !this.troddenOn(world) && !this.spiky()
+    }
+
+    /** Plant::IsSpiky (a spikeweed): what drives neither crushes its cell for it nor crushes it with its cell (SquishAllInSquare). */
+    spiky(): boolean {
+        return false
+    }
+
+    /**
      * Plant::Squish: something comes down on it (squishPlant). What its kind does then, in place of being crushed, true if
      * it does: a lit cherry bomb or a risen potato mine goes off, and a squash that has found something takes no harm.
      */

@@ -10,6 +10,7 @@ import type { RenderLayer } from '@/shared/content/renderOrder'
 import type { PlantSnapshot, ServerEvent, WorldSnapshot } from '@/shared/protocol/index'
 import type { TimeBlending } from './TimeBlends'
 import type { BoardFires } from './BoardFires'
+import type { BoardSquished } from './BoardSquished'
 import type { BoardRemains } from './BoardRemains'
 import type { BoardShadows } from './BoardShadows'
 import type { EntityFlashes } from './EntityFlashes'
@@ -91,6 +92,8 @@ export interface LevelStage {
     readonly remains: BoardRemains
     /** The board's fires: the flames of what burns (a jalapeno's row). */
     readonly fires: BoardFires
+    /** The plants squished flat on the board (Plant::Squish), kept across a save. */
+    readonly squished: BoardSquished
     readonly content: Content
     readonly intro: LevelIntro
     /** The level being played, and the gameplay tick of the frame being drawn. */

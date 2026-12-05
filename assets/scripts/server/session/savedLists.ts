@@ -137,10 +137,9 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 throw new Error(`Saved zombie ${entity.id} is invalid for the level`)
             }
             const body = saved.animations[ZOMBIE_BODY_LAYER]
-            // It dies on a clip that marks its fall, or on its water death, which has none to mark.
-            if (!body || Object.keys(saved.animations).some(layer => !Object.hasOwn(zombie.animation.layers, layer)) || !zombie.animation.clips[saved.walkClip]?.ground ||
-                (saved.state === 'mowered') !== (body.clip === ZOMBIE_CLIPS.mowered) || !zombieClip(zombie.animation, body.clip) ||
-                saved.state === 'dying' && body.clip !== ZOMBIE_CLIPS.waterDeath && !zombie.animation.clips[body.clip].marks) {
+            // What it walks and dies on is its kind's to say (Zombie.validSaved).
+            if (!body || Object.keys(saved.animations).some(layer => !Object.hasOwn(zombie.animation.layers, layer)) || !zombie.animation.clips[saved.walkClip] ||
+                (saved.state === 'mowered') !== (body.clip === ZOMBIE_CLIPS.mowered) || !zombieClip(zombie.animation, body.clip)) {
                 throw new Error(`Saved zombie ${entity.id} has an invalid animation state`)
             }
         },

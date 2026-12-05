@@ -846,7 +846,7 @@ export class LevelView {
         ])
         // Typed, so the format it is written in is the one it is read in; parsed, so it is saved only if it reads back.
         const snapshot: LevelPresentationSnapshot = {
-            schemaVersion: 6,
+            schemaVersion: 7,
             flow,
             intro: this.intro.snapshot(),
             end: this.end.snapshot(),

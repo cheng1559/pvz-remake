@@ -32,7 +32,7 @@ export const ZOMBIE_REANIM_OFFSET = { x: 15, y: 8 } as const
  * Dancing Zombie's troupe.
  */
 export function riseDirt(zombie: { readonly x: number, readonly y: number, readonly team?: string },
-    shadow: ZombiePresentationDefinition['shadow'], graveOffsetX?: number): { x: number, y: number, mirrored: boolean } {
+    shadow: NonNullable<ZombiePresentationDefinition['shadow']>, graveOffsetX?: number): { x: number, y: number, mirrored: boolean } {
     const mirrored = zombie.team === 'plants'
     const x = graveOffsetX !== undefined ? mirrorX(60, 128 + 2 * graveOffsetX, mirrored)
         : 60 + (mirrored ? (shadow.backwardsX ?? shadow.x) - shadow.x : 0)

@@ -16,150 +16,152 @@ import * as m12 from '@/server/gridItems/gridItems'
 import * as m13 from '@/server/items/itemSpawn'
 import * as m14 from '@/server/items/items'
 import * as m15 from '@/server/level/conveyor'
-import * as m16 from '@/server/level/lawn'
-import * as m17 from '@/server/level/level'
-import * as m18 from '@/server/level/levelAward'
-import * as m19 from '@/server/level/loot'
-import * as m20 from '@/server/level/sun'
-import * as m21 from '@/server/level/terrain'
-import * as m22 from '@/server/level/time'
-import * as m23 from '@/server/level/waves'
-import * as m24 from '@/server/menu/MenuService'
-import * as m25 from '@/server/menu/almanacCatalog'
-import * as m26 from '@/server/menu/challengeCatalog'
-import * as m27 from '@/server/menu/gameSettingsStore'
-import * as m28 from '@/server/menu/profileStore'
-import * as m29 from '@/server/menu/storeCatalog'
-import * as m30 from '@/server/mowers/Mower'
-import * as m31 from '@/server/mowers/mowers'
-import * as m32 from '@/server/plants/BowlingNut'
-import * as m33 from '@/server/plants/Chomper'
-import * as m34 from '@/server/plants/FusePlant'
-import * as m35 from '@/server/plants/GraveBuster'
-import * as m36 from '@/server/plants/HypnoShroom'
-import * as m37 from '@/server/plants/Jalapeno'
-import * as m38 from '@/server/plants/Plant'
-import * as m39 from '@/server/plants/PlantRegistry'
-import * as m40 from '@/server/plants/PotatoMine'
-import * as m41 from '@/server/plants/Producer'
-import * as m42 from '@/server/plants/ScaredyShroom'
-import * as m43 from '@/server/plants/Shooter'
-import * as m44 from '@/server/plants/Spikeweed'
-import * as m45 from '@/server/plants/Squash'
-import * as m46 from '@/server/plants/SunShroom'
-import * as m47 from '@/server/plants/TallNut'
-import * as m48 from '@/server/plants/TangleKelp'
-import * as m49 from '@/server/plants/Threepeater'
-import * as m50 from '@/server/plants/Torchwood'
-import * as m51 from '@/server/plants/WallNut'
-import * as m52 from '@/server/plants/abilities'
-import * as m53 from '@/server/plants/animation'
-import * as m54 from '@/server/plants/attacks'
-import * as m55 from '@/server/plants/chill'
-import * as m56 from '@/server/plants/damage'
-import * as m57 from '@/server/plants/drowning'
-import * as m58 from '@/server/plants/production'
-import * as m59 from '@/server/plants/rolls'
-import * as m60 from '@/server/plants/sleep'
-import * as m61 from '@/server/plants/targeting'
-import * as m62 from '@/server/projectiles/FirePea'
-import * as m63 from '@/server/projectiles/MowingProjectile'
-import * as m64 from '@/server/projectiles/PoolCleaner'
-import * as m65 from '@/server/projectiles/Projectile'
-import * as m66 from '@/server/projectiles/ProjectileRegistry'
-import * as m67 from '@/server/projectiles/motions'
-import * as m68 from '@/server/projectiles/projectiles'
-import * as m69 from '@/server/registry/EntityExtensions'
-import * as m70 from '@/server/registry/GameplayRegistry'
-import * as m71 from '@/server/registry/kindFields'
-import * as m72 from '@/server/rules'
-import * as m73 from '@/server/rules/adventure'
-import * as m74 from '@/server/rules/bowling'
-import * as m75 from '@/server/rules/registry'
-import * as m76 from '@/server/rules/whackAZombie'
-import * as m77 from '@/server/seeds/cursor'
-import * as m78 from '@/server/seeds/planting'
-import * as m79 from '@/server/seeds/seedBank'
-import * as m80 from '@/server/seeds/seedChooser'
-import * as m81 from '@/server/seeds/tools'
-import * as m82 from '@/server/session/IntegratedGameHost'
-import * as m83 from '@/server/session/IntegratedGameServer'
-import * as m84 from '@/server/session/commands'
-import * as m85 from '@/server/session/persistence'
-import * as m86 from '@/server/session/save'
-import * as m87 from '@/server/session/savedLists'
-import * as m88 from '@/server/session/session'
-import * as m89 from '@/server/session/snapshot'
-import * as m90 from '@/server/state/DeterministicRng'
-import * as m91 from '@/server/state/World'
-import * as m92 from '@/server/state/events'
-import * as m93 from '@/server/state/resources'
-import * as m94 from '@/server/tutorials'
-import * as m95 from '@/server/tutorials/advice'
-import * as m96 from '@/server/tutorials/coinAdvice'
-import * as m97 from '@/server/tutorials/introDialog'
-import * as m98 from '@/server/tutorials/moreSunTutorial'
-import * as m99 from '@/server/tutorials/packetUpgradeOffer'
-import * as m100 from '@/server/tutorials/plantingTutorial'
-import * as m101 from '@/server/tutorials/shovelTutorial'
-import * as m102 from '@/server/tutorials/sunflowerTutorial'
-import * as m103 from '@/server/tutorials/whackTutorial'
-import * as m104 from '@/server/zombies/Dancer'
-import * as m105 from '@/server/zombies/FlagZombie'
-import * as m106 from '@/server/zombies/Newspaper'
-import * as m107 from '@/server/zombies/PoleVaulter'
-import * as m108 from '@/server/zombies/Snorkel'
-import * as m109 from '@/server/zombies/Zombie'
-import * as m110 from '@/server/zombies/ZombieRegistry'
-import * as m111 from '@/server/zombies/animation'
-import * as m112 from '@/server/zombies/damage'
-import * as m113 from '@/server/zombies/groans'
-import * as m114 from '@/server/zombies/mindControl'
-import * as m115 from '@/server/zombies/parts'
-import * as m116 from '@/server/zombies/spawn'
-import * as m117 from '@/server/zombies/swim'
-import * as m118 from '@/server/zombies/system'
-import * as m119 from '@/shared/channel'
-import * as m120 from '@/shared/content/DefinitionRegistry'
-import * as m121 from '@/shared/content/animation'
-import * as m122 from '@/shared/content/chooserPages'
-import * as m123 from '@/shared/content/craters'
-import * as m124 from '@/shared/content/font'
-import * as m125 from '@/shared/content/from'
-import * as m126 from '@/shared/content/gameplay'
-import * as m127 from '@/shared/content/gameplayTypes'
-import * as m128 from '@/shared/content/graves'
-import * as m129 from '@/shared/content/hitRects'
-import * as m130 from '@/shared/content/levelHelpers'
-import * as m131 from '@/shared/content/music'
-import * as m132 from '@/shared/content/parseGameplay'
-import * as m133 from '@/shared/content/particle'
-import * as m134 from '@/shared/content/plantAnimation'
-import * as m135 from '@/shared/content/plantKinds'
-import * as m136 from '@/shared/content/planting'
-import * as m137 from '@/shared/content/presentation'
-import * as m138 from '@/shared/content/reanim'
-import * as m139 from '@/shared/content/renderOrder'
-import * as m140 from '@/shared/content/seedGroups'
-import * as m141 from '@/shared/content/strings'
-import * as m142 from '@/shared/content/teams'
-import * as m143 from '@/shared/content/zombieAnimation'
-import * as m144 from '@/shared/content/zombieStates'
-import * as m145 from '@/shared/debug/DebugCli'
-import * as m146 from '@/shared/kernel'
-import * as m147 from '@/shared/kernel/binary'
-import * as m148 from '@/shared/kernel/particles'
-import * as m149 from '@/shared/menu'
-import * as m150 from '@/shared/mod'
-import * as m151 from '@/shared/mod/ModAssets'
-import * as m152 from '@/shared/mod/ModHost'
-import * as m153 from '@/shared/mod/content'
-import * as m154 from '@/shared/protocol'
-import * as m155 from '@/shared/protocol/json'
-import * as m156 from '@/shared/protocol/packets'
-import * as m157 from '@/shared/protocol/snapshot'
-import * as m158 from '@/shared/random'
-import * as m159 from '@/shared/validate'
+import * as m16 from '@/server/level/iceTrails'
+import * as m17 from '@/server/level/lawn'
+import * as m18 from '@/server/level/level'
+import * as m19 from '@/server/level/levelAward'
+import * as m20 from '@/server/level/loot'
+import * as m21 from '@/server/level/sun'
+import * as m22 from '@/server/level/terrain'
+import * as m23 from '@/server/level/time'
+import * as m24 from '@/server/level/waves'
+import * as m25 from '@/server/menu/MenuService'
+import * as m26 from '@/server/menu/almanacCatalog'
+import * as m27 from '@/server/menu/challengeCatalog'
+import * as m28 from '@/server/menu/gameSettingsStore'
+import * as m29 from '@/server/menu/profileStore'
+import * as m30 from '@/server/menu/storeCatalog'
+import * as m31 from '@/server/mowers/Mower'
+import * as m32 from '@/server/mowers/mowers'
+import * as m33 from '@/server/plants/BowlingNut'
+import * as m34 from '@/server/plants/Chomper'
+import * as m35 from '@/server/plants/FusePlant'
+import * as m36 from '@/server/plants/GraveBuster'
+import * as m37 from '@/server/plants/HypnoShroom'
+import * as m38 from '@/server/plants/Jalapeno'
+import * as m39 from '@/server/plants/Plant'
+import * as m40 from '@/server/plants/PlantRegistry'
+import * as m41 from '@/server/plants/PotatoMine'
+import * as m42 from '@/server/plants/Producer'
+import * as m43 from '@/server/plants/ScaredyShroom'
+import * as m44 from '@/server/plants/Shooter'
+import * as m45 from '@/server/plants/Spikeweed'
+import * as m46 from '@/server/plants/Squash'
+import * as m47 from '@/server/plants/SunShroom'
+import * as m48 from '@/server/plants/TallNut'
+import * as m49 from '@/server/plants/TangleKelp'
+import * as m50 from '@/server/plants/Threepeater'
+import * as m51 from '@/server/plants/Torchwood'
+import * as m52 from '@/server/plants/WallNut'
+import * as m53 from '@/server/plants/abilities'
+import * as m54 from '@/server/plants/animation'
+import * as m55 from '@/server/plants/attacks'
+import * as m56 from '@/server/plants/chill'
+import * as m57 from '@/server/plants/damage'
+import * as m58 from '@/server/plants/drowning'
+import * as m59 from '@/server/plants/production'
+import * as m60 from '@/server/plants/rolls'
+import * as m61 from '@/server/plants/sleep'
+import * as m62 from '@/server/plants/targeting'
+import * as m63 from '@/server/projectiles/FirePea'
+import * as m64 from '@/server/projectiles/MowingProjectile'
+import * as m65 from '@/server/projectiles/PoolCleaner'
+import * as m66 from '@/server/projectiles/Projectile'
+import * as m67 from '@/server/projectiles/ProjectileRegistry'
+import * as m68 from '@/server/projectiles/motions'
+import * as m69 from '@/server/projectiles/projectiles'
+import * as m70 from '@/server/registry/EntityExtensions'
+import * as m71 from '@/server/registry/GameplayRegistry'
+import * as m72 from '@/server/registry/kindFields'
+import * as m73 from '@/server/rules'
+import * as m74 from '@/server/rules/adventure'
+import * as m75 from '@/server/rules/bowling'
+import * as m76 from '@/server/rules/registry'
+import * as m77 from '@/server/rules/whackAZombie'
+import * as m78 from '@/server/seeds/cursor'
+import * as m79 from '@/server/seeds/planting'
+import * as m80 from '@/server/seeds/seedBank'
+import * as m81 from '@/server/seeds/seedChooser'
+import * as m82 from '@/server/seeds/tools'
+import * as m83 from '@/server/session/IntegratedGameHost'
+import * as m84 from '@/server/session/IntegratedGameServer'
+import * as m85 from '@/server/session/commands'
+import * as m86 from '@/server/session/persistence'
+import * as m87 from '@/server/session/save'
+import * as m88 from '@/server/session/savedLists'
+import * as m89 from '@/server/session/session'
+import * as m90 from '@/server/session/snapshot'
+import * as m91 from '@/server/state/DeterministicRng'
+import * as m92 from '@/server/state/World'
+import * as m93 from '@/server/state/events'
+import * as m94 from '@/server/state/resources'
+import * as m95 from '@/server/tutorials'
+import * as m96 from '@/server/tutorials/advice'
+import * as m97 from '@/server/tutorials/coinAdvice'
+import * as m98 from '@/server/tutorials/introDialog'
+import * as m99 from '@/server/tutorials/moreSunTutorial'
+import * as m100 from '@/server/tutorials/packetUpgradeOffer'
+import * as m101 from '@/server/tutorials/plantingTutorial'
+import * as m102 from '@/server/tutorials/shovelTutorial'
+import * as m103 from '@/server/tutorials/sunflowerTutorial'
+import * as m104 from '@/server/tutorials/whackTutorial'
+import * as m105 from '@/server/zombies/Dancer'
+import * as m106 from '@/server/zombies/FlagZombie'
+import * as m107 from '@/server/zombies/Newspaper'
+import * as m108 from '@/server/zombies/PoleVaulter'
+import * as m109 from '@/server/zombies/Snorkel'
+import * as m110 from '@/server/zombies/Zombie'
+import * as m111 from '@/server/zombies/ZombieRegistry'
+import * as m112 from '@/server/zombies/Zomboni'
+import * as m113 from '@/server/zombies/animation'
+import * as m114 from '@/server/zombies/damage'
+import * as m115 from '@/server/zombies/groans'
+import * as m116 from '@/server/zombies/mindControl'
+import * as m117 from '@/server/zombies/parts'
+import * as m118 from '@/server/zombies/spawn'
+import * as m119 from '@/server/zombies/swim'
+import * as m120 from '@/server/zombies/system'
+import * as m121 from '@/shared/channel'
+import * as m122 from '@/shared/content/DefinitionRegistry'
+import * as m123 from '@/shared/content/animation'
+import * as m124 from '@/shared/content/chooserPages'
+import * as m125 from '@/shared/content/craters'
+import * as m126 from '@/shared/content/font'
+import * as m127 from '@/shared/content/from'
+import * as m128 from '@/shared/content/gameplay'
+import * as m129 from '@/shared/content/gameplayTypes'
+import * as m130 from '@/shared/content/graves'
+import * as m131 from '@/shared/content/hitRects'
+import * as m132 from '@/shared/content/levelHelpers'
+import * as m133 from '@/shared/content/music'
+import * as m134 from '@/shared/content/parseGameplay'
+import * as m135 from '@/shared/content/particle'
+import * as m136 from '@/shared/content/plantAnimation'
+import * as m137 from '@/shared/content/plantKinds'
+import * as m138 from '@/shared/content/planting'
+import * as m139 from '@/shared/content/presentation'
+import * as m140 from '@/shared/content/reanim'
+import * as m141 from '@/shared/content/renderOrder'
+import * as m142 from '@/shared/content/seedGroups'
+import * as m143 from '@/shared/content/strings'
+import * as m144 from '@/shared/content/teams'
+import * as m145 from '@/shared/content/zombieAnimation'
+import * as m146 from '@/shared/content/zombieStates'
+import * as m147 from '@/shared/debug/DebugCli'
+import * as m148 from '@/shared/kernel'
+import * as m149 from '@/shared/kernel/binary'
+import * as m150 from '@/shared/kernel/particles'
+import * as m151 from '@/shared/menu'
+import * as m152 from '@/shared/mod'
+import * as m153 from '@/shared/mod/ModAssets'
+import * as m154 from '@/shared/mod/ModHost'
+import * as m155 from '@/shared/mod/content'
+import * as m156 from '@/shared/protocol'
+import * as m157 from '@/shared/protocol/json'
+import * as m158 from '@/shared/protocol/packets'
+import * as m159 from '@/shared/protocol/snapshot'
+import * as m160 from '@/shared/random'
+import * as m161 from '@/shared/validate'
 
 /** Every module a server Mod may get from its host, by its path under assets/scripts. */
 export const SERVER_HOST_MODULES: Readonly<Record<string, unknown>> = {
@@ -179,148 +181,150 @@ export const SERVER_HOST_MODULES: Readonly<Record<string, unknown>> = {
     'server/items/itemSpawn': m13,
     'server/items/items': m14,
     'server/level/conveyor': m15,
-    'server/level/lawn': m16,
-    'server/level/level': m17,
-    'server/level/levelAward': m18,
-    'server/level/loot': m19,
-    'server/level/sun': m20,
-    'server/level/terrain': m21,
-    'server/level/time': m22,
-    'server/level/waves': m23,
-    'server/menu/MenuService': m24,
-    'server/menu/almanacCatalog': m25,
-    'server/menu/challengeCatalog': m26,
-    'server/menu/gameSettingsStore': m27,
-    'server/menu/profileStore': m28,
-    'server/menu/storeCatalog': m29,
-    'server/mowers/Mower': m30,
-    'server/mowers/mowers': m31,
-    'server/plants/BowlingNut': m32,
-    'server/plants/Chomper': m33,
-    'server/plants/FusePlant': m34,
-    'server/plants/GraveBuster': m35,
-    'server/plants/HypnoShroom': m36,
-    'server/plants/Jalapeno': m37,
-    'server/plants/Plant': m38,
-    'server/plants/PlantRegistry': m39,
-    'server/plants/PotatoMine': m40,
-    'server/plants/Producer': m41,
-    'server/plants/ScaredyShroom': m42,
-    'server/plants/Shooter': m43,
-    'server/plants/Spikeweed': m44,
-    'server/plants/Squash': m45,
-    'server/plants/SunShroom': m46,
-    'server/plants/TallNut': m47,
-    'server/plants/TangleKelp': m48,
-    'server/plants/Threepeater': m49,
-    'server/plants/Torchwood': m50,
-    'server/plants/WallNut': m51,
-    'server/plants/abilities': m52,
-    'server/plants/animation': m53,
-    'server/plants/attacks': m54,
-    'server/plants/chill': m55,
-    'server/plants/damage': m56,
-    'server/plants/drowning': m57,
-    'server/plants/production': m58,
-    'server/plants/rolls': m59,
-    'server/plants/sleep': m60,
-    'server/plants/targeting': m61,
-    'server/projectiles/FirePea': m62,
-    'server/projectiles/MowingProjectile': m63,
-    'server/projectiles/PoolCleaner': m64,
-    'server/projectiles/Projectile': m65,
-    'server/projectiles/ProjectileRegistry': m66,
-    'server/projectiles/motions': m67,
-    'server/projectiles/projectiles': m68,
-    'server/registry/EntityExtensions': m69,
-    'server/registry/GameplayRegistry': m70,
-    'server/registry/kindFields': m71,
-    'server/rules': m72,
-    'server/rules/adventure': m73,
-    'server/rules/bowling': m74,
-    'server/rules/registry': m75,
-    'server/rules/whackAZombie': m76,
-    'server/seeds/cursor': m77,
-    'server/seeds/planting': m78,
-    'server/seeds/seedBank': m79,
-    'server/seeds/seedChooser': m80,
-    'server/seeds/tools': m81,
-    'server/session/IntegratedGameHost': m82,
-    'server/session/IntegratedGameServer': m83,
-    'server/session/commands': m84,
-    'server/session/persistence': m85,
-    'server/session/save': m86,
-    'server/session/savedLists': m87,
-    'server/session/session': m88,
-    'server/session/snapshot': m89,
-    'server/state/DeterministicRng': m90,
-    'server/state/World': m91,
-    'server/state/events': m92,
-    'server/state/resources': m93,
-    'server/tutorials': m94,
-    'server/tutorials/advice': m95,
-    'server/tutorials/coinAdvice': m96,
-    'server/tutorials/introDialog': m97,
-    'server/tutorials/moreSunTutorial': m98,
-    'server/tutorials/packetUpgradeOffer': m99,
-    'server/tutorials/plantingTutorial': m100,
-    'server/tutorials/shovelTutorial': m101,
-    'server/tutorials/sunflowerTutorial': m102,
-    'server/tutorials/whackTutorial': m103,
-    'server/zombies/Dancer': m104,
-    'server/zombies/FlagZombie': m105,
-    'server/zombies/Newspaper': m106,
-    'server/zombies/PoleVaulter': m107,
-    'server/zombies/Snorkel': m108,
-    'server/zombies/Zombie': m109,
-    'server/zombies/ZombieRegistry': m110,
-    'server/zombies/animation': m111,
-    'server/zombies/damage': m112,
-    'server/zombies/groans': m113,
-    'server/zombies/mindControl': m114,
-    'server/zombies/parts': m115,
-    'server/zombies/spawn': m116,
-    'server/zombies/swim': m117,
-    'server/zombies/system': m118,
-    'shared/channel': m119,
-    'shared/content/DefinitionRegistry': m120,
-    'shared/content/animation': m121,
-    'shared/content/chooserPages': m122,
-    'shared/content/craters': m123,
-    'shared/content/font': m124,
-    'shared/content/from': m125,
-    'shared/content/gameplay': m126,
-    'shared/content/gameplayTypes': m127,
-    'shared/content/graves': m128,
-    'shared/content/hitRects': m129,
-    'shared/content/levelHelpers': m130,
-    'shared/content/music': m131,
-    'shared/content/parseGameplay': m132,
-    'shared/content/particle': m133,
-    'shared/content/plantAnimation': m134,
-    'shared/content/plantKinds': m135,
-    'shared/content/planting': m136,
-    'shared/content/presentation': m137,
-    'shared/content/reanim': m138,
-    'shared/content/renderOrder': m139,
-    'shared/content/seedGroups': m140,
-    'shared/content/strings': m141,
-    'shared/content/teams': m142,
-    'shared/content/zombieAnimation': m143,
-    'shared/content/zombieStates': m144,
-    'shared/debug/DebugCli': m145,
-    'shared/kernel': m146,
-    'shared/kernel/binary': m147,
-    'shared/kernel/particles': m148,
-    'shared/menu': m149,
-    'shared/mod': m150,
-    'shared/mod/ModAssets': m151,
-    'shared/mod/ModHost': m152,
-    'shared/mod/content': m153,
-    'shared/protocol': m154,
-    'shared/protocol/json': m155,
-    'shared/protocol/packets': m156,
-    'shared/protocol/snapshot': m157,
-    'shared/random': m158,
-    'shared/validate': m159,
+    'server/level/iceTrails': m16,
+    'server/level/lawn': m17,
+    'server/level/level': m18,
+    'server/level/levelAward': m19,
+    'server/level/loot': m20,
+    'server/level/sun': m21,
+    'server/level/terrain': m22,
+    'server/level/time': m23,
+    'server/level/waves': m24,
+    'server/menu/MenuService': m25,
+    'server/menu/almanacCatalog': m26,
+    'server/menu/challengeCatalog': m27,
+    'server/menu/gameSettingsStore': m28,
+    'server/menu/profileStore': m29,
+    'server/menu/storeCatalog': m30,
+    'server/mowers/Mower': m31,
+    'server/mowers/mowers': m32,
+    'server/plants/BowlingNut': m33,
+    'server/plants/Chomper': m34,
+    'server/plants/FusePlant': m35,
+    'server/plants/GraveBuster': m36,
+    'server/plants/HypnoShroom': m37,
+    'server/plants/Jalapeno': m38,
+    'server/plants/Plant': m39,
+    'server/plants/PlantRegistry': m40,
+    'server/plants/PotatoMine': m41,
+    'server/plants/Producer': m42,
+    'server/plants/ScaredyShroom': m43,
+    'server/plants/Shooter': m44,
+    'server/plants/Spikeweed': m45,
+    'server/plants/Squash': m46,
+    'server/plants/SunShroom': m47,
+    'server/plants/TallNut': m48,
+    'server/plants/TangleKelp': m49,
+    'server/plants/Threepeater': m50,
+    'server/plants/Torchwood': m51,
+    'server/plants/WallNut': m52,
+    'server/plants/abilities': m53,
+    'server/plants/animation': m54,
+    'server/plants/attacks': m55,
+    'server/plants/chill': m56,
+    'server/plants/damage': m57,
+    'server/plants/drowning': m58,
+    'server/plants/production': m59,
+    'server/plants/rolls': m60,
+    'server/plants/sleep': m61,
+    'server/plants/targeting': m62,
+    'server/projectiles/FirePea': m63,
+    'server/projectiles/MowingProjectile': m64,
+    'server/projectiles/PoolCleaner': m65,
+    'server/projectiles/Projectile': m66,
+    'server/projectiles/ProjectileRegistry': m67,
+    'server/projectiles/motions': m68,
+    'server/projectiles/projectiles': m69,
+    'server/registry/EntityExtensions': m70,
+    'server/registry/GameplayRegistry': m71,
+    'server/registry/kindFields': m72,
+    'server/rules': m73,
+    'server/rules/adventure': m74,
+    'server/rules/bowling': m75,
+    'server/rules/registry': m76,
+    'server/rules/whackAZombie': m77,
+    'server/seeds/cursor': m78,
+    'server/seeds/planting': m79,
+    'server/seeds/seedBank': m80,
+    'server/seeds/seedChooser': m81,
+    'server/seeds/tools': m82,
+    'server/session/IntegratedGameHost': m83,
+    'server/session/IntegratedGameServer': m84,
+    'server/session/commands': m85,
+    'server/session/persistence': m86,
+    'server/session/save': m87,
+    'server/session/savedLists': m88,
+    'server/session/session': m89,
+    'server/session/snapshot': m90,
+    'server/state/DeterministicRng': m91,
+    'server/state/World': m92,
+    'server/state/events': m93,
+    'server/state/resources': m94,
+    'server/tutorials': m95,
+    'server/tutorials/advice': m96,
+    'server/tutorials/coinAdvice': m97,
+    'server/tutorials/introDialog': m98,
+    'server/tutorials/moreSunTutorial': m99,
+    'server/tutorials/packetUpgradeOffer': m100,
+    'server/tutorials/plantingTutorial': m101,
+    'server/tutorials/shovelTutorial': m102,
+    'server/tutorials/sunflowerTutorial': m103,
+    'server/tutorials/whackTutorial': m104,
+    'server/zombies/Dancer': m105,
+    'server/zombies/FlagZombie': m106,
+    'server/zombies/Newspaper': m107,
+    'server/zombies/PoleVaulter': m108,
+    'server/zombies/Snorkel': m109,
+    'server/zombies/Zombie': m110,
+    'server/zombies/ZombieRegistry': m111,
+    'server/zombies/Zomboni': m112,
+    'server/zombies/animation': m113,
+    'server/zombies/damage': m114,
+    'server/zombies/groans': m115,
+    'server/zombies/mindControl': m116,
+    'server/zombies/parts': m117,
+    'server/zombies/spawn': m118,
+    'server/zombies/swim': m119,
+    'server/zombies/system': m120,
+    'shared/channel': m121,
+    'shared/content/DefinitionRegistry': m122,
+    'shared/content/animation': m123,
+    'shared/content/chooserPages': m124,
+    'shared/content/craters': m125,
+    'shared/content/font': m126,
+    'shared/content/from': m127,
+    'shared/content/gameplay': m128,
+    'shared/content/gameplayTypes': m129,
+    'shared/content/graves': m130,
+    'shared/content/hitRects': m131,
+    'shared/content/levelHelpers': m132,
+    'shared/content/music': m133,
+    'shared/content/parseGameplay': m134,
+    'shared/content/particle': m135,
+    'shared/content/plantAnimation': m136,
+    'shared/content/plantKinds': m137,
+    'shared/content/planting': m138,
+    'shared/content/presentation': m139,
+    'shared/content/reanim': m140,
+    'shared/content/renderOrder': m141,
+    'shared/content/seedGroups': m142,
+    'shared/content/strings': m143,
+    'shared/content/teams': m144,
+    'shared/content/zombieAnimation': m145,
+    'shared/content/zombieStates': m146,
+    'shared/debug/DebugCli': m147,
+    'shared/kernel': m148,
+    'shared/kernel/binary': m149,
+    'shared/kernel/particles': m150,
+    'shared/menu': m151,
+    'shared/mod': m152,
+    'shared/mod/ModAssets': m153,
+    'shared/mod/ModHost': m154,
+    'shared/mod/content': m155,
+    'shared/protocol': m156,
+    'shared/protocol/json': m157,
+    'shared/protocol/packets': m158,
+    'shared/protocol/snapshot': m159,
+    'shared/random': m160,
+    'shared/validate': m161,
 }

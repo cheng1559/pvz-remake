@@ -40,6 +40,11 @@ export class Spikeweed extends Plant {
         return !isWaterCell(world.resources.get(LevelStateResource).terrain, this.position.row, this.column)
     }
 
+    /** Plant::IsSpiky. */
+    spiky(): boolean {
+        return true
+    }
+
     act({ world, commands }: SystemContext): void {
         const spikes = this.spikes
         if (this.attackTicks !== undefined) {
@@ -62,7 +67,13 @@ export class Spikeweed extends Plant {
         const zombies = [...world.zombies].filter(zombie => zombie.position.row === row && isTargetableZombie(zombie, team)
             && rectOverlap(reach, zombieRect(world, definitions, zombie)) > 0)
         const plants = hostilePlants(world, definitions, team, row).filter(({ rect }) => rectOverlap(reach, rect) > 0)
-        for (const { id } of zombies) damageZombie(world, definitions, id, damage, { bypassShield: true }, commands)
+        // Its spikes are spent on a zomboni's tires, which they pop (DAMAGE_SPIKE): it is gone with them (Plant::Die).
+        let spent = false
+        for (const zombie of zombies) {
+            spent ||= zombie.popsOnSpikes()
+            damageZombie(world, definitions, zombie.id, damage, { bypassShield: true, spike: true }, commands)
+        }
+        if (spent) commands.destroyEntity(this.id)
         for (const { plant } of plants) damagePlant(world, definitions, plant.id, damage, commands)
         emitServerEvent(world.resources.get(EventQueueResource), 'plantAreaAttack', { plantId: this.id, typeId: this.typeId, hits: zombies.length + plants.length })
     }

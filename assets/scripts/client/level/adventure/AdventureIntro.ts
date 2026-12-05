@@ -125,7 +125,7 @@ export class AdventureIntro implements LevelIntro {
             Array.from({ length: 5 }, (_, gridY) => ({ gridX, gridY })),
         ).flat().filter(({ gridX, gridY }) => gridX !== 4 || gridY !== 0)
         while (introPositions.length < types.length) {
-            const blocked = content.presentation.zombies[types[introPositions.length]].previewBlockedCells ?? []
+            const { previewBlockedCells: blocked = [], previewOffset: [offsetX, offsetY] = [0, 0] } = content.presentation.zombies[types[introPositions.length]]
             const spots = introSpots.filter(({ gridX, gridY }) => !blocked.some(cell => cell.column === gridX && cell.row === gridY))
             const spot = spots[Math.floor(Math.random() * spots.length)]
             if (!spot) throw new Error('No available preview slot')
@@ -134,8 +134,8 @@ export class AdventureIntro implements LevelIntro {
             // CutScene::PlaceAZombie: with the chooser's Almanac or Store button showing, the last row only shifts sideways.
             const fixedY = gridY === 4 && context.chooserPages === true
             introPositions.push({
-                x: 430 + gridX * 56 + Math.floor(Math.random() * 15),
-                y: 230 - gridY * 90 - (gridX % 2) * 30 - (fixedY ? 0 : Math.floor(Math.random() * 15)),
+                x: 430 + gridX * 56 + Math.floor(Math.random() * 15) + offsetX,
+                y: 230 - gridY * 90 - (gridX % 2) * 30 - (fixedY ? 0 : Math.floor(Math.random() * 15)) - offsetY,
                 // CutScene::PlaceAZombie draws it on the lawn layer by its cell, over what AddZombieInRow gave it: a row
                 // further down, or an odd column (30 lower) of the same row, draws in front.
                 order: renderOrder('lawn', 0, (gridX % 2) * 2 + gridY * 4),

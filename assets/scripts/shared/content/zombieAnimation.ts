@@ -1,5 +1,5 @@
-import { ASSET_FPS, type Animated, type AnimationRandom, type LayerState, startLayer, startLayers } from './animation'
-import { type AnimationClip, type AnimationDefinition, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS } from './gameplay'
+import { animateCurveFloat, ASSET_FPS, type Animated, type AnimationRandom, type LayerState, startLayer, startLayers } from './animation'
+import { type AnimationClip, type AnimationDefinition, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition } from './gameplay'
 
 /** What only a zombie's animation does (ZombieDefinition.animation), on the rules of every animation (./animation). */
 
@@ -44,4 +44,12 @@ export function startOffBoardZombie(animation: AnimationDefinition, has: (clip: 
     zombie.animations![ZOMBIE_BODY_LAYER] = pose !== undefined ? { clip: pose, time: 0, rate: ASSET_FPS }
         : startLayer(animation, zombie, second ? ZOMBIE_CLIPS.standing2 : ZOMBIE_CLIPS.standing, random)
     return zombie.animations!
+}
+
+/**
+ * Zombie::UpdateZamboni: a zomboni's speed at `x`, its side's own board x (sideX), `fast` at `fromX` down to `slow` at
+ * `toX` (PvzpAnimateCurveFloat, CURVE_LINEAR).
+ */
+export function zomboniSpeed(speed: NonNullable<ZombieDefinition['zomboni']>['speed'], x: number): number {
+    return animateCurveFloat(speed.fromX, speed.toX, x, speed.fast, speed.slow)
 }

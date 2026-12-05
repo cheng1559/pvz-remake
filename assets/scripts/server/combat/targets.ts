@@ -4,6 +4,7 @@ import type { Plant } from '../plants/Plant'
 import type { Zombie } from '../zombies/Zombie'
 import { isHostile, plantTeam, type Team, zombieTeam } from '@/shared/content/teams'
 import { liesOver, plantLayer } from '@/shared/content/planting'
+import { isDeadOrDying } from '@/shared/content/zombieStates'
 import { plantRectAt, zombieRectAt } from '@/shared/content/hitRects'
 import { plantsInPlay } from '../level/lawn'
 import { LevelStateResource } from '../state/resources'
@@ -16,6 +17,32 @@ import { LevelStateResource } from '../state/resources'
 export function zombieRect(world: World, definitions: GameplayDefinitions, zombie: Zombie, rect = definitions.zombies[zombie.typeId].body): Rect {
     const { position } = zombie, sink = zombie.sink(world.resources.get(LevelStateResource).board)
     return zombieRectAt(rect, zombieTeam(zombie), Math.trunc(position.x), Math.trunc(position.y), sink)
+}
+
+/**
+ * Zombie::FindZombieTarget: the first enemy zombie on the row, standing, whose body the attack rect overlaps by 20, or
+ * at all while it eats. `x` is where the zombie stood as its tick began, in whole pixels (Zombie::mX); each other's
+ * body is where it stands (zombieRect: Zombie::GetZombieRect).
+ */
+export function findZombieTarget(
+    world: World,
+    definitions: GameplayDefinitions,
+    zombie: Zombie,
+    x: number,
+    attack: { x: number, width: number },
+): number | undefined {
+    const { id: self, position } = zombie, team = zombieTeam(zombie)
+    const left = x + attack.x, right = left + attack.width
+    for (const other of world.zombies) {
+        const { id: entity, position: at } = other
+        if (entity === self) continue
+        const otherTeam = zombieTeam(other)
+        if (at.row !== position.row || !isHostile(team, otherTeam) || other.health <= 0 || !world.hasEntity(entity) || isDeadOrDying(other)) continue
+        const body = zombieRect(world, definitions, other)
+        const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
+        if (overlap >= 20 || overlap >= 0 && other.state === 'eating') return entity
+    }
+    return undefined
 }
 
 /** Plant::GetPlantRect: a plant's body (or `rect`, its attack) as it faces, where it stands in whole pixels (Plant::mX, mY). */

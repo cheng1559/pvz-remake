@@ -320,5 +320,38 @@
     },
     "tongueChance": 0,
     "walk2Chance": 0
+  },
+  "pvz:zomboni": {
+    "kind": "zomboni",
+    "facingRightOffsetX": 31.48,
+    "unchillable": true,
+    "fireproof": true,
+    "wave": {"points": 7, "weight": 2000, "firstWave": 10},
+    "maxHealth": 1350,
+    "boardEdgeX": -175,
+    "spawn": {"minX": 800, "maxX": 809, "flagWaveOffset": 0},
+    "speedPerTick": {"min": 0.23, "max": 0.37},
+    "body": {"x": 0, "y": -13, "width": 153, "height": 140},
+    "attack": {"x": 10, "y": -13, "width": 133, "height": 140},
+    "bite": {"damage": 5, "cadenceTicks": 4},
+    "poolProbe": {"front": 1, "back": 140},
+    "zomboni": {
+      "speed": {"fromX": 700, "toX": 300, "fast": 0.25, "slow": 0.05, "untilX": 400},
+      "failingHealth": 200,
+      "runDown": {"chewTicks": 150, "speedScale": 0.5},
+      "ice": {"behind": 118, "leastX": 25, "ticks": 3000},
+      "popped": {"ticks": 280, "highOneIn": 4, "highWithinX": 600}
+    },
+    "animation": {
+      "clips": {
+        "idle": {"frames": 13, "fps": 12},
+        "walk": {"frames": 13, "fps": 12},
+        "popped": {"frames": 16, "fps": 12, "hold": true},
+        "poppedHigh": {"frames": 33, "fps": 10, "hold": true}
+      },
+      "layers": {"body": "walk"}
+    },
+    "tongueChance": 0,
+    "walk2Chance": 0
   }
 }

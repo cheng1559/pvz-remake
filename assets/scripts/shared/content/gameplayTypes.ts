@@ -426,8 +426,11 @@ export interface PlantDefinition {
      * Board::AddACrater). Zombies cannot damage it meanwhile, unless it is asleep.
      */
     fuse?: { ticks: number; explosion?: ExplosionDefinition; freeze?: FreezeDefinition; crater?: { ticks: number } }
-    /** Plant::BurnRow: as its fuse burns down, where it burns (Jalapeno.burns) hostile zombies take `damage`, as of a blast that burns. */
-    fire?: { damage: number }
+    /**
+     * Plant::BurnRow: as its fuse burns down, where it burns (Jalapeno.burns) hostile zombies take `damage`, as of a blast
+     * that burns; the other side's ice in a row it burns has `iceTicks` left (Plant::DoSpecial).
+     */
+    fire?: { damage: number; iceTicks: number }
     /** Arms underground, rises, then explodes when a zombie enters the attack rect. */
     mine?: { armingTicks: number; riseTicks: number; attack: Rect; targeting: PlantTargeting; explosion: ExplosionDefinition }
     /** Swallows the first zombie in reach, then digests before it can bite again. */
@@ -623,6 +626,23 @@ export interface ZombieDefinition {
     /** After losing the shield (Zombie::UpdateZombieNewspaper): stands still for pauseTicks, then walks at the new speed. */
     enrage?: { pauseTicks: number; speedPerTick: { min: number; max: number } }
     /**
+     * A zomboni's (Zombie::UpdateZamboni, ZamboniDeath): it drives on its `walk` at a speed of its own, eats nothing and
+     * crushes what it drives over; not in the original, it runs a hostile zombie down by its `bite`. `speed`: by where it is, in its side's own board x (sideX): `fast` from `fromX` on
+     * down to `slow` at `toX`, set only while it is past `untilX`; before that, its `speedPerTick` as it came on.
+     * `failingHealth`: below it, it runs down of itself as a headless zombie does. `runDown`: running a zombie down, it is
+     * heard chewing it as it first bites it and again at its first bite `chewTicks` ticks on while it has one, and goes
+     * at `speedScale` of its speed meanwhile. `ice`: the ice it leaves ends `behind` its corner, never nearer the house
+     * than `leastX`, and lasts `ticks` after it last lays it. `popped`: its tires popped on spikes,
+     * it blows up `ticks` on, on its other clip once in `highOneIn` times when nearer the house than `highWithinX`.
+     */
+    zomboni?: {
+        speed: { fromX: number; toX: number; fast: number; slow: number; untilX: number }
+        failingHealth: number
+        runDown: { chewTicks: number; speedScale: number }
+        ice: { behind: number; leastX: number; ticks: number }
+        popped: { ticks: number; highOneIn: number; highWithinX: number }
+    }
+    /**
      * What it plays, which the server keeps (server/zombies/animation.ts): its `body` on the clips the server has a
      * zombie play (ZOMBIE_CLIPS), and over it what it carries (ZOMBIE_FLAG_LAYER). With `from`, a zombie plays
      * another's (a cone zombie the plain zombie's), adding what it writes of its own (withFrom).
@@ -645,6 +665,12 @@ export interface ZombieDefinition {
      * 20 and 0 (hitRects' swum).
      */
     waterLine?: { below: number; perScale: number; eating: number }
+    /**
+     * Not in the original: where it goes into water and comes out of it (zombieOverWater), in place of
+     * Zombie::CheckForPool's x + 45 and x + 75: while the pixels `front` and `back` right of where it stands are both
+     * over water, as a side going left has them. The zomboni's 1 and 140, about its middle.
+     */
+    poolProbe?: { front: number; back: number }
     /**
      * ZombieDefinition: mZombieValue, mPickWeight and mFirstAllowedWave, the defaults of a level's zombiePool entry.
      * Every zombie has them: its value also sets the odds of the loot it drops (Zombie::DropLoot).
@@ -760,6 +786,9 @@ export const ZOMBIE_CLIPS = {
     swim: 'swim', death: 'death', death2: 'death2', superLongDeath: 'superLongDeath', waterDeath: 'waterDeath', mowered: 'mowered',
     swimEat: 'swimEat', moonwalk: 'moonwalk', point: 'point', raise: 'raise',
 } as const
+
+/** The zomboni's clips beyond its drive, its `walk` (Zomboni): its tires popped (anim_wheelie1), and the other way (anim_wheelie2). */
+export const ZOMBONI_CLIPS = { popped: 'popped', poppedHigh: 'poppedHigh' } as const
 
 /**
  * What a projectile is and does to what it hits: its kind, its hitbox, its hit, whether a hit uses it up (`pierce`),

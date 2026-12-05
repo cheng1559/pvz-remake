@@ -128,6 +128,8 @@ test("the board makes a waiting mower's view by the mowers' registry, syncs it w
         './BoardShadows': load('level/BoardShadows'),
         './BoardFires': load('level/BoardFires'),
         './BoardRemains': load('level/BoardRemains'),
+        './BoardSquished': load('level/BoardSquished'),
+        './BoardIceTrails': load('level/BoardIceTrails'),
         './LevelStage': { boardToLayer: (x: number, y: number) => ({ x, y }) },
     })
     const made: any[] = [], synced: number[] = []

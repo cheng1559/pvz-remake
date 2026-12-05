@@ -50590,7 +50590,11 @@
       "pvz:snorkel_up": "assets/reanim/snorkel_up.json",
       "pvz:snorkel_eat": "assets/reanim/snorkel_eat.json",
       "pvz:snorkel_death": "assets/reanim/snorkel_death.json",
-      "pvz:snorkel_down": "assets/reanim/snorkel_down.json"
+      "pvz:snorkel_down": "assets/reanim/snorkel_down.json",
+      "pvz:zomboni_drive": "assets/reanim/zomboni_drive.json",
+      "pvz:zomboni_popped": "assets/reanim/zomboni_popped.json",
+      "pvz:zomboni_popped_high": "assets/reanim/zomboni_popped_high.json",
+      "pvz:zombie_charred_zamboni": "assets/reanim/zombie_charred_zamboni.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

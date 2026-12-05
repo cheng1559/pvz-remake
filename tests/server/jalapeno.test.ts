@@ -50,7 +50,7 @@ const events = (server: IntegratedGameServer, ...types: string[]) => server.drai
 test('the jalapeno is a fuse of its own kind, whose fire is in place of a blast or a freeze', () => {
     assert.ok(new PlantRegistry().factory(definitions).create('pvz:jalapeno') instanceof Jalapeno)
     const { maxHealth, fuse, fire, unfreezable } = definitions.plants['pvz:jalapeno']
-    assert.deepEqual([maxHealth, fuse, fire, unfreezable], [300, { ticks: 100 }, { damage: 1800 }, true])
+    assert.deepEqual([maxHealth, fuse, fire, unfreezable], [300, { ticks: 100 }, { damage: 1800, iceTicks: 20 }, true])
     const { position, sunCost, cooldownTicks, initialCooldownTicks } = definitions.seeds['pvz:jalapeno']
     assert.deepEqual([position, sunCost, cooldownTicks, initialCooldownTicks], [20, 125, 5000, 3500])
     const changed = (change: (plants: Record<string, any>) => void) => () => {
@@ -62,6 +62,7 @@ test('the jalapeno is a fuse of its own kind, whose fire is in place of a blast 
     assert.throws(changed(plants => { delete plants['pvz:jalapeno'].fire }), /fuse needs exactly one of explosion and freeze, or the plant's fire/)
     assert.throws(changed(plants => { plants['pvz:jalapeno'].fuse.explosion = plants['pvz:cherrybomb'].fuse.explosion }), /fuse needs exactly one/)
     assert.throws(changed(plants => { plants['pvz:jalapeno'].fire.damage = 0 }), /fire\.damage/)
+    assert.throws(changed(plants => { delete plants['pvz:jalapeno'].fire.iceTicks }), /fire/)
     assert.throws(changed(plants => { plants['pvz:jalapeno'].kind = 'fuse' }), /fire/, 'another kind takes no fire')
 })
 

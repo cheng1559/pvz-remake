@@ -67,7 +67,9 @@ export function pickWalkClip(definition: ZombieDefinition, random: AnimationRand
 
 /** Its body starts a walk (its own, or its run), at its speed's rate; its kind sets a zombie off on the one it takes (Zombie.walkAgain). */
 export function startWalk(zombie: Zombie, definition: ZombieDefinition, clip: string, random: AnimationRandom): void {
-    playZombie(zombie, definition.animation, clip, random).rate = walkRate(zombie.speedPerTick, definition.animation.clips[clip], definition.scale)
+    const state = playZombie(zombie, definition.animation, clip, random)
+    // One that goes at a speed of its own keeps its clip's pace (a zomboni's drive).
+    if (!definition.animation.clips[clip].fps) state.rate = walkRate(zombie.speedPerTick, definition.animation.clips[clip], definition.scale)
 }
 
 /**
