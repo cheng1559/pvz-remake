@@ -72,7 +72,7 @@
 
 - 僵尸先寻找前方的敌对僵尸（规则与 `FindZombieTarget` 相同），再寻找敌对植物；僵尸不啃食己方植物。
 - 僵尸之间的啃咬穿透盾牌，不闪白（事件 `zombieChewedZombie` 和 `zombieAteZombie`）。
-- **原版没有**：雪橇车僵尸不啃食，但会用同样的方式、按同样的 `FindZombieTarget` 碾压前方的敌对僵尸，伤害用它自己的 `bite`；碾的同时不停车，但以原速的 `runDown.speedScale` 倍行驶；第一口就发一次 `zombieChewedZombie`，之后一直碾着就每 152 逻辑步发一次，不发 `zombieAteZombie`（见[雪橇车僵尸](GAMEPLAY.zh-CN.md#雪橇车僵尸)）。
+- **原版没有**：雪橇车僵尸不啃食，但会用同样的方式碾压前方的敌对僵尸，按同样的 `FindZombieTarget` 判定，压到几只就同时碾几只（`zombieTargets`），伤害用它自己的 `bite`；碾的同时不停车，但以原速的 `runDown.speedScale` 倍行驶；第一口就发一次 `zombieChewedZombie`，之后一直碾着就每 152 逻辑步发一次，不发 `zombieAteZombie`（见[雪橇车僵尸](GAMEPLAY.zh-CN.md#雪橇车僵尸)）。
 - 僵尸的移动和攻击范围按其阵营方向镜像。`plants` 阵营的撑杆僵尸会向右跳过敌对植物；用种子放在植物所在格子的撑杆僵尸不会反向跳回。
 
 ### 波次、关卡完成与关卡奖励

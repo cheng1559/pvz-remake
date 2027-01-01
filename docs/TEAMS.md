@@ -72,7 +72,7 @@ All of this lives in `shared/content/teams.ts`, shared by the client and the ser
 
 - A zombie first looks for a hostile zombie in front (by the same rules as `FindZombieTarget`), then for a hostile plant; zombies do not bite their own team's plants.
 - Zombies bite zombies through shields, with no white flash (events `zombieChewedZombie` and `zombieAteZombie`).
-- **Not in the original**: a Zomboni, which eats nothing, runs a hostile zombie in front of it down the same way, by its own `bite` and the same `FindZombieTarget`, driving on at its `runDown.speedScale` of its speed while it does; it sends `zombieChewedZombie` as it first bites one and every 152 ticks on while it has one, and never `zombieAteZombie` (see [Zomboni](GAMEPLAY.md#zomboni)).
+- **Not in the original**: a Zomboni, which eats nothing, runs down every hostile zombie in front of it that the same `FindZombieTarget` would take, all at once (`zombieTargets`), the same way by its own `bite`, driving on at its `runDown.speedScale` of its speed while it does; it sends `zombieChewedZombie` as it first bites one and every 152 ticks on while it has any, and never `zombieAteZombie` (see [Zomboni](GAMEPLAY.md#zomboni)).
 - Zombie movement and attack ranges are mirrored by their team's direction. A pole vaulter of the `plants` team vaults right over a hostile plant, and one put down from a seed in a plant's cell does not vault back over it.
 
 ### Waves, level completion and the level award

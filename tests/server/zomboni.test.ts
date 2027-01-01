@@ -348,6 +348,14 @@ test("Not in the original: it runs a hostile zombie down as a zombie bites anoth
     assert.deepEqual(events(server, 'zombieAteZombie').filter(({ data }) => data.zombieId === id), [])
 })
 
+test('Not in the original: it runs down every hostile zombie it reaches at once', () => {
+    const { server } = driver(1, 6), game = session(server), { world } = game
+    const [a, b] = [0, 1].map(() => world.zombies.get(planting.placeZombie(game, 'pvz:normal', 1, 6, 'plants'))!)
+    const health = a.health
+    run(server, () => a.health < health || b.health < health, 8)
+    assert.deepEqual([health - a.health, health - b.health], [5, 5])
+})
+
 test("Not in the original: the plants' side's runs the zombies' down too, and two hostile zombonis run each other down, heard chewing as they first bite and every 152 ticks on", () => {
     const plants = driver(1, 1, 'plants'), { world } = session(plants.server)
     const normal = world.zombies.get(planting.placeZombie(session(plants.server), 'pvz:normal', 1, 6))!

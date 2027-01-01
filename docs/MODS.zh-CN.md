@@ -442,7 +442,7 @@ my-mod/
 
 #### 驾驶
 
-`zomboni` 类型的僵尸有 `zomboni: { speed, failingHealth, runDown, ice, popped }`。它用 `walk` 片段行驶（有 `fps`，没有 `ground`），不啃食（不需要 `eat`），用 `bite` 碾压敌对僵尸，碾压经过的格子，并在身后给这一行铺冰。
+`zomboni` 类型的僵尸有 `zomboni: { speed, failingHealth, runDown, ice, popped }`。它用 `walk` 片段行驶（有 `fps`，没有 `ground`），不啃食（不需要 `eat`），用 `bite` 同时碾压压到的所有敌对僵尸，碾压经过的格子，并在身后给这一行铺冰。
 
 - `speed: { fromX, toX, fast, slow, untilX }` 是随位置变化的速度，位置按它那一方自己的方向算：在 `fromX` 及更远处为 `fast`，到 `toX` 降为 `slow`，只在越过 `untilX` 之前每逻辑步更新。更新之前用出场时抽到的 `speedPerTick`。
 - `failingHealth` 是开始自己掉血的生命值。

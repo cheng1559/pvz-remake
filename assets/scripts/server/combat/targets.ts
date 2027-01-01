@@ -31,18 +31,34 @@ export function findZombieTarget(
     x: number,
     attack: { x: number, width: number },
 ): number | undefined {
-    const { id: self, position } = zombie, team = zombieTeam(zombie)
     const left = x + attack.x, right = left + attack.width
-    for (const other of world.zombies) {
-        const { id: entity, position: at } = other
-        if (entity === self) continue
-        const otherTeam = zombieTeam(other)
-        if (at.row !== position.row || !isHostile(team, otherTeam) || other.health <= 0 || !world.hasEntity(entity) || isDeadOrDying(other)) continue
-        const body = zombieRect(world, definitions, other)
-        const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
-        if (overlap >= 20 || overlap >= 0 && other.state === 'eating') return entity
-    }
+    for (const other of world.zombies) if (caught(world, definitions, zombie, left, right, other)) return other.id
     return undefined
+}
+
+/** Every zombie FindZombieTarget would take, in its order: those a zomboni runs down at once. */
+export function zombieTargets(
+    world: World,
+    definitions: GameplayDefinitions,
+    zombie: Zombie,
+    x: number,
+    attack: { x: number, width: number },
+): number[] {
+    const left = x + attack.x, right = left + attack.width, targets: number[] = []
+    for (const other of world.zombies) if (caught(world, definitions, zombie, left, right, other)) targets.push(other.id)
+    return targets
+}
+
+/**
+ * FindZombieTarget's test of `other`: an enemy of `zombie` on its row, standing, its body over `left` to `right` by 20,
+ * or at all while it eats.
+ */
+function caught(world: World, definitions: GameplayDefinitions, zombie: Zombie, left: number, right: number, other: Zombie): boolean {
+    if (other === zombie || other.position.row !== zombie.position.row || !isHostile(zombieTeam(zombie), zombieTeam(other))) return false
+    if (other.health <= 0 || !world.hasEntity(other.id) || isDeadOrDying(other)) return false
+    const body = zombieRect(world, definitions, other)
+    const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
+    return overlap >= 20 || overlap >= 0 && other.state === 'eating'
 }
 
 /** Plant::GetPlantRect: a plant's body (or `rect`, its attack) as it faces, where it stands in whole pixels (Plant::mX, mY). */

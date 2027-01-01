@@ -440,11 +440,11 @@ A zombie of the kind `snorkel` needs the clips `dive`, `up` and `down` (an `fps`
 
 #### Driving
 
-A zombie of the kind `zomboni` has `zomboni: { speed, failingHealth, runDown, ice, popped }`. It drives on its `walk`, which has an `fps` and no `ground`, eats nothing (it needs no `eat`), runs a hostile zombie down by its `bite`, crushes the cells of what it drives over and leaves its row iced behind it.
+A zombie of the kind `zomboni` has `zomboni: { speed, failingHealth, runDown, ice, popped }`. It drives on its `walk`, which has an `fps` and no `ground`, eats nothing (it needs no `eat`), runs down by its `bite` every hostile zombie it reaches at once, crushes the cells of what it drives over and leaves its row iced behind it.
 
 - `speed: { fromX, toX, fast, slow, untilX }` is its speed by where it is, in its side's own board x: `fast` at `fromX` and beyond, down to `slow` at `toX`, set each tick only while it is past `untilX`. Until then it has its `speedPerTick` as it came on.
 - `failingHealth` is the health below which it runs down of itself.
-- `runDown: { chewTicks, speedScale }` is how it runs a hostile zombie down (**not in the original**): it is heard chewing it as it first bites it and again at its first bite `chewTicks` ticks on, and while it has one it goes at `speedScale` of its speed, slowing and speeding up at once.
+- `runDown: { chewTicks, speedScale }` is how it runs hostile zombies down (**not in the original**): it is heard chewing as it first bites one and again at its first bite `chewTicks` ticks on, and while it has any it goes at `speedScale` of its speed, slowing and speeding up at once.
 - `ice: { behind, leastX, ticks }` is the ice it leaves: it ends `behind` its corner, never nearer the house than `leastX`, in its side's own board x, and lasts `ticks` after it last lays it.
 - `popped: { ticks, highOneIn, highWithinX }` is what follows spikes: it stops, and blows up `ticks` on, on its clip `poppedHigh` once in `highOneIn` times when nearer the house than `highWithinX`, otherwise on `popped`. Both clips are held and have an `fps`.
 

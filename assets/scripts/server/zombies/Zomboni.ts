@@ -9,7 +9,7 @@ import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { layIce } from '../level/iceTrails'
 import { plantsInPlay } from '../level/lawn'
-import { findZombieTarget } from '../combat/targets'
+import { zombieTargets } from '../combat/targets'
 import { squishPlant } from '../plants/damage'
 import { playZombie, zombieBody } from './animation'
 import { damageZombie, destroyZombie, type ZombieHit } from './damage'
@@ -132,28 +132,29 @@ export class Zomboni extends Zombie {
     }
 
     /**
-     * Not in the original, whose zomboni meets no zombie of another side: it runs one down as a zombie bites another
-     * (Zombie::EatZombie), on every `bite.cadenceTicks`-th tick of its age, by its `bite.damage`, through its shield and
-     * with no flash, the first FindZombieTarget finds from where it stood as the tick began. It drives on, heard chewing
-     * it as it first bites it and again at its first bite `chewTicks` ticks on while it has one (zombieChewedZombie,
-     * chewCountdown), with no gulp as it is gone; with none, it is heard as it first bites the next. From the bite tick
-     * that finds one to the first that finds none it goes slower (runningDown, glide).
+     * Not in the original, whose zomboni meets no zombie of another side: it runs them down as a zombie bites another
+     * (Zombie::EatZombie), on every `bite.cadenceTicks`-th tick of its age, by its `bite.damage`, through their shields and
+     * with no flash, every one FindZombieTarget would take from where it stood as the tick began, all at once
+     * (zombieTargets). It drives on, heard chewing as it first bites one and again at its first bite `chewTicks` ticks on
+     * while it has any (zombieChewedZombie, chewCountdown), with no gulp as one is gone; with none, it is heard as it
+     * first bites the next. From the bite tick that finds one to the first that finds none it goes slower (runningDown,
+     * glide).
      */
     private runDown({ world, commands }: SystemContext, team: Team): void {
         if (this.chewCountdown > 0) this.chewCountdown--
         const { bite, attack } = this.definition
         if (this.age % bite.cadenceTicks !== 0) return
-        const prey = findZombieTarget(world, this.definitions, this, Math.trunc(this.position.x), zombieFacingRect(attack, team))
-        this.runningDown = prey !== undefined
-        if (prey === undefined) {
+        const prey = zombieTargets(world, this.definitions, this, Math.trunc(this.position.x), zombieFacingRect(attack, team))
+        this.runningDown = prey.length > 0
+        if (!this.runningDown) {
             this.chewCountdown = 0
             return
         }
         if (this.chewCountdown === 0) {
-            emitServerEvent(world.resources.get(EventQueueResource), 'zombieChewedZombie', { zombieId: this.id, targetId: prey })
+            emitServerEvent(world.resources.get(EventQueueResource), 'zombieChewedZombie', { zombieId: this.id, targetId: prey[0] })
             this.chewCountdown = this.zomboni.runDown.chewTicks
         }
-        damageZombie(world, this.definitions, prey, bite.damage, { flash: false, bypassShield: true }, commands)
+        for (const entity of prey) damageZombie(world, this.definitions, entity, bite.damage, { flash: false, bypassShield: true }, commands)
     }
 
     /**
