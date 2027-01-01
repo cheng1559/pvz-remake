@@ -49,7 +49,7 @@ function begin({ columns = [4], side, base = definitions }: { columns?: number[]
     const zombie = (x: number, { typeId = 'pvz:normal', row = ROW, team }: { typeId?: string, row?: number, team?: 'plants' } = {}) => {
         const made = world.zombies.get(spawnZombie(world, base, typeId, row, 400, zombieRowY(board, row)))!
         if (team) made.team = team
-        made.position.x += x - zombieRect(world, base, made).x
+        made.position.x += x - zombieRect(world, made).x
         made.speedPerTick = 0
         return made
     }

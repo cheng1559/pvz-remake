@@ -77,6 +77,7 @@ A zombie costs its `zombiePool` entry's points, otherwise its own `wave.points` 
 - A pool row (every cell of it water) takes none in the first five waves, and after them only the Zombie, the Flag Zombie, the Conehead and the Buckethead (`spawn.poolRows`; `Zombie::ZombieTypeCanGoInPool`). A row with only some cells of water takes any.
 - The Snorkel Zombie goes down pool rows alone, in the first five waves too (`spawn.poolRows: "only"`; `Board::IsZombieTypePoolOnly`). With no pool row, no row takes it and it comes on in the last one (`Board::PickRowForNewZombie`).
 - On a lawn with no water, the Dancing Zombie comes down only a row with a row for zombies on either side, where its Backup Dancers go (`dance.lead.troupe`): rows 2–4 of the front yard.
+- The Bobsled Team comes down only a row with the zombies' ice (see [Bobsled Team](#bobsled-team)).
 - With no row it may come down, it comes down the last one.
 
 Timing (`server/level/waves.ts`, `Board::UpdateZombieSpawning`):
@@ -367,9 +368,10 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 
 These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); they work on any level, through `/seed` or a level's `seedPackets`, and have no recharge.
 
-- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer and Snorkel Zombie, which the original has none for, 50, 75, 50 and 75; the Football Zombie's and the Zomboni's 175.
+- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer, Snorkel Zombie and Bobsled Team, which the original has none for, 50, 75, 50, 75 and 100; the Football Zombie's and the Zomboni's 175.
   - It goes into any cell of an active row, whatever stands there, 30 px left of the cell (`Challenge::IZombiePlaceZombie`); one on the plants' side stands its `facingRightOffsetX` further.
   - **Not in the original**, which has no seed for it: the Snorkel Zombie's goes into water cells alone (`placement: "water"`), and is refused elsewhere without advice. `/plantanywhere` and `/zombie` still put one down on land.
+  - **Not in the original**, which has no seed for it: the Bobsled Team's goes onto its side's own ice alone (`placement: "ice"`), and is refused elsewhere without advice; the team rides its sled from the start (see [Bobsled Team](#bobsled-team)). `/plantanywhere` and `/zombie` still put one down off the ice.
   - **Not in the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
   - Its packet draws the zombie at its presentation `packet` offset, scale and pose `clip` (the Pole Vaulting Zombie on `walk`, as the original's cache does).
   - A Pole Vaulting Zombie facing right vaults right, the jump mirrored across both widths; one put down on a plant's cell does not vault back.
@@ -659,6 +661,7 @@ From `mods/pvz-base/gameplay/definitions/zombies.json`. Health is the body's; ar
 | Ducky Tube Zombie | 270 | — | 0.23–0.37 | 1 | 0 | the almanac and the preview only | −100 | — |
 | Snorkel Zombie | 270 | — | 0.66–0.68, under water 0.3 | 3 | 2000 | 10 | −130 | 75 |
 | Zomboni | 1350 | — | 0.25 down to 0.10, by where it is | 7 | 2000 | 10 | −175 | 175 |
+| Bobsled Team | 270 each | sled 300 | 0.6 with its sled, then 0.23–0.37 | 3 | 2000 | 10 | −100 | 100 |
 
 A zombie looks for something to eat on every 4th tick of its age, every 8th while chilled (`bite.cadenceTicks`, `Zombie::CheckIfPreyCaught`):
 
@@ -720,6 +723,7 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 - A zombie a Tangle Kelp drags under sinks 1 px a tick wherever it has got to (`Zombie::DragUnder`, the `poolHeight` `under`; see [Tangle Kelp](#tangle-kelp)).
 - A Squash leaps on a zombie in water as on one on land, and goes with a splash (see [Squash](#squash)).
 - The Snorkel Zombie goes into the water and out of it in its own way, and swims under it (see [Snorkel Zombie](#snorkel-zombie)).
+- A Bobsled Team with its sled goes into the water and out of it as one (see [Bobsled Team](#bobsled-team)).
 
 ### Newspaper Zombie
 
@@ -845,6 +849,30 @@ The Zomboni (`pvz:zomboni`) is of the `zomboni` kind (`Zomboni`, `server/zombies
 - **Not in the original**, whose Zomboni never goes into water: it goes into water and comes out of it about its middle, by two points of its own in place of x + 45 and x + 75 (`poolProbe`). It is in water while the pixels 1 and 140 right of where it stands are both over water, so that it goes in at x 619 and comes out at x 38; one of the plants' side has them mirrored, and goes in at x 61 and comes out at x 642. Its splash is 20 px nearer its back than a zombie's, about the vehicle's middle at the water's line, and 2.5 times as wide, as tall (`water.splashWidth`). In water it sinks as any zombie, with the plain swimmer's foam round its middle 3.5 times as wide, as tall, a little wider than the vehicle at the water's line (`water.foamX`, `foamWidth`), crushes what is in water, which goes as a plant a Tangle Kelp drags under does, with a splash about its middle (`plant_water`), and is not left flat, and lays no ice; a cell of water never has ice. Its seed and `/zombie` put it down there by the same two points: one put down in the last column of a pool row (the plants' side's in the first) is not in at once, and goes in as it drives on.
 - In the almanac it stands on ice, its small window 3 px lower and its large one 30 px left and 5 px lower (`AlmanacDialog::DrawZombies`). On the street before a level it stands 30 px left and 10 px higher, and only in the last column (`CutScene::PlaceAZombie`, `CanZombieGoInGridSpot`; `previewOffset`, `previewBlockedCells`).
 - No level of the original gives its seed, whose cached picture (`ReanimatorCache::MakeCachedZombieFrame`) cuts off the vehicle's front. Its packet and the zombie in hand show it whole: the packet at 0.23 at (14, 3), 2 px right of the original's so that its front stays inside the frame, and in hand (68, −23) further off (`held`), its body's offset on the board (`Zombie::GetDrawPos`), so that the pointer is on the vehicle and not on the driver's legs.
+
+### Bobsled Team
+
+The Zombie Bobsled Team (`pvz:bobsled`) is of the `bobsled` kind (`Bobsled`, `server/zombies/Bobsled.ts`; `Zombie::UpdateZombieBobsled`). Its values are its definition's `bobsled`.
+
+- Introduced in 3-6, not in yet; costs 3 points at weight 2000 from wave 10. Each of the four has 270 health; the leader wears the sled as its helm, of 300. It comes on at x 880 and reaches the house at x = −100. Waves send it only down a row with the zombies' ice (`mIceTimer`), and only while some row's ice of theirs reaches nearer the house than x 700 (`Board::CanAddBobSled`, `bobsled.ice.waveX`); otherwise four plain Zombies come in its place (`Board::SpawnZombieWave`, `withoutIce`). The wave counts the leader alone, with its sled (`Board::TotalZombiesHealthInWave` leaves out those with a leader). None of it stands in the street before a level (`offStreet`).
+- **The team.** The leader brings three riders on behind it, 50 px apart (`Board::AddZombieInRow`; its `followers`, each with it as its `leader`). All four push the sled at 0.6 px a tick on `anim_push` for 500 ticks, then jump on (`anim_jump`, held) and ride it at 0.6, whatever their clip. Pushing, each sits at its own height: the leader 10 px lower, the second and the fourth 9 px higher, the third 7 px lower (`mAltitude`); over the jump each goes up from its own start to 18 px, by fiftieths of the jump (`places`, `rideAltitude`). Their rects go up and down with them.
+- With its sled the team keeps its row's ice at 500 ticks at least (`mIceTimer`). Past the ice's end by more than 10 px the leader takes 6 a tick without a flash, wearing its sled down (`bobsled.ice`).
+- **Hits.** Weapons reach only the leader, its body the sled's (−50, 0, 275, 115) until it crashes, never the riders (`Zombie::EffectedByDamage`); a hostile zombie's bite and a hostile Zomboni reach those too (`Zombie::FindZombieTarget`). A hit goes to the sled first, and what the sled does not take to the leader's body. None of the team loses a part (`Zombie::CanLoseBodyParts`), is chilled or frozen (`Zombie::CanBeChilled`), or bites anything: it rides on over plants (`Zombie::CheckIfPreyCaught`). A Squash passes it over (`Plant::FindSquashTarget`), and a lawn mower takes it in a puff (`Zombie::MowDown`).
+- **The crash.** Its sled broken, by the ice or by a hit, the team comes down off it and walks off the wreck for 150 ticks (`Zombie::BobsledCrash`, `PHASE_BOBSLED_CRASHING`): the leader at a speed picked anew, its riders at the same, each from a point of its own walk, all at the rate of the leader's last clip. Ground weapons reach none of it then; a burning blast, a lawn mower and a Giant Wall-nut still reach the leader. Then the leader lets the team go: each goes its own way as a plain zombie, at a speed picked anew.
+- **Burning.** A burning blast on the leader burns the whole team where it stands, each dropping its loot (`Zombie::ApplyBurn`, `BobsledBurn`).
+- **As one.** While it is a team, when one of it is gone the rest go with it, without loot (`Zombie::BobsledDie`). If they were the level's last, the award drops from the last one to go (`Zombie::TrySpawnLevelAward`).
+- **The sled.** It is drawn among the team, by one of it or another (`Zombie::DrawBobsledReanim`; `BobsledView`), 76 px left of and 15 px below where the leader stands (`sled.x`, `y`). Pushing (and burned), and over the first half of the jump, the second rider draws its inside and its front under itself; once on, the leader draws the front over itself, and the last rider the inside under itself. The front shows the sled's damage below two thirds and a third of its health (`IMAGE_ZOMBIE_BOBSLED1` to `3`). It flashes as the leader is hit, and is black once burned.
+- **The wreck.** It falls behind the leader by half the team's speed a tick and slides on 50 px easing out, comes down from 5 to 10 px over the first 75 ticks, and fades out over the last 30 (`IMAGE_ZOMBIE_BOBSLED4`, with no inside).
+  - **Differs from the original**, whose leader draws it, so that it is gone as the team burns and the black sled is drawn whole again: it is a particle of its own (`bobsledCrashed`; `sled.wreck`, `pvz:bobsledwreck`), which goes on whatever becomes of the team. It is drawn at the leader's order, over the team and under the row's other zombies, goes at a speed of its own out of a crashing team's (0.23 to 0.37 a tick), and is not cut off at the water's line.
+- **The team's order.** It is drawn under the row's other zombies: the last rider lowest, then the first and the second, the leader over them (`sled.renderOffsets`; `ZombieInitialize`'s 0, 1, 2 and 3 against a zombie's 4). Each keeps its order once the team breaks up.
+- With its team no body flashes, and each one's shadow goes up and down with it, hidden while it jumps on and rides (`Zombie::HasShadow`). Off the team it drops its own head and hand.
+- **Not in the original**, which sends a team only down the zombies' ice: one of the plants' side is its mirror image, on its side's ice, its riders behind it on the left.
+- **Not in the original**, which has no seed for it: its hidden zombie seed costs 100 and goes onto its side's own ice alone (`placement: "ice"`; see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)). Put down, the team rides its sled from the start, on the end of its jump (`Zombie.putDown`), as the original's street shows one on Bobsled Bonanza (`ZOMBIE_WAVE_CUTSCENE`).
+- **Not in the original**, whose bobsleds never meet water: with its sled the team goes into water and out of it as one, by two points of the sled, −48 and 230 px right of where the leader stands (`sled.poolProbe`).
+  - The riders sit as deep as the leader, each as much higher as it rides on the ground, its rects with it. The water's line cuts the sled off.
+  - The splash is 36 px nearer the sled's back (`sled.splashBack`) and 4.5 times as wide as a plain one. The sled has foam of its own under its middle, 6.3 times as wide as a swimmer's, and none of the team has any (`sled.water`).
+  - Put down over water, the whole team is in it from the start. Once crashed, each goes on in the water as any zombie.
+- In the almanac it stands on ice. The original gives no seed for it: its packet, the team in hand and over a cell show all four riding the sled, at the end of its jump (`packet.time`), the packet at 0.15 at (8, 14).
 
 ## Coins
 

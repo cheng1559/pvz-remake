@@ -179,9 +179,12 @@ function targets(
     const submerged = shooter?.projectile === undefined ? undefined : shooter.overrides?.submerged ?? definitions.projectiles[shooter.projectile].submerged
     const bounds = getBoardBounds(world), reach = shooter?.range ?? Infinity
     const front = plantPosition.x + shooterFront(plantBody, team)
-    const ahead = (left: number, width: number) => direction > 0
-        ? left < Math.min(bounds.right, front + reach) && left + width >= front
-        : left < bounds.right && left + width > Math.max(bounds.left, front - reach) && left <= front
+    // Zombie::EffectedByDamage: nothing past the board's end, but a zombie hit there too (`offBoard`: Zombie.reachedOffBoard).
+    const ahead = (left: number, width: number, offBoard = false) => {
+        const end = offBoard ? Infinity : bounds.right
+        return direction > 0 ? left < Math.min(end, front + reach) && left + width >= front
+            : left < end && left + width > Math.max(bounds.left, front - reach) && left <= front
+    }
     // How near a body is: along the row for what is ahead, or from the plant's middle.
     const middle = { x: plantPosition.x + PLANT_WIDTH / 2, y: plantPosition.y + PLANT_WIDTH / 2 }
     const distance = (rect: { x: number, y: number, width: number, height: number }) => anywhere
@@ -195,8 +198,8 @@ function targets(
     for (const zombie of world.zombies) {
         const { id: entity, position } = zombie
         if (!isTargetableZombie(zombie, team, submerged) || !anywhere && position.row !== row) continue
-        const rect = zombieRect(world, definitions, zombie)
-        if (!anywhere && !ahead(rect.x, rect.width)) continue
+        const rect = zombieRect(world, zombie)
+        if (!anywhere && !ahead(rect.x, rect.width, zombie.reachedOffBoard())) continue
         zombies.push(entity)
         near(entity, rect)
     }

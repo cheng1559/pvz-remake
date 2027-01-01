@@ -54,6 +54,8 @@ export type CommandRejectionCode =
     | 'cell-needs-water'
     /** A zomboni of the other side left ice on the cell (Board::IsIceAt). */
     | 'cell-has-ice'
+    /** A zombie seed of ice (the bobsled team's) has no ice of its side on the cell. */
+    | 'cell-needs-ice'
     /** A land plant's water cell has no lily pad (PLANTING_NOT_ON_WATER). */
     | 'cell-needs-lily-pad'
     /** A water cell takes no plant that needs soil, a lily pad or not (the potato mine). */

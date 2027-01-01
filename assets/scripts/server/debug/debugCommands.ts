@@ -173,8 +173,7 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             const team = args[3]?.toLowerCase() === 'plants' ? 'plants' : 'zombies'
             const entityId = grid.column !== undefined ? planting.placeZombie(session, typeId, grid.row, grid.column, team)
                 : spawnZombie(world, definitions, typeId, grid.row, pickZombieSpawnX(definitions.zombies[typeId], world.resources.get(RandomResource)),
-                    zombieRowY(level.board, grid.row))
-            if (team === 'plants') world.zombies.get(entityId)!.team = 'plants'
+                    zombieRowY(level.board, grid.row), { team })
             emitServerEvent(events, 'zombieSpawned', { entityId, typeId, row: grid.row })
             return debugSuccess(`Summoned ${args[0]}`)
         }

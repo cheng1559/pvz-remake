@@ -420,11 +420,12 @@ export interface ZombiePresentationDefinition {
     readonly swimSplatDrop?: number
     /**
      * Its zombie seed's packet (SeedPacket::DrawSeedPacket for SEED_ZOMBIE_*): where the original has the cached
-     * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation whose first frame
-     * it shows, `idle` unless the original's cache takes another (the pole vaulter's anim_walk,
-     * ReanimatorCache::MakeCachedZombieFrame).
+     * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation it shows, `idle`
+     * unless the original's cache takes another (the pole vaulter's anim_walk, ReanimatorCache::MakeCachedZombieFrame),
+     * `time` of the way through it (its first frame without; the bobsled team's riding at the end of its jump). In hand
+     * and over its cell it is posed the same.
      */
-    readonly packet?: { readonly x: number; readonly y: number; readonly scale: number; readonly clip?: string }
+    readonly packet?: { readonly x: number; readonly y: number; readonly scale: number; readonly clip?: string; readonly time?: number }
     /**
      * Plant::DrawSeedType: its seed's cached zombie in hand drawn at `scale` (1 by default), its frame `x`, `y` further
      * (original Y-down pixels), and as it is without. The Dancing Zombie's (6, 10) is what is left of the original's 0.8
@@ -493,6 +494,24 @@ export interface ZombiePresentationDefinition {
         readonly waterFoam?: true
     }
     readonly dance?: DancePresentation
+    /**
+     * Zombie::DrawBobsledReanim: a bobsled team's sled (ZombieDefinition.bobsled), drawn among its members (BobsledView).
+     * `front`: the sled as its leader's helm shows its damage, whole, below two thirds of its health and below a third
+     * (IMAGE_ZOMBIE_BOBSLED1 to 3); `back`, its inside. Both lie `x`, `y` from where the leader stands. `wreck`: the
+     * particle its wreck is once it breaks, its middle `x`, `y` from where the leader stands (BobsledView.crashed; differs
+     * from the original, whose leader draws its wreck, IMAGE_ZOMBIE_BOBSLED4). `renderOffsets`: the team's draw order by
+     * place, in place of `renderOffset` (ZombieInitialize's 3, 1, 2 and 0). Not in the original, whose bobsleds never
+     * meet water: in it, its foam `water.foamWidth` times as wide as the plain swimmer's, under its middle, and its
+     * splash going in or coming out `water.splashWidth` times as wide as the plain one.
+     */
+    readonly sled?: {
+        readonly front: readonly [string, string, string]
+        readonly back: string
+        readonly x: number; readonly y: number
+        readonly wreck: { readonly effect: string; readonly x: number; readonly y: number }
+        readonly renderOffsets: readonly number[]
+        readonly water: { readonly foamWidth: number; readonly splashWidth: number }
+    }
 }
 
 /** How a helm or shield looks: its track, its dented sprites below 2/3 and 1/3 health, and its fall. */
@@ -1319,7 +1338,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         grabbed: (value, name) => allFields<NonNullable<Zombie['grabbed']>>(value, name, { x: finite, y: finite }),
         swimSplatDrop: finite,
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
-            x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString,
+            x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString, time: fraction,
         }),
         held: (value, name) => fields<NonNullable<Zombie['held']>>(value, name, ['x', 'y'], { x: finite, y: finite, scale: positiveFinite }),
         portrait: (value, name) => fields<NonNullable<Zombie['portrait']>>(value, name, ['x', 'y', 'scale'], {
@@ -1372,6 +1391,17 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
                 const { particle, sounds: heard, ...rise } = record(value, name)
                 return { ...graveZombie(rise, name), ...graveRise({ particle, sounds: heard }, name) }
             },
+        }),
+        sled: (value, name) => allFields<NonNullable<Zombie['sled']>>(value, name, {
+            front: (value, name) => {
+                const front = nonEmptyStrings(value, name)
+                if (front.length !== 3) throw new TypeError(`${name} must be three sprites`)
+                return [front[0], front[1], front[2]] as const
+            },
+            back: nonEmptyString, x: finite, y: finite,
+            wreck: (value, name) => allFields<NonNullable<Zombie['sled']>['wreck']>(value, name, { effect: nonEmptyString, x: finite, y: finite }),
+            renderOffsets: (value, name) => array(value, name).map((offset, index) => integer(offset, `${name}[${index}]`)),
+            water: (value, name) => allFields<NonNullable<Zombie['sled']>['water']>(value, name, { foamWidth: positiveFinite, splashWidth: positiveFinite }),
         }),
     })
     if (zombie.parts.shieldArms && !zombie.shield) throw new TypeError(`${name}.parts.shieldArms requires a shield`)

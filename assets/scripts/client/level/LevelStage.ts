@@ -165,8 +165,11 @@ export interface LevelStage {
      * Plant::CalcRenderOrder, on its type's layer or another.
      */
     plantOrder(plant: Pick<PlantSnapshot, 'typeId' | 'row' | 'x'>, layer?: RenderLayer): number
-    /** The row's zombie draw order, including the type's configured offset when supplied. */
-    zombieOrder(row: number, typeId?: string): number
+    /**
+     * The row's zombie draw order, including the type's configured offset when supplied, or `drawn` in its place
+     * (ZombieView.drawnOffset).
+     */
+    zombieOrder(row: number, typeId?: string, drawn?: number): number
     /** A projectile's draw order in a row, by its type's layer (a row's mower's too, by the projectile it runs as). */
     projectileOrder(typeId: string, row: number): number
     /** A thing of a cell's draw order in a row, by its type's layer and offset. */

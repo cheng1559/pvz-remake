@@ -325,7 +325,7 @@ export class LevelEntityRenderer implements LevelStage {
                 const view = this.view(plant.entityId, PlantView)
                 return this.plantOrder({ ...plant, row: view?.drawnRow(plant) ?? plant.row }, view?.drawnLayer(plant))
             }
-            case 'zombie': return this.zombieOrder(entity.row, entity.typeId)
+            case 'zombie': return this.zombieOrder(entity.row, entity.typeId, this.view(entity.entityId, ZombieView)?.drawnOffset(entity as unknown as ZombieSnapshot))
             case 'projectile': case 'mower': return this.projectileOrder(entity.typeId, entity.row)
             case 'gridItem': return this.gridItemOrder(entity.typeId, entity.row)
             default: return undefined
@@ -381,8 +381,8 @@ export class LevelEntityRenderer implements LevelStage {
         return renderOrder(layer ?? look?.layer ?? 'plant', entity.row, plantRenderOffset(entity.x) + (look?.renderOffset ?? 0))
     }
 
-    zombieOrder(row: number, typeId?: string): number {
-        const offset = typeId === undefined ? undefined : this.content.presentation.zombies[typeId]?.renderOffset
+    zombieOrder(row: number, typeId?: string, drawn?: number): number {
+        const offset = drawn ?? (typeId === undefined ? undefined : this.content.presentation.zombies[typeId]?.renderOffset)
         return renderOrder('zombie', row, ZOMBIE_RENDER_OFFSET + (offset ?? 0))
     }
 

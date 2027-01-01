@@ -227,7 +227,7 @@ flowchart LR
 - `system.ts` 运行每只僵尸的逻辑步（`Zombie::Update`）。
 - `animation.ts` 计算地面轨道和动画时间。
 - `damage.ts` 处理伤害与死亡。
-- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts`、`Dancer.ts`、`Snorkel.ts` 和 `Zomboni.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
+- `Zombie.ts` 是僵尸类。`FlagZombie.ts`、`PoleVaulter.ts`、`Newspaper.ts`、`Dancer.ts`、`Snorkel.ts`、`Zomboni.ts` 和 `Bobsled.ts` 继承它，`ZombieRegistry.ts` 按定义的 `kind` 选择其中之一。
 - `spawn.ts` 包含所有僵尸共用的生成规则。
 
 其他：`projectiles/projectiles.ts` 运行子弹，`combat/explosions.ts` 处理范围爆炸，`combat/collision.ts` 只提供几何计算。
@@ -533,10 +533,13 @@ flowchart LR
 | `zombie` | `Zombie` | `ZombieView` | — | — | — |
 | `flag` | `FlagZombie` | `FlagZombieView` | — | — | — |
 | `polevaulter` | `PoleVaulter` | `PoleVaulterView` | `vault` | `hasPole` | `hasPole` |
-| `dancer` | `Dancer` | `DancerView` | `dance` | `phase`、`phaseTicks`、`age`、`troupe`、`summonTicks`、`leader` | `phase`、`age` |
+| `dancer` | `Dancer` | `DancerView` | `dance` | `phase`、`phaseTicks`、`age`、`summonTicks` | `phase`、`age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 | `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`、`chewCountdown` | — |
+| `bobsled` | `Bobsled` | `BobsledView` | `bobsled` | `phase`、`phaseTicks`、`place` | `place`、`phase`、`leader`、`speed` |
+
+一起行动的僵尸用每个僵尸都有的字段连起来：领头的 `followers`（按位置，空位为 `null`）和每只的 `leader`（舞者的舞团、雪橇车僵尸小队）。
 
 类型的专有定义字段随类型而定：一个定义只带有其类型接受的字段，不带其他类型的字段，在加载内容时检查。
 
@@ -550,13 +553,14 @@ flowchart LR
 
 | 问题 | 方法 | 示例 |
 | --- | --- | --- |
-| 如何登场、如何开始行走 | 构造函数、`start`、`pickSpeed`、`setOffClip`、`walkAgain`、`walkAgainAtWater` | 撑杆僵尸持杆奔跑；暴怒的读报僵尸使用自己的行走片段；舞者下水或上岸时继续跳舞。 |
+| 如何登场、如何开始行走 | 构造函数、`start`、`putDown`、`pickSpeed`、`setOffClip`、`walkAgain`、`walkAgainAtWater` | 撑杆僵尸持杆奔跑；暴怒的读报僵尸使用自己的行走片段；舞者下水或上岸时继续跳舞；雪橇车僵尸小队的领头带上队员，用僵尸卡放下时整队坐在雪橇上。 |
 | 每个逻辑步自己做什么 | `beforeTick`、`count`、`pauses`、`act` | 舞者僵尸伴舞队的节奏、它的年龄和舞蹈；读报僵尸的喘息；撑杆僵尸的撑杆跳。 |
 | 是否啃食、用什么范围啃食 | `eats`、`attackRect`、`passesPlant` | |
 | 如何停止啃食、如何行走、如何走进房子 | `stopEating`、`walks`、`intoHouse` | |
 | 失去头部、倒地或被碾压时放下什么 | `dropCarried` | 旗子僵尸的旗子，即它的 `flag` 动画层（`Zombie::DropFlag`）。 |
 | 失去护盾和被迷糊菇控制时会怎样 | `shieldDropped`、`changedSides` | |
 | 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。窝瓜（`pvz:squash`）贴近了才选持杆的撑杆僵尸。 |
+| 如何受击、被减速和被消灭 | `bodyRect`、`outOfReach`、`reachedOffBoard`、`keptFromCold`、`losesParts`、`helmLost`、`flattens`、`burnedOwnWay`、`companions`、`removed` | 雪橇车僵尸小队只有领头的会被武器打到，身体框是雪橇的；整队不会被减速或碾扁，一起烧焦，一起消失。 |
 | 自己展示和保存什么 | `snapshot`、`validSaved` | |
 
 只有某类型才向客户端展示的内容放在快照的 `own` 中（`snapshotOwn`）。共享快照只检查它是一个对象，由该类型的视图读取并检查（`ZombieView.own`）。因此共享协议不包含任何类型的专有字段，它们只由对应的服务端类和客户端视图类共享。
@@ -709,7 +713,7 @@ flowchart LR
 
 #### 僵尸视图
 
-`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
+`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`、`BobsledView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
 
 它按僵尸玩法定义的 `animation` 绘制各动画层：
 
@@ -719,7 +723,7 @@ flowchart LR
 - 减速只让身体的速率减半（`Zombie::ApplyAnimRate`），携带的东西保持自己的速率。旗子掉落即服务端删除 `flag` 层。
 - 视图还负责受损部件、减速时的颜色、旗子和被碾压。阴影写作 `shadow: {x, y, backwardsX?}`，与植物相同。
 
-`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts`、`clip`、`poolParts`、`sinkOf` 和 `drawnSink`：
+`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts`、`clip`、`poolParts`、`sinkOf`、`drawnSink`、`bodyRect`、`bodyFlashes`、`drawnOffset`、`foamShift`、`glided` 和 `paint`：
 
 | 视图 | `view` | 额外表现 |
 | --- | --- | --- |
@@ -729,6 +733,7 @@ flowchart LR
 | `NewspaperView` | `newspaper` | 暴怒时的片段和头部、怒吼声 |
 | `SnorkelView` | `snorkel` | 用动画自带的水代替游泳圈的水；跳水时身体随跳跃抬高，被水面截断之前完整绘制 |
 | `ZomboniView` | `zomboni` | 爆胎后的破损车身和冒烟、爆胎和爆炸的效果，以及按自己的速度开进房子 |
+| `BobsledView` | `bobsled` | 按原版画在小队成员之间的雪橇，以及它的破损和闪白，残骸是单独的粒子，在水里还有它自己的水沫；每只按滑行的高度绘制，在水里也一样；小队的绘制顺序；场地外画出整队坐在雪橇上 |
 
 数值、移动和能力状态都留在服务端。
 

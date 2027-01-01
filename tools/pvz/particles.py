@@ -258,6 +258,28 @@ def pool_version(effect: dict[str, Any], plain: dict[str, Any], pool: dict[str, 
     return {**effect, "id": content_id, "emitters": emitters}
 
 
+def _track(*nodes: tuple) -> dict[str, Any]:
+    """A track of (time, low, high[, curve]) nodes."""
+    return {"nodes": [{"time": node[0], "low": node[1], "high": node[2], **({"curve": node[3]} if len(node) > 3 else {})} for node in nodes]}
+
+
+#: Effects made of the original's pictures where it has none. The bobsled's wreck: differs from the original, whose leader draws
+#: it as it crashes (Zombie::DrawBobsledReanim's PHASE_BOBSLED_CRASHING), a particle of its own going as that does over
+#: its 150 ticks: left at half a crashing team's speed (0.23 to 0.37 a tick) and 50 px more easing out, coming down 5 px
+#: over the first half of them, and fading out over the last 30.
+MADE_EFFECTS: dict[str, dict[str, Any]] = {
+    "bobsledwreck": {"emitters": [{
+        "sprite": "pvz:zombie_bobsled4", "columns": 1, "rows": 1, "firstFrame": 0, "frameCount": 1,
+        "systemDuration": _track((0, 150, 150)), "particleDuration": _track((0, 150, 150)),
+        "spawnMinActive": _track((0, 1, 1)), "spawnMaxLaunched": _track((0, 1, 1)),
+        "launchAngle": _track((0, 270, 270)), "launchSpeed": _track((0, 11.5, 18.5)),
+        "particleAlpha": _track((0, 1, 1), (0.8, 1, 1), (1, 0, 0)),
+        "fields": [{"type": "position", "x": _track((0, 0, 0, "ease-out"), (1, -50, -50)), "y": _track((0, 0, 0), (0.5, 5, 5), (1, 5, 5))}],
+        "systemFields": [],
+    }]},
+}
+
+
 def convert_directory(src_dir: Path, dst_dir: Path,
                       resources_xml: Path | None = None) -> int:
     grids = load_image_grid_metadata(resources_xml or src_dir.parent / "properties/resources.xml")
@@ -267,4 +289,6 @@ def convert_directory(src_dir: Path, dst_dir: Path,
         built[source.stem.lower()] = write_particle(source, dst_dir / (source.stem.lower() + ".json"), "pvz:" + source.stem.lower(), image_grids=grids)
     for name, plain, pool, made, durations in POOL_VERSIONS:
         _write(dst_dir / f"{made}.json", pool_version(built[name], built[plain], built[pool], f"pvz:{made}", durations))
-    return len(sources) + len(POOL_VERSIONS)
+    for made, effect in MADE_EFFECTS.items():
+        _write(dst_dir / f"{made}.json", {"schemaVersion": 3, "id": f"pvz:{made}", **effect})
+    return len(sources) + len(POOL_VERSIONS) + len(MADE_EFFECTS)

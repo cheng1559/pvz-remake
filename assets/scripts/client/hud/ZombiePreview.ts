@@ -105,7 +105,7 @@ export class ZombiePreview extends Component {
     private paint(root: Node): Promise<void> | undefined {
         const flattening = flattenTranslucent(root, this.players, this.color, () => root === this.root)
         if (!flattening) {
-            for (const player of this.players) player.setColorOverride(this.color)
+            this.view?.paint(this.color)
             return undefined
         }
         return flattening.then(composite => {
@@ -143,7 +143,7 @@ export class ZombiePreview extends Component {
         // ReanimatorCache::MakeCachedZombieFrame poses most zombies on anim_idle, the pole vaulter on anim_walk.
         const pose = packet?.clip ?? 'idle'
         const view = await createOffBoardZombie(uiNode({ name: 'Zombie', parent: root }).node, typeId, {
-            pose, mirrored: this.mirrored && this.placement.packetScale === undefined, tube: this.tube,
+            pose, at: packet?.time, mirrored: this.mirrored && this.placement.packetScale === undefined, tube: this.tube,
             draw: { shadow: false, ...(this.placement.from === 'reanim' ? { position: { x: 0, y: 0 }, ownSize: true as const } : {}) },
         })
         if (!view || !isValid(root, true) || root !== this.root) { view?.destroy(); return }

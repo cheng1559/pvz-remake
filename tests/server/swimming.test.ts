@@ -34,7 +34,7 @@ function swimmer(typeId = 'normal', row = 2, x = 700, tube = ''): { server: Inte
     const server = new IntegratedGameServer(definitions, levels)
     server.start(options)
     assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
-    const world = session(server).world, id = spawnZombie(world, definitions, `pvz:${typeId}`, row, x, zombieRowY(pool, row), tube ? tube === 'tube' : undefined)
+    const world = session(server).world, id = spawnZombie(world, definitions, `pvz:${typeId}`, row, x, zombieRowY(pool, row), { tube: tube ? tube === 'tube' : undefined })
     // No mower to run it over as it comes out of the water at the house's end.
     for (const mower of [...world.mowers]) world.destroyEntity(mower.id)
     server.tick()
@@ -344,7 +344,7 @@ test('a dancer calls up a backup dancer on the deck of a pool row, and waits for
         // Past its hold, it goes by the beat, calling up what its troupe is missing (NeedsMoreBackupDancers).
         for (let tick = 0; tick < 250; tick++) server.tick()
         assert.notEqual(dancer.phase, 'hold')
-        return { places, missing: dancer.troupe!.filter(id => id === null).length, waits: dancer.summonTicks !== undefined }
+        return { places, missing: dancer.followers!.filter(id => id === null).length, waits: dancer.summonTicks !== undefined }
     }
     assert.deepEqual(calledUp(1, 760), { places: [[0, 760], [2, 760], [1, 660], [1, 860]], missing: 0, waits: false }, 'one on the deck of the pool row below')
     assert.deepEqual(calledUp(2, 760), { places: [[1, 760], [3, 760], [2, 860]], missing: 1, waits: false }, 'from the deck, none into the water ahead')

@@ -87,14 +87,14 @@ export function putInWater(world: World, zombie: Zombie, definition: ZombieDefin
 
 /**
  * Zombie::CheckForPool, once it has walked or eaten, from `x` (Zombie::mX, where it stood as its tick began): over
- * water (zombieOverWater), neither going in nor out already, nor in the air, it goes in with a splash
+ * water (zombieOverWater, by its Zombie.poolProbe), neither going in nor out already, nor in the air, it goes in with a splash
  * (`zombieSplashed`), unless its side is frozen (LevelState.iceTrap), which freezes it on the edge as long as that and
  * chills it; out of water it comes up out of it, walking again (StartWalkAnim), with a splash too.
  */
 export function checkForPool(world: World, definitions: GameplayDefinitions, zombie: Zombie, x: number, random: AnimationRandom): void {
     if (zombie.poolHeight !== undefined || zombie.state === 'airborne') return
     const level = world.resources.get(LevelStateResource)
-    const water = zombieOverWater(level.board, level.terrain, definitions.zombies[zombie.typeId], zombieTeam(zombie), zombie.position.row, x)
+    const water = zombieOverWater(level.board, level.terrain, { poolProbe: zombie.poolProbe() }, zombieTeam(zombie), zombie.position.row, x)
     if (zombie.sunk === undefined && water) {
         const frozen = level.iceTrap?.[zombieTeam(zombie)]
         if (frozen) {
@@ -114,13 +114,13 @@ export function checkForPool(world: World, definitions: GameplayDefinitions, zom
 
 /**
  * Zombie::PoolSplash: REANIM_SPLASH and PARTICLE_PLANTING_POOL where it is (Zombie::mX, mY), with FOLEY_ZOMBIESPLASH
- * going `into` the water and FOLEY_PLANT_WATER coming out (`zombieSplashed`). Coming down into it from a `jump`, it
- * splashes at its landing's `x` as the dolphin rider does (UpdateZombieDolphinRider).
+ * going `into` the water and FOLEY_PLANT_WATER coming out (`zombieSplashed`), its sled's if it has one (Zombie.sledSplash).
+ * Coming down into it from a `jump`, it splashes at its landing's `x` as the dolphin rider does (UpdateZombieDolphinRider).
  */
 export function poolSplash(world: World, zombie: Zombie, x: number, into: boolean, jump = false): void {
     const { position } = zombie, shift = zombie.splashShift()
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieSplashed', {
         entityId: zombie.id, typeId: zombie.typeId, x: x + shift.x, y: Math.trunc(position.y) + shift.y, row: position.row, into,
-        ...jump ? { jump: true } : {},
+        ...jump ? { jump: true } : {}, ...zombie.sledSplash() ? { sled: true } : {},
     })
 }

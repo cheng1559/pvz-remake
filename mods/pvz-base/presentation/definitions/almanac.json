@@ -35,5 +35,6 @@
   "pvz:backup_dancer": {"ground": "day"},
   "pvz:ducky_tube": {"ground": "day"},
   "pvz:snorkel": {"ground": "day"},
-  "pvz:zomboni": {"ground": "ice"}
+  "pvz:zomboni": {"ground": "ice"},
+  "pvz:bobsled": {"ground": "ice"}
 }

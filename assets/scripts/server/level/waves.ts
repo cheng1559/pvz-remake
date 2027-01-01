@@ -8,6 +8,7 @@ import { tryDropLevelAward } from './levelAward'
 import { updateGraveSpawns } from '../gridItems/graves'
 import { levelRule } from '../rules/registry'
 import { isEnemyZombie } from '@/shared/content/teams'
+import { iceReaches, iceTrail } from './iceTrails'
 
 const NEXT_WAVE_DELAY_TICKS = 2500
 const NEXT_WAVE_DELAY_RANGE_TICKS = 600
@@ -23,6 +24,18 @@ function addWaveHealth(total: number, zombie: Zombie): number {
     const health = zombie.shieldHealth > 0
         ? Math.fround(zombie.health + zombie.helmHealth + Math.fround(zombie.shieldHealth * SHIELD_HEALTH_SHARE)) : zombie.health + zombie.helmHealth
     return Math.trunc(Math.fround(total + health))
+}
+
+/**
+ * Board::TotalZombiesHealthInWave: of a wave's zombies, those walking, eating or in the air, but for mind-controlled ones
+ * and those with a leader (mRelatedZombieID: a bobsled team's riders while it has its sled).
+ */
+function waveHealth(world: World, entities: readonly number[]): number {
+    return entities.reduce((total, entity) => {
+        const zombie = world.zombies.get(entity)
+        return (zombie?.state === 'walking' || zombie?.state === 'eating' || zombie?.state === 'airborne') && isEnemyZombie(zombie) && zombie.leader === undefined
+            ? addWaveHealth(total, zombie) : total
+    }, 0)
 }
 
 /** How many of each zombie the level's waves bring, which the intro's street shows (streetZombies). */
@@ -57,20 +70,15 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
             const waves = world.resources.get(WaveResource)
             updateGraveSpawns(world, definitions, tick)
             if (waves.index >= waves.plan.length) {
-                tryDropLevelAward(world, definitions, commands)
+                tryDropLevelAward(world, commands)
                 return
             }
             if (waves.nextWaveAtTick === undefined) return
             const nextIsFlag = waves.plan[waves.index].flagWave === true
-            const waveHealth = waves.zombieIds.reduce((total, entity) => {
-                const zombie = world.zombies.get(entity)
-                // Board::TotalZombiesHealthInWave leaves out mind-controlled zombies.
-                return (zombie?.state === 'walking' || zombie?.state === 'eating' || zombie?.state === 'airborne') && isEnemyZombie(zombie)
-                    ? addWaveHealth(total, zombie) : total
-            }, 0)
+            const health = waveHealth(world, waves.zombieIds)
             // Board::UpdateZombieSpawning returns during the huge wave countdown, so it cannot be shortened.
             if (!waves.hugeWaveAnnounced && waves.accelerateAtTick !== undefined && tick >= waves.accelerateAtTick &&
-                (!nextIsFlag && waveHealth <= waves.healthToNextWave || waveHealth <= 0)) {
+                (!nextIsFlag && health <= waves.healthToNextWave || health <= 0)) {
                 waves.nextWaveAtTick = Math.min(waves.nextWaveAtTick, tick + EARLY_WAVE_DELAY_TICKS)
                 waves.accelerateAtTick = undefined
             }
@@ -90,35 +98,28 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
             if (tick >= waves.nextWaveAtTick - (nextIsFlag ? 1 : 5)) nextWaveComing(world, nextIsFlag)
             if (tick < waves.nextWaveAtTick) return
 
-            const wave = waves.plan[waves.index]
-            const zombieIds = wave.zombies.map(typeId => {
-                const random = world.resources.get(RandomResource)
-                const rows = level.definition.activeRows
+            const wave = waves.plan[waves.index], random = world.resources.get(RandomResource), rows = level.definition.activeRows
+            // Board::AddZombie: one of the wave's zombies comes on, and those it brings with it (a bobsled team's riders).
+            const spawn = (typeId: string): number[] => {
                 const row = rows.length === 1 ? rows[0] : pickWaveRow(world, waves, definitions.zombies[typeId])
-                const entityId = spawnZombie(
-                    world,
-                    definitions,
-                    typeId,
-                    row,
-                    pickZombieSpawnX(definitions.zombies[typeId], random, wave.flagWave),
-                    zombieRowY(level.board, row),
-                )
-                emitServerEvent(world.resources.get(EventQueueResource), 'zombieSpawned', {
-                    entityId,
-                    typeId,
-                    row,
-                    wave: waves.index,
-                })
-                return entityId
+                const entityId = spawnZombie(world, definitions, typeId, row, pickZombieSpawnX(definitions.zombies[typeId], random, wave.flagWave), zombieRowY(level.board, row))
+                emitServerEvent(world.resources.get(EventQueueResource), 'zombieSpawned', { entityId, typeId, row, wave: waves.index })
+                return [entityId, ...(world.zombies.get(entityId)?.followers ?? []).filter(follower => follower !== null)]
+            }
+            // Board::SpawnZombieWave: a bobsled team comes only while there is ice far enough in for it (CanAddBobSled);
+            // in its place, its `withoutIce`.
+            const zombieIds = wave.zombies.flatMap(typeId => {
+                const bobsled = definitions.zombies[typeId].bobsled
+                return bobsled && !iceReaches(world, bobsled.ice.waveX)
+                    ? Array.from({ length: bobsled.withoutIce.count }, () => spawn(bobsled.withoutIce.zombie)).flat() : spawn(typeId)
             })
             waves.index++
             // Board::SpawnZombieWave: after the last wave every grave on the lawn opens, not only the level's own, and the pool.
             if (waves.index === waves.plan.length && level.definition.graveZombies?.length) waves.graveRiseAtTick = tick + 200
             waves.zombieIds = zombieIds
-            const waveHealthStart = zombieIds.reduce((total, entity) => addWaveHealth(total, world.zombies.get(entity)!), 0)
-            waves.healthToNextWave = (0.5 + world.resources.get(RandomResource).nextFloat() * 0.15) * waveHealthStart
+            waves.healthToNextWave = (0.5 + random.nextFloat() * 0.15) * waveHealth(world, zombieIds)
             waves.nextWaveAtTick = tick + (waves.plan[waves.index]?.flagWave ? 4500
-                : NEXT_WAVE_DELAY_TICKS + world.resources.get(RandomResource).integer(0, NEXT_WAVE_DELAY_RANGE_TICKS - 1))
+                : NEXT_WAVE_DELAY_TICKS + random.integer(0, NEXT_WAVE_DELAY_RANGE_TICKS - 1))
             waves.hugeWaveAnnounced = false
             waves.accelerateAtTick = tick + EARLY_WAVE_CHECK_TICKS
         },
@@ -131,12 +132,14 @@ const POOL_ROW_WAVE = 5
 /**
  * Board::RowCanHaveZombieType: whether the wave due sends a zombie down a row. Down a pool row it sends those of
  * `spawn.poolRows` alone, once the first waves are over. A lawn with no water has a dancer only in a row with a row for
- * each of its troupe: the dancing zombie with one on either side.
+ * each of its troupe: the dancing zombie with one on either side. A bobsled team comes only down a row with ice of the
+ * zombies' (mIceTimer).
  */
-function rowTakes(world: World, waves: WaveState, { spawn, dance }: ZombieDefinition, row: number): boolean {
+function rowTakes(world: World, waves: WaveState, { spawn, dance, bobsled }: ZombieDefinition, row: number): boolean {
     const { definition: { activeRows }, terrain } = world.resources.get(LevelStateResource)
     if (isPoolRow(terrain, row)) return spawn.poolRows === 'only' || !!spawn.poolRows && waves.index >= POOL_ROW_WAVE
     if (spawn.poolRows === 'only') return false
+    if (bobsled && !iceTrail(world, row, 'zombies')) return false
     return !dance?.lead || hasWater(terrain) || dance.lead.troupe.every(place => activeRows.includes(row + place.row))
 }
 

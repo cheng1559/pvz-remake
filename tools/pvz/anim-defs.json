@@ -1466,6 +1466,26 @@
       }
     }
   },
+  "zombie_bobsled": {
+    "body": {
+      "animations": [
+        "anim_idle",
+        "anim_walk",
+        "anim_push",
+        "anim_jump",
+        "anim_eat",
+        "anim_death"
+      ],
+      "exports": {
+        "anim_idle": "pvz:bobsled_idle",
+        "anim_walk": "pvz:bobsled_walk",
+        "anim_push": "pvz:bobsled_push",
+        "anim_jump": "pvz:bobsled_jump",
+        "anim_eat": "pvz:bobsled_eat",
+        "anim_death": "pvz:bobsled_death"
+      }
+    }
+  },
   "zombie_charred_zamboni": {
     "default": {
       "animations": [],

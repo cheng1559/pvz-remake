@@ -53,17 +53,17 @@ export async function createOffBoardPlant(node: Node, typeId: string, options: {
 }
 
 /**
- * A whole zombie in `node`, as it is off the board (Zombie::LoadReanim when it is not on it): standing, or held on the
- * first frame of `pose` (a clip of its presentation) for a picture; facing right when `mirrored`, which ZombieView.turn
- * changes; with its ducky tube on with `tube`. Its shadow, when drawn, goes beside the node.
+ * A whole zombie in `node`, as it is off the board (Zombie::LoadReanim when it is not on it): standing, or held on
+ * `pose` (a clip of its presentation), `at` of the way through it (its first frame without), for a picture; facing
+ * right when `mirrored`, which ZombieView.turn changes; with its ducky tube on with `tube`. Its shadow, when drawn, goes beside the node.
  */
 export async function createOffBoardZombie(node: Node, typeId: string,
-    options: { pose?: string, mirrored?: boolean, hasTongue?: boolean, tube?: boolean, draw?: ZombieDraw } = {}): Promise<ZombieView | null> {
+    options: { pose?: string, at?: number, mirrored?: boolean, hasTongue?: boolean, tube?: boolean, draw?: ZombieDraw } = {}): Promise<ZombieView | null> {
     const game = await loadIntegratedGameContent()
     const definition = game.definitions.zombies[typeId]
     if (!definition || !node.isValid) return null
     const clips: Record<string, unknown> = game.animations.resolve(typeId)
-    const animations = startOffBoardZombie(definition.animation, clip => clips[clip] !== undefined, random, options.pose)
+    const animations = startOffBoardZombie(definition.animation, clip => clips[clip] !== undefined, random, options.pose, options.at)
     // Whole and at rest, with its own helm and shield worn: little else of a snapshot is read off the board.
     const zombie: ShownZombie = {
         typeId, x: 0, y: 0, row: 0, state: 'standing', ...(options.mirrored ? { team: 'plants' as const } : {}),

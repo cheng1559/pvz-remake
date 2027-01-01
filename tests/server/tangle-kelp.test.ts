@@ -45,7 +45,7 @@ function begin({ side, mowers = false, column = 4 }: { side?: 'zombies', mowers?
         const made = world.zombies.get(spawnZombie(world, definitions, typeId, row, 400, zombieRowY(board, row)))!
         if (team) made.team = team
         if (!dry) made.sunk = 40
-        made.position.x += corner.x + x - zombieRect(world, definitions, made).x
+        made.position.x += corner.x + x - zombieRect(world, made).x
         if (!walks) made.speedPerTick = 0
         return made
     }

@@ -80,7 +80,7 @@ export class Chomper extends Plant {
                 // is not swallowed, so the bite goes on as one that missed, with nothing to chew.
                 const turned = bit && !zombie && prey!.mindControls(world), ate = bit && !turned
                 if (ate && zombie) destroyZombie(world, definitions, target!, commands)
-                else if (turned) mindControl(world, definitions, this.id, target!, commands)
+                else if (turned) mindControl(world, this.id, target!, commands)
                 else if (ate) destroyEatenPlant(world, definitions, target!, commands)
                 next(ate ? 'got-one' : 'missed', chomper.biteTicks - chomper.biteDelayTicks)
                 // The client hides the eaten zombie's arm while it chews a plant.

@@ -94,7 +94,7 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining',
                 'walkClip', 'animations', 'hasHead', 'hasArm',
                 'hasTongue', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed', 'sunk', 'poolHeight', 'tube', 'seaweed'])
+            ], name, ['droppedLoot', 'team', 'mindControlled', 'frozenTicks', 'slowed', 'sunk', 'poolHeight', 'tube', 'seaweed', 'leader', 'followers'])
             if (source.poolHeight !== undefined && source.sunk === undefined) throw new TypeError(`${name}.poolHeight needs sunk`)
             const maxHealth = positiveInteger(source.maxHealth, `${name}.maxHealth`)
             const health = nonNegativeInteger(source.health, `${name}.health`)
@@ -127,6 +127,10 @@ export const SAVED_LISTS: readonly SavedList[] = [
                 ...(source.droppedLoot === undefined ? {} : { droppedLoot: trueFlag(source.droppedLoot, `${name}.droppedLoot`) }),
                 ...(source.team === undefined ? {} : { team: oneOf(source.team, TEAMS, `${name}.team`) }),
                 ...(source.mindControlled === undefined ? {} : { mindControlled: trueFlag(source.mindControlled, `${name}.mindControlled`) }),
+                ...(source.leader === undefined ? {} : { leader: positiveInteger(source.leader, `${name}.leader`) }),
+                ...(source.followers === undefined ? {} : {
+                    followers: array(source.followers, `${name}.followers`).map((id, index) => id === null ? null : positiveInteger(id, `${name}.followers[${index}]`)),
+                }),
             }
         },
         check: (saved, context) => {

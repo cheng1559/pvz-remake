@@ -55,7 +55,8 @@ type Reach = (row: number, rect: Rect) => boolean
 
 /**
  * What a blast does to all it reaches of the other side: `damage` is the zombies'. A burning one also reaches dying and vaulting zombies (its
- * damage flags, Plant::GetDamageRangeFlags); a plain one, like the potato mine's, only those on the ground. Returns the
+ * damage flags, Plant::GetDamageRangeFlags); a plain one, like the potato mine's, only those on the ground; neither one
+ * out of its reach (Zombie.outOfReach), nor past the board's end one not hit there (Zombie.reachedOffBoard). Returns the
  * zombies it took out: every one it burned, and every one left dead or dying (so a burning blast counts dying zombies
  * again, as the original does).
  */
@@ -71,10 +72,10 @@ function blast(
     let kills = 0
     for (const zombie of world.zombies) {
         if (zombie.state === 'burned' || !isHostile(zombieTeam(zombie), team)) continue
-        if (!burn && !isTargetableZombie(zombie, team, submerged)) continue
+        if (burn ? zombie.outOfReach(true) : !isTargetableZombie(zombie, team, submerged)) continue
         // Zombie::GetZombieRect, in whole pixels.
-        const rect = zombieRect(world, definitions, zombie)
-        if (rect.x > getBoardBounds(world).right || !reaches(zombie.position.row, rect)) continue
+        const rect = zombieRect(world, zombie)
+        if (rect.x > getBoardBounds(world).right && !zombie.reachedOffBoard() || !reaches(zombie.position.row, rect)) continue
         if (warms) warm(zombie)
         // Zombie::ApplyBurn chars a zombie whose body has less health than the blast; a tougher one only takes the damage.
         const burned = burn && zombie.health < damage
@@ -103,12 +104,10 @@ function burnZombie(world: World, definitions: GameplayDefinitions, zombie: Zomb
         destroyZombie(world, definitions, entity, remover)
         return
     }
+    // Its kind's own way: a bobsled team burns where it stands, together.
+    if (zombie.burnedOwnWay(world, remover)) return
     if (!zombie.hasHead) {
-        // Zombie::ApplyBurn's RemoveIceTrap, which breaks nothing off.
-        delete zombie.frozenTicks
-        zombie.state = 'burned'
-        zombie.deathTicksRemaining = BURNED_TICKS
-        emitServerEvent(events, 'zombieBurned', { entityId: entity })
+        burnInPlace(world, zombie)
         return
     }
     const random = world.resources.get(RandomResource)
@@ -123,4 +122,12 @@ function burnZombie(world: World, definitions: GameplayDefinitions, zombie: Zomb
         ...(zombie.team === 'plants' ? { team: 'plants' } : {}),
     })
     destroyZombie(world, definitions, entity, remover)
+}
+
+/** Zombie::ApplyBurn for one that burns where it stands (PHASE_ZOMBIE_BURNED), rid of its ice, which breaks nothing off (RemoveIceTrap). */
+export function burnInPlace(world: World, zombie: Zombie): void {
+    delete zombie.frozenTicks
+    zombie.state = 'burned'
+    zombie.deathTicksRemaining = BURNED_TICKS
+    emitServerEvent(world.resources.get(EventQueueResource), 'zombieBurned', { entityId: zombie.id })
 }

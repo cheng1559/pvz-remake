@@ -239,8 +239,11 @@ export interface ZombieSeedDefinition extends SeedCommon {
     kind: 'zombie'
     /** The zombie it places: the seed's own ID unless its definition names another. */
     id: string
-    /** Not in the original: only into a water cell (the snorkel zombie's); into any cell without. */
-    placement?: 'water'
+    /**
+     * Not in the original: only into a water cell (`water`: the snorkel zombie's), or onto its side's own ice (`ice`: the
+     * bobsled team's, Board::IsIceAt); into any cell without.
+     */
+    placement?: 'water' | 'ice'
 }
 
 /**
@@ -642,6 +645,13 @@ export interface ZombieDefinition {
         ice: { behind: number; leastX: number; ticks: number }
         popped: { ticks: number; highOneIn: number; highWithinX: number }
     }
+    /** A bobsled team (the `bobsled` kind, server/zombies/Bobsled.ts). */
+    bobsled?: ZombieBobsled
+    /**
+     * CutScene::PlaceStreetZombies: none of it stands in the street before a level, whatever its waves bring (the bobsled
+     * team, which the original shows there only on Bobsled Bonanza).
+     */
+    offStreet?: true
     /**
      * What it plays, which the server keeps (server/zombies/animation.ts): its `body` on the clips the server has a
      * zombie play (ZOMBIE_CLIPS), and over it what it carries (ZOMBIE_FLAG_LAYER). With `from`, a zombie plays
@@ -792,6 +802,44 @@ export const SNORKEL_CLIPS = { dive: 'dive', under: 'under', up: 'up', down: 'do
 
 /** The zomboni's clips beyond its drive, its `walk` (Zomboni): its tires popped (anim_wheelie1), and the other way (anim_wheelie2). */
 export const ZOMBONI_CLIPS = { popped: 'popped', poppedHigh: 'poppedHigh' } as const
+
+/** The clips a bobsled zombie plays with its team (ZombieBobsled): pushing the sled, and jumping on it, held as it rides. */
+export const BOBSLED_CLIPS = { push: 'push', jump: 'jump' } as const
+
+/**
+ * A bobsled team (ZOMBIE_BOBSLED; Zombie::UpdateZombieBobsled): a leader, which wears the sled as its helm, and one
+ * riding behind it for each of its `places` but the first, each `spacing` further back (mFollowerZombieID). Each pushes
+ * the sled at `speed` for `pushTicks` on its `push`, then jumps on (its `jump`) and rides it, until the sled breaks;
+ * then each walks off the wreck for `crashTicks` and goes its own way.
+ */
+export interface ZombieBobsled {
+    /** Its mVelX with its sled. */
+    speed: number
+    spacing: number
+    pushTicks: number
+    crashTicks: number
+    /**
+     * Each place, the leader's first: how high it rides as it pushes (mAltitude, ZombieInitialize), and from where its
+     * jump takes it up to `rideAltitude` (UpdateZombieBobsled).
+     */
+    places: Array<{ altitude: number; jumpFrom: number }>
+    rideAltitude: number
+    /**
+     * The leader's body while it has its sled (mZombieRect). Not in the original, whose bobsleds never meet water:
+     * where the team goes into water and comes out of it (as a zombie's `poolProbe`), and how much nearer its back
+     * than its leader's its splash is.
+     */
+    sled: { body: Rect; poolProbe: { front: number; back: number }; splashBack: number }
+    /**
+     * With its sled, each keeps its row's ice of its side `keepTicks` at least, and the leader, past the ice's edge by
+     * more than `inset`, takes `damage` a tick, without a flash. A wave sends a team only while some row's ice of the
+     * zombies' reaches nearer the house than `waveX` (Board::CanAddBobSled), and down a row with ice
+     * (RowCanHaveZombieType).
+     */
+    ice: { keepTicks: number; inset: number; damage: number; waveX: number }
+    /** Board::SpawnZombieWave: with no ice for it, `count` of `zombie` come in its place. */
+    withoutIce: { zombie: string; count: number }
+}
 
 /**
  * What a projectile is and does to what it hits: its kind, its hitbox, its hit, whether a hit uses it up (`pierce`),

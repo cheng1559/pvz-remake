@@ -289,7 +289,7 @@ test('the intro slides the seed bank right as the camera pans back, unrounded, f
 test("the street before an adventure level leaves out the zombie that leads the flag waves (CutScene::PlaceStreetZombies)", () => {
     const counts = { 'pvz:normal': 6, 'pvz:flag': 2, 'pvz:conehead': 2 }, level = { previewCapacity: 4, board: 'lawn' } as LevelDefinition
     const land = Array.from({ length: 5 }, () => Array<'land' | 'water'>(9).fill('land')), water = land.map((row, index) => index === 2 ? row.map(() => 'water' as const) : row)
-    const settings = (flag: string, poolPreview?: string) => ({ flagWave: { zombie: flag, plain: 'pvz:normal', maxPlain: 8 }, poolPreview,
+    const settings = (flag: string, poolPreview?: string) => ({ flagWave: { zombie: flag, plain: 'pvz:normal', maxPlain: 8 }, poolPreview, zombies: {},
         boards: { lawn: { terrain: land }, pool: { terrain: water } } }) as unknown as Parameters<typeof streetZombies>[2]
     assert.deepEqual(streetZombies(level, counts, settings('pvz:flag')), ['pvz:normal', 'pvz:normal', 'pvz:normal', 'pvz:conehead'])
     assert.ok(streetZombies(level, counts, settings('pvz:conehead')).includes('pvz:flag'), 'whichever zombie the settings name')

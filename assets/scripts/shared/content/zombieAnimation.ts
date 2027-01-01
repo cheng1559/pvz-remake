@@ -1,5 +1,6 @@
 import { animateCurveFloat, ASSET_FPS, type Animated, type AnimationRandom, type LayerState, startLayer, startLayers } from './animation'
-import { type AnimationClip, type AnimationDefinition, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieDefinition } from './gameplay'
+import { type AnimationClip, type AnimationDefinition, ZOMBIE_BODY_LAYER, ZOMBIE_CLIPS, type ZombieBobsled, type ZombieDefinition } from './gameplay'
+import type { BobsledPhase } from './zombieStates'
 
 /** What only a zombie's animation does (ZombieDefinition.animation), on the rules of every animation (./animation). */
 
@@ -35,13 +36,13 @@ export function zombieClip(animation: AnimationDefinition, clip: string): Animat
  * second way three times in four when it has one (`has`: whoever shows it has the clip's pictures), at the pace and
  * from the part of the clip drawn for it (the clips' `fps` and `start`); what it carries goes on as on the board (a
  * flag waving). On the board a zombie's animation is the server's (server/zombies/animation), which starts it walking.
- * `pose`: its body held on the start of that clip instead, for a picture.
+ * `pose`: its body held on that clip instead, `at` of the way through it, for a picture.
  */
-export function startOffBoardZombie(animation: AnimationDefinition, has: (clip: string) => boolean, random: AnimationRandom, pose?: string): Record<string, LayerState> {
+export function startOffBoardZombie(animation: AnimationDefinition, has: (clip: string) => boolean, random: AnimationRandom, pose?: string, at = 0): Record<string, LayerState> {
     const zombie: Animated = {}
     startLayers(animation, zombie, animation.layers, random)
     const second = pose === undefined && random.integer(0, SECOND_IN - 1) > 0 && animation.clips[ZOMBIE_CLIPS.standing2] !== undefined && has(ZOMBIE_CLIPS.standing2)
-    zombie.animations![ZOMBIE_BODY_LAYER] = pose !== undefined ? { clip: pose, time: 0, rate: ASSET_FPS }
+    zombie.animations![ZOMBIE_BODY_LAYER] = pose !== undefined ? { clip: pose, time: at * animation.clips[pose].frames, rate: ASSET_FPS }
         : startLayer(animation, zombie, second ? ZOMBIE_CLIPS.standing2 : ZOMBIE_CLIPS.standing, random)
     return zombie.animations!
 }
@@ -52,4 +53,14 @@ export function startOffBoardZombie(animation: AnimationDefinition, has: (clip: 
  */
 export function zomboniSpeed(speed: NonNullable<ZombieDefinition['zomboni']>['speed'], x: number): number {
     return animateCurveFloat(speed.fromX, speed.toX, x, speed.fast, speed.slow)
+}
+
+/**
+ * Zombie::mAltitude of a bobsled team's `place` (ZombieBobsled.places, the leader's first) in `phase`: its own as it
+ * pushes (ZombieInitialize); over its jump, `jumped` of the way through it (mAnimTime), up from its `jumpFrom` to the
+ * team's `rideAltitude` by fiftieths (UpdateZombieBobsled); none once the sled has crashed (BobsledCrash).
+ */
+export function bobsledAltitude(bobsled: ZombieBobsled, place: number, phase: BobsledPhase, jumped: number): number {
+    const { altitude, jumpFrom } = bobsled.places[place]
+    return phase === 'push' ? altitude : phase === 'crash' ? 0 : animateCurveFloat(0, 50, Math.trunc(jumped * 50), jumpFrom, bobsled.rideAltitude)
 }

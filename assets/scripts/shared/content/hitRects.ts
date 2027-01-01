@@ -56,6 +56,16 @@ export function swum(sunk: number, { scale = 1, waterLine: { below, perScale, ea
 }
 
 /**
+ * Zombie::GetDrawPos with mAltitude, which the original's water sets as well: a body `altitude` higher than `sink` has
+ * it (a bobsled team's, bobsledAltitude). On the ground none of it is hidden; in water as much less is, the water's line
+ * where it was.
+ */
+export function lifted(sink: ZombieSink | undefined, altitude: number): ZombieSink | undefined {
+    if (!altitude) return sink
+    return sink ? { sunk: sink.sunk - altitude, hidden: sink.hidden - altitude } : { sunk: -altitude, hidden: 0 }
+}
+
+/**
  * Zombie::UpdateZombieSnorkel jumping into water (PHASE_SNORKEL_INTO_POOL): its body goes up to `lift` higher over its
  * jump (mAltitude, 0 to 10), and from `cut` of the way through it the water cuts it as far below (mClipHeight -10).
  */

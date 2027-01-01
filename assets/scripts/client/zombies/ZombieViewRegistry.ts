@@ -1,5 +1,6 @@
 import { EntityViewRegistry } from '@/client/content/EntityViewRegistry'
 import { ZombieView, type ZombieViewContext } from './ZombieView'
+import { BobsledView } from './BobsledView'
 import { DancerView } from './DancerView'
 import { FlagZombieView } from './FlagZombieView'
 import { NewspaperView } from './NewspaperView'
@@ -16,7 +17,7 @@ export class ZombieViewRegistry extends EntityViewRegistry<ZombieViewContext, Zo
         const views: Record<string, typeof ZombieView> = {
             zombie: ZombieView, flag: FlagZombieView, polevaulter: PoleVaulterView, newspaper: NewspaperView, dancer: DancerView,
             snorkel: SnorkelView,
-            zomboni: ZomboniView,
+            zomboni: ZomboniView, bobsled: BobsledView,
         }
         for (const [kind, View] of Object.entries(views)) this.registerView(kind, View)
     }

@@ -10,10 +10,11 @@ function keptFrom<S extends string>(rule: true | readonly S[] | undefined, state
 
 /**
  * Zombie::CanBeChilled: any zombie but one dying, burned, mowed or rising from a grave, and one its type keeps from
- * the cold (`unchillable`: always, or in the states it lists). It holds for a snow pea's chill and an ice-shroom's.
+ * the cold (`unchillable`: always, or in the states it lists) or its kind now (Zombie.keptFromCold: a bobsled
+ * team). It holds for a snow pea's chill and an ice-shroom's.
  */
 export function zombieCanBeChilled(zombie: Zombie, definition: ZombieDefinition): boolean {
-    return !isDeadOrDying(zombie) && zombie.health > 0 && !zombie.riseTicks && !keptFrom(definition.unchillable, zombie.state)
+    return !isDeadOrDying(zombie) && zombie.health > 0 && !zombie.riseTicks && !keptFrom(definition.unchillable, zombie.state) && !zombie.keptFromCold()
 }
 
 /** Zombie::CanBeFrozen: one that can be chilled, unless its type keeps it from the ice now (`unfreezable`; a pole vaulter `airborne`). */

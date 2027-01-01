@@ -225,7 +225,7 @@ test('a pool cleaner runs at 2.5, slowing to 1 as it sucks something up, and a s
 
 /** A pool cleaner runs into a zombie of `typeId` put at `x` of a row: the events of either. */
 function sucked(server: IntegratedGameServer, row: number, typeId = 'pvz:normal', ready: (zombie: ReturnType<Session['world']['zombies']['get']> & object) => void = () => {}) {
-    const { world } = session(server), id = spawnZombie(world, definitions, typeId, row, 420, zombieRowY(board, row), false)
+    const { world } = session(server), id = spawnZombie(world, definitions, typeId, row, 420, zombieRowY(board, row), { tube: false })
     for (let tick = 0; tick < 80; tick++) server.tick()
     const zombie = world.zombies.get(id)!
     ready(zombie)

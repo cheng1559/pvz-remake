@@ -61,7 +61,7 @@ export class ScaredyShroom extends Shooter {
         if (this.phaseTicks > 0) this.phaseTicks--
         const random = world.resources.get(RandomResource), fright = this.fright, shooter = this.definition.shooter!
         if (this.burst || playsFiringClip(this.definition.animation, this)) return
-        const near = zombieNear(world, this.definitions, this, fright)
+        const near = zombieNear(world, this, fright)
         const next = (phase: ScaredyShroomPhase, ticks: number) => {
             this.phase = phase
             this.phaseTicks = ticks
@@ -95,13 +95,13 @@ export class ScaredyShroom extends Shooter {
  * A hostile zombie not dead or dying with its body within the fright's circle, on the plant's row or the rows beside
  * it. The circle's center is from the plant's corner, mirrored for a plant facing left.
  */
-function zombieNear(world: World, definitions: GameplayDefinitions, plant: Plant, fright: NonNullable<PlantDefinition['fright']>): boolean {
+function zombieNear(world: World, plant: Plant, fright: NonNullable<PlantDefinition['fright']>): boolean {
     const position = plant.position, team = plantTeam(plant), x = position.x + plantFacingX(fright.center.x, team), y = position.y + fright.center.y
     for (const zombie of world.zombies) {
         const at = zombie.position
         if (Math.abs(at.row - position.row) > fright.rowRange || isDeadOrDying(zombie) || !isHostile(zombieTeam(zombie), team)) continue
         // Zombie::GetZombieRect, in whole pixels.
-        if (circleRectOverlap(x, y, fright.radius, zombieRect(world, definitions, zombie))) return true
+        if (circleRectOverlap(x, y, fright.radius, zombieRect(world, zombie))) return true
     }
     return false
 }

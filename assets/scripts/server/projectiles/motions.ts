@@ -157,7 +157,7 @@ function targetBody(world: World, definitions: GameplayDefinitions, entity: numb
     const position = (zombie ?? plant)?.position
     if (!position) return undefined
     if (zombie) {
-        const team = zombieTeam(zombie), body = zombieRect(world, definitions, zombie)
+        const team = zombieTeam(zombie), body = zombieRect(world, zombie)
         // Zombie::ZombieTargetLeadX: an eating or frozen zombie stands still (ZombieNotWalking), a chilled one walks at half speed.
         const still = zombie.state === 'eating' || zombie.frozenTicks !== undefined
         const walk = still ? 0 : teamDirection(team) * zombie.speedPerTick * (zombie.chilledTicks > 0 ? 0.5 : 1)

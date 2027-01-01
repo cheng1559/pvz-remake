@@ -43,7 +43,7 @@ function begin({ levelId = 'pvz:sandbox-day', row = 2, column = 4, side, pad = f
     const zombie = (x: number, { typeId = 'pvz:normal', team, atRow = row, speed = 0 }: { typeId?: string, team?: 'plants', atRow?: number, speed?: number } = {}) => {
         const made = world.zombies.get(spawnZombie(world, definitions, typeId, atRow, 400, zombieRowY(board, atRow)))!
         if (team) made.team = team
-        made.position.x += corner.x + x - zombieRect(world, definitions, made).x
+        made.position.x += corner.x + x - zombieRect(world, made).x
         made.speedPerTick = speed
         return made
     }
@@ -173,7 +173,7 @@ test('Zombie::ZombieTargetLeadX: it looks where its prey is, and leaps where tha
         const prey = zombie(100, { typeId })
         tick(LEAPS)
         more(prey)
-        const { x, width } = zombieRect(world, definitions, prey)
+        const { x, width } = zombieRect(world, prey)
         tick()
         assert.ok(squash.state === 'airborne')
         return squash.targetX! + 40 - (x + Math.trunc(width / 2))
@@ -387,7 +387,7 @@ test('on the zombies’ side it is mirrored: it looks and leaps left, on the pla
     tick()
     assert.deepEqual([squash.phase, squash.target], ['look-ahead', prey.id])
     prey.speedPerTick = 0
-    const { x } = zombieRect(world, definitions, prey)
+    const { x } = zombieRect(world, prey)
     tick(LEAPS)
     assert.equal(squash.targetX, x + 21 - 40)
     tick(STRIKES - LEAPS)

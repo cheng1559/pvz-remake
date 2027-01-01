@@ -1,11 +1,11 @@
-import type { EntityId, SystemContext, World } from '@/server/state/World'
+import type { SystemContext, World } from '@/server/state/World'
 import { type AnimationClip, DANCE_BEAT, type DanceLead, type GameplayDefinitions, overWater, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { zombieRowY } from '@/shared/content/levelHelpers'
 import { teamDirection, zombieTeam } from '@/shared/content/teams'
 import { DANCE_PHASES, type DancePhase, isSummoning } from '@/shared/content/zombieStates'
 import { type AnimationRandom, pace } from '@/shared/content/animation'
 import type { JsonObject } from '@/shared/protocol'
-import { array, nonNegativeInteger, oneOf, positiveInteger } from '@/shared/validate'
+import { nonNegativeInteger, oneOf, positiveInteger } from '@/shared/validate'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { playZombie, startWalk, zombieBody } from './animation'
@@ -32,12 +32,8 @@ export interface Dancer {
     phase: DancePhase
     /** Zombie::mPhaseCounter: the ticks left of a leader's moonwalk or of its hold after calling up its troupe; 0 otherwise. */
     phaseTicks: number
-    /** A leader's troupe by place (DanceLead.troupe): the dancer there, or null (mFollowerZombieID). */
-    troupe?: Array<EntityId | null>
     /** Zombie::mSummonCounter: missing some of its troupe, a leader calls them up again once this runs out. */
     summonTicks?: number
-    /** One called up into a troupe: its leader (mRelatedZombieID), until it is mind-controlled itself (changedSides). */
-    leader?: EntityId
 }
 
 /**
@@ -62,25 +58,25 @@ export class Dancer extends Zombie {
     }
 
     protected restoreOwn(fields: Record<string, unknown>, name: string): void {
-        const { phase, phaseTicks, troupe, summonTicks, leader, ...rest } = fields
+        const { phase, phaseTicks, summonTicks, ...rest } = fields
         this.phase = oneOf(phase, DANCE_PHASES, `${name}.phase`)
         this.phaseTicks = nonNegativeInteger(phaseTicks, `${name}.phaseTicks`)
-        if (troupe !== undefined) this.troupe = array(troupe, `${name}.troupe`).map((id, index) => id === null ? null : positiveInteger(id, `${name}.troupe[${index}]`))
         if (summonTicks !== undefined) this.summonTicks = positiveInteger(summonTicks, `${name}.summonTicks`)
-        if (leader !== undefined) this.leader = positiveInteger(leader, `${name}.leader`)
         super.restoreOwn(rest, name)
     }
 
     /**
      * Zombie::ZombieInitialize for a dancer coming on: a leader moonwalks in (PHASE_DANCER_DANCING_IN) for its
-     * `moonwalkTicks`, with its troupe's places empty; one without a lead dances from the beat (PHASE_DANCER_DANCING_LEFT).
+     * `moonwalkTicks`, with its troupe's places (its followers) empty; one without a lead dances from the beat
+     * (PHASE_DANCER_DANCING_LEFT), its leader its own (its `leader`, until it is mind-controlled itself: changedSides).
      * Its mVelX = 0.5 goes nowhere: the moonwalk's ground runs backwards, so UpdateAnimSpeed sets it no rate from it.
      */
-    start(random: AnimationRandom): void {
+    start(world: World): void {
         const lead = this.lead
         if (!lead) return
+        const random = world.resources.get(RandomResource)
         this.phaseTicks = random.integer(lead.moonwalkTicks.min, lead.moonwalkTicks.max)
-        this.troupe = lead.troupe.map(() => null)
+        this.followers = lead.troupe.map(() => null)
         this.playPhase('moonwalk', random)
     }
 
@@ -164,9 +160,9 @@ export class Dancer extends Zombie {
      * leader's place and has no leader again.
      */
     changedSides(world: World): void {
-        if (this.troupe) this.troupe = this.troupe.map(() => null)
+        if (this.followers) this.followers = this.followers.map(() => null)
         if (this.leader !== undefined) {
-            const leader = world.zombies.get(this.leader), places = leader instanceof Dancer ? leader.troupe : undefined
+            const leader = world.zombies.get(this.leader), places = leader instanceof Dancer ? leader.followers : undefined
             const index = places?.indexOf(this.id) ?? -1
             if (index >= 0) places![index] = null
             delete this.leader
@@ -185,18 +181,15 @@ export class Dancer extends Zombie {
     validSaved(_body: AnimationClip): boolean {
         const leads = ['moonwalk', 'summon', 'resummon', 'hold'].includes(this.phase), lead = this.lead
         if (this.state === 'airborne') return false
-        return lead ? this.troupe?.length === lead.troupe.length && this.leader === undefined && this.phase !== 'rise'
-            : this.troupe === undefined && this.summonTicks === undefined && !leads
+        return lead ? this.followers?.length === lead.troupe.length && this.leader === undefined && this.phase !== 'rise'
+            : this.followers === undefined && this.summonTicks === undefined && !leads
     }
 
     /** Its troupe as it stands: its leader (itself, if it leads) and those in the leader's places; none for one on its own. */
     private troupeOf(world: World): Dancer[] {
-        const leader = this.troupe ? this : this.leader === undefined ? undefined : world.zombies.get(this.leader)
-        if (!(leader instanceof Dancer) || !leader.troupe) return []
-        return [leader, ...leader.troupe.flatMap(id => {
-            const member = id === null ? undefined : world.zombies.get(id)
-            return member instanceof Dancer ? [member] : []
-        })]
+        const leader = this.followers ? this : this.leader === undefined ? undefined : world.zombies.get(this.leader)
+        if (!(leader instanceof Dancer) || !leader.followers) return []
+        return [leader, ...leader.following(world, Dancer)]
     }
 
     /**
@@ -277,7 +270,7 @@ export class Dancer extends Zombie {
 
     /** Zombie::NeedsMoreBackupDancers: an empty place of its troupe that it calls one up into (troupePlace). */
     private missingTroupe(world: World): boolean {
-        return this.troupe!.some((id, index) => (id === null || !world.hasEntity(id)) && this.troupePlace(world, index) !== undefined)
+        return this.followers!.some((id, index) => (id === null || !world.hasEntity(id)) && this.troupePlace(world, index) !== undefined)
     }
 
     /**
@@ -289,7 +282,7 @@ export class Dancer extends Zombie {
      */
     private summonTroupe(world: World): void {
         if (!this.hasHead) return
-        const lead = this.lead!, places = this.troupe!
+        const lead = this.lead!, places = this.followers!
         const board = world.resources.get(LevelStateResource).board
         for (let index = 0; index < places.length; index++) {
             const id = places[index]
@@ -297,13 +290,11 @@ export class Dancer extends Zombie {
             const place = this.troupePlace(world, index)
             places[index] = null
             if (!place) continue
-            const backupId = spawnZombie(world, this.definitions, lead.backup, place.row, place.x, zombieRowY(board, place.row))
+            const backupId = spawnZombie(world, this.definitions, lead.backup, place.row, place.x, zombieRowY(board, place.row), { team: this.team, leader: this.id })
             const backup = world.zombies.get(backupId) as Dancer
-            if (this.team) backup.team = this.team
             if (this.mindControlled) backup.mindControlled = true
             backup.riseTicks = lead.riseTicks
             backup.phase = 'rise'
-            backup.leader = this.id
             zombieBody(backup).rate = 0
             places[index] = backupId
             emitServerEvent(world.resources.get(EventQueueResource), 'dancerCalledUp', { entityId: backupId, typeId: lead.backup, row: place.row, leaderId: this.id })

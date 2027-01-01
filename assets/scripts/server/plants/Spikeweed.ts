@@ -65,7 +65,7 @@ export class Spikeweed extends Plant {
         const definitions = this.definitions, { damage, attack } = this.spikes, { row } = this.position, team = plantTeam(this)
         const reach = plantRect(definitions, this, attack)
         const zombies = [...world.zombies].filter(zombie => zombie.position.row === row && isTargetableZombie(zombie, team)
-            && rectOverlap(reach, zombieRect(world, definitions, zombie)) > 0)
+            && rectOverlap(reach, zombieRect(world, zombie)) > 0)
         const plants = hostilePlants(world, definitions, team, row).filter(({ rect }) => rectOverlap(reach, rect) > 0)
         // Its spikes are spent on a zomboni's tires, which they pop (DAMAGE_SPIKE): it is gone with them (Plant::Die).
         let spent = false

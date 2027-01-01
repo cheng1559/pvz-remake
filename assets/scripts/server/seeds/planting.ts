@@ -31,7 +31,7 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
     'not-on-grave': 'cell-has-grave', 'cell-needs-grave': 'cell-needs-grave', 'cell-has-own-grave': 'cell-has-own-grave',
     'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater',
     'cell-needs-water': 'cell-needs-water', 'cell-needs-lily-pad': 'cell-needs-lily-pad', 'cell-needs-soil': 'cell-needs-soil',
-    'cell-has-ice': 'cell-has-ice',
+    'cell-has-ice': 'cell-has-ice', 'cell-needs-ice': 'cell-needs-ice',
 }
 
 /** Board::MouseDownWithPlant: advice for terrain that refuses the held seed. */
@@ -176,18 +176,20 @@ export const planting = {
     },
 
     /**
-     * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side; one on the
-     * plants' side `facingRightOffsetX` further; over water (zombieOverWater) it goes straight into it (putInWater).
+     * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side, as its kind
+     * stands put down (Zombie.putDown: a bobsled team on its sled); one on the plants' side `facingRightOffsetX` further;
+     * over water as it would be on its ticks (zombieOverWater by its Zombie.poolProbe, checkForPool's) it goes straight
+     * into it (putInWater) first, so that it is put down in it.
      */
     placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies'): number {
         const { world, definitions } = session
         const { board, terrain } = world.resources.get(LevelStateResource)
         const offsetX = team === 'plants' ? definitions.zombies[typeId].facingRightOffsetX ?? 0 : 0
         const x = cellPosition(board, row, column).x - 30 + offsetX
-        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row)), zombie = world.zombies.get(entity)!
-        if (team === 'plants') zombie.team = 'plants'
+        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row), { team }), zombie = world.zombies.get(entity)!
         const definition = definitions.zombies[typeId]
-        if (zombieOverWater(board, terrain, definition, team, row, Math.trunc(x))) putInWater(world, zombie, definition, world.resources.get(RandomResource))
+        if (zombieOverWater(board, terrain, { poolProbe: zombie.poolProbe() }, team, row, Math.trunc(x))) putInWater(world, zombie, definition, world.resources.get(RandomResource))
+        zombie.putDown(world)
         return entity
     },
 

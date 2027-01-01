@@ -2067,6 +2067,9 @@ test("a zombie's splash: going in or out about where it stands, as wide as its w
     assert.deepEqual(splash({ into: true, dive: true }), ['entering', [90, 315], [53, 273, 1.2, 0.8]])
     // Not in the original: one whose splash is wider (water.splashWidth), as tall, about the same middle.
     assert.deepEqual(splash({ into: true, typeId: 'pvz:zomboni' }), ['splash', [160, 320], [67.5, 278, 2, 0.8]])
+    // A bobsled team's leader with its sled splashes as the sled (`sled`: sled.water.splashWidth); its members alone as any.
+    assert.deepEqual(splash({ into: false, typeId: 'pvz:bobsled', sled: true }), ['water', [160, 320], [-6.5, 278, 3.6, 0.8]])
+    assert.deepEqual(splash({ into: false, typeId: 'pvz:bobsled' }), ['water', [160, 320], [123, 278, 0.8, 0.8]])
     // A plant going under (drowning.ts) splashes as a zombie going in there does, about its own middle: a zombie stands 30
     // higher in the row, its middle 60 right of it.
     const { PlantView } = loadClientModule('plants/PlantView', { ...sounds, ...splashes, '@/shared/content/teams': teamsModule })
@@ -2346,7 +2349,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['zombies/ZomboniView', 'ZomboniView'],
+        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
@@ -2536,7 +2539,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['zombies/ZomboniView', 'ZomboniView'],
+        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
@@ -2640,6 +2643,33 @@ test('a spore grows from 0.3 of its size to whole over its first 30 ticks, as Pr
     assert.deepEqual([0, 1, 15, 30, 75].map(age => Math.round(ProjectileView.grown(spore, age) * 1000) / 1000), [0.3, 0.323, 0.65, 1, 1])
     assert.equal(ProjectileView.grown(spore, undefined), 1, 'without an age (a waiting mower) it is whole')
     assert.equal(ProjectileView.grown(presentationFixture.projectiles['pvz:pea'], 1), 1, 'a pea does not grow')
+})
+
+test("Differs from the original, whose leader draws it as it crashes: a bobsled's wreck is a particle of its own, from where the sled was, at the leader's order, turned with it; none of the team draws the sled then", () => {
+    const { BobsledView } = loadClientModule('zombies/BobsledView', { './ZombieView': loadClientModule('zombies/ZombieView', {}),
+        '@/shared/content/teams': teamsModule, '@/shared/content/zombieStates': zombieStatesModule })
+    const spawned: unknown[][] = []
+    const stage = { content: { presentation: presentationFixture }, zombieOrder: (row: number, typeId: string, drawn?: number) => typeId === 'pvz:bobsled' ? row * 10 + (drawn ?? 5) : NaN,
+        particle: (...args: unknown[]) => spawned.push(args) }
+    const leader = { entityId: 1, typeId: 'pvz:bobsled', x: 400, y: 200, row: 2, team: 'zombies' }
+    for (const zombie of [leader, { ...leader, team: 'plants' }, { ...leader, sunk: 40 }, { ...leader, entityId: 2 }]) {
+        BobsledView.crashed(stage, { type: 'bobsledCrashed', data: { entityId: 1 } }, { zombies: [zombie] })
+    }
+    // Its middle 82 right of and 72 below where the leader stands: the sled's (-76, 15), half its wreck's 316 by 104, 5 down;
+    // at the leader's order (sled.renderOffsets[0]), over it as its particle.
+    assert.deepEqual(spawned, [
+        ['pvz:bobsledwreck', 482, 272, 19, undefined, false],
+        ['pvz:bobsledwreck', 400 + teamsModule.ZOMBIE_WIDTH - 82, 272, 19, undefined, true],
+        ['pvz:bobsledwreck', 482, 312, 19, undefined, false],
+    ], 'none for one that is not there')
+    const view = Object.create(BobsledView.prototype)
+    const drawn = [0, 1, 2, 3].flatMap(place => ['walking', 'burned'].map(state => view.sledDraw({ state }, { place, phase: 'crash' })))
+    assert.deepEqual(drawn.map(({ back, front }: { back?: string, front?: string }) => [back, front]), Array(8).fill([undefined, undefined]))
+    // ZombieInitialize's mRenderOrder, 3, 1, 2 and 0 against a zombie's 4: each keeps its own once the team has let it go.
+    view.presentation = presentationFixture.zombies['pvz:bobsled']
+    for (const own of [{ phase: 'push' }, {}]) {
+        assert.deepEqual([0, 1, 2, 3].map(place => view.drawnOffset({ typeId: 'pvz:bobsled', own: { place, ...own } })), [-1, -3, -2, -4])
+    }
 })
 
 test("the zombies that do something of their own add it to the zombie's view: a dancer's facing and rise, a pole vaulter's landing, a newspaper zombie's rage", async () => {

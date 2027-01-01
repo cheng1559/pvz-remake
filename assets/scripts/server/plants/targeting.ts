@@ -37,7 +37,6 @@ export function findAbilityTarget(
     let targetX = Infinity, held: ReadonlySet<number> | undefined
     const bounds = getBoardBounds(world)
     const consider = (entity: number, rect: { x: number, width: number }, inset: number, reach: number, ahead = 0) => {
-        if (rect.x > bounds.right) return
         const reachRect = plantFacingRect({ x: attack.x + inset, width: attack.width - inset }, team)
         const x = plantPosition.x + reachRect.x + (forward ? ahead : -ahead)
         if (rectOverlap({ x, width: reachRect.width }, rect) < -reach) return
@@ -57,7 +56,10 @@ export function findAbilityTarget(
         const key = targeting.insetKey
         if (key !== undefined && zombie.evades(key, plant)) continue
         const inset = key === undefined ? 0 : zombie.targetingInset(key)
-        consider(entity, zombieRect(world, definitions, zombie), inset, zombie.state === 'eating' || biting ? targeting.eatingExtraRange : 0)
+        // Zombie::EffectedByDamage: none past the board's end but one hit there too (Zombie.reachedOffBoard).
+        const rect = zombieRect(world, zombie)
+        if (rect.x > bounds.right && !zombie.reachedOffBoard()) continue
+        consider(entity, rect, inset, zombie.state === 'eating' || biting ? targeting.eatingExtraRange : 0)
     }
     const plants = hostilePlants(world, definitions, team, plantPosition.row).filter(({ plant: other }) => !spares?.(other))
     for (const { plant: other, rect } of plants) consider(other.id, rect, 0, 0, targeting.plantReach)

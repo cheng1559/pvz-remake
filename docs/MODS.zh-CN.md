@@ -304,7 +304,7 @@ my-mod/
 | `position` | 种子在其分组内的格位（见下文）。 |
 | `sunCost`、`cooldownTicks` | 阳光花费与冷却。`initialCooldownTicks` 可选。 |
 | `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
-| `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸的）。 |
+| `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸的）；或写 `ice`：只能放在自己一方的冰上（雪橇车僵尸小队的）。 |
 | `needsWater` | 仅 `water` 的 `plant` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
@@ -450,6 +450,18 @@ my-mod/
 - `ice: { behind, leastX, ticks }` 是它铺的冰：冰的一端在它左上角后面 `behind` 处，最靠近房子到 `leastX`，位置按它那一方自己的方向算；最后一次铺冰后保留 `ticks` 逻辑步。
 - `popped: { ticks, highOneIn, highWithinX }` 是被尖刺扎到之后的事：它停下，`ticks` 逻辑步后爆炸；离房子比 `highWithinX` 近时，每 `highOneIn` 次有一次用 `poppedHigh` 片段，否则用 `popped`。两个片段都要有 `hold` 和 `fps`。
 
+#### 雪橇车僵尸小队
+
+`bobsled` 类型的僵尸成队出场：`bobsled: { speed, spacing, pushTicks, crashTicks, places, rideAltitude, sled, ice, withoutIce }`。它需要 `helm`（领头的戴着的雪橇），以及 `push`（有 `fps`）和 `jump`（有 `fps` 和 `hold`）两个片段。
+
+- 出场的那只是领头的，按其余每个 `places` 各带上一只队员，依次往后 `spacing`。全队用 `push` 以 `speed` 推雪橇 `pushTicks`，然后跳上去以 `speed` 滑行。
+- `places: [{ altitude, jumpFrom }]`（领头的在第一个）是每只推雪橇时的高度，以及跳跃时从哪里升到 `rideAltitude`。
+- `sled: { body, poolProbe, splashBack }` 是领头的带着雪橇时的身体框，以及（**原版没有**）小队在哪里下水、上岸（同僵尸的 `poolProbe`），水花往车尾挪多少。
+- `ice: { keepTicks, inset, damage, waveX }`：带着雪橇时，小队让这一行自己一方的冰至少还剩 `keepTicks`；领头的超出冰的端头 `inset` 以上时，每逻辑步受到 `damage` 点伤害。出怪只把小队派到有僵尸方冰道的行，并且要有某一行的冰伸到 `waveX` 以内；否则用 `withoutIce: { zombie, count }` 代替它。
+- 雪橇坏了之后，小队从残骸上走开 `crashTicks`，然后各走各的。
+
+`offStreet: true` 让僵尸不站在关卡开始前的街道上，不管出怪里有没有它（雪橇车僵尸小队的）。
+
 植物的类决定这种僵尸怎么对待它：`drivenOver()` 返回 false 的植物不会引来碾压（地刺、窝瓜、醒着的带引信植物），`spiky()` 返回 true 的植物（地刺，`Plant::IsSpiky`）既不会引来碾压，同一格被碾时也会留下。带 `spike: true` 的攻击（`ZombieHit`）是尖刺的攻击。
 
 它的表现定义不需要 `shadow`、`damagedArmSprite` 和 `parts.ground`，可以有 `bodyDamage: { sprites: { <轨道>: [<低于三分之二>, <低于三分之一>] }, smoke?: { effect, x, y } }`、`hitSounds`、`appearSounds`（它上场时播放，不论怎么上场：`zombieAppeared`）、`charred`（它自己的烧焦残骸，表现 `clips` 里的片段）、`popped: { effect, x, y, sounds }` 和 `explosion: { effect, highEffect?, x, y, sounds }`。要让它翻转后和碰撞框一样左右对称，`turnedOffsetX` 写 −(2 × 片段的 `x` − 30)。
@@ -498,6 +510,7 @@ my-mod/
 - `turnedOffsetX` 使僵尸转身（面朝右）时身体再向右绘制这么多，按僵尸的 `scale` 计。原版把每个僵尸转身后向右移 90；舞者僵尸与伴舞僵尸的 −6 使它们停在原版 0.8 所得的位置。
 - `held: { x, y, scale? }` 先按 `scale`（默认 1）缩放手持时的缓存图像，再平移 (`x`, `y`)（原版 `Plant::DrawSeedType`；舞者僵尸的 (6, 10)；雪橇车僵尸的 (68, −23)，即它在草坪上的车身偏移）。
 - `portrait` 可以有 `clip`，图鉴小窗绘制它的第一帧（默认 `idle`，按僵尸的 `scale` 绘制）。种子包的 `packet.clip` 和手持图像按 Reanim 自身尺寸绘制。
+- `packet.time` 是卡片图像停在 `clip` 的什么位置，按比例（默认第一帧；雪橇车僵尸小队为 1，即坐上雪橇的跳跃最后一帧）。手持和格子预览也一样。
 - `drops` 中的部件可以有 `behind: true`，在掉落时绘制在僵尸后面一层（舞者僵尸的头）；也可以有 `scale`，在特效和僵尸尺寸之外进一步放大。`poolEffect` 是它在水里掉落时的特效，被小推车碾过时除外（头的 `pvz:zombieheadpool`）。在水里掉落的手臂不播放特效，只有音效。
 - `grabbed: { x, y }` 是植物抓住它的东西（缠绕水草的藤蔓）从僵尸站立处算起的位置，向下为正，代替片段自己的位置（橄榄球僵尸为 (-1, 15)，舞王僵尸和伴舞僵尸为 (-24, 15)）。
 - `swimSplatDrop` 是僵尸深在水里游时，子弹溅开的效果在它身上下移多少，什么时候算由它的视图决定（`splatDrop`；潜水僵尸潜泳时为 60）。
@@ -508,6 +521,7 @@ my-mod/
   - 不写 `parts.pool` 时，片段里游泳圈的轨道在所有片段中照原样画出（图鉴用的鸭子救生圈僵尸 `pvz:ducky_tube`）。
 - `snorkel` 视图的僵尸把动画自带的水写在 `parts.pool.water` 里，`tube` 和 `unclipped` 为空，并显示它那个类型的片段：`dive`、`under`、`up`、`down` 和 `waterDeath`。
 - `seaweed: [{ track, x, y }]` 是僵尸从水里（水格上的墓碑）冒出后挂海草的位置：轨道图片的 (`x`, `y`) 处，紧接着该轨道绘制，轨道不显示时也不显示。省略时没有海草。
+- `sled: { front, back, x, y, wreck, renderOffsets, water }` 是 `bobsled` 僵尸的雪橇（`BobsledView`；`Zombie::DrawBobsledReanim`），画在小队成员之间。`front` 是三张图：完好、领头的头盔低于三分之二、低于三分之一；`back` 是雪橇内侧。两者都在领头的站位偏移 (`x`, `y`) 处。`wreck: { effect, x, y }` 是雪橇撞毁后残骸所用的粒子（**与原版不同**，原版由领头的画残骸），中心在领头的站位偏移 (`x`, `y`) 处，按领头的绘制顺序画（在小队上面、本行其他僵尸下面）；基础包的 `pvz:bobsledwreck` 按原版残骸的样子滑开、下沉、淡出。`renderOffsets` 是小队按位置的绘制顺序，代替 `renderOffset`。`water: { foamWidth, splashWidth }` 是雪橇在水里的样子（**原版没有**）：雪橇有自己的普通水沫，宽度是 `foamWidth` 倍，居中在雪橇下方，带着雪橇时小队成员都没有水沫；领头的下水和上岸的水花宽度是普通水花的 `splashWidth` 倍。
 - 带 `dance` 的僵尸，其表现可以有 `dance: { music?, spotlight?, rise? }`：
   - `music` 在领舞者第一次打响指时播放（场上僵尸不超过 15 个时），场上没有领舞者时停止。
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` 是领舞者第一次打响指后的聚光灯：`floor` 画在它下方，`beam` 画在它上方，颜色随时间在 `colors` 中循环。
@@ -854,15 +868,16 @@ const regenerating = (Base) => class extends Base {
 
 #### 僵尸类型
 
-僵尸按玩法定义的 `kind` 区分（默认为 `zombie`；基础游戏另有 `flag`、`polevaulter`、`newspaper`、`dancer`、`snorkel` 和 `zomboni`）。它与表现定义的 `view` 一一对应：服务端的一个类对应客户端的一个视图类（`Zombie` 与 `ZombieView`、`PoleVaulter` 与 `PoleVaulterView` ……）。
+僵尸按玩法定义的 `kind` 区分（默认为 `zombie`；基础游戏另有 `flag`、`polevaulter`、`newspaper`、`dancer`、`snorkel`、`zomboni` 和 `bobsled`）。它与表现定义的 `view` 一一对应：服务端的一个类对应客户端的一个视图类（`Zombie` 与 `ZombieView`、`PoleVaulter` 与 `PoleVaulterView` ……）。
 
 - 自定义类继承 `server/zombies/Zombie` 中的 `Zombie` 或基础游戏的某个类（如 `host.get('server/zombies/PoleVaulter').PoleVaulter`），并覆写要改变的方法。例如 `dodgesBite()` 返回 `true` 时大嘴花会咬空；`evades(key, plant)` 返回 `true` 时，以 `key` 为瞄准键的植物 `plant`（它的 `targeting.insetKey`，如土豆地雷的 `pvz:mine`）不会选中它。`targetingInset(key)` 返回这些植物对它的攻击范围缩短多少。撑杆僵尸对土豆地雷两样都有：持杆时不会被选中，范围始终缩短 40。持杆时窝瓜（`pvz:squash`）也不选它，贴近了才选。
 - 按自己的方式下水的类型，覆写 `Zombie` 在水里问它的这些方法：`checksPool()`（返回 false 表示自己处理下水和出水）、`glide()`（用自己的速度，不按片段的地面轨道走）、`submerged()`、`lobDepth()` 和 `lobShort()`（投掷类子弹落多深才命中它，瞄准时提前多少）、`sink()`（碰撞框下沉多少），以及 `dieOwnWay()`、`goesWithHead()` 和 `keepsArm()`（参见基础游戏的 `Snorkel`）。
 - 按自己的方式受伤和死亡的类型，覆写 `bodyHit()`（身体受击后做什么，代替掉部件和倒地）、`dieOwnWay()`、`failing()`（是否自己掉血）、`deathOver()`（濒死结束时做什么）、`mowedOwnWay()` 和 `popsOnSpikes()`（参见基础游戏的 `Zomboni`）。
+- 成队行动的类型用每个僵尸都有的字段把队伍连起来：领头的 `followers`（按位置，空位为 `null`）和每只的 `leader`（舞者的舞团、雪橇车僵尸小队）。它覆写 `start(world)`（用 `spawnZombie` 的 `leader` 带上其余的）和 `putDown(world)`（用僵尸卡放下时的样子），并可以让队伍躲开别的僵尸会遇到的事：`outOfReach()`（武器打不到它）、`reachedOffBoard()`（出了场地右端也会被打到）、`keptFromCold()`、`losesParts()`、`flattens()`、`helmLost()`（丢掉头盔时做什么）、`burnedOwnWay()`、`companions()`（谁跟它一起消失）和 `removed()`（消失时做什么）（参见基础游戏的 `Bobsled`）。
 - 用 `registry.zombies.register(assets.id, kind, Class)` 注册，然后在僵尸定义中写上 `kind`。
 - 要向客户端展示自己的内容，覆写 `snapshotOwn()` 返回一个 JSON 对象。它出现在快照的 `own` 中，客户端对应的视图类用 `this.own(zombie, field, validate)` 读取。
 - 每个僵尸都是其类的实例，位于世界的 `zombies` 列表中。实例的字段原样保存，因此只能是普通数据（引用其他僵尸时使用其实体 id）。子类在构造函数中为自己的字段赋初值，并覆写 `restoreOwn(fields, name)` 从存档中读回：取出并校验自己的字段，把其余字段交给 `super.restoreOwn`。
-- 类自己的定义字段（`vault`、`dance`、`enrage`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.water: { leaves, lands }` 是它在水里跳跃时离开水面（此时有出水声，此后没有水沫）和落回水里（此时溅水花）的时刻，按跳跃动画的比例。不写时这些都没有。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
+- 类自己的定义字段（`vault`、`dance`、`enrage`、`zomboni`、`bobsled`）只能与接受它们的类一起编写，类的静态 `config` 列出了它接受哪些字段。撑杆僵尸的 `vault.water: { leaves, lands }` 是它在水里跳跃时离开水面（此时有出水声，此后没有水沫）和落回水里（此时溅水花）的时刻，按跳跃动画的比例。不写时这些都没有。它的攻击框持杆时为 `vault.attack`，在空中为 `vault.airborneAttack`，落地后为 `vault.landedAttack`。
 
 #### 子弹类型
 
@@ -890,7 +905,7 @@ class BeaconView extends PlantView {
 host.get('client/views').plants.registerView('example:beacon', BeaconView)
 ```
 
-基础游戏的僵尸视图类型有 `zombie`（默认）、`flag`、`polevaulter`、`newspaper`、`dancer`、`snorkel` 和 `zomboni`（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`，都继承自 `ZombieView`）。
+基础游戏的僵尸视图类型有 `zombie`（默认）、`flag`、`polevaulter`、`newspaper`、`dancer`、`snorkel`、`zomboni` 和 `bobsled`（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`、`BobsledView`，都继承自 `ZombieView`）。
 
 两个基础视图为子类提供相同的成员：
 

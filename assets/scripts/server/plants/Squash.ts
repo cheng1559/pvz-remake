@@ -187,7 +187,7 @@ export class Squash extends Plant {
             if (key !== undefined && zombie.evades(key, this)) continue
             const inset = key === undefined ? 0 : zombie.targetingInset(key)
             const from = inset ? plantRect(definitions, this, { ...attack, x: attack.x + inset, width: attack.width - inset }) : own
-            const prey: Prey = { id: zombie.id, rect: zombieRect(world, definitions, zombie), zombie }
+            const prey: Prey = { id: zombie.id, rect: zombieRect(world, zombie), zombie }
             const within = reach + (zombie.state === 'eating' ? targeting.eatingExtraRange : 0)
             if (consider(prey, from, within, definitions.zombies[zombie.typeId].squash?.behind ?? 0)) return prey
         }
@@ -218,7 +218,7 @@ export class Squash extends Plant {
         const { attack, damage } = this.squash, definitions = this.definitions, team = plantTeam(this), { row } = this.position
         const own = plantRect(definitions, this, attack)
         const zombies = [...world.zombies].filter(zombie => zombie.position.row === row && isTargetableZombie(zombie, team, this.squash.targeting.submerged)
-            && rectOverlap(own, zombieRect(world, definitions, zombie)) > -(definitions.zombies[zombie.typeId].squash?.margin ?? 0))
+            && rectOverlap(own, zombieRect(world, zombie)) > -(definitions.zombies[zombie.typeId].squash?.margin ?? 0))
         const plants = hostilePlants(world, definitions, team, row).filter(({ rect }) => rectOverlap(own, rect) > 0)
         for (const { id } of zombies) damageZombie(world, definitions, id, damage, { hitsShieldAndBody: true, leaveBody: false }, commands)
         for (const { plant } of plants) squishPlant(world, definitions, plant, commands)

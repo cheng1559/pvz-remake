@@ -282,24 +282,31 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             player.setClip(null)
             return
         }
-        // Down to the water's line from where it stands (syncSink), as its body.
-        const line = zombie.sunk + this.context.content.presentation.graves.zombie.clip.bottom - swum(zombie.sunk, this.swims, false).hidden
-        player.setClip({ x: -HELD_REACH, y: -HELD_REACH, width: 2 * HELD_REACH, height: Math.max(0, HELD_REACH + line + y) })
+        player.setClip({ x: -HELD_REACH, y: -HELD_REACH, width: 2 * HELD_REACH, height: Math.max(0, HELD_REACH + this.waterLine(zombie.sunk) + y) })
+    }
+
+    /** The water's line, down from where one `sunk` so deep stands, as its body is cut off at it (syncSink). */
+    protected waterLine(sunk: number): number {
+        return sunk + this.context.content.presentation.graves.zombie.clip.bottom - swum(sunk, this.swims, false).hidden
+    }
+
+    /** All the way in the water, not going in or coming out (`poolHeight`) or up (`riseTicks`), nor dying or mowed: as it has foam. */
+    protected afloat(zombie: ZombieSnapshot): boolean {
+        return zombie.sunk !== undefined && zombie.poolHeight === undefined && !zombie.riseTicks && zombie.state !== 'dying' && zombie.state !== 'mowered'
     }
 
     /**
      * In water, the plain swimmer's foam (`pvz:zombie-foam`) over the body, whole and untinted, its frame by the level's
-     * ticks as each zombie's own (standing still with them, and with the zombie frozen, as a swim's does). One without a ducky tube has it round its body
-     * (ZombiePresentationDefinition.water), drawn as its body is: where, at its size, turned or not; at the water's line.
+     * ticks as each zombie's own (standing still with them, and with the zombie frozen, as a swim's does). One without a
+     * ducky tube has it round its body (ZombiePresentationDefinition.water), drawn as its body is: where, at its size,
+     * turned or not; at the water's line.
      * A shield with foam of its own (`waterFoam`) has another under its middle, while it is worn and the body has foam:
      * that one, or its clip's on a tube (ZombieParts.pool's `water`, a swim's). As one with a tube has its swim, one
-     * without has its foam only all the way in, not as it goes in or comes out (`poolHeight`) or up (`riseTicks`), nor once
-     * it dies or is mowed, and as its view has it in the air (foamShift).
+     * without has its foam only all the way in (afloat), and as its view has it in the air (foamShift).
      */
     private syncFoam(zombie: ZombieSnapshot, tick: number): void {
         // Out of the water its body is not asked for: one off the board may have none yet.
-        const foams = zombie.sunk !== undefined && zombie.poolHeight === undefined && !zombie.riseTicks && zombie.state !== 'dying' && zombie.state !== 'mowered'
-        const shift = foams ? this.foamShift(zombie) : undefined
+        const shift = this.afloat(zombie) ? this.foamShift(zombie) : undefined
         const body = shift === undefined ? null : this.player
         const { shield } = this.presentation, pool = this.poolParts(zombie)
         const own = !!body && !pool
@@ -550,7 +557,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     }
 
     /** What its line in water goes by (swum): its type's, at the size it is drawn. */
-    private get swims(): Pick<ZombieDefinition, 'scale' | 'waterLine'> {
+    protected get swims(): Pick<ZombieDefinition, 'scale' | 'waterLine'> {
         return { scale: this.scale, waterLine: this.gameplay.waterLine }
     }
 
@@ -587,11 +594,10 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      * into the house has it: what `/hitboxes` outlines.
      */
     hitRects(zombie: ZombieSnapshot): { body: Rect, attack: Rect } {
-        const definition = this.context.content.definitions.zombies[zombie.typeId], team = zombieTeam(zombie)
-        const sink = this.sinkOf(zombie)
+        const team = zombieTeam(zombie), sink = this.sinkOf(zombie)
         const { x, y } = this.walkPlace ?? zombie
         return {
-            body: zombieRectAt(definition.body, team, x, y, sink),
+            body: zombieRectAt(this.bodyRect(zombie), team, x, y, sink),
             attack: zombieRectAt(this.attackRect(zombie), team, x, y, sink),
         }
     }
@@ -605,6 +611,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const { body } = this.context.content.definitions.zombies[zombie.typeId], { x, y } = this.walkPlace ?? zombie
         const middle = this.presentation.shadow ? this.shadowX() + this.shadowSize.width / 2 : body.x + body.width / 2
         return { x: x + middle, y: y + body.y + body.height }
+    }
+
+    /** Zombie::mZombieRect (Zombie.bodyRect): its `body`, unless its view has its kind's. */
+    protected bodyRect(zombie: ZombieSnapshot): Rect {
+        return this.context.content.definitions.zombies[zombie.typeId].body
     }
 
     /** Zombie::GetZombieAttackRect's rect (Zombie.attackRect): its `attack`, unless its view has its kind's. */
@@ -975,7 +986,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const shield = zombie.shieldHealth > 0 ? this.presentation.shield : undefined
         const burned = zombie.state === 'burned'
         // Each by its own counter: a hit on the shield leaves the body's highlight running, and one past it the shield's.
-        const { body } = this.flash
+        const body = this.bodyFlashes(zombie) ? this.flash.body : 0
         const flash = shield ? this.flash.shield : 0, recoil = shield ? this.flash.recoil : 0
         // Most frames change nothing of it: the same flash on the same player is not set again.
         const drawn = ((body * 32 + flash) * 16 + recoil) * 4 + (shield ? 2 : 0) + (burned ? 1 : 0)
@@ -995,6 +1006,24 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
                 offsetX: recoil / 4,
             })
         }
+    }
+
+    /** Zombie::DrawReanim: its body flashes as it is hit, unless its view has something else flash in its place. */
+    protected bodyFlashes(_zombie: ShownZombie): boolean {
+        return true
+    }
+
+    /**
+     * Where it is drawn among the rest on the board: its presentation's `renderOffset`, unless its view has another
+     * (LevelStage.zombieOrder).
+     */
+    drawnOffset(_zombie: ZombieSnapshot): number | undefined {
+        return undefined
+    }
+
+    /** A picture of it in one color (a packet's gray): each of its players. */
+    paint(color: Color): void {
+        for (const player of this.players) player.setColorOverride(color)
     }
 
     /** The presentation's clip of a name, which a view may have its zombie show another in place of. */
@@ -1159,17 +1188,19 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
 
     /**
      * Zombie::PoolSplash, going into water or coming out of it: REANIM_SPLASH at four fifths of its size, as many times
-     * as wide as its `water.splashWidth` has it, which the original has none of, and PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER coming out. One
-     * that comes down into it from a jump (`jump`) has UpdateZombieDolphinRider's: a wider splash, with
+     * as wide as its `water.splashWidth` has it (its sled's, `sled`: ZombiePresentationDefinition.sled), which the original
+     * has none of, and PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER
+     * coming out. One that comes down into it from a jump (`jump`) has UpdateZombieDolphinRider's: a wider splash, with
      * FOLEY_ZOMBIE_ENTERING_WATER; one that jumps in from the bank (`dive`), UpdateZombieSnorkel's, heard the same, 10
      * left of where it stands.
      */
     static readonly splashed: StageEvent = (stage, event) => {
-        const { x, y, row, entityId, typeId, into, jump, dive } = event.data
+        const { x, y, row, entityId, typeId, into, jump, dive, sled } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
         const sound = jump === true || dive === true ? SoundEffect.ZombieEnteringWater : into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined) + 1
-        const width = typeof typeId === 'string' ? stage.content.presentation.zombies[typeId]?.water?.splashWidth : undefined
+        const look = typeof typeId === 'string' ? stage.content.presentation.zombies[typeId] : undefined
+        const width = sled === true ? look?.sled?.water.splashWidth : look?.water?.splashWidth
         if (dive === true) waterSplash(stage, DIVE_SPLASH, sound, x - 10, y, order, entityId)
         else waterSplash(stage, jump === true ? JUMP_SPLASH : { ...POOL_SPLASH, width: width ?? POOL_SPLASH.width }, sound, x + 60, y, order, entityId)
     }

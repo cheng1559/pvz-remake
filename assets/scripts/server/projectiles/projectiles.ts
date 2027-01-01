@@ -40,7 +40,7 @@ export class ProjectileSystem implements GameSystem {
         // One put together from another with a spread is many times as slow to make and to read on the native builds.
         const rows = this.rows
         for (const zombie of world.zombies) {
-            const body = zombieRect(world, definitions, zombie)
+            const body = zombieRect(world, zombie)
             ;(rows[zombie.position.row] ??= []).push({ zombie, left: body.x, right: body.x + body.width })
         }
         for (const plant of plantsInPlay(world)) {

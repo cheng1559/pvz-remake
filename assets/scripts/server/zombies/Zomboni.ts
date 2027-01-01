@@ -1,10 +1,9 @@
 import type { EntityRemover, SystemContext, World } from '@/server/state/World'
-import { type AnimationClip, sideX, ZOMBONI_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
-import type { BoardDefinition } from '@/shared/content/gameplayTypes'
+import { type AnimationClip, ZOMBONI_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import type { AnimationRandom } from '@/shared/content/animation'
 import { zomboniSpeed } from '@/shared/content/zombieAnimation'
 import { boolean, nonNegativeInteger } from '@/shared/validate'
-import { isHostile, plantTeam, type Team, teamDirection, ZOMBIE_WIDTH, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
+import { isHostile, plantTeam, type Team, teamDirection, zombieFacingRect, zombieTeam } from '@/shared/content/teams'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { layIce } from '../level/iceTrails'
@@ -65,11 +64,6 @@ export class Zomboni extends Zombie {
 
     private get zomboni(): NonNullable<ZombieDefinition['zomboni']> { return this.definition.zomboni! }
 
-    /** Its corner as a side going left has it (sideX): its own for the zombies', the mirror image for the plants'. */
-    private ownX(board: BoardDefinition, team: Team): number {
-        return team === 'zombies' ? this.position.x : sideX(board, this.position.x + ZOMBIE_WIDTH, team)
-    }
-
     /** Zombie::CheckIfPreyCaught: it bites nothing. */
     eats(): boolean {
         return false
@@ -106,7 +100,7 @@ export class Zomboni extends Zombie {
      */
     act(context: SystemContext, plants: PlantFinder): boolean {
         const { world, commands } = context, level = world.resources.get(LevelStateResource), team = zombieTeam(this)
-        const { speed } = this.zomboni, x = this.ownX(level.board, team)
+        const { speed } = this.zomboni, x = this.ownX(level.board)
         if (x > speed.untilX) this.speedPerTick = zomboniSpeed(speed, x)
         // Not in the original, whose zomboni never goes into water: in it, it leaves no ice.
         if (this.sunk === undefined) layIce(world, this.position.row, team, x, this.zomboni.ice)
@@ -144,7 +138,7 @@ export class Zomboni extends Zombie {
         if (this.chewCountdown > 0) this.chewCountdown--
         const { bite, attack } = this.definition
         if (this.age % bite.cadenceTicks !== 0) return
-        const prey = zombieTargets(world, this.definitions, this, Math.trunc(this.position.x), zombieFacingRect(attack, team))
+        const prey = zombieTargets(world, this, Math.trunc(this.position.x), zombieFacingRect(attack, team))
         this.runningDown = prey.length > 0
         if (!this.runningDown) {
             this.chewCountdown = 0
@@ -171,7 +165,7 @@ export class Zomboni extends Zombie {
     private pop(world: World): void {
         const random = world.resources.get(RandomResource), { popped } = this.zomboni
         // Rand(4) == 0 && mPosX < 600: the roll is taken wherever it is.
-        const high = random.integer(0, popped.highOneIn - 1) === 0 && this.ownX(world.resources.get(LevelStateResource).board, zombieTeam(this)) < popped.highWithinX
+        const high = random.integer(0, popped.highOneIn - 1) === 0 && this.ownX(world.resources.get(LevelStateResource).board) < popped.highWithinX
         this.state = 'dying'
         playZombie(this, this.definition.animation, high ? ZOMBONI_CLIPS.poppedHigh : ZOMBONI_CLIPS.popped, random)
         this.deathTicksRemaining = popped.ticks

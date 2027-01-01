@@ -99,6 +99,25 @@ test("the newspaper zombie's glasses go under as its head does: they start to fa
     assert.ok(glasses.gone >= head.gone, `${glasses.gone} and ${head.gone}`)
 })
 
+test("Differs from the original: the bobsled's wreck goes on as its leader drew it crashing: left at half the team's speed and 50 more easing out, 5 down over its first half, fading out over its last fifth", () => {
+    const file = readBaseContent().resources.particles['pvz:bobsledwreck']
+    const data = packParticleEmitters(parseParticle(JSON.parse(readFileSync(`mods/pvz-base/${file}`, 'utf8'))).emitters)
+    for (let seed = 1; seed <= 20; seed++) {
+        const system = new KernelParticles(data, seed, 1)
+        try {
+            const drawn = Array.from({ length: 152 }, () => { system.step(); return render(system)[0] })
+            const last = drawn.findIndex(particle => !particle) - 1, first = drawn[0]!, end = drawn[last]!
+            assert.ok(last >= 147 && last <= 149, `${seed}: ${last}`)
+            // A crashing team's speed is 0.23 to 0.37 a tick, half of it the wreck's.
+            const left = first.x - end.x - 50
+            assert.ok(left >= 0.115 * last - 0.5 && left <= 0.185 * last + 0.5, `${seed}: ${left}`)
+            assert.ok(drawn.slice(1, last + 1).every((particle, index) => particle!.x < drawn[index]!.x), `${seed}: ever left`)
+            for (const at of [80, last]) assert.ok(Math.abs(first.y - drawn[at]!.y - 5) < 0.1, `${seed}: ${first.y - drawn[at]!.y} down at ${at}`)
+            assert.ok(drawn.slice(0, 119).every(particle => particle!.alpha === 255) && end.alpha < 20, `${seed}: ${end.alpha}`)
+        } finally { system.dispose() }
+    }
+})
+
 test('original particle easing, bounce and random distributions reach the shared kernel', () => {
     const definition = (curve: string, distribution?: string) => parseParticle({ schemaVersion: 3, id: 'pvz:curve', emitters: [{
         sprite: 'pvz:star', systemDuration: track(101), particleDuration: track(201),

@@ -2,6 +2,7 @@ import { BASE_MOD_ID, NameRegistry } from '@/shared/mod'
 import type { GameplayDefinitions, ZombieDefinition } from '@/shared/content/gameplay'
 import { checkKindFields } from '../registry/kindFields'
 import { Zombie, type ZombieConfig, ZombieFactory } from './Zombie'
+import { Bobsled } from './Bobsled'
 import { Dancer } from './Dancer'
 import { FlagZombie } from './FlagZombie'
 import { Newspaper } from './Newspaper'
@@ -28,7 +29,7 @@ export class ZombieRegistry {
     private readonly kinds = new NameRegistry<ZombieKind>('zombie kind')
 
     constructor() {
-        const kinds: Record<string, ZombieClass> = { zombie: Zombie, flag: FlagZombie, polevaulter: PoleVaulter, newspaper: Newspaper, dancer: Dancer, snorkel: Snorkel, zomboni: Zomboni }
+        const kinds: Record<string, ZombieClass> = { zombie: Zombie, flag: FlagZombie, polevaulter: PoleVaulter, newspaper: Newspaper, dancer: Dancer, snorkel: Snorkel, zomboni: Zomboni, bobsled: Bobsled }
         for (const [kind, Type] of Object.entries(kinds)) this.register(BASE_MOD_ID, kind, Type)
     }
 

@@ -31,7 +31,7 @@ export function canDropLoot(world: World): boolean {
 export function dropZombieLoot(world: World, definitions: GameplayDefinitions, entity: number, remover: EntityRemover): void {
     const zombie = world.zombies.get(entity), position = zombie?.position
     if (!zombie || !position) return
-    tryDropLevelAward(world, definitions, remover, entity)
+    tryDropLevelAward(world, remover, entity)
     if (zombieTeam(zombie) === 'plants' && !zombie.mindControlled) return
     if (zombie.droppedLoot) return
     if (levelAwardDropped(world) || !canDropLoot(world)) return
@@ -40,7 +40,7 @@ export function dropZombieLoot(world: World, definitions: GameplayDefinitions, e
     // GetZombieDefinition().mZombieValue, the same points the wave picker spends on it.
     const value = zombieValue(level, definitions, zombie.typeId)
     // From the middle of Zombie::GetZombieRect, a quarter of the way down, in whole pixels.
-    const rect = zombieRect(world, definitions, zombie)
+    const rect = zombieRect(world, zombie)
     dropLootPiece(world, definitions, rect.x + Math.trunc(rect.width / 2), rect.y + Math.trunc(rect.height / 4), value)
 }
 

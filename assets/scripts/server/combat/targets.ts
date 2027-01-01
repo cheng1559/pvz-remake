@@ -10,11 +10,11 @@ import { plantsInPlay } from '../level/lawn'
 import { LevelStateResource } from '../state/resources'
 
 /**
- * Zombie::GetZombieRect: a zombie's body (or `rect`, its attack: GetZombieAttackRect) as it faces, where it stands in
+ * Zombie::GetZombieRect: a zombie's body (Zombie.bodyRect; or `rect`, its attack: GetZombieAttackRect) as it faces, where it stands in
  * whole pixels (Zombie::mX and mY, which Zombie::Update leaves as it ends), down and cut short while it rises or is in
  * water (Zombie.sink): as plants find it, which act before the zombies, and projectiles meet it, after.
  */
-export function zombieRect(world: World, definitions: GameplayDefinitions, zombie: Zombie, rect = definitions.zombies[zombie.typeId].body): Rect {
+export function zombieRect(world: World, zombie: Zombie, rect = zombie.bodyRect()): Rect {
     const { position } = zombie, sink = zombie.sink(world.resources.get(LevelStateResource).board)
     return zombieRectAt(rect, zombieTeam(zombie), Math.trunc(position.x), Math.trunc(position.y), sink)
 }
@@ -26,26 +26,24 @@ export function zombieRect(world: World, definitions: GameplayDefinitions, zombi
  */
 export function findZombieTarget(
     world: World,
-    definitions: GameplayDefinitions,
     zombie: Zombie,
     x: number,
     attack: { x: number, width: number },
 ): number | undefined {
     const left = x + attack.x, right = left + attack.width
-    for (const other of world.zombies) if (caught(world, definitions, zombie, left, right, other)) return other.id
+    for (const other of world.zombies) if (caught(world, zombie, left, right, other)) return other.id
     return undefined
 }
 
 /** Every zombie FindZombieTarget would take, in its order: those a zomboni runs down at once. */
 export function zombieTargets(
     world: World,
-    definitions: GameplayDefinitions,
     zombie: Zombie,
     x: number,
     attack: { x: number, width: number },
 ): number[] {
     const left = x + attack.x, right = left + attack.width, targets: number[] = []
-    for (const other of world.zombies) if (caught(world, definitions, zombie, left, right, other)) targets.push(other.id)
+    for (const other of world.zombies) if (caught(world, zombie, left, right, other)) targets.push(other.id)
     return targets
 }
 
@@ -53,10 +51,10 @@ export function zombieTargets(
  * FindZombieTarget's test of `other`: an enemy of `zombie` on its row, standing, its body over `left` to `right` by 20,
  * or at all while it eats.
  */
-function caught(world: World, definitions: GameplayDefinitions, zombie: Zombie, left: number, right: number, other: Zombie): boolean {
+function caught(world: World, zombie: Zombie, left: number, right: number, other: Zombie): boolean {
     if (other === zombie || other.position.row !== zombie.position.row || !isHostile(zombieTeam(zombie), zombieTeam(other))) return false
     if (other.health <= 0 || !world.hasEntity(other.id) || isDeadOrDying(other)) return false
-    const body = zombieRect(world, definitions, other)
+    const body = zombieRect(world, other)
     const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
     return overlap >= 20 || overlap >= 0 && other.state === 'eating'
 }

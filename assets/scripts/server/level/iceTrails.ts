@@ -1,5 +1,5 @@
 import type { GameSystem, World } from '@/server/state/World'
-import type { ZombieDefinition } from '@/shared/content/gameplay'
+import type { IceTrail, ZombieDefinition } from '@/shared/content/gameplay'
 import { isHostile, type Team } from '@/shared/content/teams'
 import { LevelStateResource } from '../state/resources'
 
@@ -10,6 +10,11 @@ import { LevelStateResource } from '../state/resources'
  * plants' side's, the mirror image; a side's own plants go onto its ice, and its own jalapeno leaves it.
  */
 
+/** A row's ice of `team`'s side, if it has any. */
+export function iceTrail(world: World, row: number, team: Team): IceTrail | undefined {
+    return world.resources.get(LevelStateResource).iceTrails?.find(trail => trail.row === row && trail.team === team)
+}
+
 /**
  * Zombie::UpdateZamboni: a zomboni of `team` whose corner is at `x`, in its side's own board x (sideX), leaves its row
  * iced up to its `ice.behind` behind it, never nearer the house than `ice.leastX`, and the ice has its `ice.ticks` again.
@@ -19,7 +24,7 @@ export function layIce(world: World, row: number, team: Team, x: number, ice: No
     const edge = Math.max(Math.trunc(x + ice.behind), ice.leastX)
     // Past the board's end there is none yet (BOARD_ICE_START).
     if (edge >= right) return
-    let trail = level.iceTrails?.find(other => other.row === row && other.team === team)
+    let trail = iceTrail(world, row, team)
     if (!trail) (level.iceTrails ??= []).push(trail = { row, team, edge, ticks: ice.ticks })
     trail.edge = Math.min(trail.edge, edge)
     trail.ticks = ice.ticks
@@ -45,4 +50,23 @@ export function createIceTrailSystem(): GameSystem {
             if (!left) delete level.iceTrails
         },
     }
+}
+
+/**
+ * Zombie::UpdateZombieBobsled: a bobsled team with its sled keeps its row's ice of its side (`team`) `ticks` at least,
+ * where it has any.
+ */
+export function keepIce(world: World, row: number, team: Team, ticks: number): void {
+    const trail = iceTrail(world, row, team)
+    if (trail) trail.ticks = Math.max(trail.ticks, ticks)
+}
+
+/** Board::mIceMinX: where a row's ice of `team`'s side ends, in the side's own board x; the board's end with none (BOARD_ICE_START). */
+export function iceEdge(world: World, row: number, team: Team): number {
+    return iceTrail(world, row, team)?.edge ?? world.resources.get(LevelStateResource).board.bounds.right
+}
+
+/** Board::CanAddBobSled: some row's ice of the zombies' side reaches nearer the house than `x`. */
+export function iceReaches(world: World, x: number): boolean {
+    return world.resources.get(LevelStateResource).iceTrails?.some(trail => trail.team === 'zombies' && trail.edge < x) ?? false
 }

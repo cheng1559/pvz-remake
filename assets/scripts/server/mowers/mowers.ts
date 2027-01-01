@@ -72,7 +72,7 @@ export function createMowerSystem(definitions: GameplayDefinitions): GameSystem 
                 // Dead zombies cannot set a mower off themselves, nor those a plant holds (LawnMower::Update).
                 if (waiting === undefined || !zombie.hasHead || !mowsZombie(zombie, 'plants')) continue
                 // Against Zombie::GetZombieRect, in whole pixels too.
-                const body = zombieRect(world, definitions, zombie)
+                const body = zombieRect(world, zombie)
                 if (Math.min(waiting.right, body.x + body.width) > Math.max(waiting.left, body.x) && !entityHeld(world, zombie.id)) {
                     ready[position.row] = undefined
                     waiting.mower.setOff(world, definitions, zombie)

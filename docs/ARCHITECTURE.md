@@ -225,7 +225,7 @@ Zombies (`server/zombies/`):
 - `system.ts` runs each zombie's tick (`Zombie::Update`).
 - `animation.ts` works out the ground track and animation time.
 - `damage.ts` handles damage and death.
-- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts`, `Dancer.ts`, `Snorkel.ts` and `Zomboni.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
+- `Zombie.ts` is the zombie class. `FlagZombie.ts`, `PoleVaulter.ts`, `Newspaper.ts`, `Dancer.ts`, `Snorkel.ts`, `Zomboni.ts` and `Bobsled.ts` extend it, and `ZombieRegistry.ts` picks one by the definition's `kind`.
 - `spawn.ts` has the spawning rules every zombie shares.
 
 Elsewhere: `projectiles/projectiles.ts` runs the projectiles, `combat/explosions.ts` area blasts, and `combat/collision.ts` only provides geometry.
@@ -531,10 +531,13 @@ Each zombie is of a kind, the server's class of it, chosen by its gameplay defin
 | `zombie` | `Zombie` | `ZombieView` | — | — | — |
 | `flag` | `FlagZombie` | `FlagZombieView` | — | — | — |
 | `polevaulter` | `PoleVaulter` | `PoleVaulterView` | `vault` | `hasPole` | `hasPole` |
-| `dancer` | `Dancer` | `DancerView` | `dance` | `phase`, `phaseTicks`, `age`, `troupe`, `summonTicks`, `leader` | `phase`, `age` |
+| `dancer` | `Dancer` | `DancerView` | `dance` | `phase`, `phaseTicks`, `age`, `summonTicks` | `phase`, `age` |
 | `newspaper` | `Newspaper` | `NewspaperView` | `enrage` | `gaspTicks` | `enraged` |
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 | `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`, `chewCountdown` | — |
+| `bobsled` | `Bobsled` | `BobsledView` | `bobsled` | `phase`, `phaseTicks`, `place` | `place`, `phase`, `leader`, `speed` |
+
+Zombies that go together are linked by fields every zombie has: a leader's `followers` by place (`null` for an empty one) and each one's `leader` (a dancer's troupe, a bobsled team).
 
 A kind's own definition fields go with it: a type has those its kind takes and none another's, checked as the content loads.
 
@@ -548,13 +551,14 @@ The rest of the game asks the zombie what only its kind knows, knowing no kind:
 
 | Question | Methods | Examples |
 | --- | --- | --- |
-| How it comes on and sets off walking | constructor, `start`, `pickSpeed`, `setOffClip`, `walkAgain`, `walkAgainAtWater` | A pole vaulter runs holding its pole; an enraged newspaper zombie walks on its own walk; a dancer dances on as it goes into water or comes out of it. |
+| How it comes on and sets off walking | constructor, `start`, `putDown`, `pickSpeed`, `setOffClip`, `walkAgain`, `walkAgainAtWater` | A pole vaulter runs holding its pole; an enraged newspaper zombie walks on its own walk; a dancer dances on as it goes into water or comes out of it; a bobsled team's leader brings on its riders, and put down from a seed the team rides its sled. |
 | What it does of its own each tick | `beforeTick`, `count`, `pauses`, `act` | A dancer's troupe's pace, its age and its dance; a newspaper zombie's gasp; a pole vaulter's vault. |
 | Whether and with what it eats | `eats`, `attackRect`, `passesPlant` | |
 | How it stops eating, walks and walks into the house | `stopEating`, `walks`, `intoHouse` | |
 | What it lets go of as it loses its head, falls or is mowed | `dropCarried` | The flag zombie's flag, its `flag` layer (`Zombie::DropFlag`). |
 | What losing its shield and being mind-controlled do to it | `shieldDropped`, `changedSides` | |
 | What plants can do to it | `dodgesBite` (`Plant::UpdateChomper`), `evades` and `targetingInset` (by a targeting's key, `Plant::FindTargetZombie`) | A pole vaulter holding its pole slips from a chomper's bite unless it stands frozen, and is passed over by the potato mine's targeting (`pvz:mine`), which reaches 40 less far for it. A Squash passes it over until it is close (`pvz:squash`). |
+| How it is hit, chilled and taken out | `bodyRect`, `outOfReach`, `reachedOffBoard`, `keptFromCold`, `losesParts`, `helmLost`, `flattens`, `burnedOwnWay`, `companions`, `removed` | Of a bobsled team weapons reach only the leader, its body the sled's; the team is neither chilled nor flattened, burns together and goes as one. |
 | What it shows and saves of its own | `snapshot`, `validSaved` | |
 
 What only its kind shows the client goes in its snapshot's `own` (`snapshotOwn`). The shared snapshot checks it only as an object, and the kind's view reads and checks it (`ZombieView.own`). The shared protocol therefore names no kind's fields: each server class and its client view class share them.
@@ -707,7 +711,7 @@ A Mod's plant view extends `PlantView` (module `client/plants/PlantView`) and pu
 
 #### Zombie views
 
-`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
+`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`, `BobsledView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
 
 It draws a zombie's layers by its gameplay `animation`:
 
@@ -717,7 +721,7 @@ It draws a zombie's layers by its gameplay `animation`:
 - A chill halves the body alone (`Zombie::ApplyAnimRate`), and what it carries keeps its own rate. A dropped flag is the server deleting the `flag` layer.
 - The view also handles damaged parts, the chill's color, the flag and mowing. The shadow is written `shadow: {x, y, backwardsX?}`, as a plant's is.
 
-`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts`, `clip`, `poolParts`, `sinkOf` and `drawnSink`:
+`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts`, `clip`, `poolParts`, `sinkOf`, `drawnSink`, `bodyRect`, `bodyFlashes`, `drawnOffset`, `foamShift`, `glided` and `paint`:
 
 | View | `view` | Adds |
 | --- | --- | --- |
@@ -727,6 +731,7 @@ It draws a zombie's layers by its gameplay `animation`:
 | `NewspaperView` | `newspaper` | Its enraged clips and head, its roar |
 | `SnorkelView` | `snorkel` | The water of its own animation in place of a tube's, and its body as far up as its jump into the water has it, whole until the water cuts it |
 | `ZomboniView` | `zomboni` | Its damaged body and its smoke with popped tires, the tire that pops and its blowing up, and its drive into the house at its own speed |
+| `BobsledView` | `bobsled` | The sled drawn among the team as the original draws it, with its damage and flash, its wreck a particle of its own, and in water its own foam; each one as high as it rides, in water too; the team's draw order; off the board the whole team riding |
 
 Numbers, movement and ability states stay with the server.
 

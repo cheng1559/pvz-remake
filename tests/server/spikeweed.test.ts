@@ -160,9 +160,9 @@ test("on the zombies' side it strikes the plants' zombies, mirrored, and not its
     const { plant, world, zombie, tick, server } = begin({ side: 'zombies' })
     const own = zombie(40), foe = zombie(40, { team: 'plants' })
     // Turned round, its reach is 30 to 60 from its corner, and the zombie's body mirrored too.
-    foe.position.x += plant.position.x + 59 - zombieRect(world, definitions, foe).x
+    foe.position.x += plant.position.x + 59 - zombieRect(world, foe).x
     const past = zombie(40, { team: 'plants' })
-    past.position.x += plant.position.x + 61 - zombieRect(world, definitions, past).x
+    past.position.x += plant.position.x + 61 - zombieRect(world, past).x
     tick(26)
     assert.deepEqual([own.health, foe.health, past.health, heard(server)], [270, 250, 270, ['spikesRaised', 1]])
 })

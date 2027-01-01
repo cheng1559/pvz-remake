@@ -302,7 +302,7 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `position` | The seed's cell within its group (below). |
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
 | `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
-| `placement` | A `plant` seed's: `ground`, `grave` or `water`. A `zombie` seed may have `water`: its zombie goes into water cells alone (the Snorkel Zombie's). |
+| `placement` | A `plant` seed's: `ground`, `grave` or `water`. A `zombie` seed may have `water`: its zombie goes into water cells alone (the Snorkel Zombie's), or `ice`: onto its side's own ice alone (the Bobsled Team's). |
 | `needsWater` | `water` `plant` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
 | `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
@@ -448,6 +448,18 @@ A zombie of the kind `zomboni` has `zomboni: { speed, failingHealth, runDown, ic
 - `ice: { behind, leastX, ticks }` is the ice it leaves: it ends `behind` its corner, never nearer the house than `leastX`, in its side's own board x, and lasts `ticks` after it last lays it.
 - `popped: { ticks, highOneIn, highWithinX }` is what follows spikes: it stops, and blows up `ticks` on, on its clip `poppedHigh` once in `highOneIn` times when nearer the house than `highWithinX`, otherwise on `popped`. Both clips are held and have an `fps`.
 
+#### Bobsled teams
+
+A zombie of the kind `bobsled` comes on as a team: `bobsled: { speed, spacing, pushTicks, crashTicks, places, rideAltitude, sled, ice, withoutIce }`. It needs a `helm`, the sled its leader wears, and the clips `push` (an `fps`) and `jump` (an `fps` and a `hold`).
+
+- The one that comes on leads, and brings on a rider for each of its other `places`, each `spacing` further back. All push the sled at `speed` on `push` for `pushTicks`, then jump on and ride it at `speed`.
+- `places: [{ altitude, jumpFrom }]`, the leader's first, are how high each sits as it pushes, and where its jump takes it up from to `rideAltitude`.
+- `sled: { body, poolProbe, splashBack }` is the leader's body while it has its sled and (**not in the original**) where the team goes into water and comes out of it, as a zombie's `poolProbe`, and how much nearer its back its splash is.
+- `ice: { keepTicks, inset, damage, waveX }`: with its sled the team keeps its row's ice of its side `keepTicks` at least, and its leader, past the ice's end by more than `inset`, takes `damage` a tick. Waves send a team only down a row with the zombies' ice, and only while some row's reaches nearer the house than `waveX`; otherwise `withoutIce: { zombie, count }` come in its place.
+- Its sled broken, the team walks off the wreck for `crashTicks`, then each goes its own way.
+
+`offStreet: true` keeps a zombie out of the street before a level, whatever its waves bring (the Bobsled Team's).
+
 A plant's class says what such a zombie does with it: `drivenOver()` is false for one it does not crush the cell of (a Spikeweed, a Squash, an awake plant with a fuse), and one whose `spiky()` is true (a Spikeweed, `Plant::IsSpiky`) is neither driven over nor crushed with its cell. A hit with `spike: true` (`ZombieHit`) is one of spikes.
 
 Its presentation needs no `shadow`, `damagedArmSprite` or `parts.ground`. It can have `bodyDamage: { sprites: { <track>: [<below two thirds>, <below a third>] }, smoke?: { effect, x, y } }`, `hitSounds`, `appearSounds` (heard as it comes on, however it does: `zombieAppeared`), `charred` (its own remains' clip of the presentation's `clips`), `popped: { effect, x, y, sounds }` and `explosion: { effect, highEffect?, x, y, sounds }`. Turned round it mirrors as its rects do with `turnedOffsetX` = −(2 × its clips' `x` − 30).
@@ -496,6 +508,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
 - `turnedOffsetX` draws its body that much further right when it is turned round (facing right), at the zombie's `scale`. The original turns every zombie 90 further right; the dancers' −6 keeps them where the original's 0.8 puts them.
 - `held: { x, y, scale? }` scales the cached picture held in hand by `scale` (1 by default), then moves it by (`x`, `y`) (the original's `Plant::DrawSeedType`; the Dancing Zombie's (6, 10); the Zomboni's (68, −23), its body's offset on the board).
 - `portrait` can have a `clip`, whose first frame the almanac's small window draws (`idle` by default, drawn at the zombie's `scale`). The seed packet's `packet.clip` and the held picture are drawn at the Reanim's own size.
+- `packet.time` is how far through its `clip` the packet's picture is posed, as a fraction (its first frame by default; the Bobsled Team's 1, riding at the end of its jump). In hand and over its cell it is posed the same.
 - A part in `drops` can have `behind: true`, to be drawn one layer behind the zombie when it falls (the Dancing Zombie's head), and a `scale`, to enlarge it beyond the effect's and the zombie's size. A `poolEffect` is its effect in water, unless it is mowed (the heads' `pvz:zombieheadpool`). An arm that drops in water plays no effect, only its sounds.
 - `grabbed: { x, y }` is where what a plant holds it with (a Tangle Kelp's vines) lies from where the zombie stands, down positive, in place of where the clip has it (the Football Zombie's (-1, 15), the dancers' (-24, 15)).
 - `swimSplatDrop` is how much lower a projectile's splat lies on it while it swims deep in the water, as its view has it (`splatDrop`; the Snorkel Zombie's 60 while it swims under the water).
@@ -506,6 +519,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
   - Without `parts.pool`, tracks its clips have for a tube are drawn in every clip as they are (the almanac's Ducky Tube Zombie, `pvz:ducky_tube`).
 - A zombie of the view `snorkel` has the water of its own animation in `parts.pool.water`, with `tube` and `unclipped` empty, and shows the clips of its kind: `dive`, `under`, `up`, `down` and `waterDeath`.
 - `seaweed: [{ track, x, y }]` is where it has seaweed once it has come up out of water (a grave in a water cell): at (`x`, `y`) of the track's picture, drawn right after the track and only while it shows. Without it, it has none.
+- `sled: { front, back, x, y, wreck, renderOffsets, water }` is a `bobsled` zombie's sled (`BobsledView`; `Zombie::DrawBobsledReanim`), drawn among its team. `front` is three pictures: the sled whole, below two thirds and below a third of its leader's helm; `back` is its inside. Both lie (`x`, `y`) from where the leader stands. `wreck: { effect, x, y }` is the particle its wreck is once it breaks (**differs from the original**, whose leader draws the wreck), its middle (`x`, `y`) from where the leader stands, at the leader's draw order (over the team, under the row's other zombies); the base's `pvz:bobsledwreck` goes as the original's wreck does. `renderOffsets` is the team's draw order by place, in place of `renderOffset`. `water: { foamWidth, splashWidth }` is how the sled looks in water (**not in the original**): it has the plain swimmer's foam of its own, `foamWidth` times as wide, under its middle, and none of the team has foam while it has the sled; its leader's splash going in or coming out is `splashWidth` times as wide as the plain one.
 - The presentation of a zombie with a `dance` can have `dance: { music?, spotlight?, rise? }`:
   - `music` is played when a leader first snaps its fingers (with no more than 15 zombies on the board), and stopped when no leading dancer is left on the board.
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` is the leader's spotlight after its first snap: `floor` is drawn under it and `beam` over it, its color cycling through `colors` by age.
@@ -852,15 +866,16 @@ Plants are divided by the gameplay definition's `kind` (`plant` by default; the 
 
 #### Zombie kinds
 
-Zombies are divided by the gameplay definition's `kind` (`zombie` by default; the base game also has `flag`, `polevaulter`, `newspaper`, `dancer`, `snorkel` and `zomboni`). It matches the presentation definition's `view` one to one: one class on the server to one view class on the client (`Zombie` and `ZombieView`, `PoleVaulter` and `PoleVaulterView`, ...).
+Zombies are divided by the gameplay definition's `kind` (`zombie` by default; the base game also has `flag`, `polevaulter`, `newspaper`, `dancer`, `snorkel`, `zomboni` and `bobsled`). It matches the presentation definition's `view` one to one: one class on the server to one view class on the client (`Zombie` and `ZombieView`, `PoleVaulter` and `PoleVaulterView`, ...).
 
 - A custom class extends `Zombie` from `server/zombies/Zombie` or one of the base game's classes (such as `host.get('server/zombies/PoleVaulter').PoleVaulter`) and overrides the methods it changes. For example, when `dodgesBite()` returns `true` a Chomper's bite misses, and when `evades(key, plant)` returns `true` the plant `plant`, targeting with the key `key` (its `targeting.insetKey`, such as the Potato Mine's `pvz:mine`), does not choose it. `targetingInset(key)` is how much less far they reach for it. The pole vaulter answers both for the Potato Mine: passed over while it holds its pole, and 40 less far always. Holding it, it is passed over by a Squash too (`pvz:squash`), until it is close.
 - A kind that goes about water in its own way overrides what `Zombie` asks of it there: `checksPool()` (false: it goes in and out itself), `glide()` (a speed of its own, not its clip's ground), `submerged()`, `lobDepth()` and `lobShort()` (how far down a lobbed projectile reaches it, and how far short it is aimed), `sink()` (how far down its rects sit), and `dieOwnWay()`, `goesWithHead()` and `keepsArm()` (the base game's `Snorkel`).
 - A kind that takes hits and dies in its own way overrides `bodyHit()` (what it does with a hit to its body, in place of dropping parts and falling), `dieOwnWay()`, `failing()` (it runs down of itself), `deathOver()` (what the end of its dying is), `mowedOwnWay()` and `popsOnSpikes()` (the base game's `Zomboni`).
+- A kind that comes on as a team links its zombies by fields every zombie has: a leader's `followers` by place (`null` for an empty one) and each one's `leader` (a dancer's troupe, a bobsled team). It overrides `start(world)`, bringing the rest on with `spawnZombie`'s `leader`, and `putDown(world)`, how it stands put down from a seed, and may keep some of the team from what other zombies meet: `outOfReach()` (no weapon hits it), `reachedOffBoard()` (hit past the board's end too), `keptFromCold()`, `losesParts()`, `flattens()`, `helmLost()` (what losing its helm does), `burnedOwnWay()`, `companions()` (who goes with it) and `removed()` (what it does as it is gone) (the base game's `Bobsled`).
 - Register it with `registry.zombies.register(assets.id, kind, Class)`, then write `kind` in the zombie definition.
 - To show the client something of its own, override `snapshotOwn()` to return a JSON object. It appears in the snapshot's `own`, and the client's matching view class reads it with `this.own(zombie, field, validate)`.
 - Each zombie is an instance of its class, in the world's `zombies` list. The instance's fields are saved as they are, so they can only be plain data (refer to another zombie by its entity id). A subclass gives its own fields initial values in its constructor and overrides `restoreOwn(fields, name)` to read them back from the save, taking and validating its own and passing the rest to `super.restoreOwn`.
-- A class's own definition fields (`vault`, `dance`, `enrage`) may only be written with the class that takes them, and the class's static `config` lists which ones it takes. The pole vaulter's `vault.water: { leaves, lands }` are the parts of its jump at which it leaves the water it jumps in (heard, and its foam gone) and comes down into it again (splashing). Without it, none of it is heard nor seen. Its attack rect is `vault.attack` while it holds its pole, `vault.airborneAttack` in the air and `vault.landedAttack` once it is down.
+- A class's own definition fields (`vault`, `dance`, `enrage`, `zomboni`, `bobsled`) may only be written with the class that takes them, and the class's static `config` lists which ones it takes. The pole vaulter's `vault.water: { leaves, lands }` are the parts of its jump at which it leaves the water it jumps in (heard, and its foam gone) and comes down into it again (splashing). Without it, none of it is heard nor seen. Its attack rect is `vault.attack` while it holds its pole, `vault.airborneAttack` in the air and `vault.landedAttack` once it is down.
 
 #### Projectile kinds
 
@@ -888,7 +903,7 @@ class BeaconView extends PlantView {
 host.get('client/views').plants.registerView('example:beacon', BeaconView)
 ```
 
-The base game's zombie view kinds are `zombie` (the default), `flag`, `polevaulter`, `newspaper`, `dancer`, `snorkel` and `zomboni` (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`, all extending `ZombieView`).
+The base game's zombie view kinds are `zombie` (the default), `flag`, `polevaulter`, `newspaper`, `dancer`, `snorkel`, `zomboni` and `bobsled` (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`, `BobsledView`, all extending `ZombieView`).
 
 Both base views give subclasses the same members:
 

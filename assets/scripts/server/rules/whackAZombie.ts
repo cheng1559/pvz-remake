@@ -214,7 +214,7 @@ function raiseGroup(world: World, definitions: GameplayDefinitions, remover: Ent
         state.groupTicks = 0
         // The award comes from the last zombie to go. With every grave being eaten no zombie rose, and with none left
         // on the lawn either there is none to go: the award drops now, which the original never does (it stays stuck).
-        tryDropLevelAward(world, definitions, remover)
+        tryDropLevelAward(world, remover)
     }
 }
 
@@ -239,7 +239,7 @@ function whackAt(world: World, definitions: GameplayDefinitions, x: number, y: n
         if (isDeadOrDying(zombie) || !isHostile(zombieTeam(zombie), HAMMER_TEAM)) continue
         const { id: entity, position } = zombie
         // Challenge::MouseDownWhackAZombie: Zombie::GetZombieRect, in whole pixels.
-        if (!reached(zombieRect(world, definitions, zombie))) continue
+        if (!reached(zombieRect(world, zombie))) continue
         if (!top || position.row >= top.row) top = { entity, row: position.row }
     }
     if (!top) return

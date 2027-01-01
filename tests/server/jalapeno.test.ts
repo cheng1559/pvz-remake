@@ -36,7 +36,7 @@ function begin({ levelId = 'pvz:sandbox-day', row = 2, column = 4, side, content
     const zombie = (x: number, { typeId = 'pvz:normal', team, atRow = row }: { typeId?: string, team?: 'plants', atRow?: number } = {}) => {
         const made = world.zombies.get(spawnZombie(world, content, typeId, atRow, 400, zombieRowY(board, atRow)))!
         if (team) made.team = team
-        made.position.x += x - zombieRect(world, content, made).x
+        made.position.x += x - zombieRect(world, made).x
         made.speedPerTick = 0
         return made
     }

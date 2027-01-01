@@ -167,6 +167,8 @@ export type PlantingRefusal =
     | 'cell-has-own-grave'
     /** A plant's cell has the ice a zomboni of the other side left (Board::IsIceAt, PLANTING_NOT_HERE). */
     | 'cell-has-ice'
+    /** Not in the original: a zombie seed of ice (the bobsled team's) goes only onto its side's own ice (Board::IsIceAt). */
+    | 'cell-needs-ice'
 
 /** Why a cell is out of play: off the board, or in a row the level does not play, which `/plantanywhere` plays too. */
 export function cellOutOfPlay(lawn: PlantingLawn, row: number, column: number): 'row-not-active' | 'column-out-of-range' | undefined {
@@ -183,8 +185,12 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     // grave replaces one there (placeGrave), and a crater seed's crater likewise (placeCrater).
     if (lawn.anywhere) return undefined
     // Challenge::IZombieMouseDownWithZombie: a zombie goes into any cell of an active row, whatever stands there. Not in
-    // the original: one of a water seed (the snorkel zombie's) into a water cell alone.
-    if (seed.kind === 'zombie') return seed.placement === 'water' && !isWaterCell(lawn.terrain, row, column) ? 'cell-needs-water' : undefined
+    // the original: one of a water seed (the snorkel zombie's) into a water cell alone, one of an ice seed (the bobsled
+    // team's) onto its side's ice alone.
+    if (seed.kind === 'zombie') {
+        return seed.placement === 'water' && !isWaterCell(lawn.terrain, row, column) ? 'cell-needs-water'
+            : seed.placement === 'ice' && !icedCell(lawn.iceTrails, lawn.board, lawn.terrain, row, column, team) ? 'cell-needs-ice' : undefined
+    }
     // Like Grave Danger's graves (placeGrave): any cell of an active row without a grave or a crater (the plants there
     // die); a crater seed's crater likewise (placeCrater).
     if (seed.kind === 'grave' || seed.kind === 'crater') {

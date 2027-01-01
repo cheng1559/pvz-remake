@@ -5,6 +5,7 @@ import { EventQueueResource, emitServerEvent } from '../state/events'
 import { damageIndex, type GameplayDefinitions, pastAdventureLevel, ZOMBIE_CLIPS } from '@/shared/content/gameplay'
 import type { EntityRemover, World } from '@/server/state/World'
 import { zombiePartDropped } from './parts'
+import { tryDropLevelAward } from '../level/levelAward'
 import { dropZombieLoot } from '../level/loot'
 import { breakIce } from '../combat/ice'
 import { zombieCanBeChilled } from '../combat/cold'
@@ -84,11 +85,8 @@ export function damageZombie(
         const absorbed = Math.min(zombie.helmHealth, remaining)
         zombie.helmHealth -= absorbed
         remaining -= absorbed
-        if (zombie.helmHealth === 0) {
-            emitServerEvent(events, 'zombieHelmDropped', {
-                entityId: entity, helm: definition.helm!.type, ...(hit.leaveBody === false ? { silent: true } : {}),
-            })
-        }
+        // Its kind hears of it: a bobsled team's leader crashes its sled.
+        if (zombie.helmHealth === 0) zombie.helmLost(world, hit.leaveBody === false)
     }
     if (remaining <= 0 || hit.helmOnly) return
     zombie.health = Math.max(0, zombie.health - remaining)
@@ -97,8 +95,8 @@ export function damageZombie(
         destroyZombie(world, definitions, entity, remover)
         return
     }
-    // Zombie::UpdateDamageStates: the arm goes below two thirds, the head below a third.
-    const index = damageIndex(zombie.health, zombie.maxHealth)
+    // Zombie::UpdateDamageStates: the arm goes below two thirds, the head below a third, of one that loses them (CanLoseBodyParts).
+    const index = zombie.losesParts() ? damageIndex(zombie.health, zombie.maxHealth) : 0
     if (zombie.hasArm && zombie.shieldHealth === 0 && zombie.health > 0 && index > 0 && !zombie.keepsArm()) {
         zombie.hasArm = false
         zombiePartDropped(world, entity, 'arm')
@@ -119,8 +117,14 @@ export function damageZombie(
     if (zombie.health === 0 && world.hasEntity(entity)) startZombieDeath(world, definitions, zombie, remover)
 }
 
-/** Instant kills still drop loot at the zombie's position, before it is taken out (Zombie::DieWithLoot). */
+/**
+ * Zombie::DieWithLoot: instant kills still drop loot at the zombie's position, before it is taken out. Its DieNoLoot comes
+ * first, with those that go with it (Zombie.companions): the level's award drops from the last of them, its loot then not.
+ */
 export function destroyZombie(world: World, definitions: GameplayDefinitions, entity: number, remover: EntityRemover): void {
+    const zombie = world.zombies.get(entity)
+    if (!zombie) return
+    tryDropLevelAward(world, remover, entity, ...zombie.companions(world))
     dropZombieLoot(world, definitions, entity, remover)
     remover.destroyEntity(entity)
 }
@@ -148,10 +152,9 @@ export function chillZombie(world: World, definitions: GameplayDefinitions, zomb
 
 /** Zombie::DropHelm: a helm still worn falls off. */
 export function dropZombieHelm(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
-    const helm = definitions.zombies[zombie.typeId].helm
-    if (!helm || zombie.helmHealth <= 0) return
+    if (!definitions.zombies[zombie.typeId].helm || zombie.helmHealth <= 0) return
     zombie.helmHealth = 0
-    emitServerEvent(world.resources.get(EventQueueResource), 'zombieHelmDropped', { entityId: zombie.id, helm: helm.type })
+    zombie.helmLost(world, false)
 }
 
 /**
@@ -213,18 +216,19 @@ export function updateHeadlessZombie(world: World, definitions: GameplayDefiniti
 
 /**
  * Zombie::MowDown: a mower flattens a zombie standing on the lawn; one dying, burned, in the air (`airborne`), still
- * rising from a grave or in water (mInPool) cannot be flattened as it stands, and goes in a puff instead.
+ * rising from a grave, in water (mInPool) or kept from it by its kind (Zombie.flattens: a bobsled team)
+ * cannot be flattened as it stands, and goes in a puff instead.
  */
 export function isFlattenableZombie(zombie: Zombie): boolean {
-    return zombie.state !== 'dying' && zombie.state !== 'burned' && zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined
+    return zombie.state !== 'dying' && zombie.state !== 'burned' && zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined && zombie.flattens()
 }
 
 /**
  * Standing zombies that ground weapons can hit; `airborne` ones are in the air. Only an `attacker` on the other side
  * hits it (Zombie::EffectedByDamage); plants' weapons by default. One under water (Zombie.submerged) only what reaches
- * there (`submerged`) hits.
+ * there (`submerged`) hits, and nothing one out of its reach (Zombie.outOfReach: a bobsled team's riders).
  */
 export function isTargetableZombie(zombie: Zombie, attacker: Team = 'plants', submerged = false): boolean {
     return zombie.health > 0 && !zombie.riseTicks && (zombie.state === 'walking' || zombie.state === 'eating') && isHostile(zombieTeam(zombie), attacker)
-        && (submerged || !zombie.submerged())
+        && (submerged || !zombie.submerged()) && !zombie.outOfReach(false)
 }

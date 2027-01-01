@@ -349,5 +349,47 @@
     },
     "tongueChance": 0,
     "walk2Chance": 0
+  },
+  "pvz:bobsled": {
+    "kind": "bobsled",
+    "facingRightOffsetX": -5.6,
+    "offStreet": true,
+    "wave": {"points": 3, "weight": 2000, "firstWave": 10},
+    "maxHealth": 270,
+    "boardEdgeX": -100,
+    "spawn": {"minX": 880, "maxX": 880, "flagWaveOffset": 0},
+    "speedPerTick": {"min": 0.23, "max": 0.37},
+    "body": {"x": 36, "y": 0, "width": 42, "height": 115},
+    "attack": {"x": 20, "y": 0, "width": 50, "height": 115},
+    "bite": {"damage": 4, "cadenceTicks": 4},
+    "helm": {"type": "bobsled", "health": 300},
+    "bobsled": {
+      "speed": 0.6,
+      "spacing": 50,
+      "pushTicks": 500,
+      "crashTicks": 150,
+      "places": [{"altitude": -10, "jumpFrom": -9}, {"altitude": 9, "jumpFrom": 8}, {"altitude": -7, "jumpFrom": -9}, {"altitude": 9, "jumpFrom": 8}],
+      "rideAltitude": 18,
+      "sled": {"body": {"x": -50, "y": 0, "width": 275, "height": 115}, "poolProbe": {"front": -48, "back": 230}, "splashBack": 36},
+      "ice": {"keepTicks": 500, "inset": 10, "damage": 6, "waveX": 700},
+      "withoutIce": {"zombie": "pvz:normal", "count": 4}
+    },
+    "animation": {
+      "clips": {
+        "idle": {"frames": 15, "fps": 12},
+        "walk": {"frames": 39, "ground": [
+          -59.8, -58.7, -57.6, -56.6, -55.5, -52.7, -49.9, -47.2, -45.9, -44.6, -43.3, -42.1, -40.9,
+          -39.7, -38.5, -37.3, -36.1, -35.0, -33.8, -32.6, -31.2, -29.8, -28.4, -27.0, -25.6, -23.6,
+          -21.5, -19.5, -17.4, -15.4, -13.3, -11.3, -9.2, -7.4, -5.6, -3.8, -2.0, -0.2, 1.5
+        ]},
+        "push": {"frames": 24, "fps": 30},
+        "jump": {"frames": 24, "fps": 20, "hold": true},
+        "eat": {"frames": 42, "fps": 36, "marks": [0.33, 0.83]},
+        "death": {"frames": 32, "fps": [24, 30], "marks": [0.81], "hold": true}
+      },
+      "layers": {"body": "walk"}
+    },
+    "tongueChance": 0,
+    "walk2Chance": 0
   }
 }

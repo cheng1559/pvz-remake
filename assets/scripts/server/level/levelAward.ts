@@ -1,5 +1,5 @@
 import type { EntityRemover, World } from '@/server/state/World'
-import { cellPosition, type GameplayDefinitions, LEVEL_AWARD, levelAwardSize, levelHasWaves } from '@/shared/content/gameplay'
+import { cellPosition, LEVEL_AWARD, levelAwardSize, levelHasWaves } from '@/shared/content/gameplay'
 import { LevelStateResource, WaveResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { spawnItem } from '../items/itemSpawn'
@@ -20,8 +20,8 @@ export function spawnLevelAward(world: World, x: number, y: number): number {
     return entity
 }
 
-/** Zombie::TrySpawnLevelAward: capture the defeated zombie before its entity is removed. */
-export function tryDropLevelAward(world: World, definitions: GameplayDefinitions, remover: EntityRemover, defeated?: number): void {
+/** Zombie::TrySpawnLevelAward: capture the `defeated` before their entities are removed; the award drops from the last of them. */
+export function tryDropLevelAward(world: World, remover: EntityRemover, ...defeated: number[]): void {
     if (!world.resources.has(WaveResource)) return
     const level = world.resources.get(LevelStateResource)
     const waves = world.resources.get(WaveResource)
@@ -31,11 +31,11 @@ export function tryDropLevelAward(world: World, definitions: GameplayDefinitions
     if (levelAwardDropped(world)) return
     const zombies = [...world.zombies]
     // Board::AreEnemyZombiesOnScreen: zombies on the plants' side do not hold the award back.
-    if (zombies.some(zombie => zombie.id !== defeated && isZombieOnScreen(zombie))) return
-    const source = defeated ?? [...zombies].sort((left, right) => right.position.x - left.position.x)[0]?.id
+    if (zombies.some(zombie => !defeated.includes(zombie.id) && isZombieOnScreen(zombie))) return
+    const source = defeated[defeated.length - 1] ?? [...zombies].sort((left, right) => right.position.x - left.position.x)[0]?.id
     const zombie = source === undefined ? undefined : world.zombies.get(source)
     // From the middle of Zombie::GetZombieRect, in whole pixels.
-    const rect = zombie && zombieRect(world, definitions, zombie)
+    const rect = zombie && zombieRect(world, zombie)
     // With no zombie to drop it (the original then drops none), it comes down as Challenge::SpawnLevelAward puts one in
     // the middle of the lawn: 40 into cell (4, 2), as the slot machine does.
     const middle = cellPosition(level.board, 2, 4)

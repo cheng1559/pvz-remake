@@ -54,3 +54,12 @@ export const DANCE_PHASES: readonly DancePhase[] = ['moonwalk', 'summon', 'resum
 export function isSummoning(phase: DancePhase): boolean {
     return phase === 'summon' || phase === 'resummon' || phase === 'hold'
 }
+
+/**
+ * What a bobsled team does with its sled (ZombieDefinition.bobsled; Zombie::mZombiePhase of the bobsled zombies): pushing
+ * it (`push`, PHASE_BOBSLED_SLIDING), jumping on and riding it (`board`, PHASE_BOBSLED_BOARDING), and walking off its
+ * wreck (`crash`, PHASE_BOBSLED_CRASHING).
+ */
+export type BobsledPhase = 'push' | 'board' | 'crash'
+
+export const BOBSLED_PHASES: readonly BobsledPhase[] = ['push', 'board', 'crash']

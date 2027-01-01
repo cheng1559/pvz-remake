@@ -1,5 +1,4 @@
 import type { EntityRemover, World } from '@/server/state/World'
-import type { GameplayDefinitions } from '@/shared/content/gameplay'
 import { plantTeam } from '@/shared/content/teams'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { tryDropLevelAward } from '../level/levelAward'
@@ -13,7 +12,7 @@ import { plantInPlay } from '../level/lawn'
  * stops eating, as every zombie does (the original's mVelX = 0.17 is picked over then); if it was the last zombie
  * against the player, the level's award drops from it (TrySpawnLevelAward). The client hears `mindControlled`.
  */
-export function mindControl(world: World, definitions: GameplayDefinitions, eater: number, plantEntity: number, remover: EntityRemover): void {
+export function mindControl(world: World, eater: number, plantEntity: number, remover: EntityRemover): void {
     const prey = plantInPlay(world, plantEntity)!, team = plantTeam(prey)
     prey.health = 0
     remover.destroyEntity(plantEntity)
@@ -24,5 +23,5 @@ export function mindControl(world: World, definitions: GameplayDefinitions, eate
     else turned.team = team
     if (zombie) zombie.changedSides(world)
     emitServerEvent(world.resources.get(EventQueueResource), 'mindControlled', { entityId: eater, plantId: plantEntity, typeId: turned.typeId, team })
-    if (zombie) tryDropLevelAward(world, definitions, remover, eater)
+    if (zombie) tryDropLevelAward(world, remover, eater)
 }

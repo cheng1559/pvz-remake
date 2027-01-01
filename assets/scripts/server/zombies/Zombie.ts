@@ -1,10 +1,12 @@
 import { defineResource, type EntityId, type EntityRemover, type Position, type SystemContext, type World } from '@/server/state/World'
-import { type AnimationClip, type GameplayDefinitions, type ModField, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type AnimationClip, type GameplayDefinitions, type ModField, type Rect, sideX, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, type LayerState, pacedLayers } from '@/shared/content/animation'
 import type { BoardDefinition } from '@/shared/content/gameplayTypes'
 import { type ZombieSink, zombieSink } from '@/shared/content/hitRects'
 import { type PoolHeight, zombieSwims, type ZombieState } from '@/shared/content/zombieStates'
 import { jsonRoundTrip, type JsonObject, type Team, type ZombieSnapshot } from '@/shared/protocol'
+import { ZOMBIE_WIDTH, zombieTeam } from '@/shared/content/teams'
+import { EventQueueResource, emitServerEvent } from '../state/events'
 import type { Plant } from '../plants/Plant'
 import { pickWalkClip, playZombie, startWalk, zombiePace } from './animation'
 import type { ZombieHit } from './damage'
@@ -72,6 +74,13 @@ export interface ZombieFields {
      * tints it; one put down on the plants' side is not.
      */
     mindControlled?: true
+    /**
+     * Zombie::mRelatedZombieID: the zombie it follows, as long as it does (a dancer called up into a troupe, a bobsled
+     * team's rider).
+     */
+    leader?: EntityId
+    /** Zombie::mFollowerZombieID: those that follow it by place, none in an empty one (a dancer's troupe, a bobsled team's riders). */
+    followers?: Array<EntityId | null>
 }
 
 const NO_SHIFT = { x: 0, y: 0 } as const
@@ -80,7 +89,7 @@ const NO_SHIFT = { x: 0, y: 0 } as const
 export const ZOMBIE_FIELDS = [
     'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining', 'walkClip', 'animations', 'hasHead',
     'hasTongue', 'hasArm', 'groanCounter', 'helmHealth', 'shieldHealth', 'chilledTicks', 'riseTicks',
-    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled', 'sunk', 'poolHeight', 'tube', 'seaweed',
+    'droppedLoot', 'frozenTicks', 'slowed', 'team', 'mindControlled', 'sunk', 'poolHeight', 'tube', 'seaweed', 'leader', 'followers',
 ] as const satisfies readonly (keyof ZombieFields)[]
 
 /** A zombie as its save has it: every zombie's fields, and its kind's own beside them (Zombie.restore). */
@@ -97,7 +106,7 @@ export type PlantFinder = (attack: { x: number, width: number }, rollingAttack?:
  * A type's own definition fields, each taken by the kinds that say so (`config`): a pole vaulter's `vault`, ..., and a
  * Mod kind's, named by a qualified ID of its namespace (ModField).
  */
-export type ZombieConfig = 'vault' | 'dance' | 'enrage' | 'zomboni' | ModField
+export type ZombieConfig = 'vault' | 'dance' | 'enrage' | 'zomboni' | 'bobsled' | ModField
 
 /** Each zombie's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Zombie, { definition: ZombieDefinition, definitions: GameplayDefinitions }>()
@@ -156,6 +165,12 @@ export class Zombie {
     /** Every type's, for one it calls up (a leader's troupe). */
     protected get definitions(): GameplayDefinitions { return TYPES.get(this)!.definitions }
 
+    /** Its corner as a side going left has it (sideX): its own for the zombies', the mirror image for the plants'. */
+    protected ownX(board: BoardDefinition): number {
+        const team = zombieTeam(this)
+        return team === 'zombies' ? this.position.x : sideX(board, this.position.x + ZOMBIE_WIDTH, team)
+    }
+
     /**
      * Its fields from its save: every zombie's, then its kind's own (restoreOwn), each kind taking those it has and
      * leaving none it does not.
@@ -176,8 +191,11 @@ export class Zombie {
         if (unknown !== undefined) throw new TypeError(`${name}.${unknown} is not supported`)
     }
 
-    /** Zombie::ZombieInitialize, once it has set off walking as it comes on: a dancer's dance. */
-    start(_random: AnimationRandom): void {}
+    /** Zombie::ZombieInitialize, once it has set off walking as it comes on: a dancer's dance, a bobsled team's riders. */
+    start(_world: World): void {}
+
+    /** Challenge::IZombiePlaceZombie: put down from a seed, as its kind stands then (a bobsled team riding its sled). */
+    putDown(_world: World): void {}
 
     /** Zombie::PickRandomSpeed's range as it sets off walking: its own walk's. */
     protected speedRange(): { min: number, max: number } {
@@ -261,6 +279,11 @@ export class Zombie {
         return this.definition.attack
     }
 
+    /** Zombie::mZombieRect: its body, facing left (zombieRect). */
+    bodyRect(): Rect {
+        return this.definition.body
+    }
+
     /** While it rises, whether it was called up into a troupe (PHASE_DANCER_RISING) rather than out of a grave (zombieRise). */
     calledUp(): boolean {
         return false
@@ -295,6 +318,11 @@ export class Zombie {
         return true
     }
 
+    /** Zombie::CheckForPool: where it goes into water and comes out of it (zombieOverWater): its type's `poolProbe`. */
+    poolProbe(): ZombieDefinition['poolProbe'] {
+        return this.definition.poolProbe
+    }
+
     /** Zombie::UpdateZombiePool: how far a tick it comes up out of the water. */
     poolRise(): number {
         return 1
@@ -305,7 +333,12 @@ export class Zombie {
         return NO_SHIFT
     }
 
-    /** Zombie::GetDrawPos: how far its body sits below where it stands and how much of it is hidden (zombieSink), on `board`. */
+    /** Not in the original: its splash is its sled's (`zombieSplashed`'s `sled`), not its own. */
+    sledSplash(): boolean {
+        return false
+    }
+
+    /** Zombie::GetDrawPos: how far its body sits below where it stands and how much of it is hidden (zombieSink). */
     sink(board: BoardDefinition): ZombieSink | undefined {
         return zombieSink(this, this.definition, board, this.calledUp())
     }
@@ -374,6 +407,11 @@ export class Zombie {
         return false
     }
 
+    /** Zombie::CanLoseBodyParts: its arm and head drop as it is hurt (UpdateDamageStates), and under a mower in a puff. */
+    losesParts(): boolean {
+        return true
+    }
+
     /** Zombie::ZombieNotWalking: it walks this tick; otherwise it stands, its body going on. */
     walks(_world: World): boolean {
         return true
@@ -396,14 +434,63 @@ export class Zombie {
     /** Its shield is gone (Zombie::UpdateZombieNewspaper's paper). */
     shieldDropped(_random: AnimationRandom): void {}
 
+    /**
+     * Zombie::DropHelm: its helm is gone, falling off (`zombieHelmDropped`), `silent` with no sound of it
+     * (DAMAGE_DOESNT_LEAVE_BODY); a bobsled team's leader crashes its sled.
+     */
+    helmLost(world: World, silent: boolean): void {
+        emitServerEvent(world.resources.get(EventQueueResource), 'zombieHelmDropped', { entityId: this.id, helm: this.definition.helm!.type, ...(silent ? { silent: true } : {}) })
+    }
+
     /** Zombie::StartMindControlled: it has come over to a plant's side (mindControl). */
     changedSides(_world: World): void {}
+
+    /** Those of `Kind` that follow it and are still there, by place (its followers). */
+    protected following<T extends Zombie>(world: World, Kind: abstract new (...args: never[]) => T): T[] {
+        return (this.followers ?? []).flatMap(id => {
+            const follower = id === null ? undefined : world.zombies.get(id)
+            return follower instanceof Kind ? [follower] : []
+        })
+    }
+
+    /** Zombie::DieNoLoot: those that go with it once it is gone, in the order they go (a bobsled team). */
+    companions(_world: World): EntityId[] {
+        return []
+    }
 
     /** Zombie::DieNoLoot: it has been taken out of the world, however: what goes with it, nothing of every zombie's. */
     removed(_world: World): void {}
 
     /** Plant::UpdateChomper's doMiss: a chomper's bite misses it now. */
     dodgesBite(): boolean {
+        return false
+    }
+
+    /**
+     * Zombie::EffectedByDamage: nothing reaches it now, or (`offGround`: DAMAGES_OFF_GROUND) only what reaches what is off
+     * the ground, a burning blast or a mower (a bobsled team's riders, a crashing one).
+     */
+    outOfReach(_offGround: boolean): boolean {
+        return false
+    }
+
+    /** Zombie::EffectedByDamage: it is hit past the board's right end too, where no other zombie is (a bobsled team). */
+    reachedOffBoard(): boolean {
+        return false
+    }
+
+    /** Zombie::CanBeChilled: its kind keeps it from the cold now, and so from the ice (a bobsled team). */
+    keptFromCold(): boolean {
+        return false
+    }
+
+    /** Zombie::MowDown: a mower flattens it as it stands (isFlattenableZombie); otherwise it goes in a puff. */
+    flattens(): boolean {
+        return true
+    }
+
+    /** Zombie::ApplyBurn: its kind's own way to burn, true if it took it (a bobsled team burning together). */
+    burnedOwnWay(_world: World, _remover: EntityRemover): boolean {
         return false
     }
 

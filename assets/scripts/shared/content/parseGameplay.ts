@@ -199,7 +199,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
 
 /**
  * `kind` says what a seed puts down; a plant or zombie seed's `id`, the plant or zombie, is the seed's own ID unless
- * given. A plant seed has a `placement`, a zombie seed may have that of water, and a grave seed has no `id`.
+ * given. A plant seed has a `placement`, a zombie seed may have that of water or of ice, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
     const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'initialCooldownTicks', 'hidden', 'craterTicks'])
@@ -225,8 +225,10 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
                 ...(source.needsWater === undefined ? {} : { needsWater: nonEmptyString(source.needsWater, `${name}.needsWater`) }),
             }
         case 'zombie':
-            if (source.placement !== undefined && source.placement !== 'water') throw new Error(`${name}.placement of a zombie seed must be water`)
-            return { ...common, kind: 'zombie', id: id(), ...(source.placement === undefined ? {} : { placement: 'water' as const }) }
+            return {
+                ...common, kind: 'zombie', id: id(),
+                ...(source.placement === undefined ? {} : { placement: oneOf(source.placement, ['water', 'ice'] as const, `${name}.placement`) }),
+            }
         case 'grave':
         case 'crater':
             if (source.id !== undefined) throw new Error(`${name}.id is for plant and zombie seeds`)
@@ -513,7 +515,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe', 'bobsled', 'offStreet'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -556,6 +558,7 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
             ...(armor.fireproof === undefined ? {} : { fireproof: trueFlag(armor.fireproof, `${name}.${slot}.fireproof`) }) }
     }
     if (source.fireproof !== undefined) result.fireproof = trueFlag(source.fireproof, `${name}.fireproof`)
+    if (source.offStreet !== undefined) result.offStreet = trueFlag(source.offStreet, `${name}.offStreet`)
     if (source.waterLine !== undefined) {
         const line = exact(source.waterLine, ['below', 'perScale', 'eating'], `${name}.waterLine`)
         result.waterLine = { below: finite(line.below, `${name}.waterLine.below`), perScale: finite(line.perScale, `${name}.waterLine.perScale`),
@@ -591,6 +594,32 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
                 highWithinX: finite(popped.highWithinX, `${name}.zomboni.popped.highWithinX`) },
         }
         if (result.zomboni.speed.fromX === result.zomboni.speed.toX) throw new Error(`${name}.zomboni.speed.fromX and toX must differ`)
+    }
+    if (source.bobsled !== undefined) {
+        const at = `${name}.bobsled`, bobsled = exact(source.bobsled, ['speed', 'spacing', 'pushTicks', 'crashTicks', 'places', 'rideAltitude', 'sled', 'ice', 'withoutIce'], at)
+        const sled = exact(bobsled.sled, ['body', 'poolProbe', 'splashBack'], `${at}.sled`), probe = exact(sled.poolProbe, ['front', 'back'], `${at}.sled.poolProbe`)
+        const ice = exact(bobsled.ice, ['keepTicks', 'inset', 'damage', 'waveX'], `${at}.ice`), without = exact(bobsled.withoutIce, ['zombie', 'count'], `${at}.withoutIce`)
+        const places = array(bobsled.places, `${at}.places`).map((place, index) => {
+            const own = exact(place, ['altitude', 'jumpFrom'], `${at}.places[${index}]`)
+            return { altitude: finite(own.altitude, `${at}.places[${index}].altitude`), jumpFrom: finite(own.jumpFrom, `${at}.places[${index}].jumpFrom`) }
+        })
+        if (!places.length) throw new Error(`${at}.places must not be empty`)
+        // The leader wears the sled as its helm.
+        if (!result.helm) throw new Error(`${at} requires a helm`)
+        result.bobsled = {
+            speed: positiveFinite(bobsled.speed, `${at}.speed`), spacing: finite(bobsled.spacing, `${at}.spacing`),
+            pushTicks: positiveInteger(bobsled.pushTicks, `${at}.pushTicks`), crashTicks: positiveInteger(bobsled.crashTicks, `${at}.crashTicks`),
+            places, rideAltitude: finite(bobsled.rideAltitude, `${at}.rideAltitude`),
+            sled: {
+                body: rect(sled.body, `${at}.sled.body`), splashBack: finite(sled.splashBack, `${at}.sled.splashBack`),
+                poolProbe: { front: integer(probe.front, `${at}.sled.poolProbe.front`), back: integer(probe.back, `${at}.sled.poolProbe.back`) },
+            },
+            ice: {
+                keepTicks: positiveInteger(ice.keepTicks, `${at}.ice.keepTicks`), inset: finite(ice.inset, `${at}.ice.inset`),
+                damage: positiveInteger(ice.damage, `${at}.ice.damage`), waveX: finite(ice.waveX, `${at}.ice.waveX`),
+            },
+            withoutIce: { zombie: qualifiedId(without.zombie, `${at}.withoutIce.zombie`), count: positiveInteger(without.count, `${at}.withoutIce.count`) },
+        }
     }
     if (source.enrage !== undefined) {
         const enrage = exact(source.enrage, ['pauseTicks', 'speedPerTick'], `${name}.enrage`)

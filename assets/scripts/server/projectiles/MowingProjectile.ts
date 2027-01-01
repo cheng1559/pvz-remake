@@ -113,7 +113,7 @@ export class MowingProjectile extends Projectile {
             if (!isPoolRow(world.resources.get(LevelStateResource).terrain, position.row)) {
                 for (const part of ['head', 'arm'] as const) {
                     const has = part === 'head' ? 'hasHead' : 'hasArm'
-                    if (!zombie[has]) continue
+                    if (!zombie[has] || !zombie.losesParts()) continue
                     zombie[has] = false
                     zombiePartDropped(world, entity, part)
                 }
@@ -162,5 +162,5 @@ export class MowingProjectile extends Projectile {
 
 /** LawnMower::UpdatePlaying (EffectedByDamage(127)): a mower takes the other side's zombies, dying ones too, once. */
 export function mowsZombie(zombie: Zombie, team: Team): boolean {
-    return zombie.state !== 'mowered' && isHostile(zombieTeam(zombie), team)
+    return zombie.state !== 'mowered' && isHostile(zombieTeam(zombie), team) && !zombie.outOfReach(true)
 }

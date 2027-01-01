@@ -50594,13 +50594,20 @@
       "pvz:zomboni_drive": "assets/reanim/zomboni_drive.json",
       "pvz:zomboni_popped": "assets/reanim/zomboni_popped.json",
       "pvz:zomboni_popped_high": "assets/reanim/zomboni_popped_high.json",
-      "pvz:zombie_charred_zamboni": "assets/reanim/zombie_charred_zamboni.json"
+      "pvz:zombie_charred_zamboni": "assets/reanim/zombie_charred_zamboni.json",
+      "pvz:bobsled_idle": "assets/reanim/bobsled_idle.json",
+      "pvz:bobsled_walk": "assets/reanim/bobsled_walk.json",
+      "pvz:bobsled_push": "assets/reanim/bobsled_push.json",
+      "pvz:bobsled_jump": "assets/reanim/bobsled_jump.json",
+      "pvz:bobsled_eat": "assets/reanim/bobsled_eat.json",
+      "pvz:bobsled_death": "assets/reanim/bobsled_death.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",
       "pvz:award": "assets/particles/award.json",
       "pvz:awardpickuparrow": "assets/particles/awardpickuparrow.json",
       "pvz:blastmark": "assets/particles/blastmark.json",
+      "pvz:bobsledwreck": "assets/particles/bobsledwreck.json",
       "pvz:bossexplosion": "assets/particles/bossexplosion.json",
       "pvz:bossiceballtrail": "assets/particles/bossiceballtrail.json",
       "pvz:buttersplat": "assets/particles/buttersplat.json",

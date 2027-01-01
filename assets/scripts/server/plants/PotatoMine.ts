@@ -111,7 +111,7 @@ function flashMineLight(world: World, definitions: GameplayDefinitions, plant: P
     for (const zombie of world.zombies) {
         if (zombie.position.row !== position.row || !isTargetableZombie(zombie, team, definition.mine!.targeting.submerged)) continue
         // Zombie::GetZombieRect, in whole pixels.
-        distance = Math.min(distance, Math.max(0, -rectOverlap({ x: position.x + reach.x, width: reach.width }, zombieRect(world, definitions, zombie))))
+        distance = Math.min(distance, Math.max(0, -rectOverlap({ x: position.x + reach.x, width: reach.width }, zombieRect(world, zombie))))
     }
     const frames = definition.animation!.clips[light.clip].frames, { near, far, fast } = MINE_LIGHT
     const round = animateCurve(far, near, distance, frames, fast)

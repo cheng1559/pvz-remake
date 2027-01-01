@@ -248,8 +248,8 @@ test('a dancer on the plants\' side calls up its troupe on its side; a mind-cont
     ticks(server, lead.holdTicks)
     debug(server, '/plant hypnoshroom 1 1')
     const lawn = world(server), shroom = server.snapshot().plants[0].entityId
-    mindControl(lawn, definitions, leader, shroom, { destroyEntity: entity => lawn.destroyEntity(entity) })
-    assert.deepEqual((lawn.zombies.get(leader) as Dancer).troupe, [null, null, null, null])
+    mindControl(lawn, leader, shroom, { destroyEntity: entity => lawn.destroyEntity(entity) })
+    assert.deepEqual((lawn.zombies.get(leader) as Dancer).followers, [null, null, null, null])
     // Zombie::StartMindControlled leaves those it let go their mRelatedZombieID: they still stand while it eats.
     const letGo = zombiesOf(server, 'pvz:backup_dancer').map(backup => backup.entityId)
     assert.ok(letGo.every(id => (lawn.zombies.get(id) as Dancer).leader === leader), 'those it let go keep it as their leader')
@@ -312,9 +312,9 @@ test('a hypnotized Dancing Zombie earns Disco is Undead, a backup dancer does no
     const remover = { destroyEntity: (entity: number) => lawn.destroyEntity(entity) }
     const earned = () => server.drainEvents().filter(event => event.type === 'achievementEarned').map(event => [event.data.id, event.data.announce])
     server.drainEvents()
-    mindControl(lawn, definitions, backups[0], first, remover)
+    mindControl(lawn, backups[0], first, remover)
     assert.deepEqual(earned(), [])
-    mindControl(lawn, definitions, leader, second, remover)
+    mindControl(lawn, leader, second, remover)
     assert.deepEqual(earned(), [['pvz:disco-is-undead', true]], 'announced in the level (Zombie::StartMindControlled)')
 })
 

@@ -181,7 +181,7 @@ export class ZombieSystem implements GameSystem {
             const attack = zombieFacingRect(zombie.attackRect(), team)
             const cadence = definition.bite.cadenceTicks * (zombie.chilledTicks > 0 ? CHILLED_BITE_CADENCE_FACTOR : 1)
             const looks = zombie.age % cadence === 0 && zombie.eats() && zombie.poolHeight === undefined && !this.held.has(entity)
-            const prey = looks && this.bothSides ? findZombieTarget(world, definitions, zombie, x, attack) : undefined
+            const prey = looks && this.bothSides ? findZombieTarget(world, zombie, x, attack) : undefined
             let target = looks && prey === undefined ? findPlantTarget(world, hostilePlants, x, attack, inWater)?.plant : undefined
             // Zombie::EatPlant: a plant its kind does not bite (it ends a leader's moonwalk).
             if (target !== undefined && zombie.passesPlant()) target = undefined
@@ -226,12 +226,12 @@ export class ZombieSystem implements GameSystem {
                         const plant = findPlantTarget(world, hostilePlants, x, attack, inWater)?.plant
                         // An awake hypno-shroom turns the zombie as it chews, in place of the chew, whatever it bites.
                         if (plant?.mindControls(world)) {
-                            mindControl(world, definitions, entity, plant.id, commands)
+                            mindControl(world, entity, plant.id, commands)
                             return
                         }
                         // The chew's flash, sound and crumbs go to what it bites, an enemy zombie before a plant as
                         // CheckIfPreyCaught looks; the original's AnimateChewEffect flashes the plant even while it bites a zombie.
-                        const chewing = this.bothSides ? findZombieTarget(world, definitions, zombie, x, attack) : undefined
+                        const chewing = this.bothSides ? findZombieTarget(world, zombie, x, attack) : undefined
                         if (chewing !== undefined) emitServerEvent(events, 'zombieChewedZombie', { zombieId: entity, targetId: chewing })
                         // With neither, it chews at nothing, its prey gone before it looks again: the chew's sound alone.
                         else emitServerEvent(events, 'zombieChewedPlant', plant ? { zombieId: entity, plantId: plant.id } : { zombieId: entity })

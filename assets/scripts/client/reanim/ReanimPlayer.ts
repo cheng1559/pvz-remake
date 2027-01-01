@@ -1095,7 +1095,8 @@ function setSpriteColor(sprite: Sprite, r: number, g: number, b: number, a: numb
     sprite.color = color
 }
 
-function getAdditiveSpriteMaterial(): Material {
+/** The material a sprite is drawn added with (an extra additive draw, a hit flash). */
+export function getAdditiveSpriteMaterial(): Material {
     if (additiveSpriteMaterial) return additiveSpriteMaterial
     additiveSpriteMaterial = new Material()
     additiveSpriteMaterial.initialize({
