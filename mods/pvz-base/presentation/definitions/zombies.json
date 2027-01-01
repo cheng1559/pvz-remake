@@ -619,5 +619,42 @@
       "renderOffsets": [-1, -3, -2, -4],
       "water": {"foamWidth": 6.3, "splashWidth": 4.5}
     }
+  },
+  "pvz:bobsledder": {
+    "renderOffset": -1,
+    "packet": {"x": -1, "y": -11, "scale": 0.35},
+    "portrait": {"x": 21, "y": 6, "scale": 0.5},
+    "nameKey": "ZOMBIE_BOBSLED_TEAM",
+    "shadow": {"x": 20, "y": -93, "backwardsX": 13},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": [], "tongue": [], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand", "Zombie_outerarm_lowereating", "Zombie_outerarm_handeating"], "upperArm": "Zombie_dolphinrider_outerarm_upper", "ground": "_ground", "helms": []},
+    "damagedArmSprite": "pvz:zombie_bobsled_outerarm_upper2",
+    "clips": {
+      "idle": {"reanimId": "pvz:bobsled_idle", "x": 15, "y": 20},
+      "walk": {"reanimId": "pvz:bobsled_walk", "x": 15, "y": 20},
+      "push": {"reanimId": "pvz:bobsled_push", "x": 15, "y": 20},
+      "jump": {"reanimId": "pvz:bobsled_jump", "x": 15, "y": 20},
+      "eat": {"reanimId": "pvz:bobsled_eat", "x": 15, "y": 20},
+      "death": {"reanimId": "pvz:bobsled_death", "x": 15, "y": 20},
+      "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
+    },
+    "drops": {
+      "head": {
+        "track": "anim_head1",
+        "effect": "pvz:zombiehead",
+        "offset": [58, -30],
+        "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
+        "image": "pvz:zombiebobsledhead",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      },
+      "arm": {
+        "track": "Zombie_outerarm_lower",
+        "effect": "pvz:zombiearm",
+        "offset": [25, -55],
+        "moweredEffect": "pvz:moweredzombiearm",
+        "image": "pvz:zombie_bobsled_outerarm_hand",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      }
+    }
   }
 }

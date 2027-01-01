@@ -368,10 +368,11 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 
 These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); they work on any level, through `/seed` or a level's `seedPackets`, and have no recharge.
 
-- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer, Snorkel Zombie and Bobsled Team, which the original has none for, 50, 75, 50, 75 and 100; the Football Zombie's and the Zomboni's 175.
+- **Zombie seeds.** Every zombie has one, of its own ID (`pvz:normal` for the plain Zombie), but for the almanac's Ducky Tube Zombie. Costs: the plain, cone, pole vaulter, bucket, screen door and dancer ones cost what the original's do (50, 75, 75, 125, 100, 350); the Flag Zombie, Newspaper Zombie, Backup Dancer, Snorkel Zombie, Bobsled Team and lone bobsled zombie, which the original has none for, 50, 75, 50, 75, 100 and 50; the Football Zombie's and the Zomboni's 175.
   - It goes into any cell of an active row, whatever stands there, 30 px left of the cell (`Challenge::IZombiePlaceZombie`); one on the plants' side stands its `facingRightOffsetX` further.
   - **Not in the original**, which has no seed for it: the Snorkel Zombie's goes into water cells alone (`placement: "water"`), and is refused elsewhere without advice. `/plantanywhere` and `/zombie` still put one down on land.
   - **Not in the original**, which has no seed for it: the Bobsled Team's goes onto its side's own ice alone (`placement: "ice"`), and is refused elsewhere without advice; the team rides its sled from the start (see [Bobsled Team](#bobsled-team)). `/plantanywhere` and `/zombie` still put one down off the ice.
+  - **Not in the original**, whose bobsled zombies come only as a team: the lone bobsled zombie (`pvz:bobsledder`) is one of them with no sled and no team, as each is once its team has broken up. It goes into any cell; no wave picks it, and the almanac does not show it.
   - **Not in the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
   - Its packet draws the zombie at its presentation `packet` offset, scale and pose `clip` (the Pole Vaulting Zombie on `walk`, as the original's cache does).
   - A Pole Vaulting Zombie facing right vaults right, the jump mirrored across both widths; one put down on a plant's cell does not vault back.
@@ -662,6 +663,7 @@ From `mods/pvz-base/gameplay/definitions/zombies.json`. Health is the body's; ar
 | Snorkel Zombie | 270 | — | 0.66–0.68, under water 0.3 | 3 | 2000 | 10 | −130 | 75 |
 | Zomboni | 1350 | — | 0.25 down to 0.10, by where it is | 7 | 2000 | 10 | −175 | 175 |
 | Bobsled Team | 270 each | sled 300 | 0.6 with its sled, then 0.23–0.37 | 3 | 2000 | 10 | −100 | 100 |
+| Lone bobsled zombie | 270 | — | 0.23–0.37 | 3 | 0 | its seed only | −100 | 50 |
 
 A zombie looks for something to eat on every 4th tick of its age, every 8th while chilled (`bite.cadenceTicks`, `Zombie::CheckIfPreyCaught`):
 

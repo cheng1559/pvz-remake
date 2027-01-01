@@ -264,6 +264,18 @@ test("Not in the original: put down from a seed, a team rides its sled from the 
     }
 })
 
+test("Not in the original: a bobsled zombie on its own is put down in any cell, as one whose team has let it go", () => {
+    const { sunCost, placement, hidden } = definitions.seeds['pvz:bobsledder'] as ZombieSeedDefinition
+    assert.deepEqual([sunCost, placement, hidden], [50, undefined, true])
+    const { spawn: _spawn, wave, animation, ...own } = definitions.zombies['pvz:bobsledder']
+    const { spawn: _teamSpawn, wave: teamWave, animation: teamAnimation, bobsled: _bobsled, helm: _helm, kind: _kind, offStreet: _offStreet, ...rider } = definitions.zombies['pvz:bobsled']
+    assert.deepEqual([own, animation.clips, wave], [rider, teamAnimation.clips, { points: teamWave.points, weight: 0 }])
+    const server = play(), { world } = session(server), before = [...world.zombies].length
+    const zombie = world.zombies.get(planting.placeZombie(session(server), 'pvz:bobsledder', 1, 7))! as Bobsled
+    assert.deepEqual([[...world.zombies].length - before, zombie.leader, zombie.followers, zombie.phase, zombie.helmHealth, zombieBody(zombie).clip, isTargetableZombie(zombie)],
+        [1, undefined, undefined, undefined, 0, 'walk', true])
+})
+
 test("Board::SpawnZombieWave: a wave's team comes down a row with the zombies' ice, while some reaches nearer the house than 700; without, four normal zombies in its place", () => {
     const levelSource = readGameplaySource('levels')
     levelSource.levels['pvz:sandbox-pool'] = { ...levelSource.levels['pvz:sandbox-pool'], waves: Array(9).fill({ zombies: ['pvz:bobsled'] }) }
