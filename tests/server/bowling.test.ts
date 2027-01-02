@@ -199,7 +199,7 @@ test('a planting line holds on a level without the bowling rule', () => {
     assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:peashooter' }), undefined)
     server.drainEvents()
     assert.equal(runCommand(server, { type: 'placePlant', row: 2, column: 3 }), 'column-out-of-range')
-    assert.ok(server.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_NOT_PASSED_LINE'))
+    assert.equal(server.snapshot().advice?.key, 'ADVICE_NOT_PASSED_LINE')
     // The refused seed stays in hand.
     assert.equal(runCommand(server, { type: 'placePlant', row: 2, column: 2 }), undefined)
 })

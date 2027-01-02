@@ -79,7 +79,7 @@ test('client presentation snapshot restores interpolation, sequence, and consume
             ...saved,
             level: {
                 ...saved.level,
-                advice: { ...saved.level.advice, lastSyncedTick: saved.transport.current.gameplayTick + 1 },
+                hud: { ...saved.level.hud, syncedTick: saved.transport.current.gameplayTick + 1 },
             },
         }),
         /presenter ticks must match/,

@@ -40,7 +40,7 @@ export function saveSession(session: Session): ServerSaveSnapshot {
     })]))
     const wave = world.resources.get(WaveResource), eventQueue = world.resources.get(EventQueueResource)
     return parseServerSaveSnapshot({
-        schemaVersion: 6,
+        schemaVersion: 7,
         boardSeed: world.resources.get(BoardSeedResource),
         levelId: level.id,
         mods: mods.map(mod => ({ ...mod })),

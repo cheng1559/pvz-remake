@@ -6,7 +6,7 @@ import { putInWater } from '../zombies/swim'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
 import { getDebugRules } from '../debug/debugRules'
 import { EventQueueResource, emitServerEvent } from '../state/events'
-import { adviceShown, displayAdviceOnce } from '../tutorials/advice'
+import { clearAdvice, displayAdviceOnce } from '../tutorials/advice'
 import { PlantFactoryResource } from '../plants/Plant'
 import { startPlantAnimations } from '../plants/animation'
 import { packetAvailability, seedSunCost, selectedSeedId, selectedTeam } from './seedBank'
@@ -82,9 +82,7 @@ export const planting = {
         const slot = requestedSlot ?? slots.find(slot => !planting.seedAvailability(session, seedId, undefined, slot).reason) ?? slots[0]
         const availability = planting.seedAvailability(session, seedId, undefined, slot)
         if (availability.reason) return planting.rejectSeed(session, seedId, availability)
-        if (adviceShown(world, CANT_AFFORD_ADVICE)) {
-            emitServerEvent(world.resources.get(EventQueueResource), 'adviceCleared', { key: CANT_AFFORD_ADVICE })
-        }
+        clearAdvice(world, CANT_AFFORD_ADVICE)
         seedBank.selection = { mode: 'seed', slot: slot! }
         getActiveTutorial(world)?.seedSelected?.(world, seedId)
     },
@@ -159,7 +157,7 @@ export const planting = {
             return
         }
         if (session.plantingAdvice) {
-            emitServerEvent(world.resources.get(EventQueueResource), 'adviceCleared', { key: session.plantingAdvice })
+            clearAdvice(world, session.plantingAdvice)
             session.plantingAdvice = undefined
         }
 
@@ -250,7 +248,7 @@ function spendSeed(session: Session, seed: SeedDefinition, packet: SeedBankState
         const packetId = seedBank.selection.mode === 'conveyor' ? seedBank.selection.packetId : undefined
         // Positions are absolute; the remaining packets close the gap through normal belt movement.
         conveyor.packets = conveyor.packets.filter(packet => packet.id !== packetId)
-        emitServerEvent(world.resources.get(EventQueueResource), 'adviceCleared', { key: 'ADVICE_NOT_PASSED_LINE' })
+        clearAdvice(world, 'ADVICE_NOT_PASSED_LINE')
     }
     const economy = world.resources.get(EconomyStateResource)
     const bankSpend = Math.min(economy.sun, sunCost)

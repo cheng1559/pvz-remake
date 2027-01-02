@@ -281,9 +281,9 @@ A level save is one game save holding the server's and the client's parts. Every
 | Save | Module | `schemaVersion` | Contents |
 | --- | --- | --- | --- |
 | Game save | `app/SaveCoordinator.ts` | 2 | The profile, the level, the content set (base and Mods), the server save and the client presentation |
-| Server save | `server/session/save.ts` | 5 | The level ID and board seed, the enabled Mods, the clock, the entity allocator, the RNG, the level, economy, seed bank, tutorial, sky-sun, wave and event-queue state, achievement progress, and one array per typed list |
+| Server save | `server/session/save.ts` | 7 | The level ID and board seed, the enabled Mods, the clock, the entity allocator, the RNG, the level, economy, seed bank, tutorial (with the board's hint), sky-sun, wave and event-queue state, achievement progress, and one array per typed list |
 | Client presentation | `client/game/ClientPresentationSnapshot.ts` | 3 | The client's last two snapshots (which have `mowers`) and the level presentation |
-| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 7 | The flow, intro, end, advice, HUD and audio state, the views' entries, the hit `flashes`, what is played on the board for itself (`remains`: charred zombies, splashes, puffs, flames) and when its fires were lit (`fireTick`), the plants squished flat on it (`squished`), the particles and the Mods' `extensions` |
+| Level presentation | `client/level/LevelPresentationSnapshot.ts` | 8 | The flow, intro, end, HUD and audio state, the views' entries, the hit `flashes`, what is played on the board for itself (`remains`: charred zombies, splashes, puffs, flames) and when its fires were lit (`fireTick`), the plants squished flat on it (`squished`), the particles and the Mods' `extensions` |
 
 In the server save, each list entry is the object's fields with its `id`, its `position` (none for a grid item) and its Mods' `extensions`. Ids are unique across the lists and below `allocator.nextEntity`, and `session/savedLists.ts` parses and checks each list's entries.
 
@@ -414,7 +414,14 @@ Waves are announced by `nextWaveComing` in `server/level/waves.ts` (`Board::Next
 - `wave.announcedWave` keeps it to once a wave across saves.
 - The client sounds it in `LevelAudioPresenter` (the `nextWaveComing` event).
 
-A huge wave's message is the level's advice (`AdviceWidget`, style `huge-wave`, as `MessageWidget` has `MESSAGE_STYLE_HUGE_WAVE`). It comes and goes by the original's TextFadeOn (`pvz:textfadeon_enter`, `pvz:textfadeon_leave`), and advice given while it is up waits for it to leave (`MessageWidget::SetLabel`, `ClearLabel`).
+The board's hint is the server's (`server/tutorials/advice.ts`; `Board::mAdvice`, `mHelpIndex`, `MessageWidget`), kept in the tutorial state and so in the game save (`TutorialState.advice`):
+
+- The hint showing: its string's key, the keys of the strings its placeholders take, its style, the ticks it has shown and, unless it stays, those it shows in all (`adviceTicks`).
+- The one waiting for the huge wave's message to leave (`mLabelNext`; the huge wave's then leaves within 101 ticks and its slide-off, the original's words' 138), whose the board's advice is (`mHelpIndex`), and the key the tutorial's step last showed.
+- Every hint goes through it: advice shown once a game (`displayAdviceOnce`), the tutorial steps' hints (the level's `tutorialAdvice`, looked at as the server steps, in the intro too where it says so), achievements, the huge wave (shown as its countdown starts, `MESSAGE_STYLE_HUGE_WAVE`; cleared as the next wave comes unless another waits), planting's refusals and their clears (`clearAdvice`, `Board::ClearAdvice`), and the mini-games' present. Debug commands' advice, the `S` and `C` keys' too, is no hint of the level's: the app shows it over every page. Which advice was shown this game stays `displayedAdvice`.
+- Its ticks run with the level's, after the rest of each tick. A lost level has none (`Board::ZombiesWon`); a won one keeps it through the fade.
+
+The snapshot's `advice` is the hint showing, and `AdviceWidget` only draws it: its text from the key through the strings, its band and look by its style, and the huge wave's TextFadeOn (`pvz:textfadeon_enter`, `pvz:textfadeon_leave`) and the pulse by its ticks. Outside a level the client shows messages of its own on one for its style's time (`adviceTicks`, the same table).
 
 ## Content definitions
 

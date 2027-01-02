@@ -68,7 +68,7 @@ function validateLevel(snapshot: LevelPresentationSnapshot, current: WorldSnapsh
     if ((snapshot.end.ticks >= 0) !== (current.result === 'won')) {
         throw new TypeError('client presentation Level end flow does not match the current result')
     }
-    if (snapshot.advice.lastSyncedTick !== current.gameplayTick ||
+    if (snapshot.hud.syncedTick !== current.gameplayTick ||
         snapshot.hud.progressTick !== current.gameplayTick) {
         throw new TypeError('client presentation Level presenter ticks must match the current tick')
     }

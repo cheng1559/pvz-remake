@@ -389,8 +389,9 @@ test('Not in the original: its seed goes into water cells alone, refused elsewhe
     server.drainEvents()
     const place = (row: number, column: number) => {
         assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:snorkel' }), undefined)
-        const rejection = runCommand(server, { type: 'placePlant', row, column })
-        return [rejection, server.drainEvents().find(event => event.type === 'advice')?.data.key]
+        const before = JSON.stringify(server.snapshot().advice)
+        const rejection = runCommand(server, { type: 'placePlant', row, column }), advice = server.snapshot().advice
+        return [rejection, advice && JSON.stringify(advice) !== before ? advice.key : undefined]
     }
     const placed = () => server.snapshot().zombies.map(zombie => [zombie.row, (zombie.own as { phase: string }).phase])
     assert.deepEqual(place(1, 4), ['cell-needs-water', undefined])

@@ -76,11 +76,12 @@ test('2-1 runs Dave before choosing, blocks graves, has no sky sun, and restores
     assert.equal(runCommand(server, { type: 'placePlant', row: grave.row, column: grave.column }), 'cell-has-grave')
     assert.equal(server.snapshot().sun, 50)
     assert.equal(server.snapshot().plants.length, 0)
-    assert.ok(server.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_PLANT_NOT_ON_GRAVE'))
+    assert.equal(server.snapshot().advice?.key, 'ADVICE_PLANT_NOT_ON_GRAVE')
+    server.tick()
     assert.equal(runCommand(server, { type: 'placePlant', row: grave.row, column: grave.column }), 'cell-has-grave')
-    assert.ok(!server.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_PLANT_NOT_ON_GRAVE'), 'grave advice is shown only once per game')
+    assert.equal(server.snapshot().advice?.shownTicks, 1, 'grave advice is shown only once per game')
     assert.equal(runCommand(server, { type: 'placePlant', row: 0, column: 0 }), undefined)
-    assert.ok(server.drainEvents().some(event => event.type === 'adviceCleared' && event.data.key === 'ADVICE_PLANT_NOT_ON_GRAVE'))
+    assert.equal(server.snapshot().advice, undefined, 'a plant planted clears it (Board::ClearAdvice)')
     const puff = server.snapshot().plants[0]
     assert.ok(puff.x >= 35 && puff.x <= 44 && puff.y >= 77 && puff.y <= 82)
     assert.notDeepEqual([puff.x, puff.y], [40, 80], 'the original puff-shroom planting jitter changes its stored position')
@@ -89,7 +90,7 @@ test('2-1 runs Dave before choosing, blocks graves, has no sky sun, and restores
     const resumed = restore(save)
     assert.equal(runCommand(resumed, { type: 'selectSeed', seedId: 'pvz:sunflower' }), undefined)
     assert.equal(runCommand(resumed, { type: 'placePlant', row: grave.row, column: grave.column }), 'cell-has-grave')
-    assert.ok(!resumed.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_PLANT_NOT_ON_GRAVE'), 'clearing advice and restoring the save must preserve its displayed flag')
+    assert.equal(resumed.snapshot().advice, undefined, 'clearing advice and restoring the save must preserve its displayed flag')
     save.wave.index = 9
     save.wave.nextWaveAtTick = save.gameplayTick + 1
     save.wave.hugeWaveAnnounced = true
@@ -455,7 +456,7 @@ test('grave busters only go on graves, cannot be dug up, then eat the grave and 
     }
     plant(grave.row, 0)
     assert.equal(game.lastRejection?.code, 'cell-needs-grave')
-    assert.ok(game.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_GRAVEBUSTERS_ON_GRAVES'))
+    assert.equal(game.currentSnapshot!.advice?.key, 'ADVICE_GRAVEBUSTERS_ON_GRAVES')
     plant(grave.row, grave.column)
     const buster = game.render().plants.find(value => value.typeId === 'pvz:gravebuster')!
     assert.equal(buster.own?.phase, 'landing')

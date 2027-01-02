@@ -10,9 +10,10 @@ import type { UILabel } from '@/client/ui/UILabel'
 import { loadedReanim } from '@/client/reanim/ReanimAssets'
 import { animateCurve } from '@/shared/content/animation'
 import { type Reanim, sampleReanimTrack } from '@/shared/content/reanim'
-import type { AdviceWidgetSnapshot, AdviceWidgetStyle } from './AdviceWidgetSnapshot'
+import { type AdviceStyle, adviceTicks } from '@/shared/protocol/index'
 
-export type { AdviceWidgetSnapshot, AdviceWidgetStyle } from './AdviceWidgetSnapshot'
+/** What it draws: a message, its style, the ticks it has shown and, unless it stays, those it shows in all. */
+export interface AdviceDrawing { message: string, style: AdviceStyle, shownTicks: number, totalTicks?: number }
 
 const ADVICE_HINT_Y = 527
 const ADVICE_HINT_HEIGHT = 55
@@ -21,18 +22,17 @@ const ADVICE_TUTORIAL_LEVEL1_HEIGHT = 110
 const ADVICE_TUTORIAL_LEVEL2_Y = 476
 const ADVICE_TUTORIAL_LEVEL2_HEIGHT = 100
 const ADVICE_WIDTH = 800
-const ADVICE_DURATION_FAST = 500
-/** MessageWidget::SetLabel, MESSAGE_STYLE_ACHIEVEMENT. */
-const ADVICE_DURATION_ACHIEVEMENT = 250
-const ADVICE_DURATION_STAY = 10000
-/** MESSAGE_STYLE_HUGE_WAVE: 750 ticks of red text on a baseline at y=330, coming and going by TextFadeOn. */
-const ADVICE_DURATION_HUGE_WAVE = 750
+/** MESSAGE_STYLE_HUGE_WAVE: red text on a baseline at y=330, coming and going by TextFadeOn. */
 const ADVICE_HUGE_WAVE_Y = 330
 const PVZ_NATIVE_FONT_SIZE = 0
 const ADVICE_TEXT_SIZE = PVZ_NATIVE_FONT_SIZE
 const ADVICE_TEXT_OFFSET_Y = -4
 const ADVICE_TEXT_MIN_ALPHA = 192
 
+/**
+ * MessageWidget's drawing: a level's hint as its server has it (draw: which, how long it has shown, the rest of its time),
+ * or a message of the client's own outside a level (show, update, clear: it goes after its style's time).
+ */
 export class AdviceWidget {
     readonly node: Node
 
@@ -41,12 +41,11 @@ export class AdviceWidget {
     private readonly _font: BitmapFontAssets
     private readonly _backdrop: Graphics
     private readonly _label: UILabel
-    private _durationTicks = 0
-    private _style: AdviceWidgetStyle = 'hint'
+    private _style: AdviceStyle = 'hint'
     /** Ticks since the message came up: how far the huge wave's has come in. */
     private _shownTicks = 0
-    /** MessageWidget's mLabelNext: a message waiting for the huge wave's to leave. */
-    private _next: { message: string, style: AdviceWidgetStyle } | null = null
+    /** The ticks it shows in all; none while it stays. */
+    private _totalTicks?: number
     private _pulseTick = 0
     private _width = ADVICE_WIDTH
     private _height = ADVICE_HINT_HEIGHT
@@ -91,92 +90,51 @@ export class AdviceWidget {
         return prepareClips([clipNamed(clips, 'pvz:advice-enter'), clipNamed(clips, 'pvz:advice-leave')])
     }
 
-    /** MessageWidget::SetLabel: a message given while the huge wave's is up waits for it to leave, which it now does. */
-    show(message: string, style: AdviceWidgetStyle = 'hint') {
+    /** MessageWidget::Draw of `drawing`, the pulse where `pulseTick` has it; none without one. */
+    draw(drawing: AdviceDrawing | null, pulseTick: number) {
         if (!this.node.isValid) return
-        if (this._style === 'huge-wave' && this._durationTicks > 0) {
-            this._next = { message, style }
+        this._pulseTick = pulseTick
+        if (!drawing) {
             this.clear()
             return
         }
-
-        this._style = style
-        this._durationTicks = this._durationForStyle(style)
-        this._shownTicks = 0
-        this._label.text = message
+        this._style = drawing.style
+        this._shownTicks = drawing.shownTicks
+        this._totalTicks = drawing.totalTicks
+        if (this._label.text !== drawing.message) this._label.text = drawing.message
         this._applyLayout()
         this.node.active = true
         this._drawBackdrop()
     }
 
-    snapshot(): AdviceWidgetSnapshot | null {
-        if (!this.node.isValid || !this.node.active || !this._label.text) return null
-
-        return {
-            message: this._label.text, style: this._style, durationTicks: this._durationTicks, pulseTick: this._pulseTick,
-            shownTicks: this._shownTicks, ...(this._next ? { next: { ...this._next } } : {}),
-        }
+    /** A message of the client's own (outside a level): it shows in `style` for as long as its style has it (adviceTicks). */
+    show(message: string, style: AdviceStyle = 'hint') {
+        const total = adviceTicks(style)
+        this.draw({ message, style, shownTicks: 0, ...(total === undefined ? {} : { totalTicks: total }) }, this._pulseTick)
     }
 
-    /** A snapshot as the level's save has read it (parseAdviceWidgetSnapshot). */
-    restore(snapshot: AdviceWidgetSnapshot | null) {
-        if (snapshot === null) {
-            this.clear(true)
-            return
-        }
-
-        this._style = snapshot.style
-        this._durationTicks = snapshot.durationTicks
-        this._pulseTick = snapshot.pulseTick
-        this._shownTicks = snapshot.shownTicks
-        this._next = snapshot.next ? { ...snapshot.next } : null
-        this._label.text = snapshot.message
-        this._applyLayout()
-        this.node.active = snapshot.durationTicks > 0
-        this._drawBackdrop()
+    /** The client's own message goes on `ticks`, and goes once its time is through. */
+    update(ticks: number, pulseTick?: number) {
+        if (pulseTick != null) this._pulseTick = pulseTick
+        if (!this.node.isValid || !this.node.active) return
+        const shown = this._shownTicks + ticks, total = this._totalTicks
+        if (total !== undefined && shown >= total) this.clear()
+        else this.draw({ message: this._label.text, style: this._style, shownTicks: shown, ...(total === undefined ? {} : { totalTicks: total }) }, this._pulseTick)
     }
 
-    /**
-     * MessageWidget::ClearLabel: the huge wave's message is left to go its way, leaving within 101 ticks; any other, or
-     * every one `immediately`, goes now.
-     */
-    clear(immediately = false) {
+    /** It draws nothing. */
+    clear() {
         if (!this.node.isValid) return
-        if (!immediately && this._style === 'huge-wave' && this._durationTicks > 0) {
-            this._durationTicks = Math.min(this._durationTicks, 100 + this._slideOffTicks() + 1)
-            return
-        }
-
-        this._next = null
         this._label.text = ''
         this._backdrop.clear()
         this.node.active = false
         this.node.setScale(1, 1, 1)
         uiNode({ node: this.node, opacity: 255 })
-        this._durationTicks = 0
     }
 
-    update(ticks: number, pulseTick?: number) {
-        if (pulseTick != null) this._pulseTick = pulseTick
-        if (!this.node.active) return
-        this._shownTicks += ticks
-        if (this._durationTicks >= ADVICE_DURATION_STAY) {
-            this._applyLayout()
-            this._drawBackdrop()
-            return
-        }
-
-        this._durationTicks = Math.max(0, this._durationTicks - ticks)
-        if (this._durationTicks === 0) {
-            this.node.active = false
-            const next = this._next
-            this._next = null
-            if (next) this.show(next.message, next.style)
-            return
-        }
-
-        this._applyLayout()
-        this._drawBackdrop()
+    /** The ticks left of the message; a great many while it stays. */
+    private _remainingTicks(): number {
+        return this._totalTicks === undefined ? Number.MAX_SAFE_INTEGER : this._totalTicks - this._shownTicks
     }
 
     private _applyLayout() {
@@ -220,12 +178,12 @@ export class AdviceWidget {
         uiNode({ node: this._label.node, size: { width: labelWidth, height: metrics.height }, anchor: { x: 0, y: 1 } })
         this._label.node.setPosition(-labelWidth / 2, metrics.ascent, 0)
         const slideOff = this._slideOffTicks()
-        const entering = this._durationTicks > slideOff
+        const remaining = this._remainingTicks(), entering = remaining > slideOff
         const clip = clipNamed(this.clips, entering ? 'pvz:advice-enter' : 'pvz:advice-leave')
         const data = loadedReanim(clip.reanimId)?.data
         if (data && this.fade?.clip !== clip) this.fade = { clip, fps: clipFps(clip, data.fps) }
         // anim_leave starts on the tick after the message reaches its slide-off time.
-        const ticks = entering ? this._shownTicks : slideOff - this._durationTicks - 1
+        const ticks = entering ? this._shownTicks : slideOff - remaining - 1
         const pose = data && this.fade && heldPose(data, this.fade.fps, ticks)
         this.node.setScale(pose?.scaleX ?? 1, pose?.scaleY ?? 1, 1)
         uiNode({ node: this.node, opacity: Math.round(255 * (pose?.alpha ?? 1)) })
@@ -266,7 +224,7 @@ export class AdviceWidget {
         }
     }
 
-    /** MessageWidget::Draw: the first tutorial's band, the later ones' (the achievement's too) or the hint's. */
+    /** MessageWidget::Draw: the first tutorial's band, the later ones' (the achievement's and the tall hint's too) or the hint's. */
     private _place(): { y: number, height: number } {
         switch (this._style) {
             case 'tutorial-level1':
@@ -276,6 +234,7 @@ export class AdviceWidget {
             case 'tutorial-later':
             case 'tutorial-later-stay':
             case 'achievement':
+            case 'hint-tall-unlock':
                 return { y: ADVICE_TUTORIAL_LEVEL2_Y, height: ADVICE_TUTORIAL_LEVEL2_HEIGHT }
             case 'hint':
             case 'hint-stay':
@@ -306,31 +265,11 @@ export class AdviceWidget {
         const wrappedHeight = (
             metrics.height - metrics.ascentPadding + Math.max(0, lineCount - 1) * metrics.lineSpacing
         ) * scale
-        const defaultLines = this._style.startsWith('hint') ? 1 : 2
+        const defaultLines = this._place().height === ADVICE_HINT_HEIGHT ? 1 : 2
         return {
             height: wrappedHeight,
             defaultHeight: (metrics.height - metrics.ascentPadding + (defaultLines - 1) * metrics.lineSpacing) * scale,
             ascentPadding: metrics.ascentPadding * scale,
-        }
-    }
-
-    private _durationForStyle(style: AdviceWidgetStyle) {
-        switch (style) {
-            case 'hint-stay':
-            case 'tutorial-level1-stay':
-            case 'tutorial-later-stay':
-                return ADVICE_DURATION_STAY
-            case 'achievement':
-                return ADVICE_DURATION_ACHIEVEMENT
-            case 'huge-wave':
-                return ADVICE_DURATION_HUGE_WAVE
-            case 'tutorial-level1':
-            case 'tutorial-level2':
-            case 'tutorial-later':
-                return ADVICE_DURATION_FAST
-            case 'hint':
-            default:
-                return ADVICE_DURATION_FAST
         }
     }
 

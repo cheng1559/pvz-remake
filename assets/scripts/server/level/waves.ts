@@ -4,6 +4,7 @@ import { LevelStateResource, RandomResource, WaveResource, type WaveState } from
 import type { Zombie } from '../zombies/Zombie'
 import { pickZombieSpawnX, spawnZombie } from '../zombies/spawn'
 import { EventQueueResource, emitServerEvent } from '../state/events'
+import { clearAdvice, showAdvice } from '../tutorials/advice'
 import { tryDropLevelAward } from './levelAward'
 import { updateGraveSpawns } from '../gridItems/graves'
 import { levelRule } from '../rules/registry'
@@ -57,7 +58,17 @@ export function nextWaveComing(world: World, siren: boolean): void {
     const events = world.resources.get(EventQueueResource)
     if (waves.index + 1 === waves.plan.length) emitServerEvent(events, 'finalWave', {})
     emitServerEvent(events, 'nextWaveComing', waves.index === 0 ? { first: true } : siren ? { siren: true } : {})
+    // ClearAdvice(ADVICE_HUGE_WAVE) as its countdown ends, unless another message waits to take its place.
+    clearAdvice(world, HUGE_WAVE_ADVICE)
 }
+
+/** Board::UpdateZombieSpawning: the huge wave's message, DisplayAdviceAgain as its countdown starts (`hugeWave`). */
+export function announceHugeWave(world: World): void {
+    emitServerEvent(world.resources.get(EventQueueResource), 'hugeWave', {})
+    showAdvice(world, HUGE_WAVE_ADVICE, 'huge-wave')
+}
+
+const HUGE_WAVE_ADVICE = 'ADVICE_HUGE_WAVE'
 
 export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
     return {
@@ -85,7 +96,7 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
             if (nextIsFlag && !waves.hugeWaveAnnounced && tick >= waves.nextWaveAtTick - 5) {
                 waves.hugeWaveAnnounced = true
                 waves.nextWaveAtTick = tick + 751
-                emitServerEvent(world.resources.get(EventQueueResource), 'hugeWave', {})
+                announceHugeWave(world)
             }
             if (nextIsFlag && waves.hugeWaveAnnounced) {
                 if (tick === waves.nextWaveAtTick - 726) emitServerEvent(world.resources.get(EventQueueResource), 'hugeWaveSound', {})

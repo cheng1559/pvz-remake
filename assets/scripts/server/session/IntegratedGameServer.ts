@@ -13,6 +13,7 @@ import { OwnedItemsResource } from '../mowers/mowers'
 import { startSession, type CommandResult, type ServerContent, type Session } from './session'
 import { snapshot } from './snapshot'
 import { getActiveTutorial } from '../tutorials/index'
+import { syncTutorialAdvice } from '../tutorials/advice'
 import { AchievementsResource } from '../achievements/achievements'
 import { OwnedToolsResource } from '../seeds/tools'
 
@@ -95,6 +96,8 @@ export class IntegratedGameServer {
         const session = this.requireSession()
         // LawnApp::UpdateFrames runs Board::ProcessDeleteQueue before each update, paused or not.
         session.world.freeSlots()
+        // The tutorial step's hint, as it changed: in the intro and paused too.
+        syncTutorialAdvice(session.world)
         if (this.processBoundaryCommands()) return
         const level = session.world.resources.get(LevelStateResource)
         // Plant::Update: the plants on the lawn of such an intro go on as in play, while the level waits.

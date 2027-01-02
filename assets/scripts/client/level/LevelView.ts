@@ -846,12 +846,11 @@ export class LevelView {
         ])
         // Typed, so the format it is written in is the one it is read in; parsed, so it is saved only if it reads back.
         const snapshot: LevelPresentationSnapshot = {
-            schemaVersion: 7,
+            schemaVersion: 8,
             flow,
             intro: this.intro.snapshot(),
             end: this.end.snapshot(),
-            advice: hud.advice,
-            hud: hud.hud,
+            hud,
             audio: this.audio.snapshot(),
             ...board,
             particles,
@@ -866,7 +865,7 @@ export class LevelView {
         // The board, graves rising with the intro included, is shown as it was, quietly.
         await this.entityRenderer.restore(snapshot)
         this.syncSeedChooserIntro()
-        this.hud.restore(snapshot.hud, snapshot.advice, this.introComplete, this.menuVisible)
+        this.hud.restore(snapshot.hud, this.introComplete, this.menuVisible)
         await Promise.all([this.end.restore(snapshot.end, snapshot.flow.completionStarted), this.audio.restore(snapshot.audio)])
         await this.particles.restore(snapshot.particles)
     }

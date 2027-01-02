@@ -85,8 +85,7 @@ test('2-1 guarantees a first coin with a pickup arrow after wave 5; collected mo
     game.command({ type: 'collectItemAt', x: first.x + 1, y: first.y + 1 })
     for (let tick = 0; tick < 300 && game.render().items.some(item => item.entityId === first.entityId); tick++) game.update(TICK_SECONDS)
     assert.equal(game.render().money, before + 1)
-    const advice = game.drainEvents().filter(event => event.type === 'advice').map(event => event.data.key)
-    assert.deepEqual(advice, ['ADVICE_CLICKED_ON_COIN'], 'Coin::Collect explains money on the first 2-1')
+    assert.equal(game.currentSnapshot!.advice?.key, 'ADVICE_CLICKED_ON_COIN', 'Coin::Collect explains money on the first 2-1')
 })
 
 test('2-1 drops nothing that would bring the purse and the mowers\' gold to the seed-slot price', () => {

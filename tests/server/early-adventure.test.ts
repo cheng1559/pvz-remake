@@ -73,7 +73,7 @@ test('1-1 and 1-2 without the Peashooter or the Sunflower start as replays do', 
         // Board::InitZombieWaves: the first adventure's 1-2 waits for its first wave, tutorial or not.
         assert.equal(wave.nextWaveAtTick, index === 2 ? 5000 : replay.save().wave.nextWaveAtTick)
         for (let tick = 0; tick < 600; tick++) first.tick()
-        assert.deepEqual(first.drainEvents().filter(event => event.type === 'advice'), [], 'and no tutorial advice comes')
+        assert.deepEqual(first.save().tutorial.displayedAdvice, [], 'and no tutorial advice comes')
     }
 })
 
@@ -230,15 +230,22 @@ test('the optional sunflower reminder starts after wave five, persists and never
     server.start({ ...options(3), save: save as unknown as JsonValue })
     server.tick()
     assert.equal(server.snapshot().tutorial.step, 'pick-sunflower')
-    assert.ok(server.drainEvents().some(event => event.type === 'advice' && event.data.key === 'ADVICE_PLANT_SUNFLOWER4' && event.data.style === 'tutorial-later-stay'))
+    assert.deepEqual([server.snapshot().advice?.key, server.snapshot().advice?.style], ['ADVICE_PLANT_SUNFLOWER4', 'tutorial-later-stay'])
     server.start({ ...options(3), save: server.save() as unknown as JsonValue })
-    let followupCount = 0
+    // Each time the follow-up comes up anew, as the board's hint has it.
+    let followupCount = 0, showing = false
+    const watch = () => {
+        const now = server.snapshot().advice?.key === 'ADVICE_PLANT_SUNFLOWER5'
+        if (now && !showing) followupCount++
+        showing = now
+    }
     for (let column = 0; column < 3; column++) {
         assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:sunflower' }), undefined)
         assert.equal(runCommand(server, { type: 'placePlant', row: 2, column }), undefined)
-        if (column < 2) for (let tick = 0; tick < 750; tick++) server.tick()
-        followupCount += server.drainEvents().filter(event => event.type === 'advice' && event.data.key === 'ADVICE_PLANT_SUNFLOWER5').length
+        watch()
+        if (column < 2) for (let tick = 0; tick < 750; tick++) { server.tick(); watch() }
         server.start({ ...options(3), save: server.save() as unknown as JsonValue })
+        watch()
     }
     assert.equal(server.snapshot().tutorial.step, 'complete')
     assert.equal(server.save().wave.nextWaveAtTick, 2000)

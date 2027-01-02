@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from '@/shared/protocol/index'
+import { jsonRoundTrip, type WorldSnapshot } from '@/shared/protocol/index'
 import { EconomyStateResource, LevelStateResource, SeedBankResource, TutorialResource, WaveResource } from '../state/resources'
 import { DebugRulesResource, getDebugRules } from '../debug/debugRules'
 import { planting } from '../seeds/planting'
@@ -102,6 +102,7 @@ export const snapshot = {
             ...(owned.length ? { tools: { owned, available: owned.filter(id => tools.available(session, id)) } } : {}),
             ...(seedBank.conveyor ? { conveyor: { ticks: seedBank.conveyor.moveTicks } } : {}),
             ...(tutorial.dialogIndex === undefined ? {} : { dialog: { index: tutorial.dialogIndex, ...(question ? { question } : {}) } }),
+            ...(tutorial.advice?.shown ? { advice: jsonRoundTrip(tutorial.advice.shown) } : {}),
             ...(world.resources.has(DebugRulesResource) ? { debug: { ...getDebugRules(world) } } : {}),
             extensions: { ...gameplay.extensions.snapshot(world),
                 ...(ruleSnapshot ? { [level.definition.rules!.kind]: ruleSnapshot } : {}) },

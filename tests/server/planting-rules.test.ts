@@ -193,8 +193,9 @@ test('Board::MouseDownWithPlant on the pool: each refusal of the water with its 
     const server = poolSandbox()
     const place = (seedId: string, row: number, column: number) => {
         assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
-        const rejection = runCommand(server, { type: 'placePlant', row, column })
-        return [rejection, server.drainEvents().find(event => event.type === 'advice')?.data.key]
+        const before = JSON.stringify(server.snapshot().advice)
+        const rejection = runCommand(server, { type: 'placePlant', row, column }), advice = server.snapshot().advice
+        return [rejection, advice && JSON.stringify(advice) !== before ? advice.key : undefined]
     }
     assert.deepEqual(place('pvz:peashooter', 2, 4), ['cell-needs-lily-pad', 'ADVICE_PLANT_NOT_ON_WATER'])
     assert.deepEqual(place('pvz:lilypad', 1, 4), ['cell-needs-water', 'ADVICE_LILYPAD_ON_WATER'])

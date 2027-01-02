@@ -2,7 +2,7 @@ import type { World } from '@/server/state/World'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { SeedBankResource, TutorialResource, WaveResource } from '../state/resources'
 import type { TutorialScript } from './index'
-import { displayAdviceOnce } from './advice'
+import { displayAdviceOnce, showAdvice } from './advice'
 import { bankLacks, packetAvailability, selectedSeedId } from '../seeds/seedBank'
 import type { GameplayDefinitions } from '@/shared/content/gameplay'
 import { plantsInPlay } from '../level/lawn'
@@ -14,7 +14,7 @@ export function sunflowerReady(world: World, definitions: GameplayDefinitions, t
 }
 
 function advice(world: World, key: string): void {
-    emitServerEvent(world.resources.get(EventQueueResource), 'advice', { key, style: 'tutorial-level2' })
+    showAdvice(world, key, 'tutorial-level2')
 }
 
 function initialize(world: World, firstAdventure: boolean): void {

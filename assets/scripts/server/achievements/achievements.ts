@@ -3,6 +3,7 @@ import type { AchievementDefinition, GameplayDefinitions } from '@/shared/conten
 import type { JsonObject, ServerEvent } from '@/shared/protocol/index'
 import { isModId, NameRegistry } from '@/shared/mod'
 import { emitServerEvent, EventQueueResource } from '../state/events'
+import { showAdvice } from '../tutorials/advice'
 import { LevelStateResource } from '../state/resources'
 
 /**
@@ -29,6 +30,8 @@ export function grantAchievement(world: World, id: string, announce = true): boo
     if (achievements.earned.has(id) || world.resources.get(LevelStateResource).definition.achievements === false) return false
     achievements.earned.add(id)
     emitServerEvent(world.resources.get(EventQueueResource), 'achievementEarned', { id, titleKey: definition.titleKey, announce })
+    // Its message names it (ACHIEVEMENT_ACHIEVED's {ACHIEVEMENT}).
+    if (announce) showAdvice(world, 'ACHIEVEMENT_ACHIEVED', 'achievement', [definition.titleKey])
     return true
 }
 

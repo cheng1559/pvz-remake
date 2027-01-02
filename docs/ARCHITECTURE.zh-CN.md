@@ -283,9 +283,9 @@ flowchart LR
 | 存档 | 模块 | `schemaVersion` | 内容 |
 | --- | --- | --- | --- |
 | 游戏存档 | `app/SaveCoordinator.ts` | 2 | 玩家档案、关卡、内容组合（基础内容与模组）、服务端存档和客户端表现 |
-| 服务端存档 | `server/session/save.ts` | 5 | 关卡 ID 与场地种子、启用的模组、时钟、实体分配器、随机数，关卡、经济、种子栏、教程、天降阳光、波次和事件队列的状态，成就进度，以及每个类型化列表各一个数组 |
+| 服务端存档 | `server/session/save.ts` | 7 | 关卡 ID 与场地种子、启用的模组、时钟、实体分配器、随机数，关卡、经济、种子栏、教程（含场上的提示）、天降阳光、波次和事件队列的状态，成就进度，以及每个类型化列表各一个数组 |
 | 客户端表现 | `client/game/ClientPresentationSnapshot.ts` | 3 | 客户端最近两个快照（含 `mowers`）以及关卡表现 |
-| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 7 | 流程、开场、结束、提示、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，场地上独立播放的动画 `remains`（烧焦的僵尸、水花、烟、火焰）及点火的时间 `fireTick`，场地上被压扁的植物 `squished`，粒子，以及模组的 `extensions` |
+| 关卡表现 | `client/level/LevelPresentationSnapshot.ts` | 8 | 流程、开场、结束、HUD 和音频状态，各视图的条目，受击闪光 `flashes`，场地上独立播放的动画 `remains`（烧焦的僵尸、水花、烟、火焰）及点火的时间 `fireTick`，场地上被压扁的植物 `squished`，粒子，以及模组的 `extensions` |
 
 在服务端存档中，列表的每一项是对象的字段，加上它的 `id`、`position`（格子物品没有）以及模组的 `extensions`。id 在所有列表间唯一，且小于 `allocator.nextEntity`；`session/savedLists.ts` 解析并检查每个列表的条目。
 
@@ -416,7 +416,14 @@ flowchart LR
 - `wave.announcedWave` 保证每波只预告一次，存档读档后也不会重复。
 - 客户端在 `LevelAudioPresenter` 中播放其音效（`nextWaveComing` 事件）。
 
-一大波的提示文字是关卡的提示（`AdviceWidget`，样式为 `huge-wave`，对应 `MessageWidget` 的 `MESSAGE_STYLE_HUGE_WAVE`）。它按原版的 TextFadeOn 出现和消失（`pvz:textfadeon_enter`、`pvz:textfadeon_leave`），期间给出的其他提示会等它消失后再显示（`MessageWidget::SetLabel`、`ClearLabel`）。
+场上的提示由服务端保存（`server/tutorials/advice.ts`；`Board::mAdvice`、`mHelpIndex`、`MessageWidget`），放在教程状态里，随游戏存档保存（`TutorialState.advice`）：
+
+- 正在显示的提示：字符串的键、填入占位符的字符串键、样式、已显示的逻辑步，以及总逻辑步（一直显示的没有；`adviceTicks`）。
+- 等一大波提示离开的那条（`mLabelNext`；一大波提示随即在 101 逻辑步加滑出时间内离开，滑出时间按原版文字算是 138），当前提示属于谁（`mHelpIndex`），以及教程步骤上次显示的键。
+- 所有提示都走这一条路：每局只显示一次的提示（`displayAdviceOnce`）、教程步骤的提示（关卡的 `tutorialAdvice`，服务端每步检查，关卡允许时开场中也显示）、成就、一大波（倒计时开始时显示，`MESSAGE_STYLE_HUGE_WAVE`；下一波到来时清除，除非有提示在等）、种植被拒的提示和它们的清除（`clearAdvice`，`Board::ClearAdvice`）、小游戏礼物。调试命令的提示（包括 `S`、`C` 快捷键）不算关卡的提示，由应用显示在所有页面之上。本局显示过哪些提示仍记在 `displayedAdvice`。
+- 提示的逻辑步随关卡走，在每步其余部分之后计数。关卡失败时没有提示（`Board::ZombiesWon`）；胜利时在淡出期间保留。
+
+快照的 `advice` 就是正在显示的提示，`AdviceWidget` 只负责画：文字由键查字符串，提示条位置和样子按样式，一大波的 TextFadeOn（`pvz:textfadeon_enter`、`pvz:textfadeon_leave`）和闪烁按逻辑步。关卡外客户端自己的消息也用它显示，时长按样式（`adviceTicks`，同一张表）。
 
 ## 内容定义
 

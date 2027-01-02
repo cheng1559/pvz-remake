@@ -78,9 +78,9 @@ test('it goes only into water, each aquatic seed saying so in its own words', ()
         bank.packets = [{ seedId, readyAtTick: 0, cooldownTotal: 0 }] as typeof bank.packets
         world.resources.get(EconomyStateResource).sun = 1000
         assert.equal(runCommand(server, { type: 'selectSeed', seedId }), undefined)
-        server.drainEvents()
-        const rejected = runCommand(server, { type: 'placePlant', row, column })
-        return [rejected, ...events('advice').map(event => event.data.key)]
+        const before = server.snapshot().advice
+        const rejected = runCommand(server, { type: 'placePlant', row, column }), advice = server.snapshot().advice
+        return [rejected, ...(advice && JSON.stringify(advice) !== JSON.stringify(before) ? [advice.key] : [])]
     }
     const [kelpRejected, ...kelpSaid] = advised('pvz:tanglekelp', 0, 3), [padRejected, ...padSaid] = advised('pvz:lilypad', 0, 3)
     assert.deepEqual([kelpRejected, padRejected], ['cell-needs-water', 'cell-needs-water'])

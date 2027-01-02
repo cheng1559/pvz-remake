@@ -608,9 +608,6 @@ export interface LevelPresentationDefinition {
      */
     readonly nameKey?: string
     readonly intro: AdventureIntroLayout
-    readonly advice: Readonly<Record<string, string>>
-    readonly adviceDuringIntro?: boolean
-    readonly adviceStyle?: 'hint-stay' | 'tutorial-level1-stay'
     readonly guideSeed?: string
     readonly seedGuideSteps: readonly string[]
     readonly lawnGuideSteps: readonly string[]
@@ -1189,17 +1186,10 @@ function parseRule(value: unknown, name: string): LevelRulePresentation {
 
 function parseLevel(value: unknown, name: string): LevelPresentationDefinition {
     type Line = NonNullable<LevelPresentationDefinition['plantingLine']>
-    return fields<LevelPresentationDefinition>(value, name, ['intro', 'advice', 'seedGuideSteps', 'lawnGuideSteps'], {
+    return fields<LevelPresentationDefinition>(value, name, ['intro', 'seedGuideSteps', 'lawnGuideSteps'], {
         music,
         nameKey: nonEmptyString,
         intro: parseIntro,
-        // An empty advice shows nothing at its step.
-        advice: table((value, name) => {
-            if (typeof value !== 'string') throw new TypeError(`${name} must be a string`)
-            return value
-        }),
-        adviceDuringIntro: boolean,
-        adviceStyle: (value, name) => oneOf(value, ['hint-stay', 'tutorial-level1-stay'] as const, name),
         guideSeed: nonEmptyString,
         seedGuideSteps: nonEmptyStrings,
         lawnGuideSteps: nonEmptyStrings,

@@ -1053,6 +1053,12 @@ export interface LevelDefinition {
     /** Its scripted flow (CutScene, the tutorials): a registered TutorialScript's ID. A level without one has none. */
     tutorial?: string
     /**
+     * Board::SetTutorialState's hints: the strings key each step of its tutorial shows ('' or none: the advice goes as the
+     * step comes), in `style` (the last step's `tutorial-level1`, any other's `tutorial-level1-stay` without one), in the intro
+     * too with `duringIntro`.
+     */
+    tutorialAdvice?: { steps: Record<string, string>, style?: 'hint-stay' | 'tutorial-level1-stay', duringIntro?: true }
+    /**
      * `tool` and `unlock` record what they give in the profile when the level is won: a tool every level with tools has
      * from then on (the shovel), an unlock its main menu entry (the almanac), whose award page button can open the page
      * it unlocks before the next level (AwardScreen::StartButtonPressed).

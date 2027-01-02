@@ -131,7 +131,7 @@ test("Board::mIceMinX and mIceTimer: it leaves its row iced 118 behind it; the i
     server.drainEvents()
     assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:peashooter' }), undefined)
     assert.equal(runCommand(server, { type: 'placePlant', row: 1, column: 7 }), 'cell-has-ice')
-    assert.deepEqual(events(server, 'advice'), [])
+    assert.equal(server.snapshot().advice, undefined)
     // A plant that stands on it is left as it is.
     const nut = planting.createPlant(session(server), 'pvz:wallnut', 1, 8), health = world.plants.get(nut)!.health
     for (let tick = 0; tick < 100; tick++) server.tick()

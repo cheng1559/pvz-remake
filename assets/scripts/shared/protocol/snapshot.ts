@@ -96,6 +96,39 @@ export function levelStandsStill(snapshot: Pick<WorldSnapshot, 'paused' | 'seedC
     return snapshot.paused || snapshot.seedChooser?.repick === true
 }
 
+/** MessageWidget's styles (MESSAGE_STYLE_*): where a hint shows and how it looks. */
+export const ADVICE_STYLES = [
+    'hint', 'hint-stay', 'hint-tall-unlock', 'tutorial-level1', 'tutorial-level1-stay', 'tutorial-level2', 'tutorial-later', 'tutorial-later-stay',
+    'achievement', 'huge-wave',
+] as const
+
+export type AdviceStyle = typeof ADVICE_STYLES[number]
+
+/**
+ * MessageWidget::SetLabel: how many ticks a hint of `style` shows; none for one that stays until another takes its place
+ * or it is cleared.
+ */
+export function adviceTicks(style: AdviceStyle): number | undefined {
+    switch (style) {
+    case 'hint-stay': case 'tutorial-level1-stay': case 'tutorial-later-stay': return undefined
+    case 'achievement': return 250
+    case 'huge-wave': return 750
+    default: return 500
+    }
+}
+
+/**
+ * The hint showing (Board::mAdvice, the server's TutorialState.advice): its string's key with the keys of the strings its
+ * placeholders take, its style, the ticks it has shown and, unless it stays, those it shows in all.
+ */
+export interface AdviceSnapshot {
+    key: string
+    args?: string[]
+    style: AdviceStyle
+    shownTicks: number
+    totalTicks?: number
+}
+
 export interface WorldSnapshot {
     levelId: string
     /** The time of day the level is at, when not its own (`/time`; worldTime): one of its board's. */
@@ -145,6 +178,8 @@ export interface WorldSnapshot {
     conveyor?: ConveyorSnapshot
     /** Crazy Dave's current line, while the level's script has one up. */
     dialog?: DialogSnapshot
+    /** The hint showing, while one does. */
+    advice?: AdviceSnapshot
     /** The session's debug rules, once a debug command has set one. */
     debug?: DebugRules
     /**
@@ -463,6 +498,14 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
         const dialog = record(snapshot.dialog, 'snapshot.dialog')
         nonNegativeInteger(dialog.index, 'snapshot.dialog.index')
         if (dialog.question !== undefined) nonEmptyString(record(dialog.question, 'snapshot.dialog.question').kind, 'snapshot.dialog.question.kind')
+    }
+    if (snapshot.advice !== undefined) {
+        const advice = exact(snapshot.advice, ['key', 'style', 'shownTicks'], 'snapshot.advice', ['args', 'totalTicks'])
+        nonEmptyString(advice.key, 'snapshot.advice.key')
+        if (advice.args !== undefined) array(advice.args, 'snapshot.advice.args').forEach((arg, index) => nonEmptyString(arg, `snapshot.advice.args[${index}]`))
+        oneOf(advice.style, ADVICE_STYLES, 'snapshot.advice.style')
+        nonNegativeInteger(advice.shownTicks, 'snapshot.advice.shownTicks')
+        if (advice.totalTicks !== undefined) positiveInteger(advice.totalTicks, 'snapshot.advice.totalTicks')
     }
     if (snapshot.debug !== undefined) {
         const debug = record(snapshot.debug, 'snapshot.debug')

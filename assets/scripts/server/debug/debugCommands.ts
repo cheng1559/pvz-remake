@@ -12,7 +12,7 @@ import {
     WaveResource,
 } from '../state/resources'
 import { pickZombieSpawnX, spawnZombie } from '../zombies/spawn'
-import { createWaveSystem } from '../level/waves'
+import { announceHugeWave, createWaveSystem } from '../level/waves'
 import { placeGrave, spawnZombiesFromGraves } from '../gridItems/graves'
 import { placeCrater } from '../gridItems/craters'
 import { startRepick } from '../seeds/seedChooser'
@@ -222,7 +222,7 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             wave.nextWaveAtTick = tick
             if (name === 'nextwave' && wave.plan[index].flagWave && !wave.hugeWaveAnnounced) {
                 wave.hugeWaveAnnounced = true
-                emitServerEvent(events, 'hugeWave', {})
+                announceHugeWave(world)
                 emitServerEvent(events, 'hugeWaveSound', {})
             }
             const paused = level.paused

@@ -1,5 +1,5 @@
 import type { BoardDefinition, IceTrail, LevelDefinition, TerrainTable } from '@/shared/content/gameplay'
-import type { JsonObject, Team } from '@/shared/protocol'
+import type { AdviceSnapshot, AdviceStyle, JsonObject, Team } from '@/shared/protocol'
 import type { WavePlan } from '../rules/registry'
 import type { DeterministicRng } from './DeterministicRng'
 import { defineResource } from './World'
@@ -141,6 +141,23 @@ export interface TutorialState {
     promptAtTick?: number
     /** The advice shown this game, each once (Board::mHelpDisplayed). */
     displayedAdvice: string[]
+    /** The board's hint (AdviceState), once one has shown. */
+    advice?: AdviceState
+}
+
+/** A hint to show: its string's key, the keys of the strings its placeholders take, its style. */
+export interface AdviceLabel { key: string, args?: string[], style: AdviceStyle }
+
+/**
+ * The board's hint (Board::mAdvice, MessageWidget; tutorials/advice.ts): the one showing, with the ticks it has shown and
+ * those it shows, the one waiting for the huge wave's to leave (mLabelNext), whose it is (mHelpIndex: the key of the last
+ * shown, until cleared), and the key of the hint the tutorial's step last showed ('' none).
+ */
+export interface AdviceState {
+    shown?: AdviceSnapshot
+    next?: AdviceLabel
+    helpKey?: string
+    stepKey?: string
 }
 
 export interface WaveState {

@@ -10,6 +10,7 @@ import { createConveyorSystem } from '../level/conveyor'
 import { createTimeChangeSystem } from '../level/time'
 import { EventQueueResource, createEventQueue } from '../state/events'
 import { createItemSystem } from '../items/items'
+import { createAdviceSystem } from '../tutorials/advice'
 import { createLevelProgressSystem, initializeLevel } from '../level/level'
 import { chooserOffer, seedBankStart } from '../seeds/seedChooser'
 import { levelTutorial, TutorialsResource } from '../tutorials'
@@ -153,6 +154,7 @@ export function createSession(content: ServerContent, world: World, clock: { tic
         { phase: 'mower', system: createMowerSystem(definitions) },
         { phase: 'item', system: createItemSystem(definitions) },
         { phase: 'item', system: createDrowningSystem(world, definitions) },
+        { phase: 'item', system: createAdviceSystem() },
     ]
     for (const { phase, system } of systems) session.schedule.add(phase as Parameters<Schedule['add']>[0], system)
     return session

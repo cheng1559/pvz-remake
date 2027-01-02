@@ -1,7 +1,6 @@
 import { LevelPlantingPreview } from './LevelPlantingPreview'
 import { LevelCoinBank } from './LevelCoinBank'
 import { LevelProgressMeter } from './LevelProgressMeter'
-import { isAdviceStyle } from '@/client/hud/advice/AdviceWidgetSnapshot'
 import { syncTutorialArrow } from './tutorialArrow'
 import { Color, Node, Vec3 } from 'cc'
 import { loadIntegratedGameContent } from '@/client/game/loadIntegratedGameContent'
@@ -14,13 +13,13 @@ import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
 import { AdviceWidget } from '@/client/hud/advice/AdviceWidget'
 import { UIHoverManager, type UIHoverPointer } from '@/client/input/UIHoverManager'
 import { UIButton } from '@/client/ui/UIButton'
-import { levelStandsStill, type ServerEvent, type WorldSnapshot } from '@/shared/protocol/index'
+import { type AdviceSnapshot, levelStandsStill, type ServerEvent, type WorldSnapshot } from '@/shared/protocol/index'
 import { LevelSeedBank } from './LevelSeedBank'
 import { itemAt } from '@/shared/content/gameplay'
 import type { LevelDefinition } from '@/shared/content/gameplay'
 import type { LevelPlantingRule } from '@/shared/content/planting'
 import type { LevelPresentation } from './LevelPresentation'
-import type { LevelAdviceSnapshot, LevelHudSnapshot } from './LevelPresentationSnapshot'
+import type { LevelHudSnapshot } from './LevelPresentationSnapshot'
 
 const TUTORIAL_FLASH_TICKS = 75
 type LoadedContent = Awaited<ReturnType<typeof loadIntegratedGameContent>>
@@ -67,8 +66,8 @@ export interface LevelHudOptions {
 }
 
 export class LevelHudPresenter {
-    private adviceMessage = ''
-    private adviceTick = 0
+    /** The gameplay tick it last synced at: what its flashes count down by. */
+    private syncedTick = 0
     private sunFlashTicks = 0
     private pointer?: { x: number, y: number }
     private lastSnapshot?: WorldSnapshot
@@ -130,18 +129,11 @@ export class LevelHudPresenter {
         })
     }
 
-    snapshot(): { hud: LevelHudSnapshot, advice: LevelAdviceSnapshot } {
-        return {
-            hud: { sunFlashTicks: this.sunFlashTicks, coinBankTicks: this.coinBank.remainingTicks, ...this.progress.snapshot() },
-            advice: {
-                lastStatusMessage: this.adviceMessage,
-                lastSyncedTick: this.adviceTick,
-                widget: this.advice.snapshot(),
-            },
-        }
+    snapshot(): LevelHudSnapshot {
+        return { syncedTick: this.syncedTick, sunFlashTicks: this.sunFlashTicks, coinBankTicks: this.coinBank.remainingTicks, ...this.progress.snapshot() }
     }
 
-    restore(snapshot: LevelHudSnapshot, advice: LevelAdviceSnapshot, introComplete: boolean, menuVisible = introComplete): void {
+    restore(snapshot: LevelHudSnapshot, introComplete: boolean, menuVisible = introComplete): void {
         this.lastIntroComplete = introComplete
         this.lastMenuVisible = menuVisible
         this.sunFlashTicks = snapshot.sunFlashTicks
@@ -149,9 +141,7 @@ export class LevelHudPresenter {
         this.progress.restore(snapshot)
         this.pointer = undefined
         this.preview.hide()
-        this.adviceMessage = advice.lastStatusMessage
-        this.adviceTick = advice.lastSyncedTick
-        this.advice.restore(advice.widget)
+        this.syncedTick = snapshot.syncedTick
         this.resetCursor()
         const world = this.lastSnapshot
         if (!world) return
@@ -205,7 +195,7 @@ export class LevelHudPresenter {
         this.lastIntroComplete = introComplete
         this.lastMenuVisible = menuVisible
         this.syncMenu(snapshot, menuVisible)
-        const elapsedTicks = Math.max(0, snapshot.gameplayTick - this.adviceTick)
+        const elapsedTicks = Math.max(0, snapshot.gameplayTick - this.syncedTick)
         this.sunFlashTicks = Math.max(0, this.sunFlashTicks - elapsedTicks)
         // Like too little sun, sun an enemy producer takes flashes the counter red, though without the buzzer.
         if (events.some(event => event.type === 'sunFlash' || event.type === 'sunDrained')) this.sunFlashTicks = 70
@@ -215,8 +205,8 @@ export class LevelHudPresenter {
         this.preview.sync(snapshot, this.pointer)
         this.syncSeedPacket(snapshot, events, introComplete)
         UIHoverManager.refreshHoverStates()
-        this.syncAdvice(snapshot, events, elapsedTicks, introComplete)
-        this.adviceTick = snapshot.gameplayTick
+        this.syncAdvice(snapshot)
+        this.syncedTick = snapshot.gameplayTick
     }
 
     private syncMenu(snapshot: WorldSnapshot, visible: boolean): void {
@@ -240,47 +230,23 @@ export class LevelHudPresenter {
         if (showLawnGuide) uiNode({ node: this.tutorialLawnFlash, sprite: {} }).sprite!.color = tutorialFlashColor(snapshot.gameplayTick)
     }
 
-    /** Advice the client itself has, as a hint: `key`'s string with its %s filled with the strings of `args`. */
-    showAdvice(key: string, args: readonly string[] = []): void {
-        this.advice.show(this.ui.format(key, args.map(arg => this.ui.text(arg))), 'hint')
+    /**
+     * The level's hint as its server shows it (WorldSnapshot.advice): its string, in its style, as long as it has shown of
+     * its time. Board::ZombiesWon's clear and a win's keeping it through the fade (Board::FadeOutLevel) are the server's.
+     */
+    private syncAdvice(snapshot: WorldSnapshot): void {
+        const advice = snapshot.advice
+        this.advice.draw(advice ? { message: this.adviceText(advice), style: advice.style, shownTicks: advice.shownTicks,
+            ...(advice.totalTicks === undefined ? {} : { totalTicks: advice.totalTicks }) } : null, snapshot.gameplayTick)
     }
 
-    /** Level advice names pvz:strings keys; the server only sends keys. */
-    private adviceText(key: string): string { return key ? this.ui.text(key) : '' }
-
-    private syncAdvice(snapshot: WorldSnapshot, events: ServerEvent[], elapsedTicks: number, introComplete: boolean): void {
-        // Board::ZombiesWon clears the advice (at once here, where the level stops updating it); a win does not
-        // (Board::FadeOutLevel), so messages, such as achievements earned from the sun and coins collected after the
-        // award, show through the fade.
-        if (snapshot.result === 'lost') { this.advice.clear(true); return }
-        if (introComplete || this.presentation.adviceDuringIntro) {
-            const message = this.adviceText(this.presentation.advice[snapshot.tutorial.step] ?? '')
-            if (message !== this.adviceMessage) {
-                this.adviceMessage = message
-                if (message) this.advice.show(message, this.presentation.adviceStyle ?? (snapshot.tutorial.step === 'complete' ? 'tutorial-level1' : 'tutorial-level1-stay'))
-                else this.advice.clear()
-            }
-        }
-        for (const event of events) {
-            if (event.type === 'advice') {
-                const key = event.data.key
-                const style = event.data.style
-                if (typeof key === 'string') this.advice.show(this.adviceText(key), isAdviceStyle(style) ? style : 'tutorial-level1')
-            } else if (event.type === 'achievementEarned' && event.data.announce === true && typeof event.data.titleKey === 'string') {
-                this.advice.show(this.ui.text('ACHIEVEMENT_ACHIEVED').replace('{ACHIEVEMENT}', this.ui.text(event.data.titleKey)), 'achievement')
-            } else if (event.type === 'hugeWave') {
-                // Board::UpdateZombieSpawning: DisplayAdviceAgain of the huge wave's message as its countdown starts,
-                this.advice.show(this.ui.text('ADVICE_HUGE_WAVE'), 'huge-wave')
-            } else if (event.type === 'nextWaveComing') {
-                // and ClearAdvice(ADVICE_HUGE_WAVE) as it ends, unless another message is waiting to take its place.
-                const shown = this.advice.snapshot()
-                if (shown?.style === 'huge-wave' && !shown.next) this.advice.clear()
-            } else if (event.type === 'adviceCleared') {
-                const key = event.data.key
-                if (typeof key === 'string' && this.advice.snapshot()?.message === this.adviceText(key)) this.advice.clear()
-            }
-        }
-        this.advice.update(elapsedTicks, snapshot.gameplayTick)
+    /**
+     * A hint's text: its string with its %s filled with the strings of its `args`; an achievement's with its title's string
+     * for its {ACHIEVEMENT} (ReportAchievement::GiveAchievement).
+     */
+    private adviceText({ key, args = [], style }: AdviceSnapshot): string {
+        if (style === 'achievement') return this.ui.text(key).replace('{ACHIEVEMENT}', args[0] ? this.ui.text(args[0]) : '')
+        return this.ui.format(key, args.map(arg => this.ui.text(arg)))
     }
 
     private syncSun(value: number): void {

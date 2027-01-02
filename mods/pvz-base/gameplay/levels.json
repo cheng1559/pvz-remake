@@ -10,6 +10,12 @@
     "zombiePool": ["pvz:normal"],
     "rules": {"kind": "adventure", "count": 4},
     "tutorial": "adventure-1-1",
+    "tutorialAdvice": {"steps": {
+      "pick-first-seed": "ADVICE_CLICK_SEED_PACKET", "plant-first-seed": "ADVICE_CLICK_ON_GRASS",
+      "first-plant-done": "ADVICE_PLANTED_PEASHOOTER", "collect-first-sun": "ADVICE_CLICK_ON_SUN",
+      "collect-more-sun": "ADVICE_CLICKED_ON_SUN", "enough-sun": "ADVICE_ENOUGH_SUN",
+      "pick-second-seed": "ADVICE_CLICK_PEASHOOTER", "plant-second-seed": "", "complete": "ADVICE_ZOMBIE_ONSLAUGHT"
+    }},
     "award": { "kind": "seed", "id": "pvz:sunflower" }
   },
   "pvz:stress-test": {
@@ -157,6 +163,7 @@
     "rules": {"kind": "bowling", "count": 8},
     "plantingLine": {"column": 2},
     "tutorial": "adventure-1-5",
+    "tutorialAdvice": {"steps": {"shovel-pickup": "ADVICE_CLICK_SHOVEL", "shovel-dig": "ADVICE_CLICK_PLANT", "shovel-keep-digging": "ADVICE_KEEP_DIGGING"}, "style": "hint-stay", "duringIntro": true},
     "award": {"kind": "seed", "id": "pvz:potatomine"}
   },
   "pvz:adventure-1-6": {

@@ -14,19 +14,15 @@ function reanim(id: string) {
 
 function snapshot(): any {
     return {
-        schemaVersion: 7,
+        schemaVersion: 8,
         flow: { introCompletionSent: true, completionStarted: false },
         intro: {
             ticks: 855,
             previews: [],
         },
         end: { ticks: -1, finalWave: null },
-        advice: {
-            lastStatusMessage: 'Plant!', lastSyncedTick: 20,
-            widget: { message: 'Plant!', style: 'tutorial-level1', durationTicks: 100, pulseTick: 2, shownTicks: 400 },
-        },
         hud: {
-            sunFlashTicks: 0, coinBankTicks: 0, progressWave: 1,
+            syncedTick: 20, sunFlashTicks: 0, coinBankTicks: 0, progressWave: 1,
             progressCountdownStart: 10, progressMeterWidth: 20, progressTick: 11,
         },
         audio: {
@@ -122,7 +118,9 @@ test('Adventure 1-1 presentation snapshot rejects malformed and cross-linked sta
     for (const ticks of [-0.1, 1000.1]) {
         assert.throws(invalid(value => { value.hud.coinBankTicks = ticks }), /coinBankTicks/)
     }
-    assert.throws(invalid(value => { value.advice.lastSyncedTick = -1 }), /lastSyncedTick/)
+    assert.throws(invalid(value => { value.hud.syncedTick = -1 }), /syncedTick/)
+    assert.throws(invalid(value => { value.advice = {} }), /advice is not supported/, 'the hint is the server save\'s')
+    assert.throws(invalid(value => { value.schemaVersion = 7 }), /schemaVersion must be 8/)
     assert.throws(invalid(value => { value.entities[0].animations = {} }), /animations is not supported/, 'a view keeps what it saves in its data')
     assert.throws(invalid(value => { value.extensions.bad = {} }), /extension ID is invalid/)
 })

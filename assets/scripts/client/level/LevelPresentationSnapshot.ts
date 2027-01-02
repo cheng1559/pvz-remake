@@ -16,10 +16,6 @@ import { assertJsonValue, jsonRoundTrip, type JsonValue } from '@/shared/protoco
 import type { FlashSnapshot } from './EntityFlashes'
 import { parseRemainsSnapshot, parseSquishedSnapshot, type RemainsSnapshot, type SquishedSnapshot } from './RemainsSnapshot'
 import { isQualifiedId } from '@/shared/mod/index'
-import {
-    parseAdviceWidgetSnapshot,
-    type AdviceWidgetSnapshot,
-} from '@/client/hud/advice/AdviceWidgetSnapshot'
 
 const END_INACTIVE = -1
 const END_COMPLETE = 600
@@ -53,13 +49,9 @@ export interface LevelEndSnapshot {
     finalWave: ReanimPlaybackSnapshot | null
 }
 
-export interface LevelAdviceSnapshot {
-    lastStatusMessage: string
-    lastSyncedTick: number
-    widget: AdviceWidgetSnapshot | null
-}
-
 export interface LevelHudSnapshot {
+    /** The gameplay tick the HUD last synced at, which its flashes count down from. */
+    syncedTick: number
     sunFlashTicks: number
     /** Board::mCoinBankFadeCount. */
     coinBankTicks: number
@@ -117,11 +109,10 @@ export interface LevelParticleSnapshot {
 }
 
 export interface LevelPresentationSnapshot {
-    schemaVersion: 7
+    schemaVersion: 8
     flow: LevelFlowSnapshot
     intro: LevelIntroSnapshot
     end: LevelEndSnapshot
-    advice: LevelAdviceSnapshot
     hud: LevelHudSnapshot
     audio: LevelAudioSnapshot
     entities: LevelEntitySnapshot[]
@@ -140,10 +131,10 @@ export interface LevelPresentationSnapshot {
 export function parseLevelPresentationSnapshot(value: unknown): LevelPresentationSnapshot {
     assertJsonValue(value)
     const source = exact(value, [
-        'schemaVersion', 'flow', 'intro', 'end', 'advice', 'hud',
+        'schemaVersion', 'flow', 'intro', 'end', 'hud',
         'audio', 'entities', 'flashes', 'remains', 'fireTick', 'squished', 'particles', 'extensions',
     ], 'Level presentation')
-    if (source.schemaVersion !== 7) throw new TypeError('Level presentation.schemaVersion must be 7')
+    if (source.schemaVersion !== 8) throw new TypeError('Level presentation.schemaVersion must be 8')
 
     const flow = parseFlow(source.flow)
     const intro = parseIntro(source.intro)
@@ -155,11 +146,10 @@ export function parseLevelPresentationSnapshot(value: unknown): LevelPresentatio
     }
 
     return {
-        schemaVersion: 7,
+        schemaVersion: 8,
         flow,
         intro,
         end,
-        advice: parseAdvice(source.advice),
         hud: parseHud(source.hud),
         audio: parseAudio(source.audio),
         entities,
@@ -212,28 +202,13 @@ function parseEnd(value: unknown): LevelEndSnapshot {
     }
 }
 
-function parseAdvice(value: unknown): LevelAdviceSnapshot {
-    const source = exact(
-        value,
-        ['lastStatusMessage', 'lastSyncedTick', 'widget'],
-        'Level advice',
-    )
-    if (typeof source.lastStatusMessage !== 'string') {
-        throw new TypeError('Level advice.lastStatusMessage must be a string')
-    }
-    return {
-        lastStatusMessage: source.lastStatusMessage,
-        lastSyncedTick: nonNegativeInteger(source.lastSyncedTick, 'Level advice.lastSyncedTick'),
-        widget: parseAdviceWidgetSnapshot(source.widget),
-    }
-}
-
 function parseHud(value: unknown): LevelHudSnapshot {
     const source = exact(value, [
-        'sunFlashTicks', 'coinBankTicks', 'progressWave',
+        'syncedTick', 'sunFlashTicks', 'coinBankTicks', 'progressWave',
         'progressCountdownStart', 'progressMeterWidth', 'progressTick',
     ], 'Level HUD')
     return {
+        syncedTick: nonNegativeInteger(source.syncedTick, 'Level HUD.syncedTick'),
         sunFlashTicks: integerInRange(source.sunFlashTicks, 0, 70, 'Level HUD.sunFlashTicks'),
         coinBankTicks: finiteInRange(source.coinBankTicks, 0, 1000, 'Level HUD.coinBankTicks'),
         progressWave: nonNegativeInteger(source.progressWave, 'Level HUD.progressWave'),

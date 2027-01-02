@@ -826,7 +826,7 @@ host.around(target, 'method', function (next, ...args) {
 
 客户端的 `client/views` 包含视图注册表 `plants`、`zombies`、`projectiles`、`mowers`、`gridItems` 和 `items`，以及接收服务端事件的 `events`。见[视图](#视图)。
 
-**教程脚本**与关卡规则一样属于服务端注册。用 `registry.tutorials.register(ownerId, id, script)` 注册一个脚本（`server/tutorials` 中的 `TutorialScript`），关卡用 `tutorial: id` 使用它。加载时会检查每个关卡的 `tutorial` 都已注册：拼错或未注册的名称会使加载失败，而不是当作没有教程；没有教程的关卡不写 `tutorial`。脚本自己的步骤（`TutorialResource.step`）使用自己的命名空间，如 `example:dig`，并保存在存档中。
+**教程脚本**与关卡规则一样属于服务端注册。用 `registry.tutorials.register(ownerId, id, script)` 注册一个脚本（`server/tutorials` 中的 `TutorialScript`），关卡用 `tutorial: id` 使用它。加载时会检查每个关卡的 `tutorial` 都已注册：拼错或未注册的名称会使加载失败，而不是当作没有教程；没有教程的关卡不写 `tutorial`。脚本自己的步骤（`TutorialResource.step`）使用自己的命名空间，如 `example:dig`，并保存在存档中。关卡的 `tutorialAdvice: { steps, style?, duringIntro? }` 是每个步骤显示的提示（字符串键；`""` 或不写表示到这一步时清除提示），样式为 `style`（`hint-stay` 或 `tutorial-level1-stay`；不写时最后一步用 `tutorial-level1`，其余用 `tutorial-level1-stay`），有 `duringIntro: true` 时开场中也显示。
 
 ### 类型：为植物、僵尸和子弹添加玩法
 

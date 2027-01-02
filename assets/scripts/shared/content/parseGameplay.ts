@@ -1057,11 +1057,25 @@ function graveZombieList(value: unknown, name: string,
     return list
 }
 
+/** LevelDefinition.tutorialAdvice: each step's strings key, the hints' style and whether they show in the intro. */
+function parseTutorialAdvice(value: unknown, name: string): NonNullable<LevelDefinition['tutorialAdvice']> {
+    const source = exact(value, ['steps'], name, ['style', 'duringIntro'])
+    const steps = Object.fromEntries(Object.entries(record(source.steps, `${name}.steps`)).map(([step, key]) => {
+        if (typeof key !== 'string') throw new TypeError(`${name}.steps.${step} must be a string`)
+        return [step, key]
+    }))
+    return {
+        steps,
+        ...(source.style === undefined ? {} : { style: oneOf(source.style, ['hint-stay', 'tutorial-level1-stay'] as const, `${name}.style`) }),
+        ...(source.duringIntro === undefined ? {} : { duringIntro: trueFlag(source.duringIntro, `${name}.duringIntro`) }),
+    }
+}
+
 function parseLevel(value: unknown, name: string, definitions: GameplayDefinitions): LevelDefinition {
     const source = exact(value, [
         'board', 'time', 'lawnMower', 'activeRows', 'startingSun', 'award',
-    ], name, ['adventureIndex', 'tutorial', 'waves', 'rules', 'nextLevel', 'seedPackets', 'firstWaveTicks', 'previewCapacity', 'waveCapacity', 'zombiePool', 'conveyor', 'initialPlants', 'persistent',
-        'achievements', 'plantingLine', 'skySun', 'graves', 'graveZombies', 'openingRecharge', 'tools', 'itemClickPadding'])
+    ], name, ['adventureIndex', 'tutorial', 'tutorialAdvice', 'waves', 'rules', 'nextLevel', 'seedPackets', 'firstWaveTicks', 'previewCapacity', 'waveCapacity', 'zombiePool', 'conveyor', 'initialPlants', 'persistent',
+        'achievements', 'plantingLine', 'skySun', 'graves', 'graveZombies', 'poolZombies', 'openingRecharge', 'tools', 'itemClickPadding'])
     if (source.persistent !== undefined && typeof source.persistent !== 'boolean') throw new Error(`${name}.persistent must be a boolean`)
     if (source.achievements !== undefined && typeof source.achievements !== 'boolean') throw new Error(`${name}.achievements must be a boolean`)
     const boardId = qualifiedId(source.board, `${name}.board`)
@@ -1230,6 +1244,7 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
         ...(source.waveCapacity === undefined ? {} : { waveCapacity: positiveInteger(source.waveCapacity, `${name}.waveCapacity`) }),
         // The tutorial is a server script: GameplayRegistry checks it is installed (TutorialRegistry.validate).
         ...(source.tutorial === undefined ? {} : { tutorial: registeredName(source.tutorial, `${name}.tutorial`) }),
+        ...(source.tutorialAdvice === undefined ? {} : { tutorialAdvice: parseTutorialAdvice(source.tutorialAdvice, `${name}.tutorialAdvice`) }),
         award: parsedAward,
     }
 }

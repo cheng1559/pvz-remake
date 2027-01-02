@@ -824,7 +824,7 @@ The server's `gameplay/registry` holds:
 
 The client's `client/views` holds the view registries `plants`, `zombies`, `projectiles`, `mowers`, `gridItems` and `items`, and `events`, which hears the server's events. See [Views](#views).
 
-**Tutorial scripts** are server registrations, like level rules. Register one with `registry.tutorials.register(ownerId, id, script)` (`TutorialScript` in `server/tutorials`), and a level uses it with `tutorial: id`. Loading checks that every level's `tutorial` is registered: a misspelled or unregistered name fails the load instead of counting as no tutorial, and a level without a tutorial leaves `tutorial` out. A script's own steps (`TutorialResource.step`) use its own namespace, such as `example:dig`, and are kept in the save.
+**Tutorial scripts** are server registrations, like level rules. Register one with `registry.tutorials.register(ownerId, id, script)` (`TutorialScript` in `server/tutorials`), and a level uses it with `tutorial: id`. Loading checks that every level's `tutorial` is registered: a misspelled or unregistered name fails the load instead of counting as no tutorial, and a level without a tutorial leaves `tutorial` out. A script's own steps (`TutorialResource.step`) use its own namespace, such as `example:dig`, and are kept in the save. A level's `tutorialAdvice: { steps, style?, duringIntro? }` is the hint each step shows (a strings key; `""` or none clears the hint as the step comes), in `style` (`hint-stay` or `tutorial-level1-stay`; without it the last step's `tutorial-level1` and any other's `tutorial-level1-stay`), in the intro too with `duringIntro: true`.
 
 ### Kinds: adding gameplay to plants, zombies and projectiles
 

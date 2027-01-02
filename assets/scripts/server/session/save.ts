@@ -1,5 +1,5 @@
 import { ENTITY_LISTS, type EntityAllocatorSnapshot, type EntityId, type Position } from '@/server/state/World'
-import { jsonRoundTrip, TEAMS, type JsonObject, type EnabledMod, type ServerEvent, type Team, assertJsonValue } from '@/shared/protocol/index'
+import { ADVICE_STYLES, jsonRoundTrip, TEAMS, type JsonObject, type EnabledMod, type ServerEvent, type Team, assertJsonValue } from '@/shared/protocol/index'
 import { type IceTrail, parseIceTrails, parseTerrain, type TerrainTable } from '@/shared/content/gameplay'
 import { isQualifiedId } from '@/shared/mod'
 import { array, boolean, exact, finite, integer, nonEmptyString, nonNegativeFinite, nonNegativeInteger, oneOf, positiveInteger, record, trueFlag, uint32 } from '@/shared/validate'
@@ -7,6 +7,8 @@ import { DeterministicRng, type DeterministicRngState } from '../state/Determini
 import type { EventQueue } from '../state/events'
 import type { GridItem } from '../gridItems/gridItems'
 import {
+    type AdviceLabel,
+    type AdviceState,
     type SeedBankState,
     type SeedPacketState,
     type SkySunState,
@@ -52,7 +54,7 @@ export interface SavedFields {
 export type SavedLists = { [K in keyof SavedFields]: (SavedEntity & SavedFields[K])[] }
 
 export interface ServerSaveSnapshot extends SavedLists {
-    schemaVersion: 6
+    schemaVersion: 7
     /** Recreates the board's per-cell artwork, including cells with no current grave. */
     boardSeed: number
     levelId: string
@@ -91,7 +93,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
         'schemaVersion', 'boardSeed', 'levelId', 'mods', 'tick', 'gameplayTick', 'allocator', 'random', 'level', 'economy',
         'seedBank', 'tutorial', 'skySun', 'wave', 'eventQueue', 'achievementProgress', ...SAVED_LISTS.map(list => list.key),
     ], 'server save', ['packetUpgradeOffer'])
-    if (save.schemaVersion !== 6) throw new TypeError('server save.schemaVersion must be 6')
+    if (save.schemaVersion !== 7) throw new TypeError('server save.schemaVersion must be 7')
 
     const allocatorSource = exact(save.allocator, ['nextEntity', 'slots'], 'server save.allocator')
     const nextEntity = positiveInteger(allocatorSource.nextEntity, 'server save.allocator.nextEntity')
@@ -169,7 +171,7 @@ export function parseServerSaveSnapshot(value: unknown): ServerSaveSnapshot {
     if (gameplayTick > tick) throw new TypeError('server save.gameplayTick must not exceed tick')
 
     return {
-        schemaVersion: 6,
+        schemaVersion: 7,
         boardSeed: uint32(save.boardSeed, 'server save.boardSeed'),
         levelId: nonEmptyString(save.levelId, 'server save.levelId'),
         mods,
@@ -245,6 +247,27 @@ function parseSeedBank(value: unknown): SeedBankState {
             .map((id, index) => nonEmptyString(id, `server save.seedBank.owned[${index}]`)) }) }
 }
 
+/** TutorialState.advice: the hint showing, the one waiting, whose it is and the tutorial step's last. */
+function parseAdvice(value: unknown, name: string): AdviceState {
+    const source = exact(value, [], name, ['shown', 'next', 'helpKey', 'stepKey'])
+    const label = (entry: Record<string, unknown>, name: string): AdviceLabel => ({
+        key: nonEmptyString(entry.key, `${name}.key`), style: oneOf(entry.style, ADVICE_STYLES, `${name}.style`),
+        ...(entry.args === undefined ? {} : { args: array(entry.args, `${name}.args`).map((arg, index) => nonEmptyString(arg, `${name}.args[${index}]`)) }),
+    })
+    let shown: AdviceState['shown']
+    if (source.shown !== undefined) {
+        const entry = exact(source.shown, ['key', 'style', 'shownTicks'], `${name}.shown`, ['args', 'totalTicks'])
+        shown = { ...label(entry, `${name}.shown`), shownTicks: nonNegativeInteger(entry.shownTicks, `${name}.shown.shownTicks`),
+            ...(entry.totalTicks === undefined ? {} : { totalTicks: positiveInteger(entry.totalTicks, `${name}.shown.totalTicks`) }) }
+    }
+    return {
+        ...(shown ? { shown } : {}),
+        ...(source.next === undefined ? {} : { next: label(exact(source.next, ['key', 'style'], `${name}.next`, ['args']), `${name}.next`) }),
+        ...(source.helpKey === undefined ? {} : { helpKey: nonEmptyString(source.helpKey, `${name}.helpKey`) }),
+        ...(source.stepKey === undefined ? {} : { stepKey: nonEmptyString(source.stepKey, `${name}.stepKey`) }),
+    }
+}
+
 /** LevelState.timeChange: the time of day the lawn turns from, the one it turns to, and how many ticks it has turned. */
 function parseTimeChange(value: unknown, name: string): { from: string, to: string, ticks: number } {
     const source = exact(value, ['from', 'to', 'ticks'], name)
@@ -259,7 +282,7 @@ function parseIceTrap(value: unknown, name: string): Partial<Record<Team, number
 }
 
 function parseTutorial(value: unknown): TutorialState {
-    const source = exact(value, ['firstAdventure', 'step', 'displayedAdvice'], 'server save.tutorial', ['promptAtTick', 'dialogIndex', 'skipped'])
+    const source = exact(value, ['firstAdventure', 'step', 'displayedAdvice'], 'server save.tutorial', ['promptAtTick', 'dialogIndex', 'skipped', 'advice'])
     const result: TutorialState = {
         firstAdventure: boolean(source.firstAdventure, 'server save.tutorial.firstAdventure'),
         ...(source.skipped === undefined ? {} : { skipped: trueFlag(source.skipped, 'server save.tutorial.skipped') }),
@@ -267,6 +290,7 @@ function parseTutorial(value: unknown): TutorialState {
         displayedAdvice: array(source.displayedAdvice, 'server save.tutorial.displayedAdvice')
             .map(value => nonEmptyString(value, 'server save.tutorial.displayedAdvice[]')),
         ...(source.dialogIndex === undefined ? {} : { dialogIndex: nonNegativeInteger(source.dialogIndex, 'tutorial.dialogIndex') }),
+        ...(source.advice === undefined ? {} : { advice: parseAdvice(source.advice, 'server save.tutorial.advice') }),
     }
     if (source.promptAtTick !== undefined) {
         result.promptAtTick = nonNegativeInteger(source.promptAtTick, 'server save.tutorial.promptAtTick')

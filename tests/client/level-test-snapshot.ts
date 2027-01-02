@@ -13,7 +13,7 @@ export function reanim(id: string) {
 export function levelPresentation(current: WorldSnapshot): LevelPresentationSnapshot {
     const complete = current.phase === 'gameplay'
     return {
-        schemaVersion: 7,
+        schemaVersion: 8,
         flow: { introCompletionSent: complete, completionStarted: current.result === 'won' },
         intro: {
             ticks: complete ? 855 : 0,
@@ -23,9 +23,8 @@ export function levelPresentation(current: WorldSnapshot): LevelPresentationSnap
             })),
         },
         end: { ticks: current.result === 'won' ? 600 : -1, finalWave: null },
-        advice: { lastStatusMessage: '', lastSyncedTick: current.gameplayTick, widget: null },
         hud: {
-            sunFlashTicks: 0, coinBankTicks: 0,
+            syncedTick: current.gameplayTick, sunFlashTicks: 0, coinBankTicks: 0,
             progressWave: current.wave.index, progressCountdownStart: current.wave.countdown,
             progressMeterWidth: 0, progressTick: current.gameplayTick,
         },
