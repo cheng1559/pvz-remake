@@ -131,7 +131,7 @@
 | --- | --- |
 | `/plant {plant_name} {row} {col} [team]` | 在指定格子创建植物。`team` 为 `plants`（默认）或 `zombies`。 |
 | `/removeplant {row} {col}` | 移除指定格子中的植物；格子为空时也视为成功 |
-| `/zombie {zombie_name} [row] [col] [team]` | 创建僵尸。`team` 为 `zombies`（默认）或 `plants`。 |
+| `/zombie {zombie_name} [row] [col] [team]` | 创建僵尸。`team` 为 `zombies`（默认）或 `plants`。不写行号时，照出怪的规则选行：只选它能进的行（潜水僵尸只进泳池行），很少选刚触发过小推车的行，也尽量避开最近选过的行。 |
 | `/damage {damage}` | 对草坪上所有僵尸（不分阵营）造成指定伤害，伤害须为正整数 |
 | `/kill` | 立即移除草坪上所有僵尸，不分阵营 |
 | `/griditem {grave\|crater} {row} {col} [team]` | 在指定格子放置墓碑或弹坑 |

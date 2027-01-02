@@ -956,7 +956,7 @@ host.get('client/views').plants.registerView('example:beacon', BeaconView)
 
 | 模块 | 对象与方法 |
 | --- | --- |
-| `server/seeds/planting` | `planting.seedAvailability`、`rejectSeed`、`selectSeed`、`selectConveyorPacket`、`placePlant`、`placeZombie`、`createPlant`、`findPlantAt` |
+| `server/seeds/planting` | `planting.seedAvailability`、`rejectSeed`、`selectSeed`、`selectConveyorPacket`、`placePlant`、`createPlant`、`findPlantAt` |
 | `server/seeds/tools` | `tools.owned`、`available`、`select`、`use` |
 | `server/items/items` | `items.collectAt`、`collect` |
 | `server/session/commands` | `commands.execute`，执行所有玩家命令。协议中的 `{ type: 'mod', id, data }` 命令由基础游戏回复 `unsupported-command`；模组通过包装 `execute` 处理自己的命令。 |

@@ -129,7 +129,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | --- | --- |
 | `/plant {plant_name} {row} {col} [team]` | Creates a plant in a cell. `team` is `plants` (the default) or `zombies`. |
 | `/removeplant {row} {col}` | Removes the plant in a cell; also succeeds on an empty cell |
-| `/zombie {zombie_name} [row] [col] [team]` | Creates a zombie. `team` is `zombies` (the default) or `plants`. |
+| `/zombie {zombie_name} [row] [col] [team]` | Creates a zombie. `team` is `zombies` (the default) or `plants`. Without a row, the row is picked as for a wave's zombie: only rows it can enter (a snorkel zombie only pool rows), seldom a row whose mower has just gone off, and preferably not the rows picked last. |
 | `/damage {damage}` | Deals the damage, a positive integer, to every zombie on the lawn, on either side |
 | `/kill` | Removes every zombie from the lawn at once, on either side |
 | `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or a crater in a cell |

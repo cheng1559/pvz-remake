@@ -1,14 +1,15 @@
 import type { GameSystem, World } from '@/server/state/World'
-import { type GameplayDefinitions, hasWater, isPoolRow, type ZombieDefinition, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, type GameplayDefinitions, hasWater, isPoolRow, type ZombieDefinition, zombieOverWater, zombieRowY } from '@/shared/content/gameplay'
 import { LevelStateResource, RandomResource, WaveResource, type WaveState } from '../state/resources'
 import type { Zombie } from '../zombies/Zombie'
 import { pickZombieSpawnX, spawnZombie } from '../zombies/spawn'
+import { putInWater } from '../zombies/swim'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { clearAdvice, showAdvice } from '../tutorials/advice'
 import { tryDropLevelAward } from './levelAward'
 import { updateGraveSpawns } from '../gridItems/graves'
 import { levelRule } from '../rules/registry'
-import { isEnemyZombie } from '@/shared/content/teams'
+import { isEnemyZombie, type Team } from '@/shared/content/teams'
 import { iceReaches, iceTrail } from './iceTrails'
 
 const NEXT_WAVE_DELAY_TICKS = 2500
@@ -109,14 +110,8 @@ export function createWaveSystem(definitions: GameplayDefinitions): GameSystem {
             if (tick >= waves.nextWaveAtTick - (nextIsFlag ? 1 : 5)) nextWaveComing(world, nextIsFlag)
             if (tick < waves.nextWaveAtTick) return
 
-            const wave = waves.plan[waves.index], random = world.resources.get(RandomResource), rows = level.definition.activeRows
-            // Board::AddZombie: one of the wave's zombies comes on, and those it brings with it (a bobsled team's riders).
-            const spawn = (typeId: string): number[] => {
-                const row = rows.length === 1 ? rows[0] : pickWaveRow(world, waves, definitions.zombies[typeId])
-                const entityId = spawnZombie(world, definitions, typeId, row, pickZombieSpawnX(definitions.zombies[typeId], random, wave.flagWave), zombieRowY(level.board, row))
-                emitServerEvent(world.resources.get(EventQueueResource), 'zombieSpawned', { entityId, typeId, row, wave: waves.index })
-                return [entityId, ...(world.zombies.get(entityId)?.followers ?? []).filter(follower => follower !== null)]
-            }
+            const wave = waves.plan[waves.index], random = world.resources.get(RandomResource)
+            const spawn = (typeId: string): number[] => addZombie(world, definitions, typeId, { wave: waves.index })
             // Board::SpawnZombieWave: a bobsled team comes only while there is ice far enough in for it (CanAddBobSled);
             // in its place, its `withoutIce`.
             const zombieIds = wave.zombies.flatMap(typeId => {
@@ -152,6 +147,33 @@ function rowTakes(world: World, waves: WaveState, { spawn, dance, bobsled }: Zom
     if (spawn.poolRows === 'only') return false
     if (bobsled && !iceTrail(world, row, 'zombies')) return false
     return !dance?.lead || hasWater(terrain) || dance.lead.troupe.every(place => activeRows.includes(row + place.row))
+}
+
+/**
+ * Board::AddZombie (AddZombieInRow): a zombie comes on, and those it brings with it (a bobsled team's riders), all their
+ * ids, on `team`'s side. In `row`, or without one in a row picked as for a wave's (PickRowForNewZombie; the level's one
+ * row if it has one). At the lawn's right end, a flag wave's further back (`wave`: the wave it comes with, mFromWave;
+ * without one it is summoned, ZOMBIE_WAVE_DEBUG, as the original's debug keys add theirs). Or put down in `column`
+ * (Challenge::IZombiePlaceZombie): 30 left of the cell, one on the plants' side `facingRightOffsetX` further, with no
+ * start drawn (the original's is overwritten at once); over water as it would be on its ticks (zombieOverWater by its
+ * Zombie.poolProbe, checkForPool's) it goes straight into it (putInWater) first, so that it is put down in it, and it
+ * stands as its kind stands put down (Zombie.putDown: a bobsled team on its sled).
+ */
+export function addZombie(world: World, definitions: GameplayDefinitions, typeId: string,
+    { row, column, wave, team = 'zombies' }: { row?: number, column?: number, wave?: number, team?: Team } = {}): number[] {
+    const { board, terrain, definition: { activeRows } } = world.resources.get(LevelStateResource), waves = world.resources.get(WaveResource)
+    const zombie = definitions.zombies[typeId], random = world.resources.get(RandomResource)
+    const at = row ?? (activeRows.length === 1 ? activeRows[0] : pickWaveRow(world, waves, zombie))
+    const x = column === undefined ? pickZombieSpawnX(zombie, random, wave !== undefined && waves.plan[wave].flagWave)
+        : cellPosition(board, at, column).x - 30 + (team === 'plants' ? zombie.facingRightOffsetX ?? 0 : 0)
+    const entityId = spawnZombie(world, definitions, typeId, at, x, zombieRowY(board, at), { team })
+    if (column !== undefined) {
+        const placed = world.zombies.get(entityId)!
+        if (zombieOverWater(board, terrain, { poolProbe: placed.poolProbe() }, team, at, Math.trunc(x))) putInWater(world, placed, random)
+        placed.putDown(world)
+    }
+    emitServerEvent(world.resources.get(EventQueueResource), 'zombieSpawned', { entityId, typeId, row: at, ...(wave === undefined ? {} : { wave }) })
+    return [entityId, ...(world.zombies.get(entityId)?.followers ?? []).filter(follower => follower !== null)]
 }
 
 /**

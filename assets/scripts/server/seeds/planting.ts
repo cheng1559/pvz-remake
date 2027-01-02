@@ -1,8 +1,7 @@
 import type { SeedAvailability } from '@/shared/protocol/index'
 import { seedTeam, type Team } from '@/shared/content/teams'
-import { cellPosition, isWaterCell, type SeedDefinition, zombieOverWater, zombieRowY } from '@/shared/content/gameplay'
-import { spawnZombie } from '../zombies/spawn'
-import { putInWater } from '../zombies/swim'
+import { cellPosition, isWaterCell, type SeedDefinition } from '@/shared/content/gameplay'
+import { addZombie } from '../level/waves'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
 import { getDebugRules } from '../debug/debugRules'
 import { EventQueueResource, emitServerEvent } from '../state/events'
@@ -135,7 +134,7 @@ export const planting = {
             return refuseCell(REJECTIONS[refusal])
         }
         if (seed.kind === 'zombie') {
-            const entity = planting.placeZombie(session, seed.id, row, column, team)
+            const [entity] = addZombie(world, definitions, seed.id, { row, column, team })
             spendSeed(session, seed, packet, sunCost)
             emitServerEvent(world.resources.get(EventQueueResource), 'zombiePlaced', { entityId: entity, typeId: seed.id, row, column })
             placed()
@@ -171,24 +170,6 @@ export const planting = {
             row,
             column,
         })
-    },
-
-    /**
-     * Challenge::IZombiePlaceZombie: the zombie stands in the row, 30 left of the cell, on `team`'s side, as its kind
-     * stands put down (Zombie.putDown: a bobsled team on its sled); one on the plants' side `facingRightOffsetX` further;
-     * over water as it would be on its ticks (zombieOverWater by its Zombie.poolProbe, checkForPool's) it goes straight
-     * into it (putInWater) first, so that it is put down in it.
-     */
-    placeZombie(session: Session, typeId: string, row: number, column: number, team: Team = 'zombies'): number {
-        const { world, definitions } = session
-        const { board, terrain } = world.resources.get(LevelStateResource)
-        const offsetX = team === 'plants' ? definitions.zombies[typeId].facingRightOffsetX ?? 0 : 0
-        const x = cellPosition(board, row, column).x - 30 + offsetX
-        const entity = spawnZombie(world, definitions, typeId, row, x, zombieRowY(board, row), { team }), zombie = world.zombies.get(entity)!
-        const definition = definitions.zombies[typeId]
-        if (zombieOverWater(board, terrain, { poolProbe: zombie.poolProbe() }, team, row, Math.trunc(x))) putInWater(world, zombie, definition, world.resources.get(RandomResource))
-        zombie.putDown(world)
-        return entity
     },
 
     /** Creates the plant of `seedId` in a cell without any planting checks, on the plants' side unless `team` says otherwise. */

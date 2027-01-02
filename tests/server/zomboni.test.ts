@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { planting } from '@/server/seeds/planting'
+import { addZombie } from '@/server/level/waves'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
 import { launchProjectile } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
@@ -41,7 +42,7 @@ function play(): IntegratedGameServer {
 
 /** A zomboni put down in a row (from 0), 30 left of a column's cell; the plants' side's faces right. */
 function driver(row = 1, column = 5, team?: 'plants', server = play()): { server: IntegratedGameServer, zombie: () => Zomboni, id: number } {
-    const id = planting.placeZombie(session(server), 'pvz:zomboni', row, column, team)
+    const id = addZombie(session(server).world, session(server).definitions, 'pvz:zomboni', { row, column, team })[0]
     server.drainEvents()
     return { server, id, zombie: () => session(server).world.zombies.get(id) as Zomboni }
 }
@@ -172,7 +173,7 @@ test("Not in the original: the plants' side's zomboni is the mirror image, its i
     const level = levels.levels['pvz:sandbox-pool'], lawn = () => snapshotLawn(definitions, level, server.snapshot())
     assert.deepEqual(['plants', 'zombies'].map(team => plantingRefusal(lawn(), definitions.seeds['pvz:peashooter'], team as 'plants', 1, 1)), [undefined, 'cell-has-ice'])
     // A zomboni of each side in a row: each its own trail.
-    planting.placeZombie(session(server), 'pvz:zomboni', 1, 7)
+    addZombie(session(server).world, session(server).definitions, 'pvz:zomboni', { row: 1, column: 7 })
     server.tick()
     assert.deepEqual(trails(server)!.map(trail => [trail.team, trail.edge]), [['plants', 516], ['zombies', 688]])
     // In water it sinks as any zombie, and leaves no ice.
@@ -314,7 +315,7 @@ test("spikes pop its tires (DAMAGE_SPIKE): they are spent on it, it stops, and b
         const near600 = new IntegratedGameServer(definitions, levels)
         near600.start({ ...options, randomSeed: seed })
         runCommand(near600, { type: 'completeIntro' })
-        const id = planting.placeZombie(session(near600), 'pvz:zomboni', 1, 4)
+        const id = addZombie(session(near600).world, session(near600).definitions, 'pvz:zomboni', { row: 1, column: 4 })[0]
         damageZombie(session(near600).world, definitions, id, 20, { spike: true })
         const body = zombieBody(session(near600).world.zombies.get(id)!).clip
         assert.ok(body === 'popped' || body === 'poppedHigh')
@@ -331,7 +332,7 @@ test("spikes pop its tires (DAMAGE_SPIKE): they are spent on it, it stops, and b
 
 test("Not in the original: it runs a hostile zombie down as a zombie bites another (Zombie::EatZombie), its bite's 5 every 4 ticks through a shield, driving on, with no gulp", () => {
     const { server, zombie, id } = driver(1, 6), game = session(server), { world } = game
-    const door = world.zombies.get(planting.placeZombie(game, 'pvz:screendoor', 1, 2, 'plants'))!
+    const door = world.zombies.get(addZombie(game.world, game.definitions, 'pvz:screendoor', { row: 1, column: 2, team: 'plants' })[0])!
     const { health, shieldHealth } = door
     run(server, () => door.health < health)
     const from = zombie().age, x = zombie().position.x, bites: number[][] = []
@@ -350,7 +351,7 @@ test("Not in the original: it runs a hostile zombie down as a zombie bites anoth
 
 test('Not in the original: it runs down every hostile zombie it reaches at once', () => {
     const { server } = driver(1, 6), game = session(server), { world } = game
-    const [a, b] = [0, 1].map(() => world.zombies.get(planting.placeZombie(game, 'pvz:normal', 1, 6, 'plants'))!)
+    const [a, b] = [0, 1].map(() => world.zombies.get(addZombie(game.world, game.definitions, 'pvz:normal', { row: 1, column: 6, team: 'plants' })[0])!)
     const health = a.health
     run(server, () => a.health < health || b.health < health, 8)
     assert.deepEqual([health - a.health, health - b.health], [5, 5])
@@ -358,15 +359,15 @@ test('Not in the original: it runs down every hostile zombie it reaches at once'
 
 test("Not in the original: the plants' side's runs the zombies' down too, and two hostile zombonis run each other down, heard chewing as they first bite and every 152 ticks on", () => {
     const plants = driver(1, 1, 'plants'), { world } = session(plants.server)
-    const normal = world.zombies.get(planting.placeZombie(session(plants.server), 'pvz:normal', 1, 6))!
+    const normal = world.zombies.get(addZombie(session(plants.server).world, session(plants.server).definitions, 'pvz:normal', { row: 1, column: 6 })[0])!
     run(plants.server, () => normal.health === 0)
     assert.equal(plants.zombie().state, 'walking')
     // Its prey gone, with a chew still to come, the next it meets is heard as it first bites it.
-    const next = world.zombies.get(planting.placeZombie(session(plants.server), 'pvz:normal', 1, 8))!, unbitten = next.health
+    const next = world.zombies.get(addZombie(session(plants.server).world, session(plants.server).definitions, 'pvz:normal', { row: 1, column: 8 })[0])!, unbitten = next.health
     plants.server.drainEvents()
     run(plants.server, () => next.health < unbitten)
     assert.deepEqual(events(plants.server, 'zombieChewedZombie').filter(({ data }) => data.zombieId === plants.id).map(({ data }) => data.targetId), [next.id])
-    const { server, zombie, id } = driver(1, 7), other = session(server).world.zombies.get(planting.placeZombie(session(server), 'pvz:zomboni', 1, 1, 'plants'))!
+    const { server, zombie, id } = driver(1, 7), other = session(server).world.zombies.get(addZombie(session(server).world, session(server).definitions, 'pvz:zomboni', { row: 1, column: 1, team: 'plants' })[0])!
     // A zombie's chew as it first bites the one it runs down, then at its first bite 150 ticks on: its bites are 4 apart.
     const heard: number[] = []
     let first: number | undefined
@@ -385,7 +386,7 @@ test("Not in the original: the plants' side's runs the zombies' down too, and tw
 
 test("Not in the original: running a zombie down it goes at `runDown.speedScale` of its speed at once, from the bite that finds one to the first that finds none; a save keeps it", () => {
     const { server, zombie } = driver(1, 6), game = session(server), { world } = game
-    const bucket = world.zombies.get(planting.placeZombie(game, 'pvz:buckethead', 1, 2, 'plants'))!
+    const bucket = world.zombies.get(addZombie(game.world, game.definitions, 'pvz:buckethead', { row: 1, column: 2, team: 'plants' })[0])!
     // Its step a tick, over its speed.
     const step = () => {
         const { x } = zombie().position

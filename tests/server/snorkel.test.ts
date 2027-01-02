@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { planting } from '@/server/seeds/planting'
+import { addZombie } from '@/server/level/waves'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
 import { launchProjectile } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
@@ -48,7 +49,7 @@ function walker(row = 2, x = 730): { server: IntegratedGameServer, zombie: () =>
 
 /** One put down over the water of row 2, left of column `column` (from 0): swimming under it at once. */
 function diver(column = 7, team?: 'plants'): { server: IntegratedGameServer, zombie: () => Snorkel, id: number } {
-    const server = play(), id = planting.placeZombie(session(server), 'pvz:snorkel', 2, column, team)
+    const server = play(), id = addZombie(session(server).world, session(server).definitions, 'pvz:snorkel', { row: 2, column, team })[0]
     return { server, id, zombie: () => session(server).world.zombies.get(id) as Snorkel }
 }
 
@@ -152,7 +153,7 @@ test('on land going right it walks on over the water, and one put down over wate
     assert.deepEqual([raised.phase, risen.drainEvents().filter(event => event.type === 'zombieSplashed').map(({ data }) => [data.x, data.y])],
         ['swimming', [[Math.trunc(raised.position.x) - 37, Math.trunc(raised.position.y) + 8]]])
     // On land it stands on land.
-    const dry = play(), id = planting.placeZombie(session(dry), 'pvz:snorkel', 1, 7)
+    const dry = play(), id = addZombie(session(dry).world, session(dry).definitions, 'pvz:snorkel', { row: 1, column: 7 })[0]
     assert.equal((session(dry).world.zombies.get(id) as Snorkel).phase, 'land')
 })
 
@@ -241,7 +242,7 @@ test('Plant::GetDamageRangeFlags: a shooter whose projectile reaches under water
     const own = parseGameplayDefinitions(thrower), server = new IntegratedGameServer(own, parseGameplayLevels(readGameplaySource('levels'), own))
     server.start(options)
     assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
-    const id = planting.placeZombie(session(server), 'pvz:snorkel', 2, 7), aimed = () => session(server).world.zombies.get(id) as Snorkel
+    const id = addZombie(session(server).world, session(server).definitions, 'pvz:snorkel', { row: 2, column: 7 })[0], aimed = () => session(server).world.zombies.get(id) as Snorkel
     planting.createPlant(session(server), 'pvz:lilypad', 2, 0)
     planting.createPlant(session(server), 'pvz:peashooter', 2, 0)
     run(server, () => aimed().health < 270, 600)

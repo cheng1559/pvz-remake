@@ -954,7 +954,7 @@ Server rules are exported as objects by responsibility, and the first parameter 
 
 | Module | Objects and methods |
 | --- | --- |
-| `server/seeds/planting` | `planting.seedAvailability`, `rejectSeed`, `selectSeed`, `selectConveyorPacket`, `placePlant`, `placeZombie`, `createPlant`, `findPlantAt` |
+| `server/seeds/planting` | `planting.seedAvailability`, `rejectSeed`, `selectSeed`, `selectConveyorPacket`, `placePlant`, `createPlant`, `findPlantAt` |
 | `server/seeds/tools` | `tools.owned`, `available`, `select`, `use` |
 | `server/items/items` | `items.collectAt`, `collect` |
 | `server/session/commands` | `commands.execute`, which runs every player command. The protocol's `{ type: 'mod', id, data }` command is answered `unsupported-command` by the base game; a Mod handles its own by wrapping `execute`. |

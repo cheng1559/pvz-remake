@@ -404,6 +404,14 @@ test('CLI can put one seed in two slots; each slot recharges, flashes and restor
     assert.deepEqual(restored.render().seedPackets, game.render().seedPackets)
 })
 
+test('/zombie without a row takes a row as a wave\'s zombie does: a snorkel zombie only a pool row', () => {
+    const game = setup(true, 'pvz:sandbox-pool')
+    for (let i = 0; i < 20; i++) assert.equal(game.debugCommand('/zombie snorkel').ok, true)
+    const rows = game.render().zombies.map(zombie => zombie.row)
+    assert.equal(rows.length, 20)
+    assert.ok(rows.every(row => row === 2 || row === 3), `rows: ${rows.join(', ')}`)
+})
+
 test("a grave buster goes only on a grave of the other side", () => {
     // 1-2 opens rows 2-4 (the CLI's numbering); the four graves stand in row 3.
     const game = setup(true, 'pvz:adventure-1-2')

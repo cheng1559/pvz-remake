@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { planting } from '@/server/seeds/planting'
+import { addZombie } from '@/server/level/waves'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
 import { launchProjectile, type ProjectileHit, type ProjectileTarget } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
@@ -293,7 +294,7 @@ test("Not in the original: the sled goes into water once its last rider would it
 
 test("Not in the original: put down over water, a team is in it as its leader's sled would be on its ticks (`sled.poolProbe`), all of it, riding as high as on the ground, not climbing out at once", () => {
     for (const [column, wet] of [[4, true], [8, false], [0, false]] as const) {
-        const server = play(), { world } = session(server), id = planting.placeZombie(session(server), 'pvz:bobsled', 2, column)
+        const server = play(), { world } = session(server), id = addZombie(session(server).world, session(server).definitions, 'pvz:bobsled', { row: 2, column })[0]
         const team = [id, ...world.zombies.get(id)!.followers!.map(Number)].map(each => world.zombies.get(each)!)
         assert.deepEqual(team.map(member => member.sunk), Array(4).fill(wet ? 40 : undefined), `column ${column}`)
         if (wet) {
@@ -316,7 +317,7 @@ test("Not in the original: put down from a seed, a team rides its sled from the 
     assert.deepEqual([refusal('zombies', 1, 7), refusal('plants', 1, 7), refusal('zombies', 0, 7), refusal('plants', 4, 1)], [undefined, 'cell-needs-ice', 'cell-needs-ice', undefined])
     const { world } = game, jump = definitions.zombies['pvz:bobsled'].animation.clips.jump
     for (const [row, column, side, back] of [[1, 7, 'zombies', 50], [4, 1, 'plants', -50]] as const) {
-        const id = planting.placeZombie(game, 'pvz:bobsled', row, column, side)
+        const id = addZombie(game.world, game.definitions, 'pvz:bobsled', { row, column, team: side })[0]
         const team = [id, ...world.zombies.get(id)!.followers!.map(Number)].map(each => world.zombies.get(each) as Bobsled)
         const { x } = team[0].position
         assert.deepEqual(team.map(member => [member.position.x, zombieTeam(member), member.phase, zombieBody(member).clip, zombieBody(member).time, member.sink(pool)]),
@@ -333,7 +334,7 @@ test("Not in the original: a bobsled zombie on its own is put down in any cell, 
     const { spawn: _teamSpawn, wave: teamWave, animation: teamAnimation, bobsled: _bobsled, helm: _helm, kind: _kind, offStreet: _offStreet, ...rider } = definitions.zombies['pvz:bobsled']
     assert.deepEqual([own, animation.clips, wave], [rider, teamAnimation.clips, { points: teamWave.points, weight: 0 }])
     const server = play(), { world } = session(server), before = [...world.zombies].length
-    const zombie = world.zombies.get(planting.placeZombie(session(server), 'pvz:bobsledder', 1, 7))! as Bobsled
+    const zombie = world.zombies.get(addZombie(session(server).world, session(server).definitions, 'pvz:bobsledder', { row: 1, column: 7 })[0])! as Bobsled
     assert.deepEqual([[...world.zombies].length - before, zombie.leader, zombie.followers, zombie.phase, zombie.helmHealth, zombieBody(zombie).clip, isTargetableZombie(zombie)],
         [1, undefined, undefined, undefined, 0, 'walk', true])
 })

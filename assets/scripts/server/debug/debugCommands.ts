@@ -7,12 +7,10 @@ import { damageZombie } from '../zombies/damage'
 import {
     EconomyStateResource,
     LevelStateResource,
-    RandomResource,
     SeedBankResource,
     WaveResource,
 } from '../state/resources'
-import { pickZombieSpawnX, spawnZombie } from '../zombies/spawn'
-import { announceHugeWave, createWaveSystem } from '../level/waves'
+import { addZombie, announceHugeWave, createWaveSystem } from '../level/waves'
 import { placeGrave, spawnZombiesFromGraves } from '../gridItems/graves'
 import { placeCrater } from '../gridItems/craters'
 import { startRepick } from '../seeds/seedChooser'
@@ -24,7 +22,7 @@ import { emitServerEvent, EventQueueResource } from '../state/events'
 import { DebugRulesResource, getDebugRules } from './debugRules'
 import { AchievementsResource, grantAchievement } from '../achievements/achievements'
 import { spawnLevelAward } from '../level/levelAward'
-import { cellPosition, LEVEL_AWARD, type Terrain, zombieRowY } from '@/shared/content/gameplay'
+import { cellPosition, LEVEL_AWARD, type Terrain } from '@/shared/content/gameplay'
 import { setTerrain } from '../level/terrain'
 import { changeSleep, startTimeChange } from '../level/time'
 
@@ -47,8 +45,8 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
     const economy = world.resources.get(EconomyStateResource)
     const events = world.resources.get(EventQueueResource)
     const findType = (entries: Record<string, unknown>, value: string) => Object.keys(entries).find(id => normalizeDebugName(id) === normalizeDebugName(value))
-    const position = (rowValue?: string, columnValue?: string) => {
-        const row = rowValue === undefined ? level.definition.activeRows[world.resources.get(RandomResource).integer(0, level.definition.activeRows.length - 1)] : (debugInteger(rowValue) ?? 0) - 1
+    const position = (rowValue: string, columnValue?: string) => {
+        const row = (debugInteger(rowValue) ?? 0) - 1
         const column = columnValue === undefined ? undefined : (debugInteger(columnValue) ?? 0) - 1
         if (row < 0 || row >= level.board.rows) return null
         if (column !== undefined && (column < 0 || column >= level.board.columns)) return null
@@ -166,15 +164,13 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
         case 'zombie': {
             const typeId = findType(definitions.zombies, args[0])
             if (!typeId) return debugCondition('DEBUG_ZOMBIE_NOT_INSTALLED', args[0])
-            const grid = position(args[1], args[2])
-            if (!grid) return invalidPosition()
+            const grid = args[1] === undefined ? undefined : position(args[1], args[2])
+            if (grid === null) return invalidPosition()
             // `plants`: on the plants' side, walking right. In a cell it goes down as a zombie seed's zombie does; without
-            // one it comes from where the wave's zombies come.
+            // one it comes on as a wave's zombie does (addZombie), in the row given or, without one, a row picked as for a
+            // wave's.
             const team = args[3]?.toLowerCase() === 'plants' ? 'plants' : 'zombies'
-            const entityId = grid.column !== undefined ? planting.placeZombie(session, typeId, grid.row, grid.column, team)
-                : spawnZombie(world, definitions, typeId, grid.row, pickZombieSpawnX(definitions.zombies[typeId], world.resources.get(RandomResource)),
-                    zombieRowY(level.board, grid.row), { team })
-            emitServerEvent(events, 'zombieSpawned', { entityId, typeId, row: grid.row })
+            addZombie(world, definitions, typeId, { row: grid?.row, column: grid?.column, team })
             return debugSuccess(`Summoned ${args[0]}`)
         }
         case 'damage':
