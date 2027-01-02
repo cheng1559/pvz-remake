@@ -232,7 +232,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 
 #### `/item`
 
-- It drops an installed item as zombie loot: `sun`, `smallsun`, `coin_silver`, `coin_gold`, `diamond`, or a Mod item with its namespace.
+- It drops an installed item as zombie loot: `sun`, `smallsun`, `coin_silver`, `coin_gold`, `diamond`, `present-minigames` (the present that unlocks the mini-games as it is picked up), or a Mod item with its namespace.
 - With a row and a column (both or neither), the item drops in that cell; without them, near the middle of the lawn.
 - With `award`, each call drops another copy of the level's award at the current wave and tutorial step. Collecting one wins the level.
 

@@ -234,7 +234,7 @@
 
 #### `/item`
 
-- 以僵尸掉落物的形式掉落已安装的物品：`sun`、`smallsun`、`coin_silver`、`coin_gold`、`diamond`，或带命名空间的模组物品。
+- 以僵尸掉落物的形式掉落已安装的物品：`sun`、`smallsun`、`coin_silver`、`coin_gold`、`diamond`、`present-minigames`（捡起后解锁迷你游戏的礼盒），或带命名空间的模组物品。
 - 同时指定行和列（要么都填，要么都不填）时掉落在该格；否则掉落在草坪中部附近。
 - 使用 `award` 时，每执行一次就按当前波次和教程进度再掉落一份本关奖励。拾取其中任意一份即赢得本关。
 
