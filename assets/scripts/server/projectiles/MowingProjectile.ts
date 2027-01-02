@@ -6,6 +6,7 @@ import { MOWERED_ANIMATION } from '@/shared/content/zombieAnimation'
 import { nonNegativeInteger } from '@/shared/validate'
 import { stackOf } from '../combat/targets'
 import { plantInPlay, entityHeld } from '../level/lawn'
+import { tryDropLevelAward } from '../level/levelAward'
 import { dropZombieLoot } from '../level/loot'
 import type { Plant } from '../plants/Plant'
 import { LevelStateResource, RandomResource } from '../state/resources'
@@ -101,7 +102,7 @@ export class MowingProjectile extends Projectile {
     /**
      * Zombie::MowDown, and it chews on it: DropShield(0U) and DropHelm(0U), then the flag; it drops loot like any other
      * death. One that cannot be flattened as it stands (isFlattenableZombie) goes in a puff instead: its head, arm and
-     * armor drop, but not in a pool row, and it is gone at once (DieWithLoot).
+     * armor drop, but not in a pool row, and it is gone at once (DieWithLoot), with what goes with it (mowAway).
      */
     protected mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
         const { id: entity, position } = zombie
@@ -120,7 +121,7 @@ export class MowingProjectile extends Projectile {
                 dropZombieHelm(world, definitions, zombie)
                 dropZombieShield(world, definitions, zombie)
             }
-            destroyZombie(world, definitions, entity, world)
+            this.mowAway(world, definitions, zombie)
             return
         }
         dropZombieShield(world, definitions, zombie)
@@ -129,6 +130,18 @@ export class MowingProjectile extends Projectile {
         flattenZombie(world, definitions, zombie)
         dropZombieLoot(world, definitions, entity, world)
         emitServerEvent(events, 'zombieMowered', { mowerId: this.id, zombieId: entity })
+    }
+
+    /**
+     * Zombie::DieWithLoot under a mower: the zombie it takes is gone with its loot, and those that go with it
+     * (Zombie.mowedWith: a bobsled team's rest, BobsledDie) without theirs, the level's award, if theirs, from the last of
+     * them (TrySpawnLevelAward). It goes first, as the rest may go with it (Zombie.companions).
+     */
+    protected mowAway(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
+        const others = zombie.mowedWith(world)
+        if (others.length) tryDropLevelAward(world, world, zombie.id, ...others)
+        destroyZombie(world, definitions, zombie.id, world)
+        for (const id of others) world.destroyEntity(id)
     }
 
     /**

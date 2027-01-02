@@ -48,12 +48,12 @@ export function zombieTargets(
 }
 
 /**
- * FindZombieTarget's test of `other`: an enemy of `zombie` on its row, standing, its body over `left` to `right` by 20,
- * or at all while it eats.
+ * FindZombieTarget's test of `other`: an enemy of `zombie` on its row, standing, not kept from zombies by its kind
+ * (Zombie.keptFromZombies), its body over `left` to `right` by 20, or at all while it eats.
  */
 function caught(world: World, zombie: Zombie, left: number, right: number, other: Zombie): boolean {
     if (other === zombie || other.position.row !== zombie.position.row || !isHostile(zombieTeam(zombie), zombieTeam(other))) return false
-    if (other.health <= 0 || !world.hasEntity(other.id) || isDeadOrDying(other)) return false
+    if (other.health <= 0 || !world.hasEntity(other.id) || isDeadOrDying(other) || other.keptFromZombies()) return false
     const body = zombieRect(world, other)
     const overlap = Math.min(right, body.x + body.width) - Math.max(left, body.x)
     return overlap >= 20 || overlap >= 0 && other.state === 'eating'

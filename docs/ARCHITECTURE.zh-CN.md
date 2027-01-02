@@ -560,8 +560,8 @@ flowchart LR
 | 如何停止啃食、如何行走、如何走进房子 | `stopEating`、`walks`、`intoHouse` | |
 | 失去头部、倒地或被碾压时放下什么 | `dropCarried` | 旗子僵尸的旗子，即它的 `flag` 动画层（`Zombie::DropFlag`）。 |
 | 失去护盾和被迷糊菇控制时会怎样 | `shieldDropped`、`changedSides` | |
-| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。窝瓜（`pvz:squash`）贴近了才选持杆的撑杆僵尸。 |
-| 如何受击、被减速和被消灭 | `bodyRect`、`outOfReach`、`reachedOffBoard`、`keptFromCold`、`losesParts`、`helmLost`、`flattens`、`burnedOwnWay`、`companions`、`removed` | 雪橇车僵尸小队只有领头的会被武器打到，身体框是雪橇的；整队不会被减速或碾扁，一起烧焦，一起消失。 |
+| 植物能对它做什么 | `dodgesBite`（`Plant::UpdateChomper`）、`evades` 和 `targetingInset`（按瞄准方式的键，`Plant::FindTargetZombie`）、`squashBehind`（`Plant::FindSquashTarget`） | 持杆的撑杆僵尸会躲过大嘴花的咬合（被冻结时除外），也会被土豆地雷的瞄准方式（`pvz:mine`）跳过；土豆地雷对撑杆僵尸的范围缩短 40。窝瓜（`pvz:squash`）贴近了才选持杆的撑杆僵尸。 |
+| 如何受击、被减速和被消灭 | `bodyRect`、`outOfReach`、`reachedOffBoard`、`keptFromCold`、`keptFromZombies`、`losesParts`、`helmLost`、`flattens`、`burnedOwnWay`、`mowedWith`、`companions`、`removed` | 雪橇车僵尸小队只有领头的会被武器打到，身体框是雪橇的，雪橇完好时敌方僵尸也咬不到队员；整队不会被减速或碾扁，被灼烧时每只按自己的状态烧，被小推车碾时整队消失；雪橇完好时一只消失整队消失，撞毁之后其余死法只算那一只，它先离队。 |
 | 自己展示和保存什么 | `snapshot`、`validSaved` | |
 
 只有某类型才向客户端展示的内容放在快照的 `own` 中（`snapshotOwn`）。共享快照只检查它是一个对象，由该类型的视图读取并检查（`ZombieView.own`）。因此共享协议不包含任何类型的专有字段，它们只由对应的服务端类和客户端视图类共享。

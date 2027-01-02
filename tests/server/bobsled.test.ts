@@ -5,13 +5,14 @@ import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import type { Session } from '@/server/session/session'
 import { planting } from '@/server/seeds/planting'
 import { executeDebugGameCommand } from '@/server/debug/debugCommands'
-import { launchProjectile } from '@/server/projectiles/Projectile'
+import { launchProjectile, type ProjectileHit, type ProjectileTarget } from '@/server/projectiles/Projectile'
 import { STRAIGHT } from '@/server/projectiles/motions'
 import { LevelStateResource, WaveResource } from '@/server/state/resources'
 import type { Bobsled } from '@/server/zombies/Bobsled'
 import { zombieBody } from '@/server/zombies/animation'
 import { spawnZombie } from '@/server/zombies/spawn'
 import { explode } from '@/server/combat/explosions'
+import { findZombieTarget, zombieTargets } from '@/server/combat/targets'
 import { chillZombie, damageZombie, destroyZombie, isFlattenableZombie, isTargetableZombie } from '@/server/zombies/damage'
 import { ZombieRegistry } from '@/server/zombies/ZombieRegistry'
 import { plantingRefusal, snapshotLawn } from '@/shared/content/planting'
@@ -160,7 +161,7 @@ test('Zombie::UpdateZombieBobsled: past its ice by more than 10 the leader wears
     assert.deepEqual(server.snapshot().zombies.map(zombie => zombie.own), [0, 1, 2, 3].map(place => ({ place })), 'each still drawn by its place')
 })
 
-test("of a team only the leader is hit, through the sled; none is chilled, loses parts, is squashed or flattened; it goes as one", () => {
+test("of a team only the leader is hit, through the sled; none is chilled, loses parts, is squashed or flattened; a mower takes it all", () => {
     const server = play(), game = session(server), { world } = game
     ice(server, 1, 0)
     const { ids, members } = team(server, 1, 700)
@@ -172,9 +173,9 @@ test("of a team only the leader is hit, through the sled; none is chilled, loses
     // What the sled does not take goes on to the leader, which keeps its arm and head.
     damageZombie(world, definitions, ids[0], 500, {})
     assert.deepEqual([members()[0].helmHealth, members()[0].health, members()[0].phase, members()[0].hasArm, members()[0].hasHead], [0, 70, 'crash', true, true])
-    // Zombie::BobsledDie: one of it gone, all of it goes.
+    // Not in the original, whose team goes as one (Zombie::BobsledDie): one of it gone goes alone, its place left empty.
     world.destroyEntity(ids[2])
-    assert.deepEqual(ids.map(id => world.zombies.has(id)), [false, false, false, false])
+    assert.deepEqual([ids.map(id => world.zombies.has(id)), members()[0].followers], [[true, true, false, true], [ids[1], null, ids[3]]])
     // A mower takes the team in a puff.
     const mown = play(), lawn = session(mown).world
     ice(mown, 1, 0)
@@ -185,22 +186,69 @@ test("of a team only the leader is hit, through the sled; none is chilled, loses
     assert.deepEqual(events(mown, 'zombiePuffed', 'zombieMowered').map(({ type, data }) => [type, data.zombieId]), [['zombiePuffed', set.ids[0]]])
 })
 
-test("Zombie::TrySpawnLevelAward: the last zombies of a level, a team gone as one drops its award from its last rider, at the height it rides, and its leader then no loot", () => {
-    for (const [hit, others] of [[{}, 0], [{ leaveBody: false }, 0], [{}, 1]] as const) {
+test("Zombie::MowDown and BobsledDie: a mower or a pool cleaner takes all of a team, the one it meets with its loot, the rest without; the last zombies of a level drop the award from the last rider, at the height it rides", () => {
+    for (const [mower, others] of [['pvz:lawnmower', 0], ['pvz:pool_cleaner', 0], ['pvz:lawnmower', 1]] as const) {
         const server = play(), { world } = session(server), waves = world.resources.get(WaveResource)
         waves.index = waves.plan.length
         world.resources.get(LevelStateResource).definition = { ...world.resources.get(LevelStateResource).definition, waves: [] }
         ice(server, 1, 0)
-        const { ids, members } = team(server, 1, 400), { position: { x, y } } = members()[3]
-        const [leader] = members()
+        const { ids, members } = team(server, 1, 400), { position: { x, y } } = members()[3], all = members()
         if (others) spawnZombie(world, definitions, 'pvz:normal', 0, 400, zombieRowY(pool, 0))
-        if ('leaveBody' in hit) damageZombie(world, definitions, ids[0], 1800, hit)
-        else destroyZombie(world, definitions, ids[0], world)
-        assert.deepEqual([[...world.zombies].length, leader.droppedLoot], others ? [others, true] : [0, undefined])
+        const id = launchProjectile(world, definitions, world, { typeId: mower, position: { x: 300, y: mowerY(pool, 1), row: 1 }, motion: STRAIGHT })
+        world.projectiles.get(id)!.strike({ world, definitions } as ProjectileHit, { zombie: all[0] } as unknown as ProjectileTarget)
+        assert.deepEqual(ids.map(each => world.zombies.has(each)), [false, false, false, false], mower)
+        assert.deepEqual([[...world.zombies].length, all.map(member => member.droppedLoot)], [others, [others ? true : undefined, undefined, undefined, undefined]], mower)
+        // The middle of its body, 36 in and 42 by 115, pushing 9 up; down off the sled once a lawn mower's puff has dropped it (DropHelm).
+        const award = [...world.items].filter(item => item.typeId === LEVEL_AWARD), up = mower === 'pvz:lawnmower' ? 0 : 9
+        assert.deepEqual(award.map(item => [item.position.x, item.position.y]), others ? [] : [[x + 36 + 21, Math.trunc(y) - up + 57]], mower)
+    }
+})
+
+test("Not in the original, whose team goes as one till it is let go (Zombie::BobsledDie): once it has crashed, any other death is one's own, with its loot; a rider falling leaves its place, its leader falling lets the rest go", () => {
+    const server = play(), { world } = session(server)
+    ice(server, 1, 0)
+    const { ids, members } = team(server, 1, 700)
+    damageZombie(world, definitions, ids[0], 300, {})
+    // Off its wreck, a rider bitten to death (Zombie::EatZombie) falls alone, dropping its loot.
+    const bite = { flash: false, bypassShield: true }, rider = members()[2]
+    damageZombie(world, definitions, ids[2], 270, bite)
+    assert.deepEqual([rider.state, rider.droppedLoot, rider.leader, rider.phase, members()[0].followers], ['dying', true, undefined, undefined, [ids[1], null, ids[3]]])
+    assert.deepEqual([1, 3].map(place => [members()[place].state, members()[place].phase, members()[place].leader]), Array(2).fill(['walking', 'crash', ids[0]]))
+    // Its leader falling lets the rest go at once, each a zombie like any.
+    damageZombie(world, definitions, ids[0], 270, bite)
+    assert.deepEqual(members().map(member => [member.state, member.phase, member.leader, member.followers]),
+        [['dying', undefined, undefined, undefined], ['walking', undefined, undefined, undefined], ['dying', undefined, undefined, undefined], ['walking', undefined, undefined, undefined]])
+    assert.deepEqual([members()[0].droppedLoot, [1, 3].map(place => isTargetableZombie(members()[place]))], [true, [true, true]])
+})
+
+test("Zombie::BobsledDie: while its sled is whole, its leader gone at once (a potato mine, DAMAGE_DOESNT_LEAVE_BODY) takes the team, the rest without loot; the last zombies of a level drop the award from the last rider", () => {
+    for (const last of [false, true]) {
+        const server = play(), { world } = session(server), waves = world.resources.get(WaveResource)
+        if (last) {
+            waves.index = waves.plan.length
+            world.resources.get(LevelStateResource).definition = { ...world.resources.get(LevelStateResource).definition, waves: [] }
+        }
+        ice(server, 1, 0)
+        const { ids, members } = team(server, 1, 400), { position: { x, y } } = members()[3], all = members()
+        // The sled takes its 300 without a sound and crashes not (Zombie::DropHelm); the leader is gone with the rest.
+        damageZombie(world, definitions, ids[0], 1800, { leaveBody: false })
+        assert.deepEqual([ids.map(id => world.zombies.has(id)), all[0].phase], [[false, false, false, false], 'push'])
+        assert.deepEqual(all.map(member => member.droppedLoot), [last ? undefined : true, undefined, undefined, undefined])
         // The middle of its body, 36 in and 42 by 115, pushing 9 up.
         const award = [...world.items].filter(item => item.typeId === LEVEL_AWARD)
-        assert.deepEqual(award.map(item => [item.position.x, item.position.y]), others ? [] : [[x + 36 + 21, Math.trunc(y) - 9 + 57]])
+        assert.deepEqual(award.map(item => [item.position.x, item.position.y]), last ? [[x + 36 + 21, Math.trunc(y) - 9 + 57]] : [])
     }
+})
+
+test("Differs from the original (Zombie::FindZombieTarget): while its sled is whole, a hostile zombie's bite and a hostile Zomboni reach the leader alone, on its sled; once it has crashed, any of it", () => {
+    const server = play(), { world } = session(server)
+    ice(server, 1, 0)
+    const { ids } = team(server, 1, 700)
+    const biter = world.zombies.get(spawnZombie(world, definitions, 'pvz:normal', 1, 600, zombieRowY(pool, 1), { team: 'plants' }))!
+    const whole = { x: 0, width: 400 }
+    assert.deepEqual([zombieTargets(world, biter, 600, whole), findZombieTarget(world, biter, 600, whole)], [[ids[0]], ids[0]])
+    damageZombie(world, definitions, ids[0], 300, {})
+    assert.deepEqual(zombieTargets(world, biter, 600, whole), ids)
 })
 
 test('Zombie::ApplyBurn and BobsledBurn: a burning blast on the leader burns all of the team where it stands', () => {
@@ -210,9 +258,23 @@ test('Zombie::ApplyBurn and BobsledBurn: a burning blast on the leader burns all
     const { x, y } = members()[0].position
     explode(world, definitions, { x, y, row: 1 }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
     server.tick()
-    assert.deepEqual(members().map(member => member.state), ['burned', 'burned', 'burned', 'burned'])
+    assert.deepEqual(members().map(member => [member.state, member.droppedLoot]), Array(4).fill(['burned', true]))
     assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.map(id => ['zombieBurned', id]))
     run(server, () => ids.every(id => !world.zombies.has(id)), 1000)
+})
+
+test('Zombie::BobsledBurn: each of the team burns as it stands (ApplyBurn); one that has walked into water off its wreck is gone at once with its loot, alone', () => {
+    const server = play(), { world } = session(server)
+    ice(server, 1, 0)
+    const { ids, members } = team(server, 1, 700)
+    damageZombie(world, definitions, ids[0], 300, {})
+    const all = members()
+    all[3].sunk = 0
+    server.drainEvents()
+    explode(world, definitions, { ...all[0].position }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
+    assert.deepEqual([ids.map(id => world.zombies.has(id)), all.map(member => [member.state, member.droppedLoot])],
+        [[true, true, true, false], [['burned', true], ['burned', true], ['burned', true], ['walking', true]]])
+    assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.slice(0, 3).map(id => ['zombieBurned', id]))
 })
 
 test("Not in the original: the sled goes into water once its last rider would itself, which stays in it when the sled breaks then", () => {

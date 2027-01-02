@@ -96,16 +96,12 @@ function blast(
 
 function burnZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie, remover: EntityRemover): void {
     const { id: entity, position } = zombie, events = world.resources.get(EventQueueResource)
-    // Zombie::ApplyBurn removes bodies that are already falling or in the air, any coming up out of the ground
-    // (PHASE_RISING_FROM_GRAVE, PHASE_DANCER_RISING) and any in water (mInPool), with its loot (DieWithLoot): no charred
-    // remains.
-    if (zombie.state === 'dying' || zombie.state === 'mowered' || zombie.state === 'airborne' || zombie.riseTicks
-        || zombie.sunk !== undefined) {
+    // Its kind's own way: a bobsled team burns together, each of it as it stands.
+    if (zombie.burnedOwnWay(world, remover)) return
+    if (burnsAway(zombie)) {
         destroyZombie(world, definitions, entity, remover)
         return
     }
-    // Its kind's own way: a bobsled team burns where it stands, together.
-    if (zombie.burnedOwnWay(world, remover)) return
     if (!zombie.hasHead) {
         burnInPlace(world, zombie)
         return
@@ -122,6 +118,15 @@ function burnZombie(world: World, definitions: GameplayDefinitions, zombie: Zomb
         ...(zombie.team === 'plants' ? { team: 'plants' } : {}),
     })
     destroyZombie(world, definitions, entity, remover)
+}
+
+/**
+ * Zombie::ApplyBurn removes bodies that are already falling or in the air, any coming up out of the ground
+ * (PHASE_RISING_FROM_GRAVE, PHASE_DANCER_RISING) and any in water (mInPool), with its loot (DieWithLoot): no charred
+ * remains.
+ */
+export function burnsAway(zombie: Zombie): boolean {
+    return zombie.state === 'dying' || zombie.state === 'mowered' || zombie.state === 'airborne' || zombie.riseTicks > 0 || zombie.sunk !== undefined
 }
 
 /** Zombie::ApplyBurn for one that burns where it stands (PHASE_ZOMBIE_BURNED), rid of its ice, which breaks nothing off (RemoveIceTrap). */

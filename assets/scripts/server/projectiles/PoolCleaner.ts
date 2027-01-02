@@ -6,7 +6,6 @@ import type { JsonObject } from '@/shared/protocol'
 import { finite, oneOf, positiveInteger } from '@/shared/validate'
 import type { Plant } from '../plants/Plant'
 import { EventQueueResource, emitServerEvent } from '../state/events'
-import { destroyZombie } from '../zombies/damage'
 import type { Zombie } from '../zombies/Zombie'
 import { CHOMP_ACTIVE_TICKS, MowingProjectile } from './MowingProjectile'
 
@@ -77,10 +76,10 @@ export class PoolCleaner extends MowingProjectile {
         })
     }
 
-    /** LawnMower::MowZombie: it is gone with its loot (DieWithLoot), whatever it is doing, and nothing of it drops. */
+    /** LawnMower::MowZombie: it is gone with its loot (DieWithLoot: mowAway), whatever it is doing, and nothing of it drops. */
     protected mowZombie(world: World, definitions: GameplayDefinitions, zombie: Zombie): void {
         this.suck(world)
-        destroyZombie(world, definitions, zombie.id, world)
+        this.mowAway(world, definitions, zombie)
     }
 
     /** Not the original's, whose mowers meet no plant: sucked up with what else of its side stands on its cell. */

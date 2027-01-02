@@ -374,7 +374,7 @@ export class Zombie {
 
     /**
      * Zombie::PlayDeathAnim: its kind's own way to die where it does not fall, true if it took it: gone at once without
-     * loot (DieNoLoot: a snorkel zombie on land), or blown up with it (a zomboni).
+     * loot (DieNoLoot: a snorkel zombie on land), or blown up with it (a zomboni); one of a bobsled team leaves it first.
      */
     dieOwnWay(_world: World, _remover: EntityRemover): boolean {
         return false
@@ -401,6 +401,14 @@ export class Zombie {
     /** Zombie::MowDown: its kind's own way under a mower, true if it took it (a zomboni blows up). */
     mowedOwnWay(_world: World, _remover: EntityRemover): boolean {
         return false
+    }
+
+    /**
+     * LawnMower::MowZombie: those a mower or a pool cleaner takes with it, without their loot, in the order they go (a
+     * bobsled team's rest: BobsledDie).
+     */
+    mowedWith(_world: World): EntityId[] {
+        return []
     }
 
     /** Plant::DoRowAreaDamage: the spikes that hit it are spent on it (a zomboni's tires). */
@@ -464,16 +472,27 @@ export class Zombie {
         })
     }
 
-    /** Zombie::DieNoLoot: those that go with it once it is gone, in the order they go (a bobsled team). */
+    /** Zombie::DieNoLoot: those that go with it once it is gone, in the order they go. */
     companions(_world: World): EntityId[] {
         return []
     }
 
-    /** Zombie::DieNoLoot: it has been taken out of the world, however: what goes with it, nothing of every zombie's. */
+    /**
+     * Zombie::DieNoLoot: it has been taken out of the world, however: what goes with it or what its going does (one of a
+     * bobsled team leaves it), nothing of every zombie's.
+     */
     removed(_world: World): void {}
 
     /** Plant::UpdateChomper's doMiss: a chomper's bite misses it now. */
     dodgesBite(): boolean {
+        return false
+    }
+
+    /**
+     * Zombie::FindZombieTarget: no hostile zombie's bite reaches it now, nor a zomboni running it down (a bobsled team's
+     * rider on its sled).
+     */
+    keptFromZombies(): boolean {
         return false
     }
 
@@ -500,7 +519,7 @@ export class Zombie {
         return true
     }
 
-    /** Zombie::ApplyBurn: its kind's own way to burn, true if it took it (a bobsled team burning together). */
+    /** Zombie::ApplyBurn: its kind's own way to burn, true if it took it (a bobsled team, each of it as it stands). */
     burnedOwnWay(_world: World, _remover: EntityRemover): boolean {
         return false
     }

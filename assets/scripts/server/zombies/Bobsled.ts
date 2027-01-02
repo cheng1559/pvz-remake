@@ -12,10 +12,10 @@ import { EventQueueResource, emitServerEvent } from '../state/events'
 import { iceEdge, keepIce } from '../level/iceTrails'
 import { tryDropLevelAward } from '../level/levelAward'
 import { dropZombieLoot } from '../level/loot'
-import { burnInPlace } from '../combat/explosions'
+import { burnInPlace, burnsAway } from '../combat/explosions'
 import type { Plant } from '../plants/Plant'
 import { playZombie, zombieBody } from './animation'
-import { damageZombie } from './damage'
+import { damageZombie, destroyZombie } from './damage'
 import { spawnZombie } from './spawn'
 import { type PlantFinder, Zombie, type ZombieConfig } from './Zombie'
 
@@ -39,12 +39,15 @@ export interface Bobsled {
  * sled as its helm, and those riding behind it (its `followers`, each with it as its `leader`), pushing the sled over
  * the ice, then jumping on and riding it. Of the team only the leader is hit, through the sled; nothing chills it, it
  * bites nothing and a squash passes it over. Off its ice the leader wears the sled down; once it is broken, the team
- * walks off the wreck a while, then goes its ways, each a zombie like any. The team goes as one: removed, burned, or
- * mowed down.
+ * walks off the wreck a while, then goes its ways, each a zombie like any. While its sled is whole the team goes as one
+ * (companions); a mower takes all of it, and a burning blast burns each of it as it stands.
  *
  * Not in the original, whose bobsleds come only with the waves, down the zombies' ice: one of the plants' side is the
  * mirror image, on its side's ice; one put down rides its sled from the start (putDown); the team goes into water and
- * out of it as one while it has its sled, the leader taking the rest with it.
+ * out of it as one while it has its sled, the leader taking the rest with it. Once it has crashed any other death is
+ * one's own, where the original's team goes as one till it is let go (BobsledDie): one that falls or is gone leaves its
+ * team (leave). Differs from the original: while its sled is whole, no hostile zombie's bite reaches a rider
+ * (keptFromZombies).
  */
 export class Bobsled extends Zombie {
     static readonly config: readonly ZombieConfig[] = ['bobsled']
@@ -291,30 +294,83 @@ export class Bobsled extends Zombie {
     }
 
     /**
-     * Zombie::ApplyBurn and BobsledBurn: a leader burns where it stands, and its riders with it, each dropping its loot
-     * (DropLoot).
+     * Zombie::BobsledBurn: a leader burns each of its team as it stands (ApplyBurn), itself first, then its riders by
+     * place: one in water is gone at once with its loot, alone (burnsAway); the rest burn where they stand, each dropping
+     * its loot (DropLoot).
      */
     burnedOwnWay(world: World, remover: EntityRemover): boolean {
         if (!this.followers) return false
         for (const member of [this, ...this.riders(world)]) {
-            burnInPlace(world, member)
-            dropZombieLoot(world, this.definitions, member.id, remover)
+            if (burnsAway(member)) destroyZombie(world, this.definitions, member.id, remover)
+            else {
+                burnInPlace(world, member)
+                dropZombieLoot(world, this.definitions, member.id, remover)
+            }
         }
         return true
     }
 
-    /** Zombie::BobsledDie: the team goes as one, its leader first, then its riders by place. */
-    companions(world: World): EntityId[] {
+    /** Zombie::MowDown and BobsledDie: a mower takes the rest of its team with it, the leader first, then its riders by place. */
+    mowedWith(world: World): EntityId[] {
         const leader = this.leader === undefined ? this : world.zombies.get(this.leader)
         return leader instanceof Bobsled ? [leader, ...leader.riders(world)].filter(member => member !== this).map(({ id }) => id) : []
     }
 
-    /** Zombie::BobsledDie: none of the rest drops loot (DieNoLoot), the last of them the level's award (TrySpawnLevelAward). */
+    /**
+     * Differs from the original, whose FindZombieTarget takes the first zombie it overlaps in the list's order, a rider
+     * too: while the sled is whole, a hostile zombie's bite and a hostile zomboni reach the leader alone, on its sled.
+     */
+    keptFromZombies(): boolean {
+        return this.leader !== undefined && this.onSled
+    }
+
+    /**
+     * Zombie::BobsledDie: while its sled is whole, the rest of its team goes with it, the leader first, then its riders by
+     * place; once it has crashed, none (not in the original, whose team goes as one till it is let go).
+     */
+    companions(world: World): EntityId[] {
+        return this.onSled ? this.mowedWith(world) : []
+    }
+
+    /**
+     * Zombie::BobsledDie: while its sled is whole, the rest go with it without loot (DieNoLoot), the last of them dropping
+     * the level's award (TrySpawnLevelAward). Not in the original: once it has crashed, one gone alone, however it went,
+     * leaves its team (leave).
+     */
     removed(world: World): void {
         const companions = this.companions(world)
-        if (!companions.length) return
-        tryDropLevelAward(world, world, ...companions)
-        for (const id of companions) world.destroyEntity(id)
+        if (companions.length) {
+            tryDropLevelAward(world, world, ...companions)
+            for (const id of companions) world.destroyEntity(id)
+        } else if (this.inTeam) this.leave(world)
+    }
+
+    /**
+     * Zombie::PlayDeathAnim. Not in the original, whose team goes as one till it is let go (BobsledDie): one of a crashed
+     * team that falls leaves it first (leave) and drops its loot, as any zombie has by then (DropLoot); gone with the
+     * level's award then, it falls no more.
+     */
+    dieOwnWay(world: World, remover: EntityRemover): boolean {
+        if (!this.inTeam || this.onSled) return false
+        this.leave(world)
+        dropZombieLoot(world, this.definitions, this.id, remover)
+        return !world.hasEntity(this.id)
+    }
+
+    /**
+     * Not in the original, whose team goes as one till it is let go (BobsledDie): once it has crashed, one that falls or is
+     * gone alone leaves its team. A leader lets its riders go at once (letGo); a rider leaves its place empty.
+     */
+    private leave(world: World): void {
+        if (this.followers) {
+            this.letGo(world)
+            return
+        }
+        const leader = this.leader === undefined ? undefined : world.zombies.get(this.leader)
+        const place = leader?.followers?.indexOf(this.id) ?? -1
+        if (place >= 0) leader!.followers![place] = null
+        delete this.leader
+        delete this.phase
     }
 
     /**

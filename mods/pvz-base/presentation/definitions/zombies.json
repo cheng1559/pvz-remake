@@ -623,7 +623,7 @@
   },
   "pvz:bobsledder": {
     "renderOffset": -1,
-    "packet": {"x": -1, "y": -11, "scale": 0.35},
+    "packet": {"x": -1, "y": -12, "scale": 0.35},
     "portrait": {"x": 21, "y": 6, "scale": 0.5},
     "nameKey": "ZOMBIE_BOBSLED_TEAM",
     "shadow": {"x": 20, "y": -93, "backwardsX": 13},

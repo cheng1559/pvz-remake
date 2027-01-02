@@ -861,10 +861,13 @@
 - 在 3-6 登场（该关尚未实现）；从第 10 波起可被抽到，点数 3，权重 2000。四只各有 270 生命值，领头的把雪橇当作头盔戴着，雪橇 300。从 x 880 出场，在 x = −100 处进屋。出怪只把它派到有僵尸方冰道的行（`mIceTimer`），并且要有某一行僵尸方的冰伸到 x 700 以内（`Board::CanAddBobSled`，`bobsled.ice.waveX`）；否则用四只普通僵尸代替它（`Board::SpawnZombieWave`，`withoutIce`）。这一波只计领头的和它的雪橇（`Board::TotalZombiesHealthInWave` 排除有领头的僵尸）。关卡开始前的街道上不站它（`offStreet`）。
 - **小队。**领头的出场时在身后带上三只队员，依次相隔 50 像素（`Board::AddZombieInRow`；领头的 `followers`，每只队员的 `leader`）。四只一起用 `anim_push` 以每逻辑步 0.6 像素推雪橇 500 逻辑步，然后跳上去（`anim_jump`，停在最后一帧）以 0.6 滑行，不看片段。推的时候各有各的高度：领头的低 10 像素，第二、第四只高 9 像素，第三只低 7 像素（`mAltitude`）；跳的过程中各自从自己的起点升到 18 像素，按跳跃进度的五十分之一分段（`places`、`rideAltitude`）。碰撞框跟着上下。
 - 带着雪橇时，小队让这一行的冰至少还剩 500 逻辑步（`mIceTimer`）。领头的超出冰的端头 10 像素以上时，每逻辑步受到 6 点伤害，不闪白，雪橇随之磨损（`bobsled.ice`）。
-- **受击。**武器只打得到领头的，不会打到队员（`Zombie::EffectedByDamage`）；雪橇撞毁前，领头的身体框就是雪橇的 (−50, 0, 275, 115)。敌方僵尸的啃咬和敌方雪橇车僵尸的碾压对队员也有效（`Zombie::FindZombieTarget`）。伤害先打雪橇，雪橇吃不下的部分打到领头的身体上。小队不掉部件（`Zombie::CanLoseBodyParts`），不会被减速或冰冻（`Zombie::CanBeChilled`），也不啃食，直接滑过植物（`Zombie::CheckIfPreyCaught`）。窝瓜不选它（`Plant::FindSquashTarget`），小推车把它碾成一团烟（`Zombie::MowDown`）。
+- **受击。**武器只打得到领头的，不会打到队员（`Zombie::EffectedByDamage`）；雪橇撞毁前，领头的身体框就是雪橇的 (−50, 0, 275, 115)。撞毁后，敌方僵尸的啃咬和敌方雪橇车僵尸的碾压对队员也有效（`Zombie::FindZombieTarget`）。伤害先打雪橇，雪橇吃不下的部分打到领头的身体上。小队不掉部件（`Zombie::CanLoseBodyParts`），不会被减速或冰冻（`Zombie::CanBeChilled`），也不啃食，直接滑过植物（`Zombie::CheckIfPreyCaught`）。窝瓜不选它（`Plant::FindSquashTarget`），小推车把它碾成一团烟（`Zombie::MowDown`）。
+  - **与原版不同**：原版 `Zombie::FindZombieTarget` 按僵尸列表顺序取第一个重叠的，队员也算。这里雪橇完好时，敌方僵尸的啃咬和敌方雪橇车僵尸的碾压只打到领头的，打在雪橇上（`Zombie.keptFromZombies`）。
 - **撞毁。**雪橇被冰磨坏或被打坏后，小队从雪橇上下来，从残骸上走开 150 逻辑步（`Zombie::BobsledCrash`，`PHASE_BOBSLED_CRASHING`）：领头的重新抽速度，队员用同样的速度，各从自己行走动画的某一处开始，动画速率都沿用领头的上一个片段。这期间地面上的武器打不到它们，灼烧型爆炸、小推车和巨型坚果仍打得到领头的。之后领头的解散小队：每只各走各的，成为普通僵尸，重新抽速度。
-- **灼烧。**灼烧型爆炸烧到领头的时，整个小队原地烧焦，每只都掉落战利品（`Zombie::ApplyBurn`、`BobsledBurn`）。
-- **同进同退。**还是一队时，其中一只消失，其余的也跟着消失，不掉战利品（`Zombie::BobsledDie`）。如果它们是本关最后的僵尸，关卡奖励从最后消失的那只身上掉落（`Zombie::TrySpawnLevelAward`）。
+- **灼烧。**灼烧型爆炸烧到领头的时，小队每只按自己的状态烧（`Zombie::BobsledBurn`、`ApplyBurn`）：在水里的那只直接带战利品消失，只有它自己；其余原地烧焦，每只都掉落战利品。
+- **碾压。**小推车或泳池清洁车碾到小队时整队消失：碾到的那只掉落战利品，其余不掉（`Zombie::MowDown`、`LawnMower::MowZombie`、`BobsledDie`；`Zombie.mowedWith`）。如果它们是本关最后的僵尸，关卡奖励从最后消失的那只身上掉落（`Zombie::TrySpawnLevelAward`）。
+- **雪橇完好时同进同退。**雪橇完好时，领头的因为别的原因没了（被大嘴花吃掉、被土豆地雷炸掉：雪橇吃下 300 但不撞毁），其余的也跟着消失，不掉战利品（`Zombie::DieNoLoot`、`BobsledDie`；`Bobsled.companions`）。如果它们是本关最后的僵尸，关卡奖励从最后消失的那只身上掉落（`Zombie::TrySpawnLevelAward`）。
+- **原版没有**：原版解散之前一只消失整队都消失（`Zombie::BobsledDie`），这里撞毁之后，其余死法只算那一只。开始倒地或消失时它先离队：像普通僵尸一样倒地，掉自己的战利品；领头的这样没了，队员马上各走各的，和撞毁结束时一样。关卡奖励照普通规则，从最后消失的那只身上掉落。
 - **雪橇。**雪橇画在小队成员之间，由其中某一只负责画（`Zombie::DrawBobsledReanim`；`BobsledView`），位置在领头的站位左边 76、下方 15 像素处（`sled.x`、`y`）。推雪橇时（以及烧焦后）和跳跃前半段，由第二只队员把内侧和前脸都画在自己下面；坐上之后，领头的把前脸画在自己上面，最后一只队员把内侧画在自己下面。前脸在雪橇生命值低于三分之二和三分之一时换成破损的样子（`IMAGE_ZOMBIE_BOBSLED1` 到 `3`）。领头的被打时雪橇闪白，烧焦后雪橇是黑的。
 - **残骸。**残骸每逻辑步落后领头的小队速度的一半，再缓出滑开 50 像素，前 75 逻辑步从下移 5 像素降到 10 像素，最后 30 逻辑步淡出（`IMAGE_ZOMBIE_BOBSLED4`，不画内侧）。
   - **与原版不同**：原版由领头的画残骸，小队被烧焦时残骸消失，又画出完整的黑雪橇。这里残骸是单独的粒子（`bobsledCrashed`；`sled.wreck`、`pvz:bobsledwreck`），不管小队之后怎样都会播完。它按领头的绘制顺序画，在小队上面、本行其他僵尸下面；速度在撞毁小队的速度范围（每逻辑步 0.23 到 0.37）内自己另取；在水里不按水面裁切。
