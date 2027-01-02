@@ -12,14 +12,13 @@ export interface SplashLook { y: number, particleY: number, width: number, right
 /** Zombie::PoolSplash's: what goes into water or comes out of it, the plain splash. */
 export const POOL_SPLASH: SplashLook = { y: 78, particleY: 120, width: 1 }
 
-/** Zombie::UpdateZombieDolphinRider's: a jump's end in water, about the middle of where it lands, half as wide again. */
-export const JUMP_SPLASH: SplashLook = { y: 73, particleY: 115, width: 1.5 }
-
 /**
- * Zombie::UpdateZombieSnorkel's: a jump into water from the bank, as wide. Its PARTICLE_PLANTING_POOL is 10 left of the
- * zombie and its REANIM_SPLASH 47 left of it, 18.5 right of where a splash that wide about the other would be.
+ * Zombie::UpdateZombieSnorkel's and UpdateZombieDolphinRider's: a jump into water, half as wide again, about its
+ * PARTICLE_PLANTING_POOL's droplets (the snorkel zombie's 10 left of it, the dolphin rider's 46 left jumping in and 26 as its
+ * dolphin comes down), its REANIM_SPLASH 37 left of them, 18.5 nearer the zombie's back than about them (`right`; the other way
+ * for one facing right).
  */
-export const DIVE_SPLASH: SplashLook = { ...JUMP_SPLASH, right: 18.5 }
+export const DIVE_SPLASH: SplashLook = { y: 73, particleY: 115, width: 1.5, right: 18.5 }
 
 /**
  * Where the middle of REANIM_SPLASH is in the plain splash: 37 right of where it is put, 60 right of the zombie
@@ -29,7 +28,7 @@ const SPLASH_MIDDLE = 37
 
 /**
  * REANIM_SPLASH's size for a splash `width` times as wide as the plain one: the original's are all at four fifths of
- * theirs up and down, the plain one across too, a jump's end in water and a mower's at 1.2.
+ * theirs up and down, the plain one across too, a jump into water and a mower's at 1.2.
  */
 const splashScale = (width: number) => ({ scaleX: width * 4 / 5, scaleY: 4 / 5 })
 
@@ -38,7 +37,7 @@ const splashScale = (width: number) => ({ scaleX: width * 4 / 5, scaleY: 4 / 5 }
  * within its width of 50: REANIM_SPLASH where it is, PARTICLE_PLANTING_POOL 50 right of that and `particleY` down.
  */
 export function mowerSplash(stage: Parameters<StageEvent>[0], x: number, y: number, particleY: number, mirrored: boolean, order: number, entityId: number): void {
-    const { width } = JUMP_SPLASH
+    const { width } = DIVE_SPLASH
     stage.particle('pvz:plantingpool', mirrored ? x : x + 50, y + particleY, order)
     playRemains(stage, 'MowerSplash', 'pvz:splash', mirrored ? x + 50 - 2 * SPLASH_MIDDLE * width : x, y + 25, order, entityId, splashScale(width))
 }

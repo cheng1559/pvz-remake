@@ -415,9 +415,14 @@ export interface ZombiePresentationDefinition {
     readonly grabbed?: { readonly x: number; readonly y: number }
     /**
      * Projectile::DoImpact: how much lower a projectile's splat lies on it while it swims deep in the water, as its view
-     * has it (the snorkel zombie's 60, under the water).
+     * has it (the snorkel zombie's 60 under the water, the dolphin rider's swimming without its dolphin).
      */
     readonly swimSplatDrop?: number
+    /**
+     * Zombie::AnimateChewEffect: how much further right and lower than any zombie's the crumbs of a Wall-nut it chews are
+     * (the snorkel zombie's and the dolphin rider's -7 and 70), mirrored across its width for one facing right.
+     */
+    readonly chewOffset?: { readonly x: number; readonly y: number }
     /**
      * Its zombie seed's packet (SeedPacket::DrawSeedPacket for SEED_ZOMBIE_*): where the original has the cached
      * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation it shows, `idle`
@@ -458,6 +463,8 @@ export interface ZombiePresentationDefinition {
     readonly hitSounds?: readonly PresentationSound[]
     /** Zombie::PlayZombieAppearSound: heard as it comes on. */
     readonly appearSounds?: readonly PresentationSound[]
+    /** Zombie::UpdateZombieDolphinRider: heard as its dolphin jumps a plant (`dolphinJumped`: FOLEY_DOLPHIN_BEFORE_JUMPING, FOLEY_PLANT_WATER). */
+    readonly jumpSounds?: readonly PresentationSound[]
     /** Zombie::ApplyBurn: the clip of its charred remains (the presentation's `clips`); every zombie's without. */
     readonly charred?: string
     /** Zombie::ZamboniDeath on spikes: the particle of its popped tire, from where it stands, and what is heard. */
@@ -1337,6 +1344,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         water: (value, name) => fields<NonNullable<Zombie['water']>>(value, name, [], { foamX: finite, foamWidth: positiveFinite, splashWidth: positiveFinite, vaultTrack: nonEmptyString }),
         grabbed: (value, name) => allFields<NonNullable<Zombie['grabbed']>>(value, name, { x: finite, y: finite }),
         swimSplatDrop: finite,
+        chewOffset: (value, name) => allFields<NonNullable<Zombie['chewOffset']>>(value, name, { x: finite, y: finite }),
         packet: (value, name) => fields<NonNullable<Zombie['packet']>>(value, name, ['x', 'y', 'scale'], {
             x: finite, y: finite, scale: positiveFinite, clip: nonEmptyString, time: fraction,
         }),
@@ -1358,6 +1366,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         }),
         hitSounds: sounds,
         appearSounds: sounds,
+        jumpSounds: sounds,
         charred: nonEmptyString,
         popped: (value, name) => allFields<NonNullable<Zombie['popped']>>(value, name, { effect: nonEmptyString, x: finite, y: finite, sounds }),
         explosion: (value, name) => fields<NonNullable<Zombie['explosion']>>(value, name, ['effect', 'x', 'y', 'sounds'], {

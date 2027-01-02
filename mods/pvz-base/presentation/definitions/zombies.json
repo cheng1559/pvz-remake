@@ -507,6 +507,7 @@
     "shadow": {"x": 35, "y": -97, "backwardsX": -2},
     "grabbed": {"x": -43, "y": 55},
     "swimSplatDrop": 60,
+    "chewOffset": {"x": -7, "y": 70},
     "parts": {"head": ["anim_head1", "anim_head_jaw", "anim_head_lips", "anim_head_snorkle"], "hair": [], "tongue": [], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_snorkle_outerarm_upper", "ground": "_ground", "helms": [], "pool": {"tube": [], "unclipped": [], "water": ["Zombie_snorkle_whitewater", "Zombie_snorkle_whitewater2"]}},
     "damagedArmSprite": "pvz:zombie_snorkle_outerarm_upper2",
     "clips": {
@@ -653,6 +654,50 @@
         "offset": [25, -55],
         "moweredEffect": "pvz:moweredzombiearm",
         "image": "pvz:zombie_bobsled_outerarm_hand",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      }
+    }
+  },
+  "pvz:dolphin_rider": {
+    "view": "dolphin",
+    "packet": {"x": -5.5, "y": -12.3, "scale": 0.35},
+    "portrait": {"x": 19, "y": 4, "scale": 0.5},
+    "nameKey": "DOLPHIN_RIDER_ZOMBIE",
+    "shadow": {"x": 19, "y": -103, "backwardsX": 15},
+    "grabbed": {"x": -20, "y": 37},
+    "swimSplatDrop": 60,
+    "chewOffset": {"x": -7, "y": 70},
+    "parts": {"head": ["anim_head1", "anim_head2"], "hair": [], "tongue": [], "arm": ["Zombie_outerarm_lower", "Zombie_outerarm_hand"], "upperArm": "Zombie_dolphinrider_outerarm_upper", "ground": "_ground", "helms": [], "pool": {"tube": [], "unclipped": [], "water": ["Zombie_dolphinrider_whitewater", "Zombie_dolphinrider_dolphininwater"]}},
+    "damagedArmSprite": "pvz:zombie_dolphinrider_outerarm_upper2",
+    "appearSounds": [{"audio": "pvz:dolphin_appears", "foley": true}],
+    "jumpSounds": [{"audio": "pvz:dolphin_before_jumping", "foley": true}, {"audio": "pvz:plant_water", "foley": true}],
+    "clips": {
+      "idle": {"reanimId": "pvz:dolphin_rider_idle", "x": 15, "y": 8},
+      "dolphinWalk": {"reanimId": "pvz:dolphin_rider_walkdolphin", "x": 15, "y": 8},
+      "walk": {"reanimId": "pvz:dolphin_rider_walk", "x": 15, "y": 8},
+      "dive": {"reanimId": "pvz:dolphin_rider_dive", "x": 15, "y": 8},
+      "ride": {"reanimId": "pvz:dolphin_rider_ride", "x": 15, "y": 8, "fullLastFrame": true},
+      "jump": {"reanimId": "pvz:dolphin_rider_jump", "x": 15, "y": 8},
+      "eat": {"reanimId": "pvz:dolphin_rider_eat", "x": 15, "y": 8},
+      "swim": {"reanimId": "pvz:dolphin_rider_swim", "x": 15, "y": 8},
+      "waterDeath": {"reanimId": "pvz:dolphin_rider_death", "x": 15, "y": 8},
+      "mowered": {"reanimId": "pvz:lawnmowered_zombie", "x": 0, "y": 0, "attachmentTrackId": "locator"}
+    },
+    "drops": {
+      "head": {
+        "track": "anim_head1",
+        "effect": "pvz:zombiehead",
+        "offset": [58, -30],
+        "moweredEffect": "pvz:moweredzombiehead",
+        "poolEffect": "pvz:zombieheadpool",
+        "image": "pvz:zombiedolphinriderhead",
+        "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
+      },
+      "arm": {
+        "track": "Zombie_outerarm_lower",
+        "effect": "pvz:zombiearm",
+        "offset": [25, -55],
+        "moweredEffect": "pvz:moweredzombiearm",
         "sounds": [{"audio": "pvz:limbs_pop", "foley": true, "pitchRange": 10}]
       }
     }

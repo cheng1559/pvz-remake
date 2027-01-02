@@ -85,6 +85,9 @@ export interface ZombieFields {
 
 const NO_SHIFT = { x: 0, y: 0 } as const
 
+/** Zombie::UpdateZombiePool: how far a zombie of its full size goes down into the water (Zombie.poolDepth). */
+export const POOL_DEPTH = 40
+
 /** Every zombie's fields by name, those a zombie may be without last: what else its save has is its kind's own. */
 export const ZOMBIE_FIELDS = [
     'typeId', 'health', 'maxHealth', 'state', 'speedPerTick', 'age', 'deathTicksRemaining', 'walkClip', 'animations', 'hasHead',
@@ -106,7 +109,7 @@ export type PlantFinder = (attack: { x: number, width: number }, rollingAttack?:
  * A type's own definition fields, each taken by the kinds that say so (`config`): a pole vaulter's `vault`, ..., and a
  * Mod kind's, named by a qualified ID of its namespace (ModField).
  */
-export type ZombieConfig = 'vault' | 'dance' | 'enrage' | 'zomboni' | 'bobsled' | ModField
+export type ZombieConfig = 'vault' | 'dance' | 'enrage' | 'zomboni' | 'bobsled' | 'dolphin' | ModField
 
 /** Each zombie's type, which its save does not keep: it is its type's again as it is restored. */
 const TYPES = new WeakMap<Zombie, { definition: ZombieDefinition, definitions: GameplayDefinitions }>()
@@ -328,6 +331,14 @@ export class Zombie {
         return 1
     }
 
+    /**
+     * Zombie::UpdateZombiePool: how far below where it stands it goes down into the water, where it swims (swim.ts): POOL_DEPTH
+     * at its size (ZombieDefinition.scale); none for a dolphin rider, whose swim sits where it stands.
+     */
+    poolDepth(): number {
+        return Math.trunc(POOL_DEPTH * (this.definition.scale ?? 1))
+    }
+
     /** Zombie::PoolSplash: how much further right and down than where it stands its splash is. */
     splashShift(): { x: number, y: number } {
         return NO_SHIFT
@@ -502,6 +513,14 @@ export class Zombie {
     /** Plant::FindTargetZombie: how much shorter, from the plant's side, a targeting known as `key` reaches for it. */
     targetingInset(_key: string): number {
         return 0
+    }
+
+    /**
+     * Plant::FindSquashTarget: how far behind a squash's attack rect it may be for the squash to leap on it: its type's
+     * `squash.behind`, or none (a dolphin rider has it only as it swims).
+     */
+    squashBehind(): number {
+        return this.definition.squash?.behind ?? 0
     }
 
     /**

@@ -63,3 +63,13 @@ export function isSummoning(phase: DancePhase): boolean {
 export type BobsledPhase = 'push' | 'board' | 'crash'
 
 export const BOBSLED_PHASES: readonly BobsledPhase[] = ['push', 'board', 'crash']
+
+/**
+ * What a dolphin rider does (ZombieDefinition.dolphin; Zombie::mZombiePhase of the dolphin rider): walking with its dolphin
+ * (`land`, PHASE_DOLPHIN_WALKING), jumping into the water (`diving`, PHASE_DOLPHIN_INTO_POOL), riding its dolphin (`riding`),
+ * jumping a plant on it (`jumping`, PHASE_DOLPHIN_IN_JUMP), swimming without it (`swimming`, PHASE_DOLPHIN_WALKING_IN_POOL) and
+ * walking out of the water without it (`ashore`, PHASE_DOLPHIN_WALKING_WITHOUT_DOLPHIN).
+ */
+export type DolphinPhase = 'land' | 'diving' | 'riding' | 'jumping' | 'swimming' | 'ashore'
+
+export const DOLPHIN_PHASES: readonly DolphinPhase[] = ['land', 'diving', 'riding', 'jumping', 'swimming', 'ashore']

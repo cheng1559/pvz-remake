@@ -32,7 +32,7 @@ import { IceTrapView } from '@/client/view/IceTrapView'
 import { foamPlayer, seekFoam } from '@/client/view/waterFoam'
 import { ZombieSeaweed } from './ZombieSeaweed'
 import { mowerPuff, playRemains } from '@/client/level/remains'
-import { DIVE_SPLASH, JUMP_SPLASH, POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
+import { DIVE_SPLASH, POOL_SPLASH, waterSplash } from '@/client/level/waterSplash'
 
 /** Sprites a zombie swaps in as it takes damage, by ID: dented helms and shields, the bare arm, the enraged head. */
 export type ZombieViewSprites = Readonly<Record<string, SpriteFrame>>
@@ -74,6 +74,12 @@ const HELD_REACH = 400
 const NO_FLASH: ZombieFlash = { body: 0, shield: 0, recoil: 0 }
 
 /**
+ * Zombie::GetDrawPos' CLIP_HEIGHT_OFF: nothing of a body is cut off, a line far below it (a snorkel zombie before the water cuts
+ * it in its jump, a dolphin rider where nothing cuts it).
+ */
+export const UNCUT = -1000
+
+/**
  * A zombie, drawn by its animation (ZombieDefinition.animation): one player for its body, showing the clip its layer
  * is on at its time into it, as a plant's view shows its layers. The pictures are the presentation's clip of the same
  * name. On the board the server keeps the animation and `sync` follows its snapshots, with what else the board does to
@@ -111,6 +117,8 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     protected flash = NO_FLASH
     /** Its body sits down, coming up out of a grave or in water, and hidden in part (syncSink). */
     private sinking = false
+    /** Its body is drawn further off than its clip has it (bodyShift, syncSink). */
+    private shifted = false
     /** In water, how much higher than any other's its image is drawn, which the water's line does not go by (syncSink). */
     private imageUp = 0
     /** The plain swimmer's foam round it in water, and under its shield's middle (syncFoam); each made the first time it shows. */
@@ -274,7 +282,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     private syncHeld(zombie: ShownZombie): void {
         if (!this.held?.ready) return
         const { player, clip } = this.held
-        const at = this.presentation.grabbed ?? { x: clip.x ?? 0, y: -(clip.y ?? 0) }
+        const at = this.grabbedAt(zombie) ?? { x: clip.x ?? 0, y: -(clip.y ?? 0) }
         const x = mirrorX(at.x, ZOMBIE_WIDTH, this.mirrored), y = -at.y - (zombie.sunk ?? 0)
         player.node.setPosition(x, y)
         player.node.setScale(this.mirrored ? -1 : 1, 1, 1)
@@ -283,6 +291,14 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             return
         }
         player.setClip({ x: -HELD_REACH, y: -HELD_REACH, width: 2 * HELD_REACH, height: Math.max(0, HELD_REACH + this.waterLine(zombie.sunk) + y) })
+    }
+
+    /**
+     * Where what a plant holds it with lies from where it stands, down positive, in place of where the clip has it: its
+     * presentation's `grabbed`, unless its view has none now (a dolphin rider off its dolphin).
+     */
+    protected grabbedAt(_zombie: ShownZombie): { x: number, y: number } | undefined {
+        return this.presentation.grabbed
     }
 
     /** The water's line, down from where one `sunk` so deep stands, as its body is cut off at it (syncSink). */
@@ -520,14 +536,15 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      * of them once it is dragged under (Zombie::ReanimReenableClipping).
      */
     private syncSink(zombie: ShownZombie): void {
-        // Only a sink owns this offset; a pending landing keeps its jump-origin compensation.
-        const player = this.player, sink = this.drawnSink(zombie)
-        if (!player || !sink && !this.sinking) return
-        const shows = this.bodyShows(zombie), at = this.clip(shows)
+        // Only a sink or a shift owns this offset; a pending landing keeps its jump-origin compensation.
+        const player = this.player, sink = this.drawnSink(zombie), shift = this.bodyShift(zombie)
+        if (!player || !sink && !this.sinking && !shift && !this.shifted) return
+        const shows = this.bodyShows(zombie), at = this.clip(shows), drawn = this.drawnAt(shift, at)
         this.sinking = !!sink
+        this.shifted = !!shift
         if (!sink) {
             player.setClip(null)
-            this.place(player.node, at.x, at.y)
+            this.place(player.node, drawn.x, drawn.y)
             return
         }
         // In water the line of one without a tube does not go up as it eats, nor a swimmer's eating as it swims (`swimEat`),
@@ -538,7 +555,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const steady = inWater && (!!zombie.riseTicks || !pool || shows === ZOMBIE_CLIPS.swimEat)
         const { sunk, hidden } = steady ? swum(sink.sunk, this.swims, false) : sink
         const { clip } = zombie.riseTicks ? this.rise(zombie) : this.context.content.presentation.graves.zombie
-        this.place(player.node, at.x, at.y - sunk)
+        this.place(player.node, drawn.x, drawn.y - sunk)
         // DrawReanim's rect is the body's, from its image's own offset (ZOMBIE_REANIM_OFFSET): as high in its Reanim for
         // the football zombie, drawn 16 higher, as for any other. In water, not as the original's has it, whose others
         // never go into it, the water's line is one over the board for them all, so that none is cut short as it goes in.
@@ -556,9 +573,29 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         })
     }
 
+    /**
+     * Zombie::GetDrawPos' mImageOffsetX and mImageOffsetY of its kind's own: how much further right and lower than its clip has
+     * it its body is drawn now, turned round with it (a dolphin rider's riding and swimming), its rect for the water's line with
+     * it; none but a view's. Its rects stay where they are, and what a plant holds it with.
+     */
+    protected bodyShift(_zombie: ShownZombie): { x: number, y: number } | undefined {
+        return undefined
+    }
+
+    /** Where its body is placed for a clip placed at `at`: `shift` (bodyShift) further, the other way turned round. */
+    private drawnAt(shift: { x: number, y: number } | undefined, at: { readonly x?: number, readonly y?: number }): { x: number, y: number } {
+        const x = at.x ?? 0, y = at.y ?? 0
+        return shift ? { x: x + (this.turned ? -shift.x : shift.x), y: y - shift.y } : { x, y }
+    }
+
     /** What its line in water goes by (swum): its type's, at the size it is drawn. */
     protected get swims(): Pick<ZombieDefinition, 'scale' | 'waterLine'> {
         return { scale: this.scale, waterLine: this.gameplay.waterLine }
+    }
+
+    /** Zombie::GetDrawPos' mBodyY as it is drawn: how far below where it stands its body sits (drawnSink), none on the ground. */
+    bodySunk(zombie: ShownZombie): number {
+        return this.drawnSink(zombie)?.sunk ?? 0
     }
 
     /** How much of it sits down and is hidden as it is drawn: as its rects have it (sinkOf), unless its view draws more of it. */
@@ -827,7 +864,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
             options: {
                 blend: (layer, clip, first) => first ? 0 : clip.blend ?? (layer === ZOMBIE_BODY_LAYER ? this.bodyBlend(this.posing) : 0),
                 place: (layer, player, clip) => {
-                    const at = layer === ZOMBIE_BODY_LAYER ? this.draw.position ?? clip : clip
+                    const at = layer === ZOMBIE_BODY_LAYER ? this.draw.position ?? this.drawnAt(this.bodyShift(this.posing), clip) : clip
                     if (player.node.parent === this.root) this.place(player.node, at.x ?? 0, at.y ?? 0)
                 },
             },
@@ -1053,8 +1090,9 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     }
 
     /**
-     * Zombie::AnimateChewSound and AnimateChewEffect: wall-nuts crumble softly, on the row's projectile layer. A zombie
-     * chewing another (Zombie::EatZombie) chews as on any plant, softly if it is mind-controlled.
+     * Zombie::AnimateChewSound and AnimateChewEffect: wall-nuts crumble softly, on the row's projectile layer, at (37, 40) from
+     * the zombie chewing, as far lower as its body is drawn down (mBodyY: rising, in water; bodySunk), and its presentation's
+     * `chewOffset` further. A zombie chewing another (Zombie::EatZombie) chews as on any plant, softly if it is mind-controlled.
      */
     static readonly chewed: StageEvent = (stage, event, world) => {
         const plant = world.plants.find(candidate => candidate.entityId === event.data.plantId)
@@ -1063,10 +1101,10 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         const nut = presentation?.chewParticle !== undefined
         void SoundSystem.play(nut || !plant && zombie?.mindControlled ? SoundEffect.ChompSoft : SoundEffect.Chomp, { foley: true })
         if (!nut || !zombie) return
-        const tint = presentation!.visual.tint
-        // At (37, 40) from the zombie. A zombie facing right mirrors it across its width, and its debris flies the other way.
-        const mirrored = zombie.team === 'plants'
-        stage.particle(presentation!.chewParticle!, zombie.x + mirrorX(37, ZOMBIE_WIDTH, mirrored), zombie.y + 40,
+        const tint = presentation!.visual.tint, offset = stage.content.presentation.zombies[zombie.typeId]?.chewOffset
+        // A zombie facing right mirrors it across its width, and its debris flies the other way.
+        const mirrored = zombie.team === 'plants', sunk = stage.view(zombie.entityId, ZombieView)?.bodySunk(zombie) ?? 0
+        stage.particle(presentation!.chewParticle!, zombie.x + mirrorX(37 + (offset?.x ?? 0), ZOMBIE_WIDTH, mirrored), zombie.y + 40 + (offset?.y ?? 0) + sunk,
             renderOrder('projectile', zombie.row), tint ? new Color(...tint) : undefined, mirrored)
     }
 
@@ -1190,19 +1228,18 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
      * Zombie::PoolSplash, going into water or coming out of it: REANIM_SPLASH at four fifths of its size, as many times
      * as wide as its `water.splashWidth` has it (its sled's, `sled`: ZombiePresentationDefinition.sled), which the original
      * has none of, and PARTICLE_PLANTING_POOL one above the zombie, with FOLEY_ZOMBIESPLASH going in and FOLEY_PLANT_WATER
-     * coming out. One that comes down into it from a jump (`jump`) has UpdateZombieDolphinRider's: a wider splash, with
-     * FOLEY_ZOMBIE_ENTERING_WATER; one that jumps in from the bank (`dive`), UpdateZombieSnorkel's, heard the same, 10
-     * left of where it stands.
+     * coming out. One that jumps into it (`dive`: UpdateZombieSnorkel's, UpdateZombieDolphinRider's, diveSplash) has a wider
+     * splash about its droplets at `x`, turned round for one facing right (`team`), with FOLEY_ZOMBIE_ENTERING_WATER.
      */
     static readonly splashed: StageEvent = (stage, event) => {
-        const { x, y, row, entityId, typeId, into, jump, dive, sled } = event.data
+        const { x, y, row, entityId, typeId, into, dive, sled, team } = event.data
         if (typeof x !== 'number' || typeof y !== 'number' || typeof row !== 'number' || typeof entityId !== 'number') return
-        const sound = jump === true || dive === true ? SoundEffect.ZombieEnteringWater : into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater
+        const sound = dive === true ? SoundEffect.ZombieEnteringWater : into === true ? SoundEffect.ZombieSplash : SoundEffect.PlantWater
         const order = stage.zombieOrder(row, typeof typeId === 'string' ? typeId : undefined) + 1
         const look = typeof typeId === 'string' ? stage.content.presentation.zombies[typeId] : undefined
         const width = sled === true ? look?.sled?.water.splashWidth : look?.water?.splashWidth
-        if (dive === true) waterSplash(stage, DIVE_SPLASH, sound, x - 10, y, order, entityId)
-        else waterSplash(stage, jump === true ? JUMP_SPLASH : { ...POOL_SPLASH, width: width ?? POOL_SPLASH.width }, sound, x + 60, y, order, entityId)
+        if (dive === true) waterSplash(stage, team === 'plants' ? { ...DIVE_SPLASH, right: -DIVE_SPLASH.right! } : DIVE_SPLASH, sound, x, y, order, entityId)
+        else waterSplash(stage, { ...POOL_SPLASH, width: width ?? POOL_SPLASH.width }, sound, x + 60, y, order, entityId)
     }
 }
 

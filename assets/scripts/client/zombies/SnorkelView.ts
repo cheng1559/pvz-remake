@@ -2,10 +2,7 @@ import { SNORKEL_CLIPS, ZOMBIE_BODY_LAYER } from '@/shared/content/gameplay'
 import { dived, DIVE, type ZombieSink } from '@/shared/content/hitRects'
 import type { ZombiePresentationDefinition } from '@/shared/content/presentation'
 import type { ZombieSnapshot } from '@/shared/protocol/index'
-import { type ShownZombie, ZombieView } from './ZombieView'
-
-/** Before the water cuts it in its jump, nothing of it is cut off (CLIP_HEIGHT_OFF): a line far below it. */
-const UNCUT = -1000
+import { type ShownZombie, UNCUT, ZombieView } from './ZombieView'
 
 /**
  * The snorkel zombie (Snorkel): its animation is all there is to it in water, with its own water round it, which is

@@ -164,7 +164,7 @@ export class Squash extends Plant {
     /**
      * Plant::FindSquashTarget: what it went for already, while it is still in reach; or the nearest hostile zombie with its
      * head that no plant holds (entityHeld), or hostile plant, on its row: within `reach` of its attack rect, further for a zombie eating, and behind it
-     * no further than its type lets it (ZombieDefinition.squash). Of plants stacked on one cell it takes the top one.
+     * no further than it lets it (Zombie.squashBehind). Of plants stacked on one cell it takes the top one.
      */
     private findPrey(world: World): Prey | undefined {
         const { attack, reach, targeting } = this.squash, definitions = this.definitions
@@ -189,7 +189,7 @@ export class Squash extends Plant {
             const from = inset ? plantRect(definitions, this, { ...attack, x: attack.x + inset, width: attack.width - inset }) : own
             const prey: Prey = { id: zombie.id, rect: zombieRect(world, zombie), zombie }
             const within = reach + (zombie.state === 'eating' ? targeting.eatingExtraRange : 0)
-            if (consider(prey, from, within, definitions.zombies[zombie.typeId].squash?.behind ?? 0)) return prey
+            if (consider(prey, from, within, zombie.squashBehind())) return prey
         }
         const plants = hostilePlants(world, definitions, team, row)
         for (const { plant, rect } of plants) {

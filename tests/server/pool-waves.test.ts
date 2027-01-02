@@ -187,5 +187,5 @@ test("spawn.poolRows is true, 'only' or left out", () => {
     assert.throws(() => parseGameplayDefinitions({ ...source, zombies: { ...source.zombies, 'pvz:normal': { ...normal, spawn: { ...normal.spawn, poolRows: 'some' } } } }), /spawn\.poolRows must be true/)
     const with_ = (rows: true | 'only') => Object.entries(definitions.zombies).filter(([, zombie]) => zombie.spawn.poolRows === rows).map(([id]) => id).sort()
     assert.deepEqual(with_(true), ['pvz:buckethead', 'pvz:conehead', 'pvz:flag', 'pvz:normal'])
-    assert.deepEqual(with_('only'), ['pvz:snorkel'])
+    assert.deepEqual(with_('only'), ['pvz:dolphin_rider', 'pvz:snorkel'])
 })

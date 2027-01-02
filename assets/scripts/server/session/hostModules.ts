@@ -107,62 +107,63 @@ import * as m103 from '@/server/tutorials/sunflowerTutorial'
 import * as m104 from '@/server/tutorials/whackTutorial'
 import * as m105 from '@/server/zombies/Bobsled'
 import * as m106 from '@/server/zombies/Dancer'
-import * as m107 from '@/server/zombies/FlagZombie'
-import * as m108 from '@/server/zombies/Newspaper'
-import * as m109 from '@/server/zombies/PoleVaulter'
-import * as m110 from '@/server/zombies/Snorkel'
-import * as m111 from '@/server/zombies/Zombie'
-import * as m112 from '@/server/zombies/ZombieRegistry'
-import * as m113 from '@/server/zombies/Zomboni'
-import * as m114 from '@/server/zombies/animation'
-import * as m115 from '@/server/zombies/damage'
-import * as m116 from '@/server/zombies/groans'
-import * as m117 from '@/server/zombies/mindControl'
-import * as m118 from '@/server/zombies/parts'
-import * as m119 from '@/server/zombies/spawn'
-import * as m120 from '@/server/zombies/swim'
-import * as m121 from '@/server/zombies/system'
-import * as m122 from '@/shared/channel'
-import * as m123 from '@/shared/content/DefinitionRegistry'
-import * as m124 from '@/shared/content/animation'
-import * as m125 from '@/shared/content/chooserPages'
-import * as m126 from '@/shared/content/craters'
-import * as m127 from '@/shared/content/font'
-import * as m128 from '@/shared/content/from'
-import * as m129 from '@/shared/content/gameplay'
-import * as m130 from '@/shared/content/gameplayTypes'
-import * as m131 from '@/shared/content/graves'
-import * as m132 from '@/shared/content/hitRects'
-import * as m133 from '@/shared/content/levelHelpers'
-import * as m134 from '@/shared/content/music'
-import * as m135 from '@/shared/content/parseGameplay'
-import * as m136 from '@/shared/content/particle'
-import * as m137 from '@/shared/content/plantAnimation'
-import * as m138 from '@/shared/content/plantKinds'
-import * as m139 from '@/shared/content/planting'
-import * as m140 from '@/shared/content/presentation'
-import * as m141 from '@/shared/content/reanim'
-import * as m142 from '@/shared/content/renderOrder'
-import * as m143 from '@/shared/content/seedGroups'
-import * as m144 from '@/shared/content/strings'
-import * as m145 from '@/shared/content/teams'
-import * as m146 from '@/shared/content/zombieAnimation'
-import * as m147 from '@/shared/content/zombieStates'
-import * as m148 from '@/shared/debug/DebugCli'
-import * as m149 from '@/shared/kernel'
-import * as m150 from '@/shared/kernel/binary'
-import * as m151 from '@/shared/kernel/particles'
-import * as m152 from '@/shared/menu'
-import * as m153 from '@/shared/mod'
-import * as m154 from '@/shared/mod/ModAssets'
-import * as m155 from '@/shared/mod/ModHost'
-import * as m156 from '@/shared/mod/content'
-import * as m157 from '@/shared/protocol'
-import * as m158 from '@/shared/protocol/json'
-import * as m159 from '@/shared/protocol/packets'
-import * as m160 from '@/shared/protocol/snapshot'
-import * as m161 from '@/shared/random'
-import * as m162 from '@/shared/validate'
+import * as m107 from '@/server/zombies/DolphinRider'
+import * as m108 from '@/server/zombies/FlagZombie'
+import * as m109 from '@/server/zombies/Newspaper'
+import * as m110 from '@/server/zombies/PoleVaulter'
+import * as m111 from '@/server/zombies/Snorkel'
+import * as m112 from '@/server/zombies/Zombie'
+import * as m113 from '@/server/zombies/ZombieRegistry'
+import * as m114 from '@/server/zombies/Zomboni'
+import * as m115 from '@/server/zombies/animation'
+import * as m116 from '@/server/zombies/damage'
+import * as m117 from '@/server/zombies/groans'
+import * as m118 from '@/server/zombies/mindControl'
+import * as m119 from '@/server/zombies/parts'
+import * as m120 from '@/server/zombies/spawn'
+import * as m121 from '@/server/zombies/swim'
+import * as m122 from '@/server/zombies/system'
+import * as m123 from '@/shared/channel'
+import * as m124 from '@/shared/content/DefinitionRegistry'
+import * as m125 from '@/shared/content/animation'
+import * as m126 from '@/shared/content/chooserPages'
+import * as m127 from '@/shared/content/craters'
+import * as m128 from '@/shared/content/font'
+import * as m129 from '@/shared/content/from'
+import * as m130 from '@/shared/content/gameplay'
+import * as m131 from '@/shared/content/gameplayTypes'
+import * as m132 from '@/shared/content/graves'
+import * as m133 from '@/shared/content/hitRects'
+import * as m134 from '@/shared/content/levelHelpers'
+import * as m135 from '@/shared/content/music'
+import * as m136 from '@/shared/content/parseGameplay'
+import * as m137 from '@/shared/content/particle'
+import * as m138 from '@/shared/content/plantAnimation'
+import * as m139 from '@/shared/content/plantKinds'
+import * as m140 from '@/shared/content/planting'
+import * as m141 from '@/shared/content/presentation'
+import * as m142 from '@/shared/content/reanim'
+import * as m143 from '@/shared/content/renderOrder'
+import * as m144 from '@/shared/content/seedGroups'
+import * as m145 from '@/shared/content/strings'
+import * as m146 from '@/shared/content/teams'
+import * as m147 from '@/shared/content/zombieAnimation'
+import * as m148 from '@/shared/content/zombieStates'
+import * as m149 from '@/shared/debug/DebugCli'
+import * as m150 from '@/shared/kernel'
+import * as m151 from '@/shared/kernel/binary'
+import * as m152 from '@/shared/kernel/particles'
+import * as m153 from '@/shared/menu'
+import * as m154 from '@/shared/mod'
+import * as m155 from '@/shared/mod/ModAssets'
+import * as m156 from '@/shared/mod/ModHost'
+import * as m157 from '@/shared/mod/content'
+import * as m158 from '@/shared/protocol'
+import * as m159 from '@/shared/protocol/json'
+import * as m160 from '@/shared/protocol/packets'
+import * as m161 from '@/shared/protocol/snapshot'
+import * as m162 from '@/shared/random'
+import * as m163 from '@/shared/validate'
 
 /** Every module a server Mod may get from its host, by its path under assets/scripts. */
 export const SERVER_HOST_MODULES: Readonly<Record<string, unknown>> = {
@@ -273,60 +274,61 @@ export const SERVER_HOST_MODULES: Readonly<Record<string, unknown>> = {
     'server/tutorials/whackTutorial': m104,
     'server/zombies/Bobsled': m105,
     'server/zombies/Dancer': m106,
-    'server/zombies/FlagZombie': m107,
-    'server/zombies/Newspaper': m108,
-    'server/zombies/PoleVaulter': m109,
-    'server/zombies/Snorkel': m110,
-    'server/zombies/Zombie': m111,
-    'server/zombies/ZombieRegistry': m112,
-    'server/zombies/Zomboni': m113,
-    'server/zombies/animation': m114,
-    'server/zombies/damage': m115,
-    'server/zombies/groans': m116,
-    'server/zombies/mindControl': m117,
-    'server/zombies/parts': m118,
-    'server/zombies/spawn': m119,
-    'server/zombies/swim': m120,
-    'server/zombies/system': m121,
-    'shared/channel': m122,
-    'shared/content/DefinitionRegistry': m123,
-    'shared/content/animation': m124,
-    'shared/content/chooserPages': m125,
-    'shared/content/craters': m126,
-    'shared/content/font': m127,
-    'shared/content/from': m128,
-    'shared/content/gameplay': m129,
-    'shared/content/gameplayTypes': m130,
-    'shared/content/graves': m131,
-    'shared/content/hitRects': m132,
-    'shared/content/levelHelpers': m133,
-    'shared/content/music': m134,
-    'shared/content/parseGameplay': m135,
-    'shared/content/particle': m136,
-    'shared/content/plantAnimation': m137,
-    'shared/content/plantKinds': m138,
-    'shared/content/planting': m139,
-    'shared/content/presentation': m140,
-    'shared/content/reanim': m141,
-    'shared/content/renderOrder': m142,
-    'shared/content/seedGroups': m143,
-    'shared/content/strings': m144,
-    'shared/content/teams': m145,
-    'shared/content/zombieAnimation': m146,
-    'shared/content/zombieStates': m147,
-    'shared/debug/DebugCli': m148,
-    'shared/kernel': m149,
-    'shared/kernel/binary': m150,
-    'shared/kernel/particles': m151,
-    'shared/menu': m152,
-    'shared/mod': m153,
-    'shared/mod/ModAssets': m154,
-    'shared/mod/ModHost': m155,
-    'shared/mod/content': m156,
-    'shared/protocol': m157,
-    'shared/protocol/json': m158,
-    'shared/protocol/packets': m159,
-    'shared/protocol/snapshot': m160,
-    'shared/random': m161,
-    'shared/validate': m162,
+    'server/zombies/DolphinRider': m107,
+    'server/zombies/FlagZombie': m108,
+    'server/zombies/Newspaper': m109,
+    'server/zombies/PoleVaulter': m110,
+    'server/zombies/Snorkel': m111,
+    'server/zombies/Zombie': m112,
+    'server/zombies/ZombieRegistry': m113,
+    'server/zombies/Zomboni': m114,
+    'server/zombies/animation': m115,
+    'server/zombies/damage': m116,
+    'server/zombies/groans': m117,
+    'server/zombies/mindControl': m118,
+    'server/zombies/parts': m119,
+    'server/zombies/spawn': m120,
+    'server/zombies/swim': m121,
+    'server/zombies/system': m122,
+    'shared/channel': m123,
+    'shared/content/DefinitionRegistry': m124,
+    'shared/content/animation': m125,
+    'shared/content/chooserPages': m126,
+    'shared/content/craters': m127,
+    'shared/content/font': m128,
+    'shared/content/from': m129,
+    'shared/content/gameplay': m130,
+    'shared/content/gameplayTypes': m131,
+    'shared/content/graves': m132,
+    'shared/content/hitRects': m133,
+    'shared/content/levelHelpers': m134,
+    'shared/content/music': m135,
+    'shared/content/parseGameplay': m136,
+    'shared/content/particle': m137,
+    'shared/content/plantAnimation': m138,
+    'shared/content/plantKinds': m139,
+    'shared/content/planting': m140,
+    'shared/content/presentation': m141,
+    'shared/content/reanim': m142,
+    'shared/content/renderOrder': m143,
+    'shared/content/seedGroups': m144,
+    'shared/content/strings': m145,
+    'shared/content/teams': m146,
+    'shared/content/zombieAnimation': m147,
+    'shared/content/zombieStates': m148,
+    'shared/debug/DebugCli': m149,
+    'shared/kernel': m150,
+    'shared/kernel/binary': m151,
+    'shared/kernel/particles': m152,
+    'shared/menu': m153,
+    'shared/mod': m154,
+    'shared/mod/ModAssets': m155,
+    'shared/mod/ModHost': m156,
+    'shared/mod/content': m157,
+    'shared/protocol': m158,
+    'shared/protocol/json': m159,
+    'shared/protocol/packets': m160,
+    'shared/protocol/snapshot': m161,
+    'shared/random': m162,
+    'shared/validate': m163,
 }

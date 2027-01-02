@@ -260,7 +260,7 @@ function vaulted(column: number): { heard: unknown[], from: number, sunk: Array<
     for (let tick = 0; tick <= 240; tick++) {
         for (const { type, data } of server.drainEvents()) {
             if (type === 'zombieVaultSound') heard.push([tick, data.sound])
-            if (type === 'zombieSplashed') heard.push([tick, data.jump ? 'lands' : data.into ? 'in' : 'out', data.x])
+            if (type === 'zombieSplashed') heard.push([tick, data.dive ? 'lands' : data.into ? 'in' : 'out', data.x])
         }
         if (zombie().state === 'airborne') sunk.push(zombie().sunk)
         server.tick()
@@ -273,8 +273,9 @@ test('Zombie::UpdateZombieDolphinRider: a pole vaulter in water is heard leaving
     const { heard, from, sunk } = vaulted(4)
     assert.equal(from, 439)
     assert.deepEqual([...new Set(sunk)], [40], 'it stays as far down through its jump')
-    // Its jump is 43 frames at 24 a second: leaving the water at 0.36 of them, its pole at 0.4, its feet in it at 0.74.
-    assert.deepEqual(heard, [[65, 'water'], [72, 'polevault'], [133, 'lands', from - 150]], 'no step on grass, no splash as it leaves')
+    // Its jump is 43 frames at 24 a second: leaving the water at 0.36 of them, its pole at 0.4, its feet in it at 0.74, its
+    // droplets as a dolphin's coming down, where a zombie's splash has them (60 right of where it lands).
+    assert.deepEqual(heard, [[65, 'water'], [72, 'polevault'], [133, 'lands', from - 150 + 60]], 'no step on grass, no splash as it leaves')
     // Over the first column's pad it lands past the pool: it comes out of the water there as any zombie does.
     const last = vaulted(0)
     assert.deepEqual(last.heard.map(event => (event as unknown[])[1]), ['water', 'polevault', 'out'])

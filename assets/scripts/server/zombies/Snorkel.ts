@@ -1,16 +1,15 @@
 import type { BoardDefinition } from '@/shared/content/gameplayTypes'
 import type { EntityRemover, SystemContext, World } from '@/server/state/World'
-import { type AnimationClip, overWater, SNORKEL_CLIPS, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
+import { type AnimationClip, SNORKEL_CLIPS, ZOMBIE_CLIPS, type ZombieDefinition } from '@/shared/content/gameplay'
 import { type AnimationRandom, passedMark } from '@/shared/content/animation'
 import { dived, DIVE, type ZombieSink } from '@/shared/content/hitRects'
 import { teamDirection, zombieTeam } from '@/shared/content/teams'
 import type { JsonObject } from '@/shared/protocol'
 import { oneOf } from '@/shared/validate'
-import { LevelStateResource, RandomResource } from '../state/resources'
-import { EventQueueResource, emitServerEvent } from '../state/events'
+import { RandomResource } from '../state/resources'
 import { playZombie, stepZombie, zombieBody } from './animation'
 import { damageZombie } from './damage'
-import { poolSplash } from './swim'
+import { diveSplash, poolSplash, swimSpeed, waterAhead, waterEnds } from './swim'
 import { type PlantFinder, Zombie } from './Zombie'
 
 /**
@@ -20,16 +19,16 @@ import { type PlantFinder, Zombie } from './Zombie'
 export const SNORKEL_PHASES = ['land', 'diving', 'swimming', 'up', 'eating', 'down'] as const
 export type SnorkelPhase = typeof SNORKEL_PHASES[number]
 
-/** Zombie::UpdateZombieSnorkel and PickRandomSpeed: how fast it goes jumping in, and under water (CHILLED_SPEED_FACTOR slows the latter). */
-const DIVE_SPEED = 0.2, SWIM_SPEED = 0.3, CHILLED_SPEED_FACTOR = 0.4
+/** Zombie::UpdateZombieSnorkel and PickRandomSpeed: how fast it goes jumping in, and under water (swimSpeed: chill slows the latter). */
+const DIVE_SPEED = 0.2, SWIM_SPEED = 0.3
 
-/** INTO_POOL: how far through its jump it splashes. */
-const DIVE_SPLASH = 0.83
+/** INTO_POOL: how far through its jump it splashes, its droplets (PARTICLE_PLANTING_POOL) 10 left of where it stands. */
+const DIVE_SPLASH = 0.83, DIVE_DROPLETS = -10
 
 /**
  * The original's pool is water from the board's left to x 680 for a zombie (CheckForPool): it jumps in at x 720 and
- * comes out at 25 going left, at 641 going right. Over any water (overWater), as far ahead of where another zombie goes
- * in or out (Not in the original, which has no other water).
+ * comes out at 25 going left, at 641 going right. Over any water (waterAhead, waterEnds), as far ahead of where another
+ * zombie goes in or out (Not in the original, which has no other water).
  */
 const DIVE_AHEAD = 41, OUT_AHEAD = 31, OUT_BEHIND = 39
 
@@ -108,12 +107,20 @@ export class Snorkel extends Zombie {
      */
     glide(): number | undefined {
         if (!this.inWater) return undefined
-        return this.phase === 'swimming' ? this.speedPerTick * (this.chillSlows() ? CHILLED_SPEED_FACTOR : 1) : 0
+        return this.phase === 'swimming' ? swimSpeed(this) : 0
     }
 
     /** It goes into the water and out of it itself (act). */
     checksPool(): boolean {
         return false
+    }
+
+    /**
+     * Zombie::UpdateAnimSpeed: jumping in, on a clip whose `_ground` stands still, it goes at the rate its jump started at, chilled
+     * or not (ApplyAnimRate is not reached), as the dolphin rider's jumps do.
+     */
+    chillSlows(): boolean {
+        return this.phase !== 'diving' && super.chillSlows()
     }
 
     /** UpdateZombiePool: it comes up out of the water two a tick. */
@@ -122,17 +129,13 @@ export class Snorkel extends Zombie {
     }
 
     act(context: SystemContext, _plants: PlantFinder): boolean {
-        const { world } = context, random = world.resources.get(RandomResource), level = world.resources.get(LevelStateResource)
+        const { world } = context, random = world.resources.get(RandomResource)
         const { position } = this, x = Math.trunc(position.x), direction = teamDirection(zombieTeam(this))
         if (this.phase === 'diving') {
             const body = zombieBody(this), clip = this.definition.animation.clips[SNORKEL_CLIPS.dive], previous = body.time
             stepZombie(this, this.definition.animation, random)
             position.x += direction * DIVE_SPEED
-            if (passedMark(clip, previous, body.time, DIVE_SPLASH)) {
-                emitServerEvent(world.resources.get(EventQueueResource), 'zombieSplashed', {
-                    entityId: this.id, typeId: this.typeId, x, y: Math.trunc(position.y), row: position.row, into: true, dive: true,
-                })
-            }
+            if (passedMark(clip, previous, body.time, DIVE_SPLASH)) diveSplash(world, this, x, DIVE_DROPLETS)
             if (body.time < clip.frames) return true
             // Under the water, mAltitude as its jump left it.
             this.phase = 'swimming'
@@ -143,7 +146,7 @@ export class Snorkel extends Zombie {
         }
         if (this.phase === 'land') {
             // It jumps in where the water starts ahead of it, going left; going right it walks on (aBackwards).
-            if (this.state !== 'walking' || direction > 0 || !overWater(level.board, level.terrain, position.row, x - DIVE_AHEAD)) return false
+            if (this.state !== 'walking' || direction > 0 || !waterAhead(world, this, x, DIVE_AHEAD)) return false
             this.phase = 'diving'
             this.state = 'airborne'
             playZombie(this, this.definition.animation, SNORKEL_CLIPS.dive, random)
@@ -171,9 +174,7 @@ export class Snorkel extends Zombie {
             damageZombie(world, this.definitions, this.id, 1800, { flash: false, bypassShield: true }, context.commands)
             return true
         }
-        const out = direction < 0 ? !overWater(level.board, level.terrain, position.row, x - OUT_AHEAD)
-            : !overWater(level.board, level.terrain, position.row, x + OUT_BEHIND)
-        if (!out) return false
+        if (!waterEnds(world, this, x, OUT_AHEAD, OUT_BEHIND)) return false
         // It leaps out, from far down, and walks on; its splash is where it stood (mX), as any zombie's coming out.
         position.x += direction * LEAP
         this.phase = 'land'

@@ -538,6 +538,7 @@ flowchart LR
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 | `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`、`chewCountdown` | — |
 | `bobsled` | `Bobsled` | `BobsledView` | `bobsled` | `phase`、`phaseTicks`、`place` | `place`、`phase`、`leader`、`speed` |
+| `dolphin` | `DolphinRider` | `DolphinRiderView` | `dolphin` | `phase`、`phaseTicks` | `phase` |
 
 一起行动的僵尸用每个僵尸都有的字段连起来：领头的 `followers`（按位置，空位为 `null`）和每只的 `leader`（舞者的舞团、雪橇车僵尸小队）。
 
@@ -713,7 +714,7 @@ flowchart LR
 
 #### 僵尸视图
 
-`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`、`BobsledView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
+`client/zombies/ZombieView` 是 `zombie` 类型的视图。其他类型的视图（`FlagZombieView`、`PoleVaulterView`、`NewspaperView`、`DancerView`、`SnorkelView`、`ZomboniView`、`BobsledView`、`DolphinRiderView`）和模组的僵尸视图都继承它；它的 `typeId` 和 `attachments`（随僵尸一起走进房子的东西）是公开的。
 
 它按僵尸玩法定义的 `animation` 绘制各动画层：
 
@@ -723,7 +724,7 @@ flowchart LR
 - 减速只让身体的速率减半（`Zombie::ApplyAnimRate`），携带的东西保持自己的速率。旗子掉落即服务端删除 `flag` 层。
 - 视图还负责受损部件、减速时的颜色、旗子和被碾压。阴影写作 `shadow: {x, y, backwardsX?}`，与植物相同。
 
-`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts`、`clip`、`poolParts`、`sinkOf`、`drawnSink`、`bodyRect`、`bodyFlashes`、`drawnOffset`、`foamShift`、`glided` 和 `paint`：
+`ZombieView` 绘制所有僵尸共有的表现。只有部分僵尸才有的表现属于它们各自的视图，与植物一样由表现定义的 `view` 选择；这些视图重写 `turnedRound`、`rise`、`bodyBlend`、`mowedOnWalk`、`ownParts`、`putOnParts`、`clip`、`poolParts`、`sinkOf`、`drawnSink`、`bodyShift`、`grabbedAt`、`bodyRect`、`bodyFlashes`、`drawnOffset`、`foamShift`、`glided` 和 `paint`：
 
 | 视图 | `view` | 额外表现 |
 | --- | --- | --- |
@@ -734,6 +735,7 @@ flowchart LR
 | `SnorkelView` | `snorkel` | 用动画自带的水代替游泳圈的水；跳水时身体随跳跃抬高，被水面截断之前完整绘制 |
 | `ZomboniView` | `zomboni` | 爆胎后的破损车身和冒烟、爆胎和爆炸的效果，以及按自己的速度开进房子 |
 | `BobsledView` | `bobsled` | 按原版画在小队成员之间的雪橇，以及它的破损和闪白，残骸是单独的粒子，在水里还有它自己的水沫；每只按滑行的高度绘制，在水里也一样；小队的绘制顺序；场地外画出整队坐在雪橇上 |
+| `DolphinRiderView` | `dolphin` | 用动画自带的水代替游泳圈的水；身体按阶段画在原版的位置（`bodyShift`），水面截掉的部分和碰撞框一样（`dolphinSink`），不截时完整绘制；游水时子弹溅开的效果下移；骑海豚时藤蔓按表现定义的位置；海豚起跳的声音 |
 
 数值、移动和能力状态都留在服务端。
 

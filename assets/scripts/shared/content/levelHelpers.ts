@@ -132,11 +132,14 @@ export function waterAt(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cel
 
 /**
  * Zombie::CheckForPool's test: a zombie at `x` in `row` is over water where x + 75 and x + 45 are both over water of the
- * row (Board::PixelToGridX) and x is left of the board's last column (the original's mX < 680).
+ * row (Board::PixelToGridX) and x is left of the board's last column (the original's mX < 680). With `team`, in its side's
+ * own board x (sideX), the row's columns as that side has them (sideColumn): the plants' mirrored, which the original has none of.
  */
-export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell'>, terrain: TerrainTable, row: number, x: number): boolean {
+export function overWater(board: Pick<BoardDefinition, 'columns' | 'origin' | 'cell'>, terrain: TerrainTable, row: number, x: number,
+    team: Team = 'zombies'): boolean {
     return x < board.origin.x + (board.columns - 1) * board.cell.width
-        && isWaterCell(terrain, row, pixelColumn(board, x + 75)) && isWaterCell(terrain, row, pixelColumn(board, x + 45))
+        && isWaterCell(terrain, row, sideColumn(board, pixelColumn(board, x + 75), team))
+        && isWaterCell(terrain, row, sideColumn(board, pixelColumn(board, x + 45), team))
 }
 
 /**

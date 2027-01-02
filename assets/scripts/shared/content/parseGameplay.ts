@@ -515,7 +515,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe', 'bobsled', 'offStreet'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe', 'bobsled', 'dolphin', 'offStreet'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -619,6 +619,14 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
                 damage: positiveInteger(ice.damage, `${at}.ice.damage`), waveX: finite(ice.waveX, `${at}.ice.waveX`),
             },
             withoutIce: { zombie: qualifiedId(without.zombie, `${at}.withoutIce.zombie`), count: positiveInteger(without.count, `${at}.withoutIce.count`) },
+        }
+    }
+    if (source.dolphin !== undefined) {
+        const at = `${name}.dolphin`, dolphin = exact(source.dolphin, ['rideSpeedPerTick', 'rideAttack', 'jumpAttack', 'swimAttack', 'swimBody'], at)
+        result.dolphin = {
+            rideSpeedPerTick: speedRange(dolphin.rideSpeedPerTick, `${at}.rideSpeedPerTick`),
+            rideAttack: rect(dolphin.rideAttack, `${at}.rideAttack`), jumpAttack: rect(dolphin.jumpAttack, `${at}.jumpAttack`),
+            swimAttack: rect(dolphin.swimAttack, `${at}.swimAttack`), swimBody: rect(dolphin.swimBody, `${at}.swimBody`),
         }
     }
     if (source.enrage !== undefined) {

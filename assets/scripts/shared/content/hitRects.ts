@@ -2,7 +2,7 @@ import type { Team } from '@/shared/protocol'
 import { animateCurve } from './animation'
 import type { BoardDefinition, PlantDefinition, Rect, ZombieDefinition, ZombieRise } from './gameplayTypes'
 import { plantFacingRect, zombieFacingRect } from './teams'
-import type { ZombieState } from './zombieStates'
+import type { DolphinPhase, PoolHeight, ZombieState } from './zombieStates'
 
 /**
  * Plant::GetPlantRect and GetPlantAttackRect: `rect` (its body or its attack) as a plant of `team` faces, from where it
@@ -74,6 +74,57 @@ export const DIVE = { lift: 10, cut: 0.8, cutAt: -10 } as const
 /** Zombie::GetDrawPos for a snorkel zombie `part` of the way through its jump into water (DIVE). */
 export function dived(part: number): ZombieSink {
     return { sunk: -DIVE.lift * part, hidden: part >= DIVE.cut ? DIVE.cutAt : 0 }
+}
+
+/**
+ * Zombie::GetDrawPos for a dolphin rider: where the water cuts it (mClipHeight) from below where its body sits, as it jumps in
+ * (whole from `whole[0]` to `whole[1]` of the way, `below` from `from` on), rides (dragged under `under`), in its dolphin's
+ * jump (`below` until `until` of the way, at `at` from `from` to `to`), and swims (dying, `dying`; dragged under, `under`).
+ */
+export const DOLPHIN_CUT = {
+    dive: { whole: [0.56, 0.65], from: 0.75, below: -10 },
+    ride: { below: -10, under: -15 },
+    jump: { until: 0.06, below: -10, from: 0.5, to: 0.76, at: -13 },
+    swim: { dying: 44, under: 36 },
+} as const
+
+/**
+ * Zombie::GetDrawPos for a dolphin rider in `phase`, its body `part` of the way through its clip: how far below where it stands
+ * its body sits (mBodyY: -mAltitude, its `sunk`), and how much of it the water cuts off (mClipHeight, DOLPHIN_CUT), which its
+ * rects lose too; `hidden` none where nothing cuts it (CLIP_HEIGHT_OFF), so that its rects lose nothing and its view draws it
+ * whole. Coming up out of the water, or going back into it (not in the original), as much is hidden as it is down; on land, none.
+ */
+export function dolphinSink(phase: DolphinPhase, part: number, { sunk, poolHeight, state }: { readonly sunk?: number, readonly poolHeight?: PoolHeight,
+    readonly state: ZombieState }): { sunk: number, hidden?: number } | undefined {
+    const body = sunk ?? 0, under = poolHeight === 'under', { dive, ride, jump, swim } = DOLPHIN_CUT
+    switch (phase) {
+    case 'diving':
+        return { sunk: body, hidden: part >= dive.whole[0] && part <= dive.whole[1] ? 0 : part >= dive.from ? body + dive.below : undefined }
+    case 'riding':
+        return { sunk: body, hidden: body + (under ? ride.under : ride.below) }
+    case 'jumping':
+        return { sunk: body, hidden: part <= jump.until ? body + jump.below : part >= jump.from && part <= jump.to ? jump.at : undefined }
+    case 'swimming':
+        return { sunk: body, hidden: state === 'dying' ? body + swim.dying : under ? body + swim.under : undefined }
+    default:
+        if (poolHeight === 'in' || poolHeight === 'out') return { sunk: body, hidden: body }
+        return sunk === undefined ? undefined : { sunk: body }
+    }
+}
+
+/**
+ * A dolphin rider's rects in `phase` (Zombie::GetZombieAttackRect, mZombieRect): riding and in its dolphin's jump its
+ * `dolphin`'s `rideAttack` and `jumpAttack`; without its dolphin (swimming and ashore) its `swimAttack` and `swimBody`; with
+ * its dolphin on land, before the water and once it rides out of it, its definition's.
+ */
+export function dolphinRects(definition: ZombieDefinition, phase: DolphinPhase): { body: Rect, attack: Rect } {
+    const dolphin = definition.dolphin!
+    switch (phase) {
+    case 'riding': return { body: definition.body, attack: dolphin.rideAttack }
+    case 'jumping': return { body: definition.body, attack: dolphin.jumpAttack }
+    case 'swimming': case 'ashore': return { body: dolphin.swimBody, attack: dolphin.swimAttack }
+    default: return { body: definition.body, attack: definition.attack }
+    }
 }
 
 /** Zombie::UpdateZombieRiseFromGrave in the pool (mInPool): it comes up over its whole rise, from `depth` below. */

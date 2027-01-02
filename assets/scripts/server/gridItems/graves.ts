@@ -100,7 +100,7 @@ export function raiseZombieFromGrave(world: World, definitions: GameplayDefiniti
     // Its side first: its splash out of water goes by it.
     if (grave.team) zombie.team = grave.team
     if (isWaterCell(world.resources.get(LevelStateResource).terrain, grave.row, grave.column)) {
-        riseOutOfWater(world, zombie, definitions.zombies[typeId], world.resources.get(RandomResource))
+        riseOutOfWater(world, zombie, world.resources.get(RandomResource))
     } else zombie.riseTicks = riseTicks
     emitServerEvent(world.resources.get(EventQueueResource), 'zombieRoseFromGrave', { entityId, row: grave.row, column: grave.column })
     return entityId
@@ -152,7 +152,7 @@ function spawnZombiesFromPool(world: World, definitions: GameplayDefinitions, ch
     for (let raised = 0; raised < count; raised++) {
         const [[row, column]] = cells.splice(random.integer(0, cells.length - 1), 1), { id } = pickWeighted(choices, random)
         const zombie = spawnZombieInCell(world, definitions, id, row, column)
-        riseOutOfWater(world, zombie, definitions.zombies[id], random)
+        riseOutOfWater(world, zombie, random)
     }
     return count
 }

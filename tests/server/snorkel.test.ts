@@ -105,6 +105,8 @@ test('Zombie::UpdateZombieSnorkel: it jumps in at 720, going 0.2 a tick in the a
     run(iced.server, () => iced.zombie().phase === 'diving')
     freezeHostiles(cold, definitions, 'plants', definitions.plants['pvz:iceshroom'].fuse!.freeze!, cold)
     assert.deepEqual([iced.zombie().frozenTicks, iced.zombie().chilledTicks], [undefined, 2000])
+    // Zombie::UpdateAnimSpeed: its jump's ground stands still, so chill does not slow it: 119 ticks from its start, as unchilled.
+    assert.equal(run(iced.server, () => iced.zombie().phase !== 'diving'), 119)
     const from = zombie().position.x
     let ticks = 0, splashed = 0
     server.drainEvents()

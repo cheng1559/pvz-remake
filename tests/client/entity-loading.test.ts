@@ -22,6 +22,7 @@ import * as hitRectsModule from '@/shared/content/hitRects'
 import * as plantingModule from '@/shared/content/planting'
 import * as zombieStatesModule from '@/shared/content/zombieStates'
 import * as presentationModule from '@/shared/content/presentation'
+import * as validateModule from '@/shared/validate'
 import { readBaseContent, readGameplaySource } from '../../tools/mod/content'
 
 // Rendering helpers that need the engine; animation frames pass through unchanged.
@@ -786,9 +787,9 @@ test('a zombie that swims has in its swim what it wears and holds: its helm, its
         .tracks.map((track: { id: string }) => track.id)
     const swimmers = Object.entries<any>(zombies).filter(([, zombie]) => zombie.clips.swim)
     // The plain zombie's five; the screen door zombie's door is made for its swim from its walk (anim-defs' madeTracks).
-    // The almanac's Ducky Tube Zombie has the plain zombie's clips.
+    // The almanac's Ducky Tube Zombie has the plain zombie's clips. The dolphin rider swims on its own.
     assert.deepEqual(swimmers.map(([id]) => id).sort(),
-        ['pvz:buckethead', 'pvz:conehead', 'pvz:ducky_tube', 'pvz:flag', 'pvz:normal', 'pvz:screendoor'])
+        ['pvz:buckethead', 'pvz:conehead', 'pvz:dolphin_rider', 'pvz:ducky_tube', 'pvz:flag', 'pvz:normal', 'pvz:screendoor'])
     for (const [id, zombie] of swimmers) {
         const tracks = new Set(trackIds(zombie.clips.swim.reanimId))
         const { shieldArms, flagArm, pool } = zombie.parts
@@ -2045,7 +2046,7 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
     assert.deepEqual([held(), nodes.gridPreview.active], [[undefined, undefined], false])
 })
 
-test("a zombie's splash: going in or out about where it stands, as wide as its water.splashWidth; down from a jump wider and heard as the dolphin rider's", () => {
+test("a zombie's splash: going in or out about where it stands, as wide as its water.splashWidth; jumping in wider, about its droplets, and heard as the dolphin rider's", () => {
     const played: string[] = [], drawn: unknown[] = []
     const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play(sound: string) { played.push(sound) } }, SoundEffect: { ZombieEnteringWater: 'entering', ZombieSplash: 'splash', PlantWater: 'water' } } }
     const remains = { playRemains(_stage: object, _name: string, _id: string, x: number, y: number, _order: number, _entity: number, { scaleX, scaleY }: { scaleX: number, scaleY: number }) {
@@ -2062,9 +2063,12 @@ test("a zombie's splash: going in or out about where it stands, as wide as its w
     }
     assert.deepEqual(splash({ into: true }), ['splash', [160, 320], [123, 278, 0.8, 0.8]], 'Zombie::PoolSplash')
     assert.deepEqual(splash({ into: false }), ['water', [160, 320], [123, 278, 0.8, 0.8]])
-    assert.deepEqual(splash({ into: true, jump: true }), ['entering', [160, 315], [104.5, 273, 1.2, 0.8]])
     // Zombie::UpdateZombieSnorkel: PARTICLE_PLANTING_POOL at (mX - 10, mY + 115), REANIM_SPLASH at (mX - 47, mY + 73).
-    assert.deepEqual(splash({ into: true, dive: true }), ['entering', [90, 315], [53, 273, 1.2, 0.8]])
+    assert.deepEqual(splash({ into: true, dive: true, x: 90 }), ['entering', [90, 315], [53, 273, 1.2, 0.8]])
+    // Zombie::UpdateZombieDolphinRider: at (mX - 46) and (mX - 83); facing right (not in the original), the mirror image across
+    // its width of 120, its splash 111 wide from 92 to 203 right of it.
+    assert.deepEqual(splash({ into: true, dive: true, x: 54 }), ['entering', [54, 315], [17, 273, 1.2, 0.8]])
+    assert.deepEqual(splash({ into: true, dive: true, x: 266, team: 'plants' }), ['entering', [266, 315], [192, 273, 1.2, 0.8]])
     // Not in the original: one whose splash is wider (water.splashWidth), as tall, about the same middle.
     assert.deepEqual(splash({ into: true, typeId: 'pvz:zomboni' }), ['splash', [160, 320], [67.5, 278, 2, 0.8]])
     // A bobsled team's leader with its sled splashes as the sled (`sled`: sled.water.splashWidth); its members alone as any.
@@ -2092,7 +2096,7 @@ test("a zombie's splash: going in or out about where it stands, as wide as its w
 })
 
 test("a snorkel zombie jumping in is drawn as far up as its jump has it, whole until the water cuts it, and has the water of its own animation", () => {
-    const base = { ZombieView: class {
+    const base = { UNCUT: -1000, ZombieView: class {
         protected sinkOf(): object { return { sunk: 7, hidden: 3 } }
         protected drawnSink(zombie: object): object { return (this as unknown as { sinkOf(zombie: object): object }).sinkOf(zombie) }
     } }
@@ -2112,6 +2116,84 @@ test("a snorkel zombie jumping in is drawn as far up as its jump has it, whole u
     // Not jumping in, and off the board (a seed packet, the almanac), as any zombie.
     assert.deepEqual(drawn(at(10, 'walking')), { sunk: 7, hidden: 3 })
     assert.deepEqual(drawn(at(10), Object.assign(Object.create(SnorkelView.prototype), { context: {} })), { sunk: 7, hidden: 3 })
+})
+
+test("a dolphin rider is drawn where its phase has it, cut off by the water as its rects are and whole where nothing cuts it; a splat on it swimming lies lower, and the vines riding lie where its presentation has them", () => {
+    const base = { UNCUT: -1000, ZombieView: class {
+        protected sinkOf(): object { return { sunk: 7, hidden: 3 } }
+        protected drawnSink(): object { return { sunk: 7, hidden: 3 } }
+        protected grabbedAt(): object { return { x: -20, y: 37 } }
+        protected bodyBlend(): number { return 0.2 }
+        protected own(zombie: { own?: Record<string, unknown> }, field: string, read: (value: unknown, name: string) => unknown): unknown {
+            const value = zombie.own?.[field]
+            return value === undefined ? undefined : read(value, field)
+        }
+    } }
+    const { DolphinRiderView } = loadClientModule('zombies/DolphinRiderView', { './ZombieView': base, '@/shared/content/hitRects': hitRectsModule,
+        '@/shared/content/zombieStates': zombieStatesModule, '@/shared/validate': validateModule })
+    const clips = { dive: { frames: 45 }, ride: { frames: 5 }, jump: { frames: 23 }, swim: { frames: 42 }, waterDeath: { frames: 39 }, walk: { frames: 39 } }
+    const view = Object.assign(Object.create(DolphinRiderView.prototype), { presentation: { parts: { pool: 'pool' }, swimSplatDrop: 60 },
+        context: { stage: {}, content: { definitions: { zombies: { 'pvz:dolphin_rider': { animation: { clips } } } } } } })
+    const at = (phase: string, clip: string, time: number, more: object = {}) => ({ typeId: 'pvz:dolphin_rider', state: 'walking', own: { phase }, animations: { body: { clip, time } }, ...more })
+    const both = (zombie: object) => [{ ...view.sinkOf(zombie) }, { ...view.drawnSink(zombie) }]
+    const shift = (zombie: object, of = view) => { const shifted = of.bodyShift(zombie); return shifted && { ...shifted } }
+    assert.equal(view.poolParts(at('land', 'walk', 0)), 'pool')
+    // GetDrawPos: jumping in, whole from 0.56 to 0.65 of the way and cut 10 below from 0.75, not cut between.
+    assert.deepEqual(both(at('diving', 'dive', 0.6 * 45)), [{ sunk: 0, hidden: 0 }, { sunk: 0, hidden: 0 }])
+    assert.deepEqual(both(at('diving', 'dive', 0.7 * 45)), [{ sunk: 0, hidden: 0 }, { sunk: 0, hidden: -1000 }])
+    assert.deepEqual(both(at('diving', 'dive', 0.8 * 45)), [{ sunk: 0, hidden: -10 }, { sunk: 0, hidden: -10 }])
+    // Riding, cut 10 below (15 dragged under), 70 further right; in its dolphin's jump as much further as it is up.
+    assert.deepEqual(both(at('riding', 'ride', 0, { sunk: 0 })), [{ sunk: 0, hidden: -10 }, { sunk: 0, hidden: -10 }])
+    assert.deepEqual(both(at('riding', 'ride', 0, { sunk: 3, poolHeight: 'under' })), [{ sunk: 3, hidden: -12 }, { sunk: 3, hidden: -12 }])
+    assert.deepEqual(shift(at('riding', 'ride', 0, { sunk: 0 })), { x: 70, y: 0 })
+    assert.deepEqual(shift(at('jumping', 'jump', 11, { sunk: -8 })), { x: 78, y: 0 })
+    assert.deepEqual(both(at('jumping', 'jump', 11, { sunk: -8 })), [{ sunk: -8, hidden: 0 }, { sunk: -8, hidden: -1000 }])
+    assert.deepEqual(both(at('jumping', 'jump', 0.6 * 23, { sunk: -10 })), [{ sunk: -10, hidden: -13 }, { sunk: -10, hidden: -13 }])
+    // Swimming 50 lower, whole but dying (cut 44 below) or dragged under (36).
+    assert.deepEqual(shift(at('swimming', 'swim', 0, { sunk: 0 })), { x: 0, y: 50 })
+    assert.deepEqual(both(at('swimming', 'swim', 0, { sunk: 0 })), [{ sunk: 0, hidden: 0 }, { sunk: 0, hidden: -1000 }])
+    assert.deepEqual(both(at('swimming', 'waterDeath', 0, { sunk: 0, state: 'dying' })), [{ sunk: 0, hidden: 44 }, { sunk: 0, hidden: 44 }])
+    // Coming up out of the water, as much hidden as it is down; on land, as any zombie on the ground.
+    assert.deepEqual(both(at('ashore', 'walk', 0, { sunk: 25, poolHeight: 'out' })), [{ sunk: 25, hidden: 25 }, { sunk: 25, hidden: 25 }])
+    assert.deepEqual([view.sinkOf(at('land', 'walk', 0)), shift(at('land', 'walk', 0))], [undefined, undefined])
+    // Off the board (a packet, the almanac), with its dolphin, and rising, as any zombie.
+    const off = Object.assign(Object.create(DolphinRiderView.prototype), { context: {} })
+    assert.deepEqual([{ ...off.drawnSink(at('riding', 'ride', 0)) }, shift({ typeId: 'pvz:dolphin_rider', animations: {} }, off)], [{ sunk: 7, hidden: 3 }, undefined])
+    assert.deepEqual({ ...view.drawnSink(at('riding', 'ride', 0, { riseTicks: 4 })) }, { sunk: 7, hidden: 3 })
+    // Projectile::DoImpact: a splat lies lower on it swimming (eating too), not riding; riding, the vines lie where its `grabbed` has them.
+    assert.deepEqual(['swimming', 'riding', 'land'].map(phase => view.splatDrop({ own: { phase } })), [60, 0, 0])
+    assert.deepEqual(['riding', 'swimming'].map(phase => view.grabbedAt({ own: { phase } })), [{ x: -20, y: 37 }, undefined])
+    // PlayZombieReanim's blends: into its jump in, its eat and its death, and from its eat back to its swim; none else.
+    const blend = (to: string, from: string) => Object.assign(Object.create(DolphinRiderView.prototype), { bodyClip: from }).bodyBlend({ animations: { body: { clip: to } } })
+    assert.deepEqual([blend('dive', 'dolphinWalk'), blend('eat', 'swim'), blend('swim', 'eat'), blend('waterDeath', 'swim'), blend('ride', 'dive'), blend('swim', 'jump'), blend('walk', 'swim')],
+        [0.2, 0.2, 0.2, 0.2, 0, 0, 0])
+})
+
+test("Zombie::AnimateChewEffect: a wall-nut's crumbs lie 37 right of and 40 below the zombie chewing, as much lower as its body is drawn down, and its chewOffset further; mirrored for one facing right", () => {
+    const drawn: unknown[] = []
+    const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play() {} }, SoundEffect: { Chomp: 'chomp', ChompSoft: 'soft' } } }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...sounds, '@/shared/content/teams': teamsModule })
+    const zombies = { 'test:plain': {}, 'test:snorkel': { chewOffset: { x: -7, y: 70 } } }
+    let sunk = 0
+    const stage = {
+        content: { presentation: { plants: { 'test:nut': { chewParticle: 'test:crumbs', visual: {} } }, zombies } },
+        view: () => ({ bodySunk: () => sunk }),
+        particle: (id: string, x: number, y: number, _order: number, _tint: unknown, mirrored: boolean) => drawn.push([id, x, y, mirrored]),
+    }
+    const chew = (zombie: object) => {
+        drawn.length = 0
+        ZombieView.chewed(stage, { eventId: 1, type: 'zombieChewedPlant', data: { zombieId: 1, plantId: 2 } },
+            { plants: [{ entityId: 2, typeId: 'test:nut' }], zombies: [{ entityId: 1, x: 100, y: 200, row: 2, typeId: 'test:plain', ...zombie }] })
+        return drawn[0]
+    }
+    assert.deepEqual(chew({}), ['test:crumbs', 137, 240, false])
+    // In water as far down as it is drawn (mBodyY): a swimmer's 40.
+    sunk = 40
+    assert.deepEqual(chew({}), ['test:crumbs', 137, 280, false])
+    // The snorkel zombie's 7 further left and 70 lower, as it swims 10 up; facing right, mirrored across its width of 120.
+    sunk = -10
+    assert.deepEqual(chew({ typeId: 'test:snorkel' }), ['test:crumbs', 130, 300, false])
+    assert.deepEqual(chew({ typeId: 'test:snorkel', team: 'plants' }), ['test:crumbs', 190, 300, true])
 })
 
 test("a zomboni's view: its body shows its damage, the worst with popped tires; it smokes then on one of its two clips; its tire and its blowing up are where it stood", () => {
@@ -2349,7 +2431,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'],
+        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'], ['zombies/DolphinRiderView', 'DolphinRiderView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
@@ -2539,7 +2621,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
         ['plants/SunShroomView', 'SunShroomView'], ['plants/FusePlantView', 'FusePlantView'], ['plants/PotatoMineView', 'PotatoMineView'],
         ['plants/ChomperView', 'ChomperView'], ['plants/JalapenoView', 'JalapenoView'], ['plants/SpikeweedView', 'SpikeweedView'], ['plants/SquashView', 'SquashView'], ['plants/TangleKelpView', 'TangleKelpView'], ['plants/GraveBusterView', 'GraveBusterView'], ['plants/BowlingNutView', 'BowlingNutView'],
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
-        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'],
+        ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'], ['zombies/DolphinRiderView', 'DolphinRiderView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
         ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)

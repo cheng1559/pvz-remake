@@ -171,7 +171,7 @@ export class ZombieSystem implements GameSystem {
         const x = Math.trunc(position.x)
         // Zombie::UpdateActions: going into the water or out of it (UpdateZombiePool), then what its kind does of its
         // own, which may take the tick (a pole vaulter's vault).
-        if (zombie.sunk !== undefined) updatePool(zombie, definition, random)
+        if (zombie.sunk !== undefined) updatePool(zombie, random)
         // Zombie::CanTargetPlant: out of the water it reaches no plant in water.
         const inWater = zombie.sunk !== undefined
         if (!zombie.act(context, (attack, rollingAttack, drives) => findPlantTarget(world, hostilePlants, x, attack, inWater, rollingAttack, drives))) {

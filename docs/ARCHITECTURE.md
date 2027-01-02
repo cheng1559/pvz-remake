@@ -536,6 +536,7 @@ Each zombie is of a kind, the server's class of it, chosen by its gameplay defin
 | `snorkel` | `Snorkel` | `SnorkelView` | — | `phase` | `phase` |
 | `zomboni` | `Zomboni` | `ZomboniView` | `zomboni` | `runningDown`, `chewCountdown` | — |
 | `bobsled` | `Bobsled` | `BobsledView` | `bobsled` | `phase`, `phaseTicks`, `place` | `place`, `phase`, `leader`, `speed` |
+| `dolphin` | `DolphinRider` | `DolphinRiderView` | `dolphin` | `phase`, `phaseTicks` | `phase` |
 
 Zombies that go together are linked by fields every zombie has: a leader's `followers` by place (`null` for an empty one) and each one's `leader` (a dancer's troupe, a bobsled team).
 
@@ -711,7 +712,7 @@ A Mod's plant view extends `PlantView` (module `client/plants/PlantView`) and pu
 
 #### Zombie views
 
-`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`, `BobsledView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
+`client/zombies/ZombieView` is the view of the `zombie` kind. The other kinds' views (`FlagZombieView`, `PoleVaulterView`, `NewspaperView`, `DancerView`, `SnorkelView`, `ZomboniView`, `BobsledView`, `DolphinRiderView`) and Mods' zombie views extend it; its `typeId` and `attachments` (what walks into the house with the zombie) are public.
 
 It draws a zombie's layers by its gameplay `animation`:
 
@@ -721,7 +722,7 @@ It draws a zombie's layers by its gameplay `animation`:
 - A chill halves the body alone (`Zombie::ApplyAnimRate`), and what it carries keeps its own rate. A dropped flag is the server deleting the `flag` layer.
 - The view also handles damaged parts, the chill's color, the flag and mowing. The shadow is written `shadow: {x, y, backwardsX?}`, as a plant's is.
 
-`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts`, `clip`, `poolParts`, `sinkOf`, `drawnSink`, `bodyRect`, `bodyFlashes`, `drawnOffset`, `foamShift`, `glided` and `paint`:
+`ZombieView` draws what any zombie does. What only some do is their own views', chosen by the presentation's `view` as a plant's is; they override `turnedRound`, `rise`, `bodyBlend`, `mowedOnWalk`, `ownParts`, `putOnParts`, `clip`, `poolParts`, `sinkOf`, `drawnSink`, `bodyShift`, `grabbedAt`, `bodyRect`, `bodyFlashes`, `drawnOffset`, `foamShift`, `glided` and `paint`:
 
 | View | `view` | Adds |
 | --- | --- | --- |
@@ -732,6 +733,7 @@ It draws a zombie's layers by its gameplay `animation`:
 | `SnorkelView` | `snorkel` | The water of its own animation in place of a tube's, and its body as far up as its jump into the water has it, whole until the water cuts it |
 | `ZomboniView` | `zomboni` | Its damaged body and its smoke with popped tires, the tire that pops and its blowing up, and its drive into the house at its own speed |
 | `BobsledView` | `bobsled` | The sled drawn among the team as the original draws it, with its damage and flash, its wreck a particle of its own, and in water its own foam; each one as high as it rides, in water too; the team's draw order; off the board the whole team riding |
+| `DolphinRiderView` | `dolphin` | The water of its own animation in place of a tube's; its body drawn where its phase has it (`bodyShift`) and cut off by the water as its rects are (`dolphinSink`), whole where nothing cuts it; its splat lower as it swims; riding, the vines where its presentation has them; its dolphin's jump heard |
 
 Numbers, movement and ability states stay with the server.
 

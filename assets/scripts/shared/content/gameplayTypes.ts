@@ -647,6 +647,8 @@ export interface ZombieDefinition {
     }
     /** A bobsled team (the `bobsled` kind, server/zombies/Bobsled.ts). */
     bobsled?: ZombieBobsled
+    /** A dolphin rider (the `dolphin` kind, server/zombies/DolphinRider.ts). */
+    dolphin?: ZombieDolphin
     /**
      * CutScene::PlaceStreetZombies: none of it stands in the street before a level, whatever its waves bring (the bobsled
      * team, which the original shows there only on Bobsled Bonanza).
@@ -805,6 +807,26 @@ export const ZOMBONI_CLIPS = { popped: 'popped', poppedHigh: 'poppedHigh' } as c
 
 /** The clips a bobsled zombie plays with its team (ZombieBobsled): pushing the sled, and jumping on it, held as it rides. */
 export const BOBSLED_CLIPS = { push: 'push', jump: 'jump' } as const
+
+/**
+ * The dolphin rider's clips beyond every zombie's (ZombieDolphin): its walk with its dolphin, its jump into the water, its ride
+ * and its dolphin's jump over a plant.
+ */
+export const DOLPHIN_CLIPS = { dolphinWalk: 'dolphinWalk', dive: 'dive', ride: 'ride', jump: 'jump' } as const
+
+/**
+ * A dolphin rider (ZOMBIE_DOLPHIN_RIDER; Zombie::UpdateZombieDolphinRider): with its dolphin it walks and rides at
+ * `rideSpeedPerTick`, as it does out of the water without it (PickRandomSpeed), reaching with `rideAttack` as it rides and
+ * `jumpAttack` in its dolphin's jump (GetZombieAttackRect), and without it swims at its `speedPerTick` with `swimAttack` and
+ * `swimBody` (its mZombieRect).
+ */
+export interface ZombieDolphin {
+    rideSpeedPerTick: { min: number; max: number }
+    rideAttack: Rect
+    jumpAttack: Rect
+    swimAttack: Rect
+    swimBody: Rect
+}
 
 /**
  * A bobsled team (ZOMBIE_BOBSLED; Zombie::UpdateZombieBobsled): a leader, which wears the sled as its helm, and one

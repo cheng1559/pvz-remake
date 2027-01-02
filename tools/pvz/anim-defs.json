@@ -1486,6 +1486,32 @@
       }
     }
   },
+  "zombie_dolphinrider": {
+    "body": {
+      "animations": [
+        "anim_idle",
+        "anim_walkdolphin",
+        "anim_walk",
+        "anim_jumpinpool",
+        "anim_ride",
+        "anim_dolphinjump",
+        "anim_eat",
+        "anim_swim",
+        "anim_death"
+      ],
+      "exports": {
+        "anim_idle": "pvz:dolphin_rider_idle",
+        "anim_walkdolphin": "pvz:dolphin_rider_walkdolphin",
+        "anim_walk": "pvz:dolphin_rider_walk",
+        "anim_jumpinpool": "pvz:dolphin_rider_dive",
+        "anim_ride": "pvz:dolphin_rider_ride",
+        "anim_dolphinjump": "pvz:dolphin_rider_jump",
+        "anim_eat": "pvz:dolphin_rider_eat",
+        "anim_swim": "pvz:dolphin_rider_swim",
+        "anim_death": "pvz:dolphin_rider_death"
+      }
+    }
+  },
   "zombie_charred_zamboni": {
     "default": {
       "animations": [],

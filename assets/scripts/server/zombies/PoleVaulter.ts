@@ -10,15 +10,18 @@ import type { Plant } from '../plants/Plant'
 import { LevelStateResource, RandomResource } from '../state/resources'
 import { EventQueueResource, emitServerEvent } from '../state/events'
 import { TICKS_PER_SECOND, playZombie, stepZombie, zombieBody, zombiePace } from './animation'
-import { poolSplash } from './swim'
+import { diveSplash } from './swim'
 import { type PlantFinder, Zombie, type ZombieConfig } from './Zombie'
 
 const POLE_VAULT_STEP_TIME = 0.2
 
 const POLE_VAULT_SOUND_TIME = 0.4
 
-/** Zombie::UpdateZombiePolevaulter: how far through its jump a plant may stop it, and how much higher it then stands. */
+/** Zombie::UpdateZombiePolevaulter: how far through its jump a plant may stop it, and how much higher it then stands (stopVault). */
 const BLOCKED = { from: 0.6, to: 0.7, up: 30 }
+
+/** Zombie::PoolSplash's PARTICLE_PLANTING_POOL, 60 right of where a zombie stands: where its splash's droplets are as it lands in water. */
+const SPLASH_DROPLETS = 60
 
 /** The potato mine's targeting (PlantTargeting.insetKey), and how much shorter it reaches for a pole vaulter (Plant::FindTargetZombie). */
 const MINE = 'pvz:mine', MINE_INSET = 40
@@ -66,8 +69,8 @@ export class PoleVaulter extends Zombie {
      * In the air, a tick of its jump, landing it walking (StartWalkAnim(0)); holding its pole, with its head, it jumps
      * over the first plant its vault reaches, a rolling nut from much further and where it stands, neither going into
      * water nor coming out of it (HEIGHT_ZOMBIE_NORMAL). Not in the original, whose pole vaulter never goes into water:
-     * in it, it jumps as the dolphin rider does (UpdateZombieDolphinRider), splashing where it comes down in it, and heard
-     * leaving it as it vaults (updateVault).
+     * in it, it jumps as the dolphin rider does (UpdateZombieDolphinRider), splashing where it comes down in it as the
+     * dolphin does (diveSplash), and heard leaving it as it vaults (updateVault).
      */
     act(context: SystemContext, plants: PlantFinder): boolean {
         const { world } = context, random = world.resources.get(RandomResource), { position } = this
@@ -154,25 +157,15 @@ export class PoleVaulter extends Zombie {
 
     /**
      * Zombie::UpdateZombiePolevaulter: between BLOCKED.from and BLOCKED.to of its jump, the first plant its attack in the
-     * air meets stops it if it blocks vaults: it is at once down before it, BLOCKED.up higher, `zombieVaultBlocked`
-     * telling where. Not in the original, which never goes into water: in it, only its body is as much higher, and goes
-     * down as it does going in (updatePool), as the dolphin rider's does (UpdateZombieDolphinRider).
+     * air meets stops it if it blocks vaults, down before it (stopVault). Not in the original, which never goes into water:
+     * in it, as the dolphin rider is stopped (UpdateZombieDolphinRider).
      */
     private blocked(world: World, plants: PlantFinder): boolean {
         const part = zombieBody(this).time / this.definition.animation.clips[ZOMBIE_CLIPS.jump].frames
         if (part <= BLOCKED.from || part > BLOCKED.to) return false
-        const team = zombieTeam(this), plant = plants(zombieFacingRect(this.attackRect(), team))?.plant
+        const plant = plants(zombieFacingRect(this.attackRect(), zombieTeam(this)))?.plant
         if (!plant?.blocksVault()) return false
-        const { position } = this, { x, y } = plant.position
-        emitServerEvent(world.resources.get(EventQueueResource), 'zombieVaultBlocked', { entityId: this.id, typeId: this.typeId, x, y, row: position.row,
-            ...(team === 'plants' ? { team } : {}) })
-        position.x = teamDirection(team) < 0 ? x : x + PLANT_WIDTH - ZOMBIE_WIDTH
-        this.state = 'walking'
-        if (this.sunk === undefined) position.y -= BLOCKED.up
-        else {
-            this.sunk = Math.max(0, this.sunk - BLOCKED.up)
-            this.poolHeight = 'in'
-        }
+        stopVault(world, this, plant, 0)
         return true
     }
 
@@ -190,9 +183,9 @@ export class PoleVaulter extends Zombie {
         if (passedMark(clip, previous, jump.time, POLE_VAULT_SOUND_TIME)) this.vaultSound(world, 'polevault')
         if (inWater && water) {
             if (passedMark(clip, previous, jump.time, water.leaves)) this.vaultSound(world, 'water')
-            // It splashes where it lands, if that is water too (PARTICLE_PLANTING_POOL).
+            // It splashes where it lands, if that is water too, its droplets where a zombie's splash has them (PARTICLE_PLANTING_POOL).
             const x = Math.trunc(position.x) + direction * landingOffset, { board, terrain } = world.resources.get(LevelStateResource)
-            if (passedMark(clip, previous, jump.time, water.lands) && overWater(board, terrain, position.row, x)) poolSplash(world, this, x, true, true)
+            if (passedMark(clip, previous, jump.time, water.lands) && overWater(board, terrain, position.row, x)) diveSplash(world, this, x, SPLASH_DROPLETS)
         }
         if (jump.time < clip.frames) return false
         position.x += direction * landingOffset
@@ -202,5 +195,24 @@ export class PoleVaulter extends Zombie {
 
     private vaultSound(world: World, sound: 'grassstep' | 'polevault' | 'water'): void {
         emitServerEvent(world.resources.get(EventQueueResource), 'zombieVaultSound', { entityId: this.id, sound })
+    }
+}
+
+/**
+ * Zombie::UpdateZombiePolevaulter and UpdateZombieDolphinRider: a plant that blocks vaults (Plant.blocksVault, the tall-nut)
+ * stops `zombie` in its jump: at once down `back` px right of the plant's corner (mirrored across both widths for one facing
+ * right), BLOCKED.up higher, walking, `zombieVaultBlocked` telling where. In water only its body is so much higher than its
+ * depth (Zombie.poolDepth), and goes back down to it as one going in does (updatePool).
+ */
+export function stopVault(world: World, zombie: Zombie, plant: Plant, back: number): void {
+    const team = zombieTeam(zombie), { position } = zombie, { x, y } = plant.position
+    emitServerEvent(world.resources.get(EventQueueResource), 'zombieVaultBlocked', { entityId: zombie.id, typeId: zombie.typeId, x, y, row: position.row,
+        ...(team === 'plants' ? { team } : {}) })
+    position.x = teamDirection(team) < 0 ? x + back : x + PLANT_WIDTH - ZOMBIE_WIDTH - back
+    zombie.state = 'walking'
+    if (zombie.sunk === undefined) position.y -= BLOCKED.up
+    else {
+        zombie.sunk = zombie.poolDepth() - BLOCKED.up
+        zombie.poolHeight = 'in'
     }
 }

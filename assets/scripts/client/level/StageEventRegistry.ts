@@ -20,6 +20,7 @@ import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { Haptics } from '@/platform/Haptics'
 import { ZombieView } from '@/client/zombies/ZombieView'
 import { BobsledView } from '@/client/zombies/BobsledView'
+import { DolphinRiderView } from '@/client/zombies/DolphinRiderView'
 import { DancerView } from '@/client/zombies/DancerView'
 import { ZomboniView } from '@/client/zombies/ZomboniView'
 import { NewspaperView } from '@/client/zombies/NewspaperView'
@@ -108,7 +109,7 @@ export class StageEventRegistry {
             zombieChewedPlant: ZombieView.chewed, zombieChewedZombie: ZombieView.chewed, plantEaten: ZombieView.ate, zombieAteZombie: ZombieView.ate,
             mindControlled,
             zombieRoseFromGrave: ZombieView.rose, zombieSplashed: ZombieView.splashed, zombieChilled: ZombieView.chilled, zombieVaultSound: PoleVaulterView.vaulted,
-            zombieVaultBlocked: PoleVaulterView.blocked, bobsledCrashed: BobsledView.crashed,
+            zombieVaultBlocked: PoleVaulterView.blocked, bobsledCrashed: BobsledView.crashed, dolphinJumped: DolphinRiderView.jumped,
             dancerSnapped: DancerView.snapped, dancerCalledUp: DancerView.calledUp,
             zombieEnraged: NewspaperView.enraged, zombieGroaned: ZombieView.groaned, zombieDying: ZombieView.fell,
             zombieMowered: ZombieView.mowered, zombieCharred: ZombieView.charred, zombiePuffed: ZombieView.puffed,

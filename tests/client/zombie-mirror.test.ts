@@ -24,10 +24,15 @@ test('the facing-right corrections (facingRightOffsetX) follow from the original
         const dancer = presentation[id], inFrame = (middle - dancer.packet.x) / dancer.packet.scale - (middle - plain.packet.x) / plain.packet.scale
         assert.ok(Math.abs(gameplay[id].facingRightOffsetX - (inFrame - dancer.turnedOffsetX)) < 0.01, `${id}: ${inFrame - dancer.turnedOffsetX}`)
     }
-    // The snorkel zombie and the Zomboni, which the original never puts down facing right, the same way: the Zomboni takes
-    // back its GetDrawPos too (its clips 68 right of the plain zombie's) and the 136 it turns round further left.
-    for (const id of ['pvz:snorkel', 'pvz:zomboni']) {
-        const zombie = presentation[id], inFrame = (middle - zombie.packet.x) / zombie.packet.scale - (middle - plain.packet.x) / plain.packet.scale
+    // The snorkel zombie, the Zomboni and the dolphin rider, which the original never puts down facing right, the same way:
+    // the Zomboni takes back its GetDrawPos too (its clips 68 right of the plain zombie's) and the 136 it turns round further
+    // left. The original has no packet of the dolphin rider. Its packet centers it with its dolphin, which has no rect, so it
+    // is reckoned by its body alone: the rider's without its dolphin would stand in the packet's first frame (anim_idle,
+    // ReanimatorCache::MakeCachedZombieFrame) where the plain zombie's does at x -0.62, as the lone bobsled zombie's.
+    const bodyPacketX: Record<string, number> = { 'pvz:dolphin_rider': -0.62 }
+    for (const id of ['pvz:snorkel', 'pvz:zomboni', 'pvz:dolphin_rider']) {
+        const zombie = presentation[id], packetX = bodyPacketX[id] ?? zombie.packet.x
+        const inFrame = (middle - packetX) / zombie.packet.scale - (middle - plain.packet.x) / plain.packet.scale
         const expected = inFrame - (zombie.clips.idle.x - plain.clips.idle.x) - (zombie.turnedOffsetX ?? 0)
         assert.ok(Math.abs(gameplay[id].facingRightOffsetX - expected) < 0.01, `${id}: ${expected}`)
     }
