@@ -13,6 +13,7 @@ import { UISlider } from './UISlider'
 import { UIInput, type UIInputOptions } from './UIInput'
 import { UIScroll, type UIScrollOptions } from './UIScroll'
 import { UITooltip, type UITooltipOptions } from './UITooltip'
+import { WindowStack } from './WindowStack'
 
 interface Box { x?: number, y?: number, width?: number, height?: number }
 /** LawnDialog's mSpaceAfterHeader (1073 0x45a5be, 1096 0x45cd2e); Dialog itself uses 10. */
@@ -366,14 +367,24 @@ export class UI {
         return { node: button.node, button, get value() { return value }, set value(next: number) { setValue(next) } }
     }
 
+    /**
+     * A dialog: a window over the others (WindowStack), owned by the one `parent` stands in and taking the keys as a
+     * dialog does (UIDialog.handleKey). One that fails to build leaves nothing behind.
+     */
     dialog(parent: Node, options: UIDialogOptions = {}): UIDialog {
+        const root = uiNode({ name: 'Dialog', parent: WindowStack.layer ?? parent, active: false, viewport: true }).node
+        WindowStack.open(root, { owner: parent, onKeyDown: event => root.getComponent(UIDialog)?.handleKey(event) ?? false })
+        try { return this.buildDialog(root, parent, options) }
+        catch (error) { root.destroy(); throw error }
+    }
+
+    private buildDialog(root: Node, parent: Node, options: UIDialogOptions): UIDialog {
         const titleFont = this.assets.fonts.title.config
         const bodyFont = this.assets.fonts.body.config
         const titleMetrics = FontMetricsUtil.getMetrics(titleFont)
         const { width, height } = options.background
             ? { width: options.width ?? options.background.originalSize.width, height: options.height ?? options.background.originalSize.height }
             : this.dialogSize(options)
-        const root = uiNode({ name: 'Dialog', parent, active: false, viewport: true }).node
         let canvas = parent
         while (canvas.parent && !canvas.getComponent(Canvas)) canvas = canvas.parent
         root.setWorldPosition(canvas.worldPosition)

@@ -17,6 +17,7 @@ import { showContinueGameDialog } from '@/client/dialogs/ContinueGameDialog'
 import { UI } from '@/client/ui/UI'
 import { UIDialog } from '@/client/ui/UIDialog'
 import { UIInput } from '@/client/ui/UIInput'
+import { WindowStack } from '@/client/ui/WindowStack'
 import { OptionsSettings } from '@/platform/OptionsSettings'
 import { LEVEL_DIALOGS, MENU_PAGES, type MenuAction, type MenuPageId, type MenuDialogId } from '@/client/screens/MenuPages'
 import { showMenuDialog } from '@/client/dialogs/MenuDialog'
@@ -55,10 +56,11 @@ export class GameApp extends Component {
     private gameLayer: Node | null = null
     private transitions: ScreenTransition | null = null
     private currentPage: MenuPageId | null = null
-    /** The menu dialog over the page or level; navigating to a page, the board or another level closes it silently. */
-    private dialog: { id: MenuDialogId, node?: Node } | null = null
-    /** The dialog the almanac was opened from; closing the almanac back to the board reopens it. */
-    private returnDialog: MenuDialogId | null = null
+    /**
+     * The menu dialog over the level (`overLevel`) or a page. A page opens over it, and going back to the board from the
+     * page finds it there; anything else that leaves what it opened over ends it silently (navigate).
+     */
+    private dialog: { id: MenuDialogId, overLevel: boolean, node?: Node } | null = null
     private readonly history: MenuPageId[] = []
     private loading = false
     private spacePressed = false
@@ -90,17 +92,21 @@ export class GameApp extends Component {
         connectLocalMenuApi(sys.localStorage, () => this.controller?.getLevelDefinition() ?? null, () => this.controller?.isWon() ?? false,
             loadGameplayContent().then(({ definitions, levels }) => [createStoreCatalog(definitions), createAlmanacCatalog(definitions), definitions, levels]))
         UIHoverManager.start(this.node)
+        WindowStack.start(this.node)
         // Load the original arrow now rather than on the first mouse move.
         CursorManager.refresh()
         OriginalResolution.refresh()
         this.gameLayer = uiNode({
             name: 'GameLayer', parent: this.node, viewport: true, active: false,
         }).node
+        // The level is the bottom window and not a modal one: its board and HUD take the pointer themselves.
+        WindowStack.open(this.gameLayer, { modal: false, onKeyDown: event => this.onLevelKey(event) })
         this.menu = uiNode({
             name: 'MenuLayer', parent: this.node, viewport: true,
         }).node.addComponent(MenuScreen)
         this.menu.onNavigate = action => this.navigate(action)
         this.menu.onOpenDialog = id => this.openDialog(id)
+        this.menu.onPageKey = (id, event) => this.onPageKey(id, event)
         this.controller = createLevelController(this.gameLayer, {
             onMenu: () => {
                 void SoundSystem.play(SoundEffect.Pause)
@@ -245,16 +251,15 @@ export class GameApp extends Component {
     private async showModFault(error: ModRuntimeError, useLoadedLanguage = true): Promise<void> {
         const ui = await UI.recovery(useLoadedLanguage)
         if (!this.node?.isValid) return
-        const layer = uiNode({ name: 'GameErrorLayer', parent: this.node, viewport: true }).node
-        try { this.drawModFault(layer, ui, error) }
+        // A dialog that fails to build leaves nothing behind (UI.dialog); the fault then tries the English text.
+        try { this.drawModFault(ui, error) }
         catch (failure) {
-            layer.destroy()
             if (useLoadedLanguage && ui.locale !== 'en-US') return this.showModFault(error, false)
             throw failure
         }
     }
 
-    private drawModFault(layer: Node, ui: UI, error: ModRuntimeError): void {
+    private drawModFault(ui: UI, error: ModRuntimeError): void {
         // The fault dialog stays underneath the manager, including when its draft is cancelled.
         let managing = false
         const manage = async (dialog: UIDialog) => {
@@ -262,8 +267,9 @@ export class GameApp extends Component {
             managing = true
             try { await this.showModManager(ui, dialog.node) }
             catch (failure) {
-                if (ui.locale !== 'en-US' && layer.isValid) {
-                    layer.destroy()
+                if (ui.locale !== 'en-US' && dialog.node.isValid) {
+                    // The fault dialog goes with what was opened over it (the manager, its messages).
+                    dialog.node.destroy()
                     await this.showModFault(error, false)
                     return
                 }
@@ -271,7 +277,7 @@ export class GameApp extends Component {
             } finally { managing = false }
         }
         const message = error.message.split(/[\r\n]/, 1)[0].slice(0, 160)
-        const dialog = ui.dialog(layer, {
+        const dialog = ui.dialog(this.node, {
             title: ui.text('MOD_RUNTIME_ERROR_HEADER'),
             extraWidth: 160,
             message: ui.format('MOD_RUNTIME_ERROR_BODY', [message]).replace(/\n{2,}/g, '\n'),
@@ -306,14 +312,15 @@ export class GameApp extends Component {
         const adventureComplete = this.nextLevelId === null && (action === 'nextLevel' || action === 'main' && this.currentPage === 'award')
         if (adventureComplete) action = 'main'
         else if (action === 'nextLevel') levelId = this.nextLevelId!
-        // Anything else replaces the dialog: a page, the board (resume) or another level.
-        this.closeDialog()
         // Pages opened from a running level (debug CLI) have no history and go back to the level.
         const previous = this.history[this.history.length - 1] ?? (controller.isRunning() ? 'resume' : 'main')
         const target = action === 'nextLevel' ? 'restart' : action === 'back' ? previous : action
-        // Leaving the almanac for the board brings back the options it was opened from; going anywhere else forgets them.
-        const reopen = target === 'resume' ? this.returnDialog : null
-        if (!ALMANAC_PAGES.has(target as MenuPageId)) this.returnDialog = null
+        // A page opens over a menu dialog over the board, and going back to the board from it finds the dialog there (the
+        // almanac over the in-game options, as AlmanacDialog over NewOptionsDialog). Anything else ends it: leaving the
+        // level, or the page, it opened over, or going back to the board from the dialog itself.
+        const covered = this.dialog?.overLevel && controller.isRunning()
+            && (target === 'resume' ? this.currentPage !== null : target !== 'main' && target in MENU_PAGES)
+        if (!covered) this.closeDialog()
         // Back to the board from a dialog over it: the level only needs to resume.
         if (target === 'resume' && this.currentPage === null) {
             if (controller.isRunning()) controller.resume()
@@ -344,7 +351,8 @@ export class GameApp extends Component {
                             })
                         }
                         if (!this.canShowGameUI) return
-                        if (!restoredGame && !reopen) controller.resume()
+                        // The board stays paused for a menu dialog still over it.
+                        if (!restoredGame && !this.dialog) controller.resume()
                         gameLayer.active = true
                         menu.hide()
                         this.currentPage = null
@@ -406,11 +414,6 @@ export class GameApp extends Component {
         } finally {
             this.loading = false
         }
-        if (reopen && controller.isRunning() && this.currentPage === null) {
-            await this.openDialog(reopen)
-            // The board stayed paused for the options; if they failed to open, it goes on.
-            if (!this.dialog && controller.isRunning() && this.currentPage === null) controller.resume()
-        }
         if (target === 'main') await this.requirePlayer()
     }
 
@@ -437,7 +440,7 @@ export class GameApp extends Component {
         if (inLevel) controller.pause()
         if (id === 'pause' && reason !== 'focusLoss' && this.currentPage === null) void SoundSystem.play(SoundEffect.Pause)
         const levelIntro = controller.isLevelIntro()
-        const entry: NonNullable<GameApp['dialog']> = { id }
+        const entry: NonNullable<GameApp['dialog']> = { id, overLevel: this.currentPage === null }
         this.dialog = entry
         this.loading = true
         try {
@@ -446,19 +449,18 @@ export class GameApp extends Component {
             const almanac = id === 'gameOptions' && (await menuApi.getCurrentUser())?.unlocks.almanac === true
             const ui = await UI.load()
             if (!this.canShowGameUI || this.dialog !== entry) return
-            entry.node = (await showMenuDialog(this.node, ui, id, {
+            // Owned by what it opens over (WindowStack): the level, or the page.
+            entry.node = (await showMenuDialog(entry.overLevel ? this.gameLayer! : this.menu?.pageRoot ?? this.node, ui, id, {
                 levelIntro, almanac,
                 manageMods: () => this.manageMods(),
                 profileChanged: () => this.menu?.refreshProfile(),
                 restartGame: () => this.restartGame(),
                 act: action => {
                     if (this.dialog !== entry) return
+                    // NewOptionsDialog_Almanac: the almanac opens over these options, which stay the open menu dialog under it.
+                    if (action === 'almanac') { void this.navigate('almanac'); return }
                     this.dialog = null
-                    if (action === 'almanac') {
-                        // NewOptionsDialog_Almanac: the almanac returns to these options.
-                        this.returnDialog = id
-                        void this.navigate('almanac')
-                    } else if (action !== 'back') void this.navigate(action)
+                    if (action !== 'back') void this.navigate(action)
                     else if (id === 'players') void this.requirePlayer()
                 },
             })).node
@@ -683,7 +685,8 @@ export class GameApp extends Component {
     }
 
     private onKeyDown(event: EventKeyboard): void {
-        if (modFaults.current) { UIDialog.handleKey(event); return }
+        // The fault dialog is the window on top, and takes every key.
+        if (modFaults.current) { WindowStack.handleKey(event); return }
         if (event.keyCode === KeyCode.SPACE) {
             if (this.spacePressed) return
             this.spacePressed = true
@@ -694,34 +697,42 @@ export class GameApp extends Component {
             void this.showDebugCli()
             return
         }
-        if (UIDialog.handleKey(event)) return
+        // A key goes to the window on top: a dialog, a page (onPageKey) or the level (onLevelKey).
+        WindowStack.handleKey(event)
+    }
+
+    /** The level's keys, while it is the window on top. */
+    private onLevelKey(event: EventKeyboard): boolean {
+        const controller = this.controller
+        if (!controller) return false
         // Board::KeyDown hands Space to the cutscene during SCENE_LEVEL_INTRO (seed chooser included); only play pauses.
         // A repick's chooser is the intro's again, so Space leaves it alone too; Escape and the menu button still open the menu.
-        if (!this.currentPage && !this.dialog && this.controller?.canPause() && !this.controller.isLevelIntro() && !this.controller.isRepicking()
-            && event.keyCode === KeyCode.SPACE) {
+        if (event.keyCode === KeyCode.SPACE) {
+            if (!controller.canPause() || controller.isLevelIntro() || controller.isRepicking()) return false
             event.propagationStopped = true
             void this.openDialog('pause')
-            return
+            return true
         }
-        if ((event.keyCode === KeyCode.ENTER || event.keyCode === KeyCode.SPACE)
-            && (this.currentPage === 'help' || this.currentPage === 'award')) {
-            void this.navigate(this.currentPage === 'help' ? 'main' : this.awardStart)
-            return
+        if (event.keyCode !== KeyCode.ESCAPE) return false
+        if (controller.cancelCursor()) event.propagationStopped = true
+        else if (controller.canPause()) void this.openDialog('gameOptions')
+        return true
+    }
+
+    /** A menu page's keys, while it is the window on top. */
+    private onPageKey(id: MenuPageId, event: EventKeyboard): boolean {
+        if ((event.keyCode === KeyCode.ENTER || event.keyCode === KeyCode.SPACE) && (id === 'help' || id === 'award')) {
+            void this.navigate(id === 'help' ? 'main' : this.awardStart)
+            return true
         }
-        // An open dialog takes its own keys (UIDialog.handleKey above).
-        if (this.dialog) return
         if (event.keyCode === KeyCode.ESCAPE) {
-            if (!this.currentPage && this.controller?.cancelCursor()) {
-                event.propagationStopped = true
-                return
-            }
-            if (this.currentPage) {
-                const back = MENU_PAGES[this.currentPage].back
-                if (back) void this.navigate(back)
-            } else if (this.controller?.canPause()) void this.openDialog('gameOptions')
-        } else if (event.keyCode === KeyCode.KEY_R && this.currentPage === 'award') {
-            void this.navigate('restart')
+            const back = MENU_PAGES[id].back
+            if (back) void this.navigate(back)
+            return true
         }
+        if (event.keyCode !== KeyCode.KEY_R || id !== 'award') return false
+        void this.navigate('restart')
+        return true
     }
 
     private onKeyUp(event: EventKeyboard): void {
@@ -743,6 +754,7 @@ export class GameApp extends Component {
         this.fpsDisplay = null
         resetViewport()
         UIHoverManager.stop()
+        WindowStack.stop()
         this.transitions?.dispose()
         this.save()
         this.removeErrorListeners?.()

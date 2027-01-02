@@ -179,14 +179,17 @@ test("a mobile tap answers Dave's seed-slot offer before the lawn can advance hi
     })
     try {
         presenter.start()
-        ui.hover.beginModalBlock(dialog)
+        // The dialog is the modal window on top (WindowStack).
+        ui.hover.modalRoot = () => dialog
+        ui.hover.modalChanged()
         for (const target of [yes.node, no.node]) {
             ui.dispatch(target, ui.events.TOUCH_START, target.x + 20)
             ui.dispatch(target, ui.events.TOUCH_END, target.x + 20)
         }
         assert.deepEqual(answers, [true, false])
         assert.deepEqual(commands, [])
-        ui.hover.endModalBlock(dialog)
+        ui.hover.modalRoot = () => null
+        ui.hover.modalChanged()
         const felt = ui.haptics.length
         ui.dispatch(board, ui.events.TOUCH_START, 270)
         assert.deepEqual([commands, ui.haptics.length - felt], [['advanceDialog'], 1], "a tap takes Dave's speech on, felt")

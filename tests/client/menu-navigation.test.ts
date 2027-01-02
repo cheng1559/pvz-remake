@@ -18,6 +18,7 @@ test('the first main menu uses Mod wrappers installed while UI assets are still 
     const modules: Record<string, unknown> = {
         cc: { Component: class {}, _decorator: { ccclass: () => (value: unknown) => value } },
         './MainMenuScreen': { MainMenuScreen },
+        '@/client/ui/WindowStack': { WindowStack: { layer: null, open() {} } },
         '@/client/ui/UI': { UI: { async load() {
             await Promise.resolve()
             host.around(MainMenuScreen.prototype, 'initialize', async function (next, ...args) {
@@ -75,6 +76,7 @@ test('every menu page is reachable and all navigation targets exist', () => {
 test('menu navigation preserves caller, pauses gameplay, and resumes without restarting', async () => {
     const errors: unknown[][] = []
     let dialogKeys = 0
+    let promptOpen = false
     let restoreOnPlay = false
     let prompts = 0
     let packageDialogs = 0
@@ -120,7 +122,13 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
             },
         },
         '@/client/content/ModManager': { modManager: { finishStartup: () => false, takeUnreportedFailures: () => [] } },
-        '@/client/ui/UIDialog': { UIDialog: { handleKey: () => { dialogKeys++; return false } } },
+        // The window on top takes a key (WindowStack): a dialog over what shows (the saved-game prompt, the fault dialog, a
+        // menu dialog over the page, or over the board while it shows), else the page, else the level.
+        '@/client/ui/WindowStack': { WindowStack: { start() {}, stop() {}, open() {}, handleKey(event: { keyCode: number }) {
+            const menuDialog = app.dialog?.node?.isValid && (!app.dialog.overLevel || app.currentPage === null)
+            if (promptOpen || modFaults.current || menuDialog) { dialogKeys++; return true }
+            return app.currentPage ? app.onPageKey(app.currentPage, event) : app.onLevelKey(event)
+        } } },
         '@/client/api/MenuApi': { menuApi: { getCurrentUser: async () => ({ id: 1, unlocks: { almanac: true } }), completeLevel: async () => ({ nextLevelId: 'pvz:adventure-1-2', ...awardOpens }) } },
         '@/client/ui/UI': { UI: { load: async () => ({
             text: (key: string) => key,
@@ -133,7 +141,8 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
         '@/client/dialogs/ContinueGameDialog': {
             showContinueGameDialog: () => {
                 prompts++
-                return new Promise(resolve => { chooseContinue = resolve })
+                promptOpen = true
+                return new Promise(resolve => { chooseContinue = action => { promptOpen = false; resolve(action) } })
             },
         },
         '@/client/sound/SoundSystem': { SoundEffect: { Pause: 'pause' }, SoundSystem: { play: async (sound: string) => { sounds.push(sound) } } },
@@ -381,30 +390,31 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     await app.openDialog('gameOptions')
     await app.navigate('resume')
     assert.deepEqual([paused, app.dialog, opened.at(-1)!.dialog.node.isValid], [false, null, false],
-        'going back to the board (or to a page) closes the dialog')
+        'going back to the board from the dialog closes it')
     await app.openDialog('gameOptions')
-    opened.at(-1)!.act('almanac')
+    const gameOptions = opened.at(-1)!
+    gameOptions.act('almanac')
     await setImmediate()
-    assert.deepEqual([app.dialog, app.currentPage, paused], [null, 'almanac', true], 'View Almanac leaves the options for the almanac')
+    assert.deepEqual([app.dialog?.id, app.currentPage, paused, gameOptions.dialog.node.isValid], ['gameOptions', 'almanac', true, true],
+        'View Almanac opens over the options, which stay the open menu dialog under it')
     await app.navigate('back')
-    assert.deepEqual([app.currentPage, app.dialog?.id, paused], [null, 'gameOptions', true], 'closing it brings the options back')
-    opened.at(-1)!.act('resume')
+    assert.deepEqual([app.currentPage, app.dialog?.id, paused], [null, 'gameOptions', true], 'closing it finds the options again')
+    assert.ok(app.dialog?.node === gameOptions.dialog.node && opened.at(-1) === gameOptions, 'the same options, not new ones')
+    gameOptions.act('resume')
     await setImmediate()
     assert.equal(paused, false)
-    await app.openDialog('gameOptions')
-    opened.at(-1)!.act('almanac')
-    await setImmediate()
-    dialogFails = true
-    await app.navigate('back')
-    dialogFails = false
-    assert.deepEqual([app.currentPage, app.dialog, paused], [null, null, false], 'options that fail to come back leave the board running')
     dialogFails = true
     await app.openDialog('gameOptions')
     dialogFails = false
     assert.equal(paused, false, 'a failed menu load restores the running game')
     assert.deepEqual([app.currentPage, app.dialog], [null, null])
     assert.deepEqual(freshGames, [false])
+    await app.openDialog('gameOptions')
+    const covered = opened.at(-1)!
+    covered.act('almanac')
+    await setImmediate()
     await app.navigate('main')
+    assert.equal(covered.dialog.node.isValid, false, 'leaving the almanac for anywhere but the board ends the options under it')
     assert.equal(paused, true)
     assert.equal(app.gameLayer.active, false)
     assert.equal(app.menu.node.active, true)
@@ -915,7 +925,7 @@ test('options use direct exit during seed selection and confirmed exit during ga
     }
 })
 
-test('the options click as KillNewOptionsDialog closes them (Space, Enter, their back button); Escape does not and applies nothing', async () => {
+test('the options click as KillNewOptionsDialog closes them (Space, Enter, their back button); Escape and the almanac do not and apply nothing, the almanac leaving them open under it', async () => {
     const played: string[] = []
     let applied = 0
     const modules: Record<string, unknown> = {
@@ -926,7 +936,7 @@ test('the options click as KillNewOptionsDialog closes them (Space, Enter, their
         '@/shared/menu': { SFX_VOLUME_SCALE: 0.65 },
     }
     const exports = loadScript('assets/scripts/client/dialogs/OptionsDialog.ts', (id: string) => modules[id] ?? {})
-    for (const way of ['confirm', 'back', 'cancel'] as const) {
+    for (const way of ['confirm', 'back', 'cancel', 'almanac'] as const) {
         played.length = 0
         applied = 0
         const buttons: Array<{ text: string; onClick: () => void }> = []
@@ -939,11 +949,11 @@ test('the options click as KillNewOptionsDialog closes them (Space, Enter, their
         const dialog = await exports.showOptionsDialog({}, ui, { inGame: true, onClose() {}, onRestart() {}, onMainMenu() {}, onAlmanac() {} })
         if (way === 'confirm') dialog.onConfirm()
         else if (way === 'cancel') dialog.onCancel()
-        else buttons.find(button => button.text === 'BACK_TO_GAME')!.onClick()
+        else buttons.find(button => button.text === (way === 'back' ? 'BACK_TO_GAME' : 'VIEW_ALMANAC_BUTTON'))!.onClick()
         await setImmediate()
-        assert.equal(dialog.node.isValid, false, way)
+        assert.equal(dialog.node.isValid, way === 'almanac', way)
         assert.deepEqual(played, way === 'confirm' || way === 'back' ? ['click'] : [], way)
-        assert.equal(applied, way === 'cancel' ? 0 : 1, way)
+        assert.equal(applied, way === 'cancel' || way === 'almanac' ? 0 : 1, way)
     }
 })
 
@@ -1008,7 +1018,7 @@ test('modal pages retain their caller, full pages destroy it, and achievements s
             warmDraws++
             callback()
         } },
-        UIHoverManager: { beginModalBlock() {}, endModalBlock() {} },
+        WindowStack: { layer: null, open() {} },
         Color: class {}, Node: { EventType: { SIZE_CHANGED: 'size-changed' } },
         isValid: () => false, loadIntegratedGameContent: async () => ({}),
         MENU_PAGES, MusicSystem: { playTune: async (tune: string) => { music.push(tune) } },

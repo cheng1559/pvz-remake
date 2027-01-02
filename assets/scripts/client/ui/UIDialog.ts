@@ -2,13 +2,12 @@ import { _decorator, Component, EventTouch, KeyCode, Node, UITransform, Vec3, ty
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { UIHoverManager, type UIHoverPointer } from '@/client/input/UIHoverManager'
 import { GameDebugSettings } from '@/platform/debug/GameDebugSettings'
-import { UIInput } from './UIInput'
 
 const { ccclass } = _decorator
 
 @ccclass('PvZUIDialog')
 export class UIDialog extends Component {
-    private static readonly stack: UIDialog[] = []
+    private static readonly shown = new Set<UIDialog>()
     content!: Node
     draggable = true
     clickSound: SoundEffect | null = null
@@ -28,20 +27,19 @@ export class UIDialog extends Component {
             pointer.canHover && this.dragOffset !== null && modal === this.node,
     }
 
-    static get isOpen(): boolean { return this.stack.length > 0 }
+    /** Whether a dialog shows, over the level or a page. */
+    static get isOpen(): boolean { return this.shown.size > 0 }
 
-    static handleKey(event: EventKeyboard): boolean {
-        if (UIInput.handleKey(event)) return true
-        const dialog = this.stack[this.stack.length - 1]
-        if (!dialog) return false
+    /** Its keys, as the window on top (WindowStack): its own first, then Escape cancels it and Enter or Space confirms it. */
+    handleKey(event: EventKeyboard): boolean {
         event.propagationStopped = true
-        if (dialog.onKeyDown?.(event)) return true
+        if (this.onKeyDown?.(event)) return true
         if (event.keyCode === KeyCode.ESCAPE) {
-            if (dialog.clickSound !== null) void SoundSystem.play(dialog.clickSound)
-            dialog.onCancel()
+            if (this.clickSound !== null) void SoundSystem.play(this.clickSound)
+            this.onCancel()
         } else if (event.keyCode === KeyCode.ENTER || event.keyCode === KeyCode.SPACE) {
-            if (dialog.clickSound !== null) void SoundSystem.play(dialog.clickSound)
-            dialog.onConfirm()
+            if (this.clickSound !== null) void SoundSystem.play(this.clickSound)
+            this.onConfirm()
         }
         return true
     }
@@ -56,8 +54,7 @@ export class UIDialog extends Component {
     }
 
     onEnable(): void {
-        UIDialog.stack.push(this)
-        UIHoverManager.beginModalBlock(this.node)
+        UIDialog.shown.add(this)
         UIHoverManager.registerClient(this.dragHover)
         this.node.on(Node.EventType.SIZE_CHANGED, this.fitPanel, this)
         this.fitPanel()
@@ -68,11 +65,9 @@ export class UIDialog extends Component {
     }
 
     onDisable(): void {
-        const index = UIDialog.stack.indexOf(this)
-        if (index >= 0) UIDialog.stack.splice(index, 1)
+        UIDialog.shown.delete(this)
         this.dragOffset = null
         UIHoverManager.unregisterClient(this.dragHover)
-        UIHoverManager.endModalBlock(this.node)
         this.node.off(Node.EventType.SIZE_CHANGED, this.fitPanel, this)
         this.content.off(Node.EventType.TOUCH_START, this.startDrag, this)
         this.content.off(Node.EventType.TOUCH_MOVE, this.moveDrag, this)

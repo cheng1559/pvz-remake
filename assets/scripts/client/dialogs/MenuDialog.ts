@@ -11,7 +11,7 @@ import { showUserDialog } from './UserDialog'
 /** What a menu dialog's buttons ask for; `back` just closes it. */
 export type MenuDialogAction = 'resume' | 'back' | 'restart' | 'main' | 'almanac'
 
-/** Opens the dialog straight on `parent` (the app's node), as the debug CLI's dialog is. */
+/** Opens the dialog over the windows, owned by the one `parent` stands in: the level or the page it opens over (WindowStack). */
 export async function showMenuDialog(parent: Node, ui: UI, id: MenuDialogId, { levelIntro, almanac, act, manageMods, profileChanged, restartGame }: {
     levelIntro: boolean
     /** LawnApp::CanShowAlmanac: the in-game options offer the almanac (OptionsDialog hides it during the level intro). */

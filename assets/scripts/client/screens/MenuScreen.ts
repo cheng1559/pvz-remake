@@ -1,5 +1,5 @@
 import { modResources } from '@/client/content/ModResources'
-import { _decorator, BlockInputEvents, Color, Component, director, Director, Node, Sprite, sys } from 'cc'
+import { _decorator, BlockInputEvents, Color, Component, director, Director, type EventKeyboard, Node, Sprite, sys } from 'cc'
 import { DEBUG } from 'cc/env'
 import { preloadAssets } from '@/client/content/PreloadAssets'
 import { waitForPreloadFrame } from '@/client/content/preloadTasks'
@@ -11,7 +11,7 @@ import { MainMenuScreen } from './MainMenuScreen'
 import { PageFade } from './PageFade'
 import { MusicSystem } from '@/client/music/MusicSystem'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
-import { UIHoverManager } from '@/client/input/UIHoverManager'
+import { WindowStack } from '@/client/ui/WindowStack'
 import { showChallengeScreen } from './ChallengeScreen'
 import { showMenuPageControls } from './MenuPageControls'
 import { StartupScreen } from './StartupScreen'
@@ -36,6 +36,8 @@ export interface PreparedMenuPage {
 export class MenuScreen extends Component {
     onNavigate: (action: MenuAction) => void | Promise<void> = () => {}
     onOpenDialog: (id: MenuDialogId) => void | Promise<void> = () => {}
+    /** A page's keys while it is the window on top. */
+    onPageKey: (id: MenuPageId, event: EventKeyboard) => boolean = () => false
     private page: PreparedMenuPage | null = null
     private retainedPage: PreparedMenuPage | null = null
     private mainMenu: MainMenuScreen | null = null
@@ -57,6 +59,12 @@ export class MenuScreen extends Component {
         return !!this.mainMenu?.node.isValid && this.mainMenu.isOpened
     }
 
+    /** The page shown, which the dialogs opened over it belong to. */
+    get pageRoot(): Node | null { return this.page?.root.isValid ? this.page.root : null }
+
+    /** Pages are windows among the others (WindowStack), in its layer. */
+    private get layer(): Node { return WindowStack.layer ?? this.node }
+
     /** The next almanac page opens on this entry (the seed chooser's preview zombies). */
     presetAlmanac(selection: AlmanacSelection): void { this.almanacPreset = { ...selection } }
 
@@ -65,7 +73,6 @@ export class MenuScreen extends Component {
             const page = await this.prepareAchievements()
             await page.root.getComponentInChildren(AchievementScreen)!.refresh()
             page.root.setPosition(0, 0)
-            page.root.setSiblingIndex(this.node.children.length - 1)
             return page
         }
         if (this.retainedPage?.id === id && this.retainedPage.root.isValid) return this.retainedPage
@@ -73,7 +80,7 @@ export class MenuScreen extends Component {
             return this.prepareMain()
         }
         if (id === 'splash' || id === 'title') {
-            const root = uiNode({ name: 'Startup', parent: this.node, viewport: true, active: false }).node
+            const root = uiNode({ name: 'Startup', parent: this.layer, viewport: true, active: false }).node
             const startup = root.addComponent(StartupScreen)
             startup.onStart = () => { void this.onNavigate('main') }
             try {
@@ -176,7 +183,7 @@ export class MenuScreen extends Component {
         const [ui, frames] = await Promise.all([UI.load(), Promise.all(page.backgrounds.map(background => modResources.sprite(background.image)))])
         if (!this.node?.isValid) throw new Error('Menu was destroyed while loading')
         const root = uiNode({
-            name: id, parent: this.node, viewport: true, active: false, graphics: true,
+            name: id, parent: this.layer, viewport: true, active: false, graphics: true,
         })
         if (prewarm) {
             // Initialize and draw new components incrementally behind the loading page.
@@ -221,6 +228,8 @@ export class MenuScreen extends Component {
     /** `music`: the page plays its own tune; not over a paused level, whose music waits with it. */
     async show(page: PreparedMenuPage, animate?: (previous: Node, next: Node) => Promise<void>, music = true): Promise<void> {
         page.root.active = true
+        // The page opens on top of the windows, with its keys.
+        WindowStack.open(page.root, { onKeyDown: event => this.onPageKey(page.id, event) })
         const tune = MENU_PAGES[page.id].music
         if (tune && music) void MusicSystem.playTune(tune)
         this.entered = Promise.resolve(page.enter?.())
@@ -229,7 +238,6 @@ export class MenuScreen extends Component {
     }
 
     hide(): void {
-        if (this.page) UIHoverManager.endModalBlock(this.page.root)
         this.destroyPage(this.page)
         if (this.retainedPage !== this.page) this.destroyPage(this.retainedPage)
         if (this.mainMenu?.node.isValid) this.destroyPage({ id: 'main', root: this.mainMenu.node })
@@ -249,8 +257,6 @@ export class MenuScreen extends Component {
         if (this.retainedPage?.root.isValid) this.retainedPage.root.active = true
         page.root.active = true
         this.page = page
-        if (previous) UIHoverManager.endModalBlock(previous.root)
-        UIHoverManager.beginModalBlock(page.root)
     }
 
     private destroyPage(page: PreparedMenuPage | null): void {
@@ -282,7 +288,7 @@ export class MenuScreen extends Component {
     }
 
     private async createMain(onProgress: (progress: number) => void): Promise<PreparedMenuPage> {
-        const root = uiNode({ name: 'MainMenu', parent: this.node, viewport: true, active: false }).node
+        const root = uiNode({ name: 'MainMenu', parent: this.layer, viewport: true, active: false }).node
         const menu = root.addComponent(MainMenuScreen)
         this.mainMenu = menu
         menu.onNavigate = action => this.onNavigate(action)

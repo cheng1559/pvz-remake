@@ -100,7 +100,8 @@ export async function showOptionsDialog(parent: Node, ui: UI, options: {
         const almanac = options.onAlmanac
         if (almanac && !options.levelIntro) ui.button(content, {
             text: ui.text('VIEW_ALMANAC_BUTTON'), x: 107, y: 241, width: 209,
-            onClick: () => close(almanac),
+            // The almanac opens over these options, which stay as they are (NewOptionsDialog_Almanac).
+            onClick: () => almanac(),
         })
         if (!options.levelIntro) ui.button(content, {
             text: ui.text('RESTART_LEVEL_BUTTON'), x: 107, y: 284, width: 209, clickSound: null,

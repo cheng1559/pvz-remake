@@ -17,7 +17,6 @@ const EDGE_GUARD_POINTS = 24
 /** Shared hover/cursor ownership, following the reference UIHoverManager. */
 export class UIHoverManager {
     private static readonly clients = new Set<UIHoverClient>()
-    private static readonly modalRoots: Node[] = []
     private static root: Node | null = null
     private static pointer: UIHoverPointer | null = null
     private static blocks = 0
@@ -28,17 +27,9 @@ export class UIHoverManager {
     static hasHover = false
 
     static get isInputBlocked(): boolean { return this.blocks > 0 }
-    static get activeModalRoot(): Node | null {
-        let active: Node | null = null
-        for (let i = 0; i < this.modalRoots.length;) {
-            const root = this.modalRoots[i]
-            if (!root.isValid || !root.activeInHierarchy) { this.modalRoots.splice(i, 1); continue }
-            // A dialog remains above its page even if the page scope was registered later.
-            if (!active || !active.isChildOf(root)) active = root
-            i++
-        }
-        return active
-    }
+    /** The root of the modal window on top (WindowStack.modalRoot), in which alone the pointer hovers and presses. */
+    static modalRoot: () => Node | null = () => null
+    static get activeModalRoot(): Node | null { return this.modalRoot() }
     static get isModalBlocked(): boolean { return this.activeModalRoot !== null || this.isInputBlocked }
 
     static start(root: Node): void {
@@ -72,7 +63,6 @@ export class UIHoverManager {
         this.root = null
         this.pointer = null
         this.blocks = 0
-        this.modalRoots.length = 0
         this.idleCursor = 'default'
         this.clearHoverStates()
     }
@@ -145,15 +135,9 @@ export class UIHoverManager {
         this.refreshHoverStates()
     }
 
-    static beginModalBlock(root: Node): void {
-        this.removeModal(root)
-        this.modalRoots.push(root)
+    /** The window on top changed (WindowStack): the hover states start again from it. */
+    static modalChanged(): void {
         this.clearHoverStates()
-        this.refreshHoverStates()
-    }
-
-    static endModalBlock(root: Node): void {
-        this.removeModal(root)
         this.refreshHoverStates()
     }
 
@@ -174,10 +158,5 @@ export class UIHoverManager {
         for (const client of this.clients) client.clearHover()
         this.hasHover = false
         CursorManager.set(this.idleCursor)
-    }
-
-    private static removeModal(root: Node): void {
-        const index = this.modalRoots.indexOf(root)
-        if (index >= 0) this.modalRoots.splice(index, 1)
     }
 }
