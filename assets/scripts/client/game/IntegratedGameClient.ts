@@ -115,7 +115,8 @@ export class IntegratedGameClient {
                 return
             }
             case 'frame': {
-                if (this.world.current && packet.snapshot.tick <= this.world.current.tick) return
+                // Its events, each once and in order, from a frame whose world has not moved on too: those of a level's
+                // start and intro come in frames of the tick the level stands at.
                 for (const event of packet.events) {
                     if (event.eventId <= this.highestEventId) continue
                     if (event.eventId !== this.highestEventId + 1) {
@@ -124,6 +125,7 @@ export class IntegratedGameClient {
                     this.highestEventId = event.eventId
                     this.events.push(event)
                 }
+                if (this.world.current && packet.snapshot.tick <= this.world.current.tick) return
                 const changes = this.world.accept(packet)
                 this.changes.added.push(...changes.added)
                 this.changes.removed.push(...changes.removed)

@@ -124,6 +124,7 @@ A command that changes what is shown between ticks advances the session's `tick`
 The client draws between the last two gameplay ticks (`ClientWorld.render`, by the host's `interpolationAlpha`):
 
 - A frame of the same gameplay tick (input, or a pause) replaces the current snapshot but keeps the interpolation history (`ClientWorld.accept`).
+- A frame whose `tick` is not newer than the one shown is not taken, but its events are, each once and in order (by `eventId`; a gap is an error): those of a level's start and intro (the rake a level lays, `purchaseUsed`) come in frames of the tick the level stands at.
 - A pause keeps the host's part of a tick (its accumulator), so the picture stands where it is.
 - On a loss and during a repick the client draws the last frame as it is, without interpolating.
 

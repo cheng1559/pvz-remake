@@ -76,7 +76,7 @@ test('integrated client receives every authority-changing boundary command at a 
     assert.equal(game.render().tick, 3)
 })
 
-test('integrated client ignores stale frames and duplicate event IDs', () => {
+test("integrated client ignores stale frames' snapshots but takes their events, and duplicate event IDs", () => {
     const sourceGame = new LocalIntegratedGame(definitions, levels)
     sourceGame.start({
         levelId: 'pvz:adventure-1-1', randomSeed: 1, initialMoney: 0,
@@ -95,16 +95,18 @@ test('integrated client ignores stale frames and duplicate event IDs', () => {
     })
     channel.sendToClient({
         protocolVersion: 1, type: 'frame', serverTick: snapshot.tick + 1,
-        acknowledgedSequence: 1, snapshot: { ...snapshot, tick: snapshot.tick + 1 }, events: [
+        acknowledgedSequence: 1, snapshot: { ...snapshot, tick: snapshot.tick + 1, money: 99 }, events: [
             { eventId: 1, type: 'duplicate', data: {} },
             { eventId: 2, type: 'stale', data: {} },
         ],
     })
+    client.update()
+    assert.notEqual(client.render().money, 99, "a stale frame's snapshot is not taken")
     channel.sendToClient({
         protocolVersion: 1, type: 'frame', serverTick: snapshot.tick + 2,
         acknowledgedSequence: 1, snapshot: { ...snapshot, tick: snapshot.tick + 2 }, events: [
-            { eventId: 1, type: 'duplicate', data: {} },
-            { eventId: 2, type: 'second', data: {} },
+            { eventId: 2, type: 'duplicate', data: {} },
+            { eventId: 3, type: 'second', data: {} },
         ],
     })
 
@@ -113,7 +115,8 @@ test('integrated client ignores stale frames and duplicate event IDs', () => {
     assert.equal(client.render().tick, snapshot.tick + 2)
     assert.deepEqual(client.drainEvents().map(event => [event.eventId, event.type]), [
         [1, 'first'],
-        [2, 'second'],
+        [2, 'stale'],
+        [3, 'second'],
     ])
 })
 
