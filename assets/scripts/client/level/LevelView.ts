@@ -1,5 +1,6 @@
 import { modResources } from '@/client/content/ModResources'
 import { chooserSeeds, type GameplayDefinitions, hasWater, worldTerrain } from '@/shared/content/gameplay'
+import { type ChallengePageId, isChallengePage } from '@/shared/menu'
 import { cheatSeedEntries } from '@/shared/content/chooserPages'
 import { animateCurve, animateCurveFloat } from '@/shared/content/animation'
 import { LevelHitboxes } from './LevelHitboxes'
@@ -101,6 +102,8 @@ export class LevelView {
     onPacketUpgradeAnswered?: (accepted: boolean, coins: number) => void
     /** The level granted an achievement the player did not have; `shown` when it was announced in the level. */
     onAchievementEarned?: (id: string, shown: boolean) => void
+    /** A present picked up unlocked a mode of the main menu; the app saves it to the profile. */
+    onModeUnlocked?: (mode: ChallengePageId) => void
     /** The seed chooser opens the almanac, on a preview zombie's entry when it has its `nameKey`, or the store. */
     onOpenAlmanac?: (zombieId?: string) => void
     onOpenStore?: () => void
@@ -771,6 +774,8 @@ export class LevelView {
         this.timeBlends.sync(this.levelTime, snapshot.timeChange)
         for (const event of events) {
             if (event.type === 'achievementEarned' && typeof event.data.id === 'string') this.onAchievementEarned?.(event.data.id, event.data.announce === true)
+            const mode = event.data.mode
+            if (event.type === 'modeUnlocked' && isChallengePage(mode)) this.onModeUnlocked?.(mode)
             if (event.type !== 'packetUpgradePurchased' && event.type !== 'packetUpgradeDeclined') continue
             // CRAZY_DAVE_1510 quotes the next upgrade's price.
             if (event.type === 'packetUpgradePurchased') this.player.upgradeCost = this.player.nextUpgradeCost

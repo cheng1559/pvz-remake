@@ -23,10 +23,14 @@ export interface ItemViewContext {
     stage: LevelStage
 }
 
-/** Coin::Draw for sun and money: a looping animation, plus the coins' flat in-flight image, glow and pickup arrow. */
+/**
+ * Coin::Draw for sun, money and presents: a looping animation or a picture (an opened present's while collected), plus the
+ * coins' flat in-flight image, glow and pickup arrow.
+ */
 export class ItemView implements EntityView<ItemSnapshot> {
     private animation!: Node
     private flight?: Node
+    private collected?: Node
     private glow?: Node
     /** Where it started flying to the counter from. */
     private collectStart?: { x: number, y: number }
@@ -54,13 +58,16 @@ export class ItemView implements EntityView<ItemSnapshot> {
         }
         // Glow first so it draws under the coin.
         this.glow = definition.glow && await image('ItemGlow', definition.glow.sprite, definition.glow.offset)
-        const corner = uiNode({ name: 'ItemCorner', parent: node, position: { x: -HALF, y: HALF } }).node
-        const animation = this.animation = uiNode({ name: 'ItemAnimation', parent: corner }).node
-        const clip = definition.clips.idle
-        await prepareClips([clip])
-        if (!node.isValid) return
-        showClip(animation.addComponent(ReanimPlayer), clip)
+        const clip = definition.clips?.idle
+        if (clip) {
+            const corner = uiNode({ name: 'ItemCorner', parent: node, position: { x: -HALF, y: HALF } }).node
+            const animation = this.animation = uiNode({ name: 'ItemAnimation', parent: corner }).node
+            await prepareClips([clip])
+            if (!node.isValid) return
+            showClip(animation.addComponent(ReanimPlayer), clip)
+        } else this.animation = await image('ItemAnimation', definition.image!.sprite, definition.image!.offset)
         this.flight = definition.flight && await image('ItemFlight', definition.flight.sprite, definition.flight.offset)
+        this.collected = definition.collected && await image('ItemCollected', definition.collected.sprite, definition.collected.offset)
     }
 
     sync(item: ItemSnapshot): void {
@@ -71,20 +78,26 @@ export class ItemView implements EntityView<ItemSnapshot> {
         // the lawn along the way: both kept to the UI area's left edge, and wherever the lawn is moved or scaled.
         const itemDefinition = content.definitions.items[item.typeId], target = collectTarget(itemDefinition)
         const stage = this.context.stage
-        const offset = itemDefinition?.kind === 'money' ? stage.coinBankOffset() : stage.sunBankOffset()
+        const offset = itemDefinition?.kind === 'money' || itemDefinition?.kind === 'unlock' ? stage.coinBankOffset() : stage.sunBankOffset()
         const counter = stage.uiOnLawn(target.x + offset, target.y)
         node.setPosition(item.x + HALF + (counter.x - target.x) * this.collectProgress, -(item.y + HALF + (counter.y - target.y) * this.collectProgress))
         node.setScale(item.scale, item.scale, 1)
         // Moving silver and gold coins use the flat dollar image and hide the spinning animation.
         const flying = !!this.flight && (!item.landed || item.state === 'collecting')
-        this.animation.active = !flying
+        const opened = !!this.collected && item.state === 'collecting'
+        this.animation.active = !flying && !opened
         if (this.flight) this.flight.active = flying
+        if (this.collected) this.collected.active = opened
         if (this.glow) this.glow.active = !definition.glow?.inFlight || flying
         const arrow = definition.arrow
         if (!arrow) return
         const current = node.children.find(child => child.getComponent(ParticlePlayer)?.id === arrow.particle)
         if (item.arrow && item.landed && item.state === 'available') {
-            if (!current) ParticlePlayer.spawn({ parent: node, id: arrow.particle, x: arrow.offset[0] - HALF, y: HALF - arrow.offset[1] })
+            if (current) return
+            const spawned = ParticlePlayer.spawn({ parent: node, id: arrow.particle, x: arrow.offset[0] - HALF, y: HALF - arrow.offset[1] })
+            // Coin::Draw draws what is attached to it (a coin's spinning animation, then the arrow) before its picture (a
+            // present's): the arrow lies behind a picture, over a coin's animation.
+            if (spawned && !definition.clips?.idle) spawned.node.setSiblingIndex(this.animation.getSiblingIndex())
         } else current?.destroy()
     }
 
@@ -117,8 +130,16 @@ export class ItemView implements EntityView<ItemSnapshot> {
         void SoundSystem.playSounds(stage.content.presentation.items[String(event.data.typeId)]?.landSounds)
     }
 
-    /** Coin::Collect: as it is picked up, unless picked up silently. */
+    /** Coin::Collect: its effect where it was picked up (a present's PARTICLE_PRESENT_PICKUP, 30 px into it). */
+    private collect(): void {
+        const { node } = this.context, effect = this.presentation.collectEffect
+        if (!effect || !node.isValid) return
+        ParticlePlayer.spawn({ parent: node.parent!, id: effect.particle, x: node.position.x - HALF + effect.offset[0], y: node.position.y + HALF - effect.offset[1], z: 1 })
+    }
+
+    /** Coin::Collect: as it is picked up, unless picked up silently, and its effect. */
     static readonly collected: StageEvent = (stage, event) => {
         if (event.data.silent !== true) void SoundSystem.playSounds(stage.content.presentation.items[String(event.data.typeId)]?.collectSounds)
+        if (typeof event.data.entityId === 'number') stage.view(event.data.entityId, ItemView)?.collect()
     }
 }

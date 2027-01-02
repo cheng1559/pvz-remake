@@ -27,5 +27,13 @@
         "glow": { "sprite": "pvz:awardpickupglow", "offset": [-56, -66] },
         "spawnSounds": [{ "audio": "pvz:chime", "foley": true }],
         "collectSounds": [{ "audio": "pvz:diamond", "foley": false }]
+    },
+    "pvz:present-minigames": {
+        "image": { "sprite": "pvz:present", "offset": [0, -20] },
+        "collected": { "sprite": "pvz:presentopen", "offset": [-10, -10] },
+        "arrow": { "particle": "pvz:awardpickuparrow", "offset": [40, -40] },
+        "collectEffect": { "particle": "pvz:presentpickup", "offset": [30, 30] },
+        "spawnSounds": [{ "audio": "pvz:throw", "foley": true, "pitchRange": 10 }, { "audio": "pvz:chime", "foley": true }],
+        "collectSounds": [{ "audio": "pvz:prize", "foley": true }]
     }
 }

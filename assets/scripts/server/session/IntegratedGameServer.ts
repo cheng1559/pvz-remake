@@ -2,7 +2,7 @@ import type { GameplayDefinitions, GameplayLevels } from '@/shared/content/gamep
 import type { GameCommand, ServerEvent, StartSessionPacket, WorldSnapshot } from '@/shared/protocol/index'
 import { GameplayRegistry } from '../registry/GameplayRegistry'
 import { processBoundaryCommands, processCommandPhase } from './commands'
-import { EconomyStateResource, LevelStateResource, SeedBankResource } from '../state/resources'
+import { EconomyStateResource, LevelStateResource, SeedBankResource, UnlockedModesResource } from '../state/resources'
 import { savedSeedBank } from '../seeds/seedChooser'
 import { DebugRulesResource, getDebugRules } from '../debug/debugRules'
 import { EventQueueResource, drainServerEvents } from '../state/events'
@@ -40,6 +40,7 @@ export class IntegratedGameServer {
         // The profile owns the achievements and the tools collected, so a save does not keep them.
         this.session.world.resources.get(AchievementsResource).earned = new Set(packet.earnedAchievements)
         if (packet.ownedTools) this.session.world.resources.set(OwnedToolsResource, [...packet.ownedTools])
+        this.session.world.resources.set(UnlockedModesResource, [...packet.unlockedModes ?? []])
         if (packet.save === undefined) return this.snapshot()
         if (packet.ownedItems) this.session.world.resources.set(OwnedItemsResource, [...packet.ownedItems])
         // The purse lives in the profile and may have changed in the store since this save; take it from the session.

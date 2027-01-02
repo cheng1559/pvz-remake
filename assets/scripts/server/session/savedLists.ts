@@ -215,7 +215,8 @@ export const SAVED_LISTS: readonly SavedList[] = [
             if (width === 0) throw new TypeError(`${name}.width must be positive`)
             return {
                 typeId: nonEmptyString(source.typeId, `${name}.typeId`),
-                value: positiveInteger(source.value, `${name}.value`),
+                // A present is worth nothing (ItemDefinition: an unlock's value is 0).
+                value: nonNegativeInteger(source.value, `${name}.value`),
                 state: oneOf(source.state, ['available', 'collecting', 'fading'] as const, `${name}.state`),
                 velocityX: finite(source.velocityX, `${name}.velocityX`),
                 velocityY: finite(source.velocityY, `${name}.velocityY`),

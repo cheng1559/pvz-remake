@@ -1,3 +1,4 @@
+import type { ChallengePageId } from '@/shared/menu'
 import type { JsonObject, Team } from '@/shared/protocol'
 import type { PlantPhase } from './plantKinds'
 import type { ZombieState } from './zombieStates'
@@ -8,15 +9,19 @@ import type { ZombieState } from './zombieStates'
 export const SUN_BANK_TARGET = { x: 15, y: 0 } as const
 /** Board pixel where collected money flies to: the coin bank at the bottom left. */
 export const COIN_BANK_TARGET = { x: 39, y: 558 } as const
+/** Board pixel where a collected unlock flies to (Coin::UpdateCollected's for a present with advice). */
+export const UNLOCK_TARGET = { x: 35, y: 487 } as const
+/** Coin::UpdateCollected: a collected item goes this part of the way left to where it flies each tick. */
+export const COLLECT_STEP = 1 / 21
 
 /** The sun that falls on `level` at the time of day `time`: the level's own, or none when it says null, or the time's. */
 export function levelSkySun(level: Pick<LevelDefinition, 'skySun'>, time: Pick<BoardTime, 'skySun'>): string | undefined {
     return level.skySun === undefined ? time.skySun : level.skySun ?? undefined
 }
 
-/** Coin::UpdateCollected: where a collected item flies, money to the coin bank and the rest to the sun counter. */
+/** Coin::UpdateCollected: where a collected item flies, money to the coin bank, an unlock to its place and the rest to the sun counter. */
 export function collectTarget(item: Pick<ItemDefinition, 'kind'> | undefined): { readonly x: number, readonly y: number } {
-    return item?.kind === 'money' ? COIN_BANK_TARGET : SUN_BANK_TARGET
+    return item?.kind === 'money' ? COIN_BANK_TARGET : item?.kind === 'unlock' ? UNLOCK_TARGET : SUN_BANK_TARGET
 }
 
 /**
@@ -927,8 +932,15 @@ export interface ProjectileDefinition {
 export type ProjectileOverrides = Omit<ProjectileDefinition, 'hitbox' | 'kind' | 'lit'>
 
 export interface ItemDefinition {
-    /** Sun goes to the sun bank; money (Coin::IsMoney) goes to the player's coins, in original coin units. */
-    kind?: 'sun' | 'money'
+    /**
+     * Sun goes to the sun bank; money (Coin::IsMoney) goes to the player's coins, in original coin units; an unlock (a
+     * present of Coin::IsPresentWithAdvice) unlocks a mode of the main menu as it is picked up, and never fades.
+     */
+    kind?: 'sun' | 'money' | 'unlock'
+    /** An unlock's mode (PlayerInfo::mHasUnlockedMinigames and the rest). */
+    unlocks?: ChallengePageId
+    /** An unlock's advice, shown once it has flown to its place; it goes when that is over (Coin::UpdateCollected). */
+    advice?: string
     value: number
     width: number
     height: number
@@ -938,6 +950,8 @@ export interface ItemDefinition {
     lifetimeTicks?: number
     /** Coin::MouseHitTest's aExtraClickSize: it takes clicks this much further around (the sun's 15); none when omitted. */
     clickPadding?: number
+    /** Coin::MouseHitTest's aOffsetY: it takes clicks this much lower (the presents' -20, drawn as much higher). */
+    clickOffsetY?: number
 }
 
 /**

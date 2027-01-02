@@ -119,6 +119,12 @@ export interface PacketUpgradeOffer { cost: number }
 export const PacketUpgradeOfferResource = defineResource<PacketUpgradeOffer>('pvz:packet-upgrade-offer')
 
 /**
+ * The modes of the main menu the player has unlocked (PlayerInfo::mHasUnlockedMinigames and the rest), which the profile
+ * owns and the start brings, a loaded save's too: a present drops only for one not unlocked, and adds it as it is picked up.
+ */
+export const UnlockedModesResource = defineResource<string[]>('pvz:unlocked-modes')
+
+/**
  * Every step of every base tutorial script (Board::mTutorialState), `complete` once a script is done or has none. A
  * Mod's script names its own steps in its namespace (`example:dig`).
  */

@@ -30,9 +30,10 @@ export interface TutorialScript {
     readonly plantsLiveInIntro?: true
     /**
      * Board::DropLootPiece on a first adventure: `firstCoinAfterWave` guarantees a coin once that many waves have
-     * spawned, and no drop brings the money (with the mowers' coins) to `savingsCap`.
+     * spawned, and no drop brings the money (with the mowers' coins) to `savingsCap`. Once `present.afterWave` waves have
+     * spawned, the next loot is the `present.item`, an unlock, while its mode is not the player's and none lies on the lawn.
      */
-    readonly loot?: { firstCoinAfterWave?: number; savingsCap?: number }
+    readonly loot?: { firstCoinAfterWave?: number; savingsCap?: number; present?: { afterWave: number; item: string } }
     /**
      * SeedChooserScreen::OnStartButton on a first adventure: warn first when `seed` is not picked, and use
      * `sunWarning` instead of SEED_CHOOSER_SUN_WARNING when no sun producer is.

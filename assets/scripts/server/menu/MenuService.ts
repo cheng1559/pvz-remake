@@ -1,10 +1,13 @@
-import { type AchievementEntry, type AchievementView, type AwardView, type MenuRequest, type MenuResponse, type MenuStorage, type PurseView, type StoreItemView, type StoreView, type UserResult, type UserView } from '@/shared/menu'
+import { type AchievementEntry, type AchievementView, type AwardView, CHALLENGE_PAGES, type ChallengePageId, isChallengePage, type MenuRequest, type MenuResponse, type MenuStorage, type PurseView, type StoreItemView, type StoreView, type UserResult, type UserView } from '@/shared/menu'
 import { type GameplayDefinitions, type GameplayLevels, type LevelDefinition, pastAdventureLevel, type UnlockedEntry } from '@/shared/content/gameplay'
 import type { AlmanacCatalog } from './almanacCatalog'
 import { CHALLENGES, challengeCompleted, hasAllTrophies } from './challengeCatalog'
 import { createGameSettingsStore } from './gameSettingsStore'
 import { createProfileStore, type PlayerProfile } from './profileStore'
 import type { StoreCatalog } from './storeCatalog'
+
+/** PlayerInfo::mHasUnlockedMinigames and the rest: the profile's flag of each mode a present unlocks. */
+const MODE_FLAGS = { minigames: 'hasUnlockedMinigames', puzzle: 'hasUnlockedPuzzleMode', survival: 'hasUnlockedSurvivalMode' } as const satisfies Record<ChallengePageId, keyof PlayerProfile>
 
 function userView(profile: PlayerProfile | null): UserView | null {
     if (!profile) return null
@@ -16,9 +19,7 @@ function userView(profile: PlayerProfile | null): UserView | null {
         // almanac, store and garden from the level after the one that drops the almanac, the car keys and the watering
         // can; here the collected award records it.
         unlocks: {
-            minigames: finished || profile.hasUnlockedMinigames,
-            puzzle: finished || profile.hasUnlockedPuzzleMode,
-            survival: finished || profile.hasUnlockedSurvivalMode,
+            ...Object.fromEntries(CHALLENGE_PAGES.map(mode => [mode, finished || profile[MODE_FLAGS[mode]]])) as Record<ChallengePageId, boolean>,
             almanac: collected('almanac'),
             store: collected('store') || profile.hasSeenUpsell,
             garden: collected('garden'),
@@ -179,6 +180,14 @@ export class MenuService {
                 profile.coins = coins
                 this.profiles.saveProfile(profile)
                 return this.purse()
+            }
+            case 'unlockMode': {
+                const profile = this.profiles.getCurrentProfile()
+                if (!profile) throw new Error('Unlocking a mode requires a player profile')
+                if (!isChallengePage(request.args.mode)) throw new Error(`Unknown mode: ${request.args.mode}`)
+                profile[MODE_FLAGS[request.args.mode]] = true
+                this.profiles.saveProfile(profile)
+                return userView(profile)
             }
             default: throw new Error('Unknown menu API method')
         }

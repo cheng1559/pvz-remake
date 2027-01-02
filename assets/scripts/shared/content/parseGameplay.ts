@@ -1,3 +1,4 @@
+import { CHALLENGE_PAGES } from '@/shared/menu'
 import { record, array, nonEmptyString, finite, fraction, nonNegativeFinite, positiveFinite, integer, nonNegativeInteger, positiveInteger, exact, trueFlag, named, oneOf, pair, point, range } from '@/shared/validate'
 import { BASE_MOD_ID, isOwnId, isQualifiedId, isRegisteredName } from '@/shared/mod/index'
 import { parseTerrain } from './levelHelpers'
@@ -852,16 +853,23 @@ export function parseProjectile(value: unknown, name: string): ProjectileDefinit
 }
 
 function parseItem(value: unknown, name: string): ItemDefinition {
-    const source = exact(value, ['value', 'width', 'height'], name, ['kind', 'scale', 'lifetimeTicks', 'clickPadding'])
-    if (source.kind !== undefined && source.kind !== 'sun' && source.kind !== 'money') throw new Error(`${name}.kind must be sun or money`)
+    const source = exact(value, ['value', 'width', 'height'], name, ['kind', 'scale', 'lifetimeTicks', 'clickPadding', 'clickOffsetY', 'unlocks', 'advice'])
+    if (source.kind !== undefined && source.kind !== 'sun' && source.kind !== 'money' && source.kind !== 'unlock') throw new Error(`${name}.kind must be sun, money or unlock`)
+    // An unlock is worth nothing: it has a mode and its advice instead.
+    const unlock = source.kind === 'unlock'
+    if ((source.unlocks !== undefined || source.advice !== undefined) !== unlock || unlock && (source.unlocks === undefined || source.advice === undefined)) {
+        throw new Error(`${name} has unlocks and advice if and only if it is an unlock`)
+    }
     return {
-        ...(source.kind === undefined ? {} : { kind: source.kind as 'sun' | 'money' }),
+        ...(source.kind === undefined ? {} : { kind: source.kind as 'sun' | 'money' | 'unlock' }),
+        ...(unlock ? { unlocks: oneOf(source.unlocks, CHALLENGE_PAGES, `${name}.unlocks`), advice: nonEmptyString(source.advice, `${name}.advice`) } : {}),
         ...(source.lifetimeTicks === undefined ? {} : { lifetimeTicks: positiveInteger(source.lifetimeTicks, `${name}.lifetimeTicks`) }),
-        value: positiveInteger(source.value, `${name}.value`),
+        value: (unlock ? nonNegativeInteger : positiveInteger)(source.value, `${name}.value`),
         width: positiveFinite(source.width, `${name}.width`),
         height: positiveFinite(source.height, `${name}.height`),
         ...(source.scale === undefined ? {} : { scale: positiveFinite(source.scale, `${name}.scale`) }),
         ...(source.clickPadding === undefined ? {} : { clickPadding: nonNegativeFinite(source.clickPadding, `${name}.clickPadding`) }),
+        ...(source.clickOffsetY === undefined ? {} : { clickOffsetY: finite(source.clickOffsetY, `${name}.clickOffsetY`) }),
     }
 }
 

@@ -549,7 +549,9 @@ A projectile presentation can configure a `shadow`: `sprite`, `columns`/`cell` o
 
 - The presentations of plants, zombies, projectiles, items and grid items can all have a `viewConfig`: an arbitrary JSON object, kept as is, for the view named by `view` (usually one the Mod registers itself) to read and validate. The base game only checks that it is an object.
 - In a level rule's presentation (`rules`), every field except `graveRise` is for that rule's own view to read and validate.
-- The click area of a dropped item is gameplay: the item definition's `clickPadding` and the level's `itemClickPadding`. The server decides which item was clicked.
+- The click area of a dropped item is gameplay: the item definition's `clickPadding` and `clickOffsetY` (clicks taken that much lower, a present's -20) and the level's `itemClickPadding`. The server decides which item was clicked.
+- An item of `kind: "unlock"` (a present) has `unlocks` (`minigames`, `puzzle` or `survival`) and `advice`, and is worth nothing (`value` 0). It never fades; picked up, it unlocks its mode at once (the `modeUnlocked` event, which the client saves to the profile with the menu's `unlockMode`), flies to (35, 487), shows its `advice` there in the `hint-tall-unlock` style, once a game, and lies there opened until another hint takes its place or that one runs out. A tutorial script drops one with `loot: { present: { afterWave, item } }`; a level drops it only while the start's `unlockedModes` lack its mode.
+- An item's presentation has an animation (`clips.idle`) or a picture (`image: { sprite, offset }`), and may have `collected` (its picture while collected, a present's opened one) and `collectEffect: { particle, offset }` (played where it was picked up).
 
 ### Achievements
 

@@ -326,6 +326,7 @@ flowchart LR
 | `dialogQuestion` | 把当前台词标记为是/否提问，客户端用 `answerDialog` 回答。 |
 | `blocksIntro` | 阻止开场结束。 |
 | `blocksStart` | 阻止僵尸到来。与 `blocksIntro` 相互独立。 |
+| `loot` | 首次冒险的掉落：首枚金币（`firstCoinAfterWave`）、存款上限（`savingsCap`），以及代替战利品的礼物（`present`）。 |
 | `skips` | 条件成立时，首次冒险不运行该脚本，例如卡槽里没有豌豆射手时的种植教程。开局时检查，成立则按重玩开局；关卡进行中也会检查，成立时由 `skipped` 放开脚本压住的内容。 |
 
 ### 工具

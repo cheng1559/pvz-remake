@@ -1,7 +1,7 @@
 import type { CommandBuffer, EntityRemover, World } from '@/server/state/World'
 import { type GameplayDefinitions, pastAdventureLevel } from '@/shared/content/gameplay'
 import { zombieTeam } from '@/shared/content/teams'
-import { EconomyStateResource, LevelStateResource, RandomResource, TutorialResource, WaveResource } from '../state/resources'
+import { EconomyStateResource, LevelStateResource, RandomResource, TutorialResource, UnlockedModesResource, WaveResource } from '../state/resources'
 import { lawnMowerCount, readyMowers } from './lawn'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { levelAwardDropped, tryDropLevelAward } from './levelAward'
@@ -58,6 +58,7 @@ export function dropGraveLoot(world: World, definitions: GameplayDefinitions, x:
 function dropLootPiece(world: World, definitions: GameplayDefinitions, x: number, y: number, factor: number): void {
     const economy = world.resources.get(EconomyStateResource)
     const rules = world.resources.get(TutorialResource).firstAdventure ? getActiveTutorial(world)?.loot : undefined
+    if (rules?.present && world.resources.get(WaveResource).index > rules.present.afterWave && dropPresent(world, definitions, rules.present.item, x, y)) return
     let roll = world.resources.get(RandomResource).integer(0, 29999)
     if (rules?.firstCoinAfterWave !== undefined && !economy.firstCoinDropped && world.resources.get(WaveResource).index > rules.firstCoinAfterWave) roll = 1000
     if (levelRule(world)?.dropLoot?.(world, definitions, x, y, roll, factor)) return
@@ -76,6 +77,17 @@ function dropLootPiece(world: World, definitions: GameplayDefinitions, x: number
     const arrow = rules?.firstCoinAfterWave !== undefined && !economy.firstCoinDropped && typeId !== DIAMOND
     spawnLoot(world, definitions, world, typeId, x - 40, y, arrow)
     economy.firstCoinDropped = true
+}
+
+/**
+ * Board::DropLootPiece: the script's present before the roll, 40 px left of the loot's place, with the pickup arrow,
+ * unless its mode is the player's already or one lies on the lawn (CountCoinByType).
+ */
+function dropPresent(world: World, definitions: GameplayDefinitions, typeId: string, x: number, y: number): boolean {
+    const unlocked = world.resources.has(UnlockedModesResource) ? world.resources.get(UnlockedModesResource) : []
+    if (unlocked.includes(definitions.items[typeId].unlocks!) || [...world.items].some(item => item.typeId === typeId)) return false
+    spawnLoot(world, definitions, world, typeId, x - 40, y, true)
+    return true
 }
 
 /** Coin::CoinInitialize with COIN_MOTION_COIN, or COIN_MOTION_LAWNMOWER_COIN when `collect` (it flies straight to the bank). */

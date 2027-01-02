@@ -1,3 +1,4 @@
 {"pvz:sun": {"value": 25, "width": 60, "height": 60, "clickPadding": 15}, "pvz:smallsun": {"value": 15, "width": 60, "height": 60, "scale": 0.5},
 "pvz:coin_silver": {"kind": "money", "value": 1, "width": 60, "height": 60}, "pvz:coin_gold": {"kind": "money", "value": 5, "width": 60, "height": 60},
-"pvz:diamond": {"kind": "money", "value": 100, "width": 60, "height": 60, "lifetimeTicks": 1500}}
+"pvz:diamond": {"kind": "money", "value": 100, "width": 60, "height": 60, "lifetimeTicks": 1500},
+"pvz:present-minigames": {"kind": "unlock", "unlocks": "minigames", "advice": "UNLOCKED_MINIGAMES", "value": 0, "width": 80, "height": 80, "clickOffsetY": -20}}

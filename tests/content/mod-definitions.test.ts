@@ -313,7 +313,7 @@ test('a Mod adds and changes item, award and rule presentations, and one missing
         rules: { 'example:rule': whack, 'whack-a-zombie': { seedBankSlide: 3 } },
     } }])
     assert.deepEqual([added.items['example:moon'], added.awards!['example:key'], added.rules!['example:rule']], [sun, almanac, whack])
-    assert.deepEqual([[added.items['pvz:sun'].clips.idle.x, added.items['pvz:sun'].clips.idle.y], added.awards!['pvz:almanac'].x, added.rules!['whack-a-zombie'].seedBankSlide], [[1, 2], 7, 3])
+    assert.deepEqual([[added.items['pvz:sun'].clips!.idle.x, added.items['pvz:sun'].clips!.idle.y], added.awards!['pvz:almanac'].x, added.rules!['whack-a-zombie'].seedBankSlide], [[1, 2], 7, 3])
     for (const kind of ['items', 'awards', 'rules']) {
         assert.throws(() => buildPresentationDefinitions(source, [{ ownerId: 'other', data: { [kind]: { 'pvz:extra': {} } } }]), new RegExp(`changes unknown ${kind} entry: pvz:extra`))
     }

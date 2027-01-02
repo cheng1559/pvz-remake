@@ -1,15 +1,21 @@
 import type { EntityId, GameSystem, Position, World } from '@/server/state/World'
-import { collectTarget, type GameplayDefinitions, itemAt, LEVEL_AWARD } from '@/shared/content/gameplay'
-import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource } from '../state/resources'
+import { COLLECT_STEP, collectTarget, type GameplayDefinitions, itemAt, LEVEL_AWARD } from '@/shared/content/gameplay'
+import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, UnlockedModesResource } from '../state/resources'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { canDropLoot, updateMowerCoins } from '../level/loot'
 import type { CommandRejectionCode, Session } from '../session/session'
 import { getActiveTutorial } from '../tutorials'
 import { clearCursor } from '../seeds/cursor'
 import { seedSunCost } from '../seeds/seedBank'
+import { adviceShowing, displayAdviceOnce } from '../tutorials/advice'
 
 /** Coin::StartFade: an item left too long fades out over 15 ticks. */
 const FADE_TICKS = 15
+/**
+ * Coin::UpdateCollected (1096 0x434BD0): an unlock within 15 px of its place shows its advice
+ * (MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE), once a game, and is gone as soon as that is no longer the advice showing.
+ */
+const UNLOCK_ADVICE = { distance: 15, style: 'hint-tall-unlock' } as const
 
 /** The sun, a coin or the level's award (the original's Coin), on its own above the board (row -1). */
 export interface Item {
@@ -65,14 +71,21 @@ export function createItemSystem(definitions: GameplayDefinitions): GameSystem {
                     }
                     continue
                 }
-                const money = definitions.items[item.typeId]?.kind === 'money'
+                const definition = definitions.items[item.typeId], money = definition?.kind === 'money'
                 if (item.state === 'collecting') {
-                    const target = collectTarget(definitions.items[item.typeId])
+                    const target = collectTarget(definition)
                     const dx = Math.abs(position.x - target.x)
                     const dy = Math.abs(position.y - target.y)
-                    position.x += (target.x - position.x) / 21
-                    position.y += (target.y - position.y) / 21
+                    position.x += (target.x - position.x) * COLLECT_STEP
+                    position.y += (target.y - position.y) * COLLECT_STEP
                     const distance = Math.hypot(dx, dy)
+                    if (definition?.kind === 'unlock') {
+                        const advice = definition.advice!
+                        if (distance < UNLOCK_ADVICE.distance && !displayAdviceOnce(world, advice, UNLOCK_ADVICE.style) && !adviceShowing(world, advice)) {
+                            commands.destroyEntity(entity)
+                        }
+                        continue
+                    }
                     if (distance < (money ? 12 : 8)) {
                         const economy = world.resources.get(EconomyStateResource)
                         const events = world.resources.get(EventQueueResource)
@@ -115,8 +128,8 @@ export function createItemSystem(definitions: GameplayDefinitions): GameSystem {
                     item.landed = true
                     emitServerEvent(world.resources.get(EventQueueResource), 'itemLanded', { entityId: entity, typeId: item.typeId })
                 }
-                // Coin::GetDisappearTime: a bouncy arrow doubles the usual 750 ticks.
-                if (++item.disappearTicks >= (item.arrow ? 1500 : definitions.items[item.typeId]?.lifetimeTicks ?? 750)) {
+                // Coin::GetDisappearTime: a bouncy arrow doubles the usual 750 ticks. An unlock stays (Coin::IsPresentWithAdvice).
+                if (definition?.kind !== 'unlock' && ++item.disappearTicks >= (item.arrow ? 1500 : definition?.lifetimeTicks ?? 750)) {
                     item.state = 'fading'
                     item.fadeTicks = FADE_TICKS
                 }
@@ -176,6 +189,7 @@ export const items = {
                     typeId: sun.typeId,
                     value: sun.value,
                 })
+                unlockMode(world, definitions, sun.typeId)
             }
             clearCursor(world)
             // Board::FadeOutLevel: unused mowers start turning into gold 200 ticks after the award.
@@ -191,6 +205,11 @@ export const items = {
         if (definitions.items[item.typeId]?.kind === 'money') {
             emitServerEvent(events, 'itemCollected', { entityId: itemId, typeId: item.typeId, value: item.value })
             getActiveTutorial(world)?.moneyCollected?.(world, item.typeId)
+            return
+        }
+        if (definitions.items[item.typeId]?.kind === 'unlock') {
+            emitServerEvent(events, 'itemCollected', { entityId: itemId, typeId: item.typeId, value: item.value })
+            unlockMode(world, definitions, item.typeId)
             return
         }
         const availableBefore = getAvailableSun(world, definitions) - item.value
@@ -211,4 +230,17 @@ export const items = {
             value: item.value,
         })
     },
+}
+
+/**
+ * Coin::Collect of a present: its mode is the player's at once (mHasUnlockedMinigames and the rest), which the client
+ * saves to the profile on `modeUnlocked`.
+ */
+function unlockMode(world: World, definitions: GameplayDefinitions, typeId: string): void {
+    const mode = definitions.items[typeId]?.unlocks
+    if (!mode) return
+    if (!world.resources.has(UnlockedModesResource)) world.resources.set(UnlockedModesResource, [])
+    const unlocked = world.resources.get(UnlockedModesResource)
+    if (!unlocked.includes(mode)) unlocked.push(mode)
+    emitServerEvent(world.resources.get(EventQueueResource), 'modeUnlocked', { mode })
 }

@@ -16,7 +16,7 @@ export const PLAYER_MODS_PREFIX = 'pvz-remake:player-mods:'
 
 export interface UserSummary { id: number, name: string }
 /** GameSelector: the locked mode buttons and the menu items the player has reached. */
-export interface MainMenuUnlocks { minigames: boolean, puzzle: boolean, survival: boolean, almanac: boolean, store: boolean, garden: boolean }
+export interface MainMenuUnlocks extends Record<ChallengePageId, boolean> { almanac: boolean, store: boolean, garden: boolean }
 export interface UserView extends UserSummary {
     adventureLevel: number
     finishedAdventure: number
@@ -61,7 +61,16 @@ export type PurchaseResult = {
 } | {
     ok: false, code: 'profileChanged' | 'notAvailable' | 'insufficientFunds' | 'priceChanged', store?: StoreView,
 }
-export type ChallengePageId = 'minigames' | 'puzzle' | 'survival'
+/**
+ * The main menu's modes past the adventure, each a page of challenges (GameSelector's Mini-games, Puzzle and Survival),
+ * which a present unlocks (Coin::IsPresentWithAdvice: PlayerInfo::mHasUnlockedMinigames and the rest).
+ */
+export const CHALLENGE_PAGES = ['minigames', 'puzzle', 'survival'] as const
+export type ChallengePageId = typeof CHALLENGE_PAGES[number]
+/** Whether `value` is one of the modes (CHALLENGE_PAGES). */
+export function isChallengePage(value: unknown): value is ChallengePageId {
+    return (CHALLENGE_PAGES as readonly unknown[]).includes(value)
+}
 export interface ChallengeView {
     completed: number
     total: number
@@ -142,6 +151,8 @@ export interface MenuEndpoints {
     /** Crazy Dave's in-level seed-slot offer: Yes adds the upgrade (the level reports its coins), No counts a refusal. */
     /** Crazy Dave's seed-slot offer: the answer and the level's coins after it, saved together. */
     recordPacketUpgradeOffer: { args: { accepted: boolean; coins: number }, result: PurseView }
+    /** Coin::Collect of a present in a level: the mode it unlocks is the player's from then on (mHasUnlockedMinigames and the rest). */
+    unlockMode: { args: { mode: ChallengePageId }, result: UserView | null }
 }
 export interface PurseView {
     coins: number, packetUpgrades: number, packetUpgradeCost: number

@@ -78,6 +78,8 @@ export interface StartSessionPacket extends ClientPacketBase {
     ownedItems?: string[]
     /** The achievements the player has; the level reports only new ones. */
     earnedAchievements?: string[]
+    /** The modes of the main menu the player has unlocked (the profile's); a present drops only for one not unlocked. */
+    unlockedModes?: string[]
     /**
      * `/cheatseed` stands on (the player's preference): the chooser offers every seed on its pages. It counts towards
      * whether the chooser opens, so it comes with the start, a loaded save's too, rather than after it.
@@ -190,7 +192,7 @@ export function parseClientPacket(value: unknown): ClientPacket {
                 const offer = record(packet.packetUpgradeOffer, 'startSession.packetUpgradeOffer')
                 nonNegativeInteger(offer.cost, 'startSession.packetUpgradeOffer.cost')
             }
-            for (const key of ['ownedSeeds', 'ownedTools', 'ownedItems'] as const) {
+            for (const key of ['ownedSeeds', 'ownedTools', 'ownedItems', 'unlockedModes'] as const) {
                 if (packet[key] !== undefined) array(packet[key], `startSession.${key}`).forEach((id, index) => nonEmptyString(id, `startSession.${key}[${index}]`))
             }
             if (packet.earnedAchievements !== undefined) {

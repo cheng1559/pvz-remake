@@ -285,7 +285,8 @@ export class LevelEntityRenderer implements LevelStage {
 
     /** An entity's node, and its view from the registry of its kind, shown at once as it is now. */
     private async create(kind: EntityKind, entity: { entityId: number, typeId: string }): Promise<void> {
-        const id = entity.entityId, award = kind === 'item' && entity.typeId === LEVEL_AWARD
+        // Coin::CoinInitialize: the level's award and a present with advice (an `unlock`) are above the UI (RENDER_LAYER_ABOVE_UI).
+        const id = entity.entityId, award = kind === 'item' && (entity.typeId === LEVEL_AWARD || this.content.definitions.items[entity.typeId]?.kind === 'unlock')
         const positioned = kind === 'plant' || kind === 'zombie' || kind === 'projectile' || kind === 'mower' ? entity as Positioned : undefined
         const node = uiNode({
             name: `Entity-${id}`, parent: award ? this.awardLayer : kind === 'item' ? this.coinLayer : this.layer,

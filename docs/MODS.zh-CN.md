@@ -551,7 +551,9 @@ my-mod/
 
 - 植物、僵尸、子弹、掉落物和格子物品的表现都可以有 `viewConfig`：一个任意的 JSON 对象，原样保留，由 `view` 指定的视图（通常是模组自己注册的视图）读取并校验。基础游戏只检查它是否为对象。
 - 关卡规则的表现（`rules`）中，除 `graveRise` 外的字段都由该规则自己的视图读取并校验。
-- 掉落物的点击范围属于玩法：物品定义的 `clickPadding` 和关卡的 `itemClickPadding`。点中了哪个物品由服务端判定。
+- 掉落物的点击范围属于玩法：物品定义的 `clickPadding`、`clickOffsetY`（点击范围下移这么多，礼物为 -20）和关卡的 `itemClickPadding`。点中了哪个物品由服务端判定。
+- `kind: "unlock"` 的物品（礼物）带 `unlocks`（`minigames`、`puzzle` 或 `survival`）和 `advice`，不值钱（`value` 为 0）。它不会消失；捡起时立刻解锁对应模式（`modeUnlocked` 事件，客户端用菜单的 `unlockMode` 写入档案），飞向 (35, 487)，到了那里以 `hint-tall-unlock` 样式显示 `advice`（每局一次），打开的礼物留在那里，直到别的提示替换它或它到时。教程脚本用 `loot: { present: { afterWave, item } }` 掉落它；只有开局的 `unlockedModes` 里没有它的模式时才掉。
+- 物品的表现定义要么有动画（`clips.idle`），要么有图片（`image: { sprite, offset }`），还可以有 `collected`（被收集时的图片，礼物打开后的样子）和 `collectEffect: { particle, offset }`（在捡起的位置播放）。
 
 ### 成就
 

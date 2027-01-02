@@ -641,7 +641,13 @@ export interface ItemPresentationDefinition {
     /** Its view's own settings, which that view (a Mod's) reads and checks itself: kept as written. */
     readonly viewConfig?: Readonly<JsonObject>
     /** Its animation (`idle`): the sun's at 6 a second, a coin's spin at its own pace by 0.6 to 1 (Coin::CoinInitialize). */
-    readonly clips: { readonly idle: ClientAnimationClip }
+    readonly clips?: { readonly idle: ClientAnimationClip }
+    /** A picture in place of the animation, its top-left at `offset` from the item's (a present's, 20 px up: Coin::Draw). */
+    readonly image?: { readonly sprite: string; readonly offset: readonly [number, number] }
+    /** The picture while it is collected, in place of the other (an opened present). */
+    readonly collected?: { readonly sprite: string; readonly offset: readonly [number, number] }
+    /** Coin::Collect: an effect where it was picked up, at `offset` from its top-left (a present's PARTICLE_PRESENT_PICKUP). */
+    readonly collectEffect?: { readonly particle: string; readonly offset: readonly [number, number] }
     /** Silver and gold coins show this flat image instead of the animation while in flight or being collected. */
     readonly flight?: { readonly sprite: string; readonly offset: readonly [number, number] }
     /** Drawn under the item at `offset` (the image's top-left); `inFlight` shows it only with the flat image. */
@@ -1244,13 +1250,18 @@ function parseChallengePage(value: unknown, name: string): ChallengePagePresenta
 
 function parseItem(value: unknown, name: string): ItemPresentationDefinition {
     type Item = ItemPresentationDefinition
-    return fields<Item>(value, name, ['clips'], {
-        view: nonEmptyString, viewConfig, clips: (value, name) => allFields<Item['clips']>(value, name, { idle: parseClip }),
+    const picture = (value: unknown, name: string) => allFields<NonNullable<Item['image']>>(value, name, { sprite: nonEmptyString, offset: pair })
+    const item = fields<Item>(value, name, [], {
+        view: nonEmptyString, viewConfig, clips: (value, name) => allFields<NonNullable<Item['clips']>>(value, name, { idle: parseClip }),
+        image: picture, collected: picture,
+        collectEffect: (value, name) => allFields<NonNullable<Item['collectEffect']>>(value, name, { particle: nonEmptyString, offset: pair }),
         flight: (value, name) => allFields<NonNullable<Item['flight']>>(value, name, { sprite: nonEmptyString, offset: pair }),
         glow: (value, name) => fields<NonNullable<Item['glow']>>(value, name, ['sprite', 'offset'], { sprite: nonEmptyString, offset: pair, inFlight: boolean }),
         arrow: (value, name) => allFields<NonNullable<Item['arrow']>>(value, name, { particle: nonEmptyString, offset: pair }),
         spawnSounds: sounds, landSounds: sounds, collectSounds: sounds,
     })
+    if (!item.clips === !item.image) throw new TypeError(`${name} needs clips or an image, not both`)
+    return item
 }
 
 function parsePlant(value: unknown, name: string): PlantPresentationDefinition {

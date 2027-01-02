@@ -324,6 +324,7 @@ Script fields that shape the level:
 | `dialogQuestion` | Marks the current line as a Yes/No question, which the client answers with `answerDialog`. |
 | `blocksIntro` | Keeps the intro from ending. |
 | `blocksStart` | Keeps the zombies from coming. Independent of `blocksIntro`. |
+| `loot` | A first adventure's drops: the first coin (`firstCoinAfterWave`), the savings cap (`savingsCap`) and a present in place of the loot (`present`). |
 | `skips` | Plays a first adventure without the script while it holds, as the planting tutorial without a Peashooter in the bank. Checked as the level starts, which then starts as a replay does, and as the level goes on, where `skipped` lets go of what the script holds back. |
 
 ### Tools

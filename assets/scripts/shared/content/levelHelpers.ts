@@ -66,8 +66,8 @@ export function itemAt<Item extends { typeId: string, state: string, x: number, 
         if (!award && isAward) continue
         const definition = isAward ? undefined : definitions[item.typeId], size = isAward ? levelAwardSize(level.award) : definition
         if (!size || item.state === 'collecting') continue
-        const extra = definition?.clickPadding ?? padding?.size ?? 0, below = padding?.height ?? 0
-        if (x >= item.x - extra && x < item.x + size.width + extra && y >= item.y - extra && y < item.y + size.height + extra + below) return item
+        const extra = definition?.clickPadding ?? padding?.size ?? 0, below = padding?.height ?? 0, top = item.y + (definition?.clickOffsetY ?? 0)
+        if (x >= item.x - extra && x < item.x + size.width + extra && y >= top - extra && y < top + size.height + extra + below) return item
     }
     return undefined
 }

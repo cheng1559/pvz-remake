@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { loadScript } from '../loadScript'
 import * as protocol from '@/shared/protocol'
+import * as menu from '@/shared/menu'
 import { modFaults, ownedModError } from '@/shared/mod/ModHost'
 
 // The protocol's own helpers run as they are: what is loaded asks them whether the level stands still.
@@ -37,7 +38,7 @@ test('temporary levels preserve the adventure save when entered, restarted and e
         './LocalIntegratedGame': { LocalIntegratedGame: Game },
         './ModLoader': { loadInstalledMods: async () => ({ gameplay: [] }) },
         './CocosGameSaveStore': { createLocalGameSaveStore: () => store },
-        '@/shared/menu': { GAME_SAVE_KEY: 'save' },
+        '@/shared/menu': { ...menu, GAME_SAVE_KEY: 'save' },
         './SaveCoordinator': { createGameSave: (value: any) => value },
         '@/client/game/loadIntegratedGameContent': { LEVEL_PREFAB_ID: 'prefab', async loadIntegratedGameContent() {
             return { levels: { levels }, definitions: {}, enabledMods: [],

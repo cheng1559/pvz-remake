@@ -5,7 +5,7 @@ import { isZombieOnScreen } from '@/shared/content/zombieStates'
 import { LocalIntegratedGame, PLAYED_FRAME_CHECKS } from './LocalIntegratedGame'
 import { loadInstalledMods } from './ModLoader'
 import { createLocalGameSaveStore } from './CocosGameSaveStore'
-import { GAME_SAVE_KEY } from '@/shared/menu'
+import { CHALLENGE_PAGES, GAME_SAVE_KEY } from '@/shared/menu'
 import { createGameSave, parseGameSave, type GameSave } from './SaveCoordinator'
 import { loadIntegratedGameContent } from '@/client/game/loadIntegratedGameContent'
 import { LevelView } from '@/client/level/LevelView'
@@ -129,6 +129,8 @@ export function createLevelController(
                 : { coins: 0, packetUpgrades: 0, packetUpgradeCost: 0, nextPacketUpgradeCost: 0, declinedPacketUpgrades: 2 }
             const playerName = profile?.name || 'Player'
             const earnedAchievements = profile ? (await menuApi.getAchievements()).items.filter(item => item.earned).map(item => item.id) : undefined
+            // The modes a present would unlock that the player has (Board::DropLootPiece asks the profile), a save's level too.
+            const modes = profile ? { unlockedModes: CHALLENGE_PAGES.filter(mode => profile.unlocks[mode]) } : {}
             // A debug build checks every frame its server sends, so that what a Mod writes wrong is told of at once; a
             // release build one a second.
             const game = new LocalIntegratedGame(content.definitions, content.levels, gameplay, true, DEBUG ? 1 : PLAYED_FRAME_CHECKS)
@@ -136,12 +138,12 @@ export function createLevelController(
             // So do the store's items bought.
             const owned = profile && 'ownedTools' in purse ? { ownedTools: purse.ownedTools, ownedItems: purse.ownedItems } : {}
             const startOptions = save ? {
-                ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned,
+                ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned, ...modes,
                 randomSeed: save.server.random.state, cheatSeeds: GameDebugSettings.cheatSeedsEnabled,
                 levelId: save.levelId,
                 mods: save.contentSet.mods,
                 save: save.server as unknown as JsonValue,
-            } : { ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned,
+            } : { ...DEFAULT_START_OPTIONS, initialMoney: purse.coins, packetUpgrades: purse.packetUpgrades, earnedAchievements, ...owned, ...modes,
                 randomSeed: Math.floor(Math.random() * 0x100000000), cheatSeeds: GameDebugSettings.cheatSeedsEnabled,
                 firstAdventure: profile?.finishedAdventure === 0, levelId, mods: content.enabledMods,
                 // Without a player every seed is there, as on a replay.
@@ -162,6 +164,9 @@ export function createLevelController(
             if (profile) view.onMoneyChanged = money => { void menuApi.setCoins(money).catch(error => console.error('[LevelController] Saving coins failed', error)) }
             if (profile) view.onAchievementEarned = (id, shown) => {
                 void menuApi.earnAchievement(id, shown).catch(error => console.error('[LevelController] Saving an achievement failed', error))
+            }
+            if (profile) view.onModeUnlocked = mode => {
+                void menuApi.unlockMode(mode).catch(error => console.error('[LevelController] Saving an unlocked mode failed', error))
             }
             if (profile) view.onPacketUpgradeAnswered = (accepted, coins) => {
                 void menuApi.recordPacketUpgradeOffer(accepted, coins).catch(error => console.error('[LevelController] Saving the seed-slot upgrade failed', error))
