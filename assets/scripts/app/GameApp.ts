@@ -109,6 +109,8 @@ export class GameApp extends Component {
             // SeedChooserScreen: the almanac (on a preview zombie's entry) and the store open over the paused level.
             onAlmanac: zombie => this.openAlmanacFromLevel(zombie),
             onStore: () => this.navigate('store', undefined, { keepMusic: true }),
+            // S and C in the level say so where the console does.
+            onDebugAdvice: advice => { void UI.load().then(ui => this.showAdvice(ui.format(advice.key, advice.args?.map(arg => ui.text(arg))))) },
             onComplete: () => this.finish('award'),
             onGameOver: () => this.finish('gameOver'),
         })
@@ -399,7 +401,8 @@ export class GameApp extends Component {
             if (modFaults.report(error, '', target === 'splash' || target === 'title' || target === 'award')) return
             if (from === null && !wasPaused && controller.isRunning()) controller.resume()
             console.error('[GameApp] Navigation failed', error)
-            this.showAdvice(error instanceof Error ? error.message : String(error))
+            // An error here is one as any other: the fault dialog, whether a Mod's or not.
+            modFaults.report(error, '', true)
         } finally {
             this.loading = false
         }
@@ -464,7 +467,7 @@ export class GameApp extends Component {
             if (modFaults.report(error)) return
             if (inLevel && !wasPaused && controller.isRunning() && this.currentPage === null) controller.resume()
             console.error('[GameApp] Failed to open a menu dialog', error)
-            this.showAdvice(error instanceof Error ? error.message : String(error))
+            modFaults.report(error, '', true)
         } finally {
             this.loading = false
         }
@@ -479,7 +482,7 @@ export class GameApp extends Component {
             await this.showModManager()
         } catch (error) {
             console.error('[Packages]', error)
-            this.showAdvice(String(error))
+            modFaults.report(error, '', true)
         }
     }
 
@@ -571,7 +574,7 @@ export class GameApp extends Component {
         } catch (error) {
             if (modFaults.report(error)) return
             console.error('[Debug CLI]', error)
-            this.showAdvice(String(error))
+            modFaults.report(error, '', true)
             return
         } finally {
             releaseClock()
@@ -592,7 +595,7 @@ export class GameApp extends Component {
                     await this.showModManager()
                 } catch (error) {
                     console.error('[Packages]', error)
-                    this.showAdvice(String(error))
+                    modFaults.report(error, '', true)
                 } finally {
                     this.debugCliOpen = false
                     if (this.node?.isValid && running && !wasPaused && controller.isRunning() && this.currentPage === page) controller.resume()

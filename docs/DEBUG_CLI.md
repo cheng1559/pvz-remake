@@ -486,6 +486,6 @@ Rules and preferences:
 
 - The rule switches act on the session's `DebugRulesResource`. Recharge, sun cost, plant invincibility, collection and cheat seeds are also kept as debug preferences in `GameDebugSettings` and applied to each new level by `LevelController`; outside a level these commands only set the preference.
 - `GameDebugSettings` stores the settings kept on the device under the local storage key `pvz-remake:debug:settings` and the history under `pvz-remake:debug:cli-history`.
-- The hotkeys `S` and `C` run `/suncost` and `/cooldown` through `executeDebugCliCommand`, as the console does; `R`, and on mobile the sun counter, send `/repick` to the level with cheat seeds on (`client/level/LevelInputPresenter.ts`).
+- The hotkeys `S` and `C` run `/suncost` and `/cooldown` through `executeDebugCliCommand`, as the console does, their new state shown where the console's advice is (`DEBUG_SWITCH_ON`, `DEBUG_SWITCH_OFF`); `R`, and on mobile the sun counter, send `/repick` to the level with cheat seeds on (`client/level/LevelInputPresenter.ts`).
 
 Mods add commands by wrapping `specs.list` and the `executor` objects with `host.around`; see [Mods](MODS.md#extending-cli-commands).

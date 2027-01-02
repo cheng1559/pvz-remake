@@ -104,6 +104,8 @@ export class LevelView {
     /** The seed chooser opens the almanac, on a preview zombie's entry when it has its `nameKey`, or the store. */
     onOpenAlmanac?: (zombieId?: string) => void
     onOpenStore?: () => void
+    /** A debug switch turned by its key (S, C): its advice, which the app shows where the console's shows. */
+    onDebugAdvice?: (advice: { key: string, args?: string[] }) => void
     private player!: LevelPlayer
     private answerDialog: (accept: boolean) => void = () => {}
     private seedBankSlots = 0
@@ -635,11 +637,6 @@ export class LevelView {
     bindSeedChooser(send: (command: GameCommand) => void): void {
         this.seedChooserSend = send
         this.seedChooser?.bind(send)
-    }
-
-    /** Advice the client itself has (a debug switch turned by its key): a string key, its %s filled with `args`' strings. */
-    showAdvice(advice: { key: string, args?: string[] }): void {
-        this.hud.showAdvice(advice.key, advice.args)
     }
 
     /** The chooser's Let's Rock start, for R and the sun counter in a repick; whether it went. */

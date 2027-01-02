@@ -336,12 +336,12 @@ export class LevelInputPresenter {
             this.selectSeedPacket(packetIndex, true)
         }
         else if (event.keyCode === KeyCode.KEY_R) this.repick()
-        // `/suncost` and `/cooldown`, run as the CLI runs them: the preference kept for later levels, the advice shown.
+        // `/suncost` and `/cooldown`, run as the CLI runs them: the preference kept for later levels, the advice shown where the console's is.
         else if (event.keyCode === KeyCode.KEY_S || event.keyCode === KeyCode.KEY_C) {
             const game = this.game
             if (!game.debugCommand) return
             void executeDebugCliCommand(event.keyCode === KeyCode.KEY_S ? '/suncost' : '/cooldown', true, command => game.debugCommand!(command))
-                .then(result => { if (result.ok && result.advice) this.view.showAdvice(result.advice) })
+                .then(result => { if (result.ok && result.advice) this.view.onDebugAdvice?.(result.advice) })
                 .catch(error => console.error('[LevelInput] Switch failed', error))
         }
     }

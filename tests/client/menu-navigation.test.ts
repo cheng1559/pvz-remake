@@ -236,6 +236,8 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
 
     const history = [...app.history]
     prepare = async () => { throw new Error('missing background') }
+    const faults: unknown[] = []
+    modFaults.onFault = error => { faults.push(error.original) }
     await app.navigate('help')
     assert.equal(app.loading, false)
     assert.equal(shown, 'mushroom')
@@ -243,8 +245,12 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     assert.deepEqual([...app.history], history)
     assert.equal(errors.length, 1)
     assert.match(String(errors[0][1]), /missing background/)
-    assert.equal(advice.length, 1, 'navigation failures use advice instead of a temporary centre label')
-    assert.match(advice[0], /missing background/)
+    // A navigation failure is an error as any other: the fault dialog, whether a Mod's or not, and no advice.
+    assert.equal(faults.length, 1)
+    assert.match(String(faults[0]), /missing background/)
+    assert.equal(advice.length, 0)
+    modFaults.onFault = undefined
+    modFaults.current = undefined
     prepare = async id => id
 
     await app.navigate('help')

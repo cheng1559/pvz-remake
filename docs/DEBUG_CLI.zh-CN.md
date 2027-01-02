@@ -488,6 +488,6 @@
 
 - 规则开关作用于会话的 `DebugRulesResource`。冷却、阳光消耗、植物无敌、收集方式和全卡模式还作为调试偏好保存在 `GameDebugSettings` 中，由 `LevelController` 应用到每个新关卡；在关卡外，这些指令只设定偏好。
 - `GameDebugSettings` 把保存在本机的设置存放在本地存储的 `pvz-remake:debug:settings` 键下，把指令历史存放在 `pvz-remake:debug:cli-history` 键下。
-- 快捷键 `S` 和 `C` 与控制台一样，通过 `executeDebugCliCommand` 执行 `/suncost` 和 `/cooldown`；开启作弊卡片时，`R` 和移动端的阳光计数向关卡发送 `/repick`（`client/level/LevelInputPresenter.ts`）。
+- 快捷键 `S` 和 `C` 与控制台一样，通过 `executeDebugCliCommand` 执行 `/suncost` 和 `/cooldown`，新状态和控制台的提示显示在同一处（`DEBUG_SWITCH_ON`、`DEBUG_SWITCH_OFF`）；开启作弊卡片时，`R` 和移动端的阳光计数向关卡发送 `/repick`（`client/level/LevelInputPresenter.ts`）。
 
 模组通过 `host.around` 包装 `specs.list` 和各个 `executor` 对象来添加指令，详见[模组文档](MODS.zh-CN.md#扩展调试指令)。

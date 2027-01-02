@@ -21,6 +21,8 @@ export interface LevelLifecycle {
     onStore?: () => void | Promise<void>
     onComplete?: () => void | Promise<void>
     onGameOver?: () => void | Promise<void>
+    /** A debug switch turned by its key in the level (S, C): its advice, shown where the console's is. */
+    onDebugAdvice?: (advice: { key: string, args?: string[] }) => void
 }
 
 @ccclass('LevelScene')

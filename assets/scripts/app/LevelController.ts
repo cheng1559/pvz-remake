@@ -157,6 +157,7 @@ export function createLevelController(
             }, game.render())
             view.onOpenAlmanac = zombie => { void lifecycle.onAlmanac?.(zombie) }
             view.onOpenStore = () => { void lifecycle.onStore?.() }
+            view.onDebugAdvice = advice => lifecycle.onDebugAdvice?.(advice)
             // The profile owns the purse; a level only reports what it collected.
             if (profile) view.onMoneyChanged = money => { void menuApi.setCoins(money).catch(error => console.error('[LevelController] Saving coins failed', error)) }
             if (profile) view.onAchievementEarned = (id, shown) => {
