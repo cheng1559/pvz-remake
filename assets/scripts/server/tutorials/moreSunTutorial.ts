@@ -3,9 +3,7 @@ import { displayAdviceOnce } from './advice'
 import { TutorialResource, WaveResource } from '../state/resources'
 import { sunflowerReady, sunflowerTutorial } from './sunflowerTutorial'
 import type { TutorialScript } from './index'
-import { plantsInPlay } from '../level/lawn'
-
-const sunflowerCount = (world: World) => [...plantsInPlay(world)].filter(plant => plant.typeId === 'pvz:sunflower').length
+import { countSunFlowers } from '../level/lawn'
 
 function advice(world: World, key: string, stay = false): void {
     displayAdviceOnce(world, key, stay ? 'tutorial-later-stay' : 'tutorial-later')
@@ -22,7 +20,7 @@ export const moreSunTutorial: TutorialScript = {
     update(world, definitions, tick) {
         const tutorial = world.resources.get(TutorialResource)
         if (tutorial.step === 'waiting-for-sunflowers' && world.resources.get(WaveResource).index >= 5 &&
-            sunflowerReady(world, definitions, tick) && sunflowerCount(world) < 3) {
+            sunflowerReady(world, definitions, tick) && countSunFlowers(world) < 3) {
             tutorial.step = 'pick-sunflower'
             tutorial.promptAtTick = tick + 500
             advice(world, 'ADVICE_PLANT_SUNFLOWER4', true)
@@ -34,7 +32,7 @@ export const moreSunTutorial: TutorialScript = {
     plantPlaced(world, definitions, tick) {
         const tutorial = world.resources.get(TutorialResource)
         if (tutorial.step !== 'plant-sunflower') return
-        if (sunflowerCount(world) >= 3) {
+        if (countSunFlowers(world) >= 3) {
             tutorial.step = 'complete'
             tutorial.promptAtTick = undefined
             advice(world, 'ADVICE_PLANT_SUNFLOWER5')

@@ -1,6 +1,7 @@
 import { readGameplaySource } from '../../tools/mod/content'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { countSunFlowers } from '@/server/level/lawn'
 import { planting } from '@/server/seeds/planting'
 import { seedChooserSnapshot } from '@/server/seeds/seedChooser'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
@@ -86,4 +87,10 @@ test('SeedChooserScreen::CheckSeedUpgrade: an upgrade chosen without the plant i
     assert.deepEqual(upgradeWarnings(), [{ key: 'SEED_CHOOSER_UPGRADE_WARNING', plants: { UPGRADE_TO: 'pvz:gatlingpea', UPGRADE_FROM: 'pvz:repeater' } }])
     world.resources.get(SeedBankResource).packets.push({ seedId: 'pvz:repeater', readyAtTick: 0, cooldownTotal: 0 })
     assert.deepEqual(upgradeWarnings(), [])
+})
+
+test('Board::CountSunFlowers: the sunflower tutorials count every plant that makes sun (Plant::MakesSun)', () => {
+    const { world, put } = begin([])
+    for (const [typeId, column] of [['pvz:sunflower', 0], ['pvz:twinsunflower', 1], ['pvz:sunshroom', 2], ['pvz:peashooter', 3]] as const) put(typeId, 1, column)
+    assert.equal(countSunFlowers(world), 3)
 })

@@ -5,7 +5,7 @@ import type { TutorialScript } from './index'
 import { displayAdviceOnce, showAdvice } from './advice'
 import { bankLacks, packetAvailability, selectedSeedId } from '../seeds/seedBank'
 import type { GameplayDefinitions } from '@/shared/content/gameplay'
-import { plantsInPlay } from '../level/lawn'
+import { countSunFlowers } from '../level/lawn'
 
 /** The bank's sunflower packet can be picked up (SeedPacket::CanPickUp). */
 export function sunflowerReady(world: World, definitions: GameplayDefinitions, tick: number): boolean {
@@ -53,7 +53,7 @@ function noteSeedReady(world: World, definitions: GameplayDefinitions, tick: num
 function notePlantPlaced(world: World, tick: number, plantId: string): void {
     const tutorial = world.resources.get(TutorialResource)
     if (tutorial.step === 'complete') return
-    const count = [...plantsInPlay(world)].filter(plant => plant.typeId === 'pvz:sunflower').length
+    const count = countSunFlowers(world)
     if (plantId === 'pvz:sunflower' && count === 2) advice(world, 'ADVICE_MORE_SUNFLOWERS')
     if (count >= 3) {
         tutorial.step = 'complete'

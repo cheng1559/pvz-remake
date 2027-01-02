@@ -13,6 +13,13 @@ export function* plantsInPlay(world: World): Generator<Plant> {
     for (const plant of world.plants) if (plant.inPlay) yield plant
 }
 
+/** Board::CountSunFlowers: how many plants in play make sun (Plant.makesSun), which the sunflower tutorials count. */
+export function countSunFlowers(world: World): number {
+    let count = 0
+    for (const plant of plantsInPlay(world)) if (plant.makesSun()) count++
+    return count
+}
+
 /** The plants that still do what they do and are animated: those in play, and one in the air. */
 export function* livePlants(world: World): Generator<Plant> {
     for (const plant of world.plants) if (plant.inPlay || plant.state === 'airborne') yield plant

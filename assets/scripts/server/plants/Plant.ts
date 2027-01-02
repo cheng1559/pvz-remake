@@ -134,6 +134,15 @@ export class Plant {
         return this.state === 'idle'
     }
 
+    /**
+     * Plant::MakesSun: it produces sun, its producer's item being sun (the Sunflower, the Twin Sunflower, the Sun-shroom;
+     * not one that produces money).
+     */
+    makesSun(): boolean {
+        const item = this.definition.producer?.item
+        return item !== undefined && (this.definitions.items[item].kind ?? 'sun') === 'sun'
+    }
+
     /** Asleep (Plant::mIsAsleep), doing nothing: one the board sends to sleep (sleeps), or one still waking (`wakeTicks`). */
     asleep(world: World): boolean {
         return this.wakeTicks !== undefined || this.sleeps(world)
