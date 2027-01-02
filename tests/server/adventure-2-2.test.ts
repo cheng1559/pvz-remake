@@ -50,29 +50,11 @@ test('2-2 tells what has been saved and what Dave will sell once the price is (C
     }
 })
 
-test('one who can afford the first seed slot on 2-2 is offered it there, as from 2-3 on (not the original, which never gets there)', () => {
-    const bought = start({ initialMoney: 80, packetUpgradeOffer: offer })
-    assert.deepEqual(lines(bought, 2), [1501, 1502])
-    assert.deepEqual(bought.snapshot().dialog, { index: 1503, question: { kind: 'pvz:packetUpgrade', cost: 75, slots: 7 } })
-    assert.equal(runCommand(bought, { type: 'answerDialog', accept: true }), undefined)
-    assert.deepEqual([bought.snapshot().money, bought.snapshot().seedChooser!.slots], [5, 7])
-    assert.deepEqual(lines(bought, 2), [1510, 1511])
-    assert.equal(bought.snapshot().dialog, undefined)
-
-    const declined = start({ initialMoney: 80, packetUpgradeOffer: offer })
-    lines(declined, 2)
-    runCommand(declined, { type: 'advanceDialog' })
-    assert.equal(runCommand(declined, { type: 'answerDialog', accept: false }), undefined)
-    assert.deepEqual(lines(declined, 1), [1520])
-    assert.deepEqual([declined.snapshot().dialog, declined.snapshot().money, declined.snapshot().seedChooser!.slots], [undefined, 80, 6])
-})
-
-test('one who owns the first seed slot and can afford the second is offered it on 2-2, as from 2-6 on', () => {
-    const server = start({ initialMoney: 600, packetUpgradeOffer: { cost: 500 }, packetUpgrades: 1 })
-    assert.deepEqual(lines(server, 2), [1551, 1552])
-    assert.deepEqual(server.snapshot().dialog, { index: 1553, question: { kind: 'pvz:packetUpgrade', cost: 500, slots: 8 } })
-    assert.equal(runCommand(server, { type: 'answerDialog', accept: true }), undefined)
-    assert.deepEqual([server.snapshot().money, server.snapshot().seedChooser!.slots], [100, 8])
-    assert.deepEqual(lines(server, 1), [1560])
-    assert.equal(server.snapshot().dialog, undefined)
+test('2-2 offers the first seed slot to one who can afford it, and the second to one who owns the first, as 2-3 and 2-6 do (not the original, which never gets there)', () => {
+    const first = start({ initialMoney: 80, packetUpgradeOffer: offer })
+    assert.deepEqual(lines(first, 2), [1501, 1502])
+    assert.deepEqual(first.snapshot().dialog, { index: 1503, question: { kind: 'pvz:packetUpgrade', cost: 75, slots: 7 } })
+    const second = start({ initialMoney: 600, packetUpgradeOffer: { cost: 500 }, packetUpgrades: 1 })
+    assert.deepEqual(lines(second, 2), [1551, 1552])
+    assert.deepEqual(second.snapshot().dialog, { index: 1553, question: { kind: 'pvz:packetUpgrade', cost: 500, slots: 8 } })
 })

@@ -160,7 +160,7 @@ npm run test:server
 npm run build:web:debug
 ```
 
-`npm run test:server` includes the server typecheck and all `tests/**/*.test.ts` tests, so a separate `typecheck:server` run is unnecessary. A Mod's own tests are outside `tests/` and run separately, as in the table above.
+`npm run test:server` includes the server typecheck and all `tests/**/*.test.ts` tests, so a separate `typecheck:server` run is unnecessary. It runs the tests in several processes at once (`tools/test/run.mjs`: half as many as the machine's logical processors, or `TEST_SHARDS`), each running its share of the files one after another in the same process, so a test file must leave no global state changed behind it. A Mod's own tests are outside `tests/` and run separately, as in the table above.
 
 ### Testing guidelines
 

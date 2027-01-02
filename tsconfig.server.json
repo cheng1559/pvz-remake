@@ -5,6 +5,8 @@
         "moduleResolution": "Bundler",
         "strict": true,
         "noEmit": true,
+        "incremental": true,
+        "tsBuildInfoFile": "temp/tsconfig.server.tsbuildinfo",
         "isolatedModules": true,
         "skipLibCheck": true,
         "types": ["node"],

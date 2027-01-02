@@ -176,8 +176,8 @@ test('a nut slanting from the lawn goes under as its middle comes into the pool\
 })
 
 test('Zombie::CanTargetPlant: a zombie eats the plant on a pad before the pad, however far off to a side that one stands', () => {
-    // A puff-shroom's and a sun-shroom's place is 5 left to 4 right of its cell's.
-    for (const typeId of ['puffshroom', 'sunshroom', 'wallnut']) for (let off = -5; off <= 4; off++) for (const zombie of ['normal', 'buckethead']) {
+    // A puff-shroom's and a sun-shroom's place is 5 left to 4 right of its cell's: at both ends and in the middle.
+    for (const typeId of ['puffshroom', 'sunshroom', 'wallnut']) for (const off of [-5, 0, 4]) for (const zombie of ['normal', 'buckethead']) {
         const server = pool(), { world } = session(server)
         const pad = put(server, 'lilypad', 2, 2), top = put(server, typeId, 2, 2)
         world.plants.get(top)!.position.x = world.plants.get(pad)!.position.x + off

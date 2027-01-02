@@ -330,7 +330,7 @@ test("spikes pop its tires (DAMAGE_SPIKE): they are spent on it, it stops, and b
     assert.throws(load({ state: 'dying', deathTicksRemaining: 10 }), /is invalid for its kind/)
 })
 
-test("Not in the original: it runs a hostile zombie down as a zombie bites another (Zombie::EatZombie), its bite's 5 every 4 ticks through a shield, driving on, with no gulp", () => {
+test("Not in the original: it runs a hostile zombie down as a zombie bites another (Zombie::EatZombie), its bite's 5 every 4 ticks through a shield, driving on, with no gulp, and every one it reaches at once", () => {
     const { server, zombie, id } = driver(1, 6), game = session(server), { world } = game
     const door = world.zombies.get(addZombie(game.world, game.definitions, 'pvz:screendoor', { row: 1, column: 2, team: 'plants' })[0])!
     const { health, shieldHealth } = door
@@ -347,14 +347,14 @@ test("Not in the original: it runs a hostile zombie down as a zombie bites anoth
     run(server, () => door.health === 0)
     // No gulp as it is gone: one on it is the screen door zombie's own.
     assert.deepEqual(events(server, 'zombieAteZombie').filter(({ data }) => data.zombieId === id), [])
-})
-
-test('Not in the original: it runs down every hostile zombie it reaches at once', () => {
-    const { server } = driver(1, 6), game = session(server), { world } = game
-    const [a, b] = [0, 1].map(() => world.zombies.get(addZombie(game.world, game.definitions, 'pvz:normal', { row: 1, column: 6, team: 'plants' })[0])!)
-    const health = a.health
-    run(server, () => a.health < health || b.health < health, 8)
-    assert.deepEqual([health - a.health, health - b.health], [5, 5])
+    // Every hostile zombie it reaches, at once.
+    {
+        const { server } = driver(1, 6), game = session(server), { world } = game
+        const [a, b] = [0, 1].map(() => world.zombies.get(addZombie(game.world, game.definitions, 'pvz:normal', { row: 1, column: 6, team: 'plants' })[0])!)
+        const health = a.health
+        run(server, () => a.health < health || b.health < health, 8)
+        assert.deepEqual([health - a.health, health - b.health], [5, 5])
+    }
 })
 
 test("Not in the original: the plants' side's runs the zombies' down too, and two hostile zombonis run each other down, heard chewing as they first bite and every 152 ticks on", () => {

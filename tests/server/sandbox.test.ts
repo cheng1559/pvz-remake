@@ -15,8 +15,8 @@ const options = { randomSeed: 1, initialMoney: 0, firstAdventure: false, mods: [
 
 const SANDBOXES = [['pvz:sandbox-day', 'pvz:frontyard', 'day'], ['pvz:sandbox-night', 'pvz:frontyard', 'night'], ['pvz:sandbox-pool', 'pvz:pool', 'day']] as const
 
-for (const [levelId, board, time] of SANDBOXES) {
-    test(`${levelId} has ten empty slots, no zombies but those put down, and never ends`, () => {
+test('each sandbox has ten empty slots, no zombies but those put down, and never ends', () => {
+    for (const [levelId, board, time] of SANDBOXES) {
         assert.deepEqual([levels.levels[levelId].board, levels.levels[levelId].time], [board, time])
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ ...options, levelId })
@@ -40,8 +40,8 @@ for (const [levelId, board, time] of SANDBOXES) {
         restored.start({ ...options, levelId, save: game.saveAtBoundary() })
         assert.deepEqual(restored.render().seedPackets.map(packet => packet?.seedId ?? null),
             [null, null, 'pvz:peashooter', null, null, null, null, null, null, null])
-    })
-}
+    }
+})
 
 test('the pool sandbox plays all six rows of the pool, 85 pixels apart (Board::GridToPixelY)', () => {
     const game = new LocalIntegratedGame(definitions, levels, undefined, true)
@@ -57,8 +57,8 @@ test('the pool sandbox plays all six rows of the pool, 85 pixels apart (Board::G
     assert.deepEqual(world.mowers.map(mower => mower.row), [0, 1, 2, 3, 4, 5], 'Board::InitLawnMowers: a mower a row')
 })
 
-for (const [levelId, board, time] of SANDBOXES) {
-    test(`${levelId}'s graves raise any of its time's grave zombies, as it names no zombies`, () => {
+test("each sandbox's graves raise any of its time's grave zombies, as it names no zombies", () => {
+    for (const [levelId, board, time] of SANDBOXES) {
         assert.deepEqual(levels.levels[levelId].graveZombies, definitions.boards[board].times[time].graveZombies)
         const game = new LocalIntegratedGame(definitions, levels, undefined, true)
         game.start({ ...options, levelId })
@@ -71,8 +71,8 @@ for (const [levelId, board, time] of SANDBOXES) {
         assert.equal(raised.ok && raised.message, `Raised ${count} zombie(s)`)
         game.update(TICK_SECONDS)
         assert.equal(game.render().zombies.length, count)
-    })
-}
+    }
+})
 
 test("the test levels are outside the Adventure, past the first adventure's checks of the level number", () => {
     for (const levelId of ['pvz:sandbox-day', 'pvz:sandbox-night', 'pvz:sandbox-pool', 'pvz:teams-demo', 'pvz:stress-test']) {

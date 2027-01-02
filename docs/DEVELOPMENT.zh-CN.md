@@ -160,7 +160,7 @@ npm run test:server
 npm run build:web:debug
 ```
 
-`npm run test:server` 已包含服务端类型检查和全部 `tests/**/*.test.ts` 测试，无需单独运行 `typecheck:server`。模组自带的测试不在 `tests/` 下，需要按上表单独运行。
+`npm run test:server` 已包含服务端类型检查和全部 `tests/**/*.test.ts` 测试，无需单独运行 `typecheck:server`。它同时开几个进程跑测试（`tools/test/run.mjs`，个数是本机逻辑处理器数的一半，也可用 `TEST_SHARDS` 指定），每个进程在同一个进程里依次跑分给它的文件，所以一个测试文件跑完不能留下改动过的全局状态。模组自带的测试不在 `tests/` 下，需要按上表单独运行。
 
 ### 测试准则
 

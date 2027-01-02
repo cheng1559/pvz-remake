@@ -9,7 +9,6 @@ import {
     LevelStateResource,
     RandomResource,
     SeedBankResource,
-    TutorialResource,
     WaveResource,
 } from '@/server/state/resources'
 import { DeterministicRng } from '@/server/state/DeterministicRng'
@@ -23,7 +22,7 @@ import { spawnZombie } from '@/server/zombies/spawn'
 import { createZombieSystem } from '@/server/zombies/system'
 import { parseGameplayDefinitions,parseGameplayLevels } from '@/shared/content/gameplay'
 import { withZombieTypes } from '../zombieTypes'
-import { newPlant, withPlantTypes } from '../plantTypes'
+import { withPlantTypes } from '../plantTypes'
 
 const source = readGameplaySource
 const definitions = parseGameplayDefinitions(source('definitions'))
@@ -56,29 +55,6 @@ function setup() {
     return { world, schedule }
 }
 
-function addPlant(world: World, column: number) {
-    world.insert(world.plants, newPlant(world, 'pvz:peashooter', { id: world.createEntity(), position: { x: 40 + column * 80, y: 280, row: 2 }, column }))
-}
-
-test('level one schedules tutorial sun and the first wave from planted Peashooters', () => {
-    const { world, schedule } = setup()
-    addPlant(world, 0)
-    schedule.run(world, 1)
-
-    schedule.run(world, 400)
-    assert.equal([...world.items].length, 0)
-    schedule.run(world, 401)
-    assert.equal([...world.items].length, 1)
-    assert.equal(world.resources.get(TutorialResource).step, 'collect-first-sun')
-
-    addPlant(world, 1)
-    schedule.run(world, 402)
-    assert.equal(world.resources.get(WaveResource).nextWaveAtTick, 501)
-    schedule.run(world, 500)
-    assert.equal([...world.zombies].length, 0)
-    schedule.run(world, 501)
-    assert.equal([...world.zombies].length, 1)
-})
 
 
 

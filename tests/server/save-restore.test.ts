@@ -85,15 +85,20 @@ test('server save restores IDs, pending events, and deterministic 1-1 completion
         nextEntityId,
     )
 
-    let frame: WorldSnapshot = original.snapshot()
+    let frame: WorldSnapshot = original.snapshot(), awarded = false
     while (frame.result === 'playing' && frame.tick < 30000) {
         frame = tickBoth()
         const award = frame.items.find(item => item.typeId === LEVEL_AWARD)
-        if (award) commandBoth({ type: 'collectItemAt', x: award.x + 1, y: award.y + 1 })
+        if (award) {
+            awarded = true
+            // A save with the award on the lawn starts a game.
+            assert.doesNotThrow(() => new IntegratedGameServer(definitions, levels).start({ ...start, save: JSON.parse(JSON.stringify(original.save())) }))
+            commandBoth({ type: 'collectItemAt', x: award.x + 1, y: award.y + 1 })
+        }
         frame = original.snapshot()
     }
 
-    assert.equal(frame.result, 'won')
+    assert.deepEqual([frame.result, awarded], ['won', true], 'won once the award is collected')
     assert.deepEqual(restored.save(), original.save())
     assert.throws(
         () => new IntegratedGameServer(definitions, levels).start({

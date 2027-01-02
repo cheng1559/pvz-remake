@@ -12,7 +12,7 @@ const levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
 const STARTING_LEVEL: Record<string, number> = { 'pvz:normal': 1, 'pvz:conehead': 3, 'pvz:pole_vaulter': 6, 'pvz:buckethead': 8, 'pvz:newspaper': 11, 'pvz:screendoor': 13, 'pvz:football': 16, 'pvz:dancer': 18,
     'pvz:snorkel': 23, 'pvz:zomboni': 26, 'pvz:bobsled': 26 }
 
-test('adventure fixed zombies are the introduced zombie; the final wave gets every pool type (PutInMissingZombies)', () => {
+test('adventure fixed zombies are the introduced zombie; the final wave gets every pool type, adding only those it lacks after the fixed zombies (PutInMissingZombies)', () => {
     for (const [id, level] of Object.entries(levels.levels)) {
         if (level.rules?.kind !== 'adventure') continue
         const count = level.rules.count, pool = level.zombiePool!.map(entry => entry.id)
@@ -26,12 +26,9 @@ test('adventure fixed zombies are the introduced zombie; the final wave gets eve
         const final = adventureRule.draft(level.rules, level, definitions).at(-1)!.zombies
         for (const zombie of pool) assert.ok(final.includes(zombie), `${id} final wave has ${zombie}`)
     }
-})
-
-test('the final wave adds only the pool types it lacks, after the fixed zombies', () => {
-    const level = levels.levels['pvz:adventure-1-6']
-    assert.ok(level.rules)
-    assert.deepEqual(adventureRule.draft(level.rules, level, definitions).at(-1)!.zombies.slice(-2), ['pvz:pole_vaulter', 'pvz:conehead'],
+    const sixth = levels.levels['pvz:adventure-1-6']
+    assert.ok(sixth.rules)
+    assert.deepEqual(adventureRule.draft(sixth.rules, sixth, definitions).at(-1)!.zombies.slice(-2), ['pvz:pole_vaulter', 'pvz:conehead'],
         'the flag wave has normal zombies, the introduced zombie comes first, then the missing conehead')
 })
 

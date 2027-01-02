@@ -380,7 +380,12 @@ test('only attachments a zombie view registers keep playing while it walks into 
     assert.equal(board.runsDuringGameOver(1, { node: flag }), false, 'a destroyed attachment leaves the slot')
 })
 
-for (const kind of ['plant', 'zombie'] as const) test(`${kind} factories stay hidden while loading and paused restore reveals the current state`, async () => {
+test('plant and zombie factories stay hidden while loading and paused restore reveals the current state', async () => {
+    for (const kind of ['plant', 'zombie'] as const) await factoryLoads(kind)
+})
+
+/** A factory of `kind` loading its view while the board syncs, then a paused restore. */
+async function factoryLoads(kind: 'plant' | 'zombie') {
     const node = { isValid: true, active: true, setPosition() {}, setScale() {}, destroy() { this.isValid = false } }
     const settings = { perfPlantsVisible: true, perfZombiesVisible: true }
     const { LevelEntityRenderer } = loadClientModule('level/LevelEntityRenderer', {
@@ -425,7 +430,7 @@ for (const kind of ['plant', 'zombie'] as const) test(`${kind} factories stay hi
     settings.perfPlantsVisible = settings.perfZombiesVisible = false
     board.sync(snapshot, { added: [], removed: [] }, [])
     assert.equal(node.active, false, 'the performance visibility switch still applies')
-})
+}
 
 test('a finished or cancelled shield drop cannot leave a component with a null node in zombie sync', async () => {
     let loading = Promise.resolve(), playCount = 0

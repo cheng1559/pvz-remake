@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { IntegratedGameServer } from '@/server/session/IntegratedGameServer'
 import { LEVEL_AWARD, parseGameplayDefinitions, parseGameplayLevels } from '@/shared/content/gameplay'
+import type { World } from '@/server/state/World'
+import { WaveResource } from '@/server/state/resources'
 import type { GraveSnapshot, JsonValue, StartSessionPacket, WorldSnapshot } from '@/shared/protocol'
 import { readGameplaySource } from '../../tools/mod/content'
 import { runCommand } from './run-command'
@@ -23,6 +25,9 @@ function play(packet: Partial<StartSessionPacket> = {}) {
     assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
     return server
 }
+
+/** The server's waves, for when the next is due (nextWaveAtTick). */
+const waves = (server: IntegratedGameServer) => (server as unknown as { session: { world: World } }).session.world.resources.get(WaveResource)
 
 function run(server: IntegratedGameServer, ticks: number, each?: (snapshot: WorldSnapshot) => void) {
     for (let tick = 0; tick < ticks; tick++) {
@@ -115,13 +120,32 @@ function debug(server: IntegratedGameServer, command: string) {
     return server.drainCommandResults()[0].debug
 }
 
-test('the waves count the shared countdown down and come by Board::NextWaveComing, the siren before the last', () => {
+test('one play of 2-5: planting recharges the packet; the waves count the shared countdown down and come by Board::NextWaveComing, the siren before the last; the award drops once the final group has risen, or, every grave being eaten and no zombie left, when it would have', () => {
     const server = play({ randomSeed: 11 })
-    const comings: Array<[number, unknown]> = [], finals: number[] = []
     assert.equal(server.snapshot().wave.countdown, 200, 'Challenge::StartLevel: mZombieCountDown, which the progress meter follows')
+    debug(server, '/sun set 500')
+    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:potatomine' }), undefined)
+    assert.equal(runCommand(server, { type: 'placePlant', row: 0, column: 0 }), undefined)
+    // SeedPacket::SetPacketType skips only the opening recharge; SeedPacket::WasPlanted recharges as usual.
+    assert.equal(server.snapshot().seedPackets[0]!.ready, false, 'planting recharges the packet')
+    // Challenge::ClearCursor: before the award, an emptied cursor is the mallet again.
+    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:cherrybomb' }), undefined)
+    assert.equal(runCommand(server, { type: 'clearCursor' }), undefined)
+    assert.equal(hammer(server), true)
+    // Board::MouseDownWithPlant: a seed refused by CanPlantAt is dropped rather than kept in hand.
+    const grave = server.snapshot().gridItems![0]
+    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:cherrybomb' }), undefined)
+    assert.equal(runCommand(server, { type: 'placePlant', row: grave.row, column: grave.column }), 'cell-has-grave')
+    assert.equal(server.snapshot().cursor.mode, 'none')
+    assert.ok(server.drainEvents().some(event => event.type === 'seedDropped'))
+    const awarded = (snapshot: WorldSnapshot) => snapshot.items.some(item => item.typeId === LEVEL_AWARD)
+    const comings: Array<[number, unknown]> = [], finals: number[] = []
+    let seen = 0
     for (let tick = 0; tick < 2000 * 9 && server.snapshot().wave.index < server.snapshot().wave.total; tick++) {
         const snapshot = server.tick()
+        seen = Math.max(seen, snapshot.zombies.length)
         whackAll(server, snapshot)
+        assert.ok(!awarded(snapshot), 'no award before the final group has risen')
         for (const event of server.drainEvents()) {
             if (event.type === 'nextWaveComing') comings.push([snapshot.gameplayTick, event.data])
             if (event.type === 'finalWave') finals.push(snapshot.gameplayTick)
@@ -131,25 +155,38 @@ test('the waves count the shared countdown down and come by Board::NextWaveComin
     assert.deepEqual(comings.map(([, data]) => data), [{ first: true }, {}, {}, {}, {}, {}, {}, { siren: true }])
     assert.deepEqual(finals, [195 + 2000 * 7], 'the final wave\'s banner once, before the last')
     assert.equal(server.snapshot().wave.countdown, 2000)
-})
 
-test('with every grave being eaten and no zombie left, the award drops when the final group would have risen', () => {
-    const server = play({ randomSeed: 11 })
-    const wave = () => (server.save() as unknown as { wave: { nextWaveAtTick?: number, index: number } }).wave
-    for (let tick = 0; tick < 2000 * 9 && wave().index < server.snapshot().wave.total; tick++) whackAll(server, server.tick())
-    // The final wave has started: its group rises 300 ticks on. A grave buster on each grave by then, and the lawn cleared.
-    const graves = server.snapshot().gridItems!
-    for (const grave of graves) assert.equal(debug(server, `/plant gravebuster ${grave.row + 1} ${grave.column + 1}`)?.ok, true)
-    assert.equal(server.snapshot().plants.filter(plant => plant.typeId === 'pvz:gravebuster').length, graves.length)
+    // The final wave has started: its group rises 300 ticks on. A grave buster on each grave by then, and the lawn
+    // cleared: the award still drops, once the final group is due.
+    const eaten = new IntegratedGameServer(definitions, levels)
+    startFromSave(eaten, JSON.parse(JSON.stringify(server.save())) as JsonValue)
+    const graves = eaten.snapshot().gridItems!
+    for (const grave of graves) assert.equal(debug(eaten, `/plant gravebuster ${grave.row + 1} ${grave.column + 1}`)?.ok, true)
+    assert.equal(eaten.snapshot().plants.filter(plant => plant.typeId === 'pvz:gravebuster').length, graves.length)
     let dropped = -1
     for (let tick = 0; tick < 400 && dropped < 0; tick++) {
-        const snapshot = server.tick()
-        whackAll(server, snapshot)
-        if (snapshot.items.some(item => item.typeId === LEVEL_AWARD)) dropped = tick
-        else assert.ok(wave().nextWaveAtTick !== undefined, 'not before the final group is due')
+        const snapshot = eaten.tick()
+        whackAll(eaten, snapshot)
+        if (awarded(snapshot)) dropped = tick
+        else assert.ok(waves(eaten).nextWaveAtTick !== undefined, 'not before the final group is due')
     }
     assert.ok(dropped >= 0, 'the level does not stay stuck')
-    assert.equal(server.snapshot().zombies.length, 0)
+    assert.equal(eaten.snapshot().zombies.length, 0)
+
+    // Played on, the Hypno-shroom drops after the last group has risen.
+    for (let tick = 0; tick < 400; tick++) {
+        const snapshot = server.tick()
+        seen = Math.max(seen, snapshot.zombies.length)
+        whackAll(server, snapshot)
+        if (!awarded(snapshot)) continue
+        assert.equal(waves(server).nextWaveAtTick, undefined, 'the award drops after the last group')
+        break
+    }
+    assert.ok(awarded(server.snapshot()), 'the Hypno-shroom drops after the last group')
+    assert.ok(seen >= 3)
+    // Challenge::MouseDownWhackAZombie clears the cursor after the killing blow, and with the award down it stays plain.
+    assert.equal(hammer(server), false, 'the blow that drops the award puts the mallet away')
+    assert.equal(runCommand(server, { type: 'boardClick', x: 400, y: 300 }), 'unsupported-command')
 })
 
 test("a grave of the plants' side raises its zombies on that side, and the mallet only meets the other side's", () => {
@@ -182,41 +219,6 @@ test("a grave of the plants' side raises its zombies on that side, and the malle
     }
     assert.equal(hostile(), undefined, '3100, 2200, 1300, 400, gone')
     assert.deepEqual(blows(), [false, false, false, true])
-})
-
-test('planting recharges the packet, and the award only drops once the final group has risen', () => {
-    const server = play({ randomSeed: 11 })
-    debug(server, '/sun set 500')
-    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:potatomine' }), undefined)
-    assert.equal(runCommand(server, { type: 'placePlant', row: 0, column: 0 }), undefined)
-    // SeedPacket::SetPacketType skips only the opening recharge; SeedPacket::WasPlanted recharges as usual.
-    assert.equal(server.snapshot().seedPackets[0]!.ready, false, 'planting recharges the packet')
-    // Challenge::ClearCursor: before the award, an emptied cursor is the mallet again.
-    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:cherrybomb' }), undefined)
-    assert.equal(runCommand(server, { type: 'clearCursor' }), undefined)
-    assert.equal(hammer(server), true)
-    // Board::MouseDownWithPlant: a seed refused by CanPlantAt is dropped rather than kept in hand.
-    const grave = server.snapshot().gridItems![0]
-    assert.equal(runCommand(server, { type: 'selectSeed', seedId: 'pvz:cherrybomb' }), undefined)
-    assert.equal(runCommand(server, { type: 'placePlant', row: grave.row, column: grave.column }), 'cell-has-grave')
-    assert.equal(server.snapshot().cursor.mode, 'none')
-    assert.ok(server.drainEvents().some(event => event.type === 'seedDropped'))
-    let seen = 0
-    let awardBeforeEnd = false
-    for (let tick = 0; tick < 2000 * 9 + 400; tick++) {
-        const snapshot = server.tick()
-        seen = Math.max(seen, snapshot.zombies.length)
-        whackAll(server, snapshot)
-        const state = (server.save() as unknown as { wave: { nextWaveAtTick?: number, index: number } }).wave
-        if (snapshot.items.some(item => item.typeId === LEVEL_AWARD) && state.nextWaveAtTick !== undefined) awardBeforeEnd = true
-        if (snapshot.items.some(item => item.typeId === LEVEL_AWARD)) break
-    }
-    assert.equal(awardBeforeEnd, false)
-    assert.ok(server.snapshot().items.some(item => item.typeId === LEVEL_AWARD), 'the Hypno-shroom drops after the last group')
-    assert.ok(seen >= 3)
-    // Challenge::MouseDownWhackAZombie clears the cursor after the killing blow, and with the award down it stays plain.
-    assert.equal(hammer(server), false, 'the blow that drops the award puts the mallet away')
-    assert.equal(runCommand(server, { type: 'boardClick', x: 400, y: 300 }), 'unsupported-command')
 })
 
 test('a game saved mid-wave restores its countdown and graves', () => {

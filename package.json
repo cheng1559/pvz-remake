@@ -16,7 +16,7 @@
         "mod:pack": "tsx --tsconfig tsconfig.server.json tools/mod/cli.ts pack",
         "mod:hosts": "tsx --tsconfig tsconfig.server.json tools/mod/cli.ts hosts",
         "typecheck:server": "tsc -p tsconfig.server.json",
-        "test:server": "npm run typecheck:server && tsx --tsconfig tsconfig.server.json --test \"tests/**/*.test.ts\"",
+        "test:server": "node tools/test/run.mjs",
         "test:tools": "python3 -m unittest discover -s tests/tools",
         "preview:debug": "cocos preview --project .",
         "preview:release": "cocos preview --project . --no-debug",

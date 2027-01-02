@@ -33,12 +33,21 @@ export function readBaseContent(directory = 'mods/pvz-base') {
     return readModContent(join(directory, 'content.json'))
 }
 
-/** Headless tools and tests read the same authoring files as the pack builder: the definitions or the levels. */
+/** A package's tables as a process has read them, by its directory: the files are read once, and each caller gets a copy. */
+const sources = new Map<string, SourceContent>()
+
+function readSource(directory: string): SourceContent {
+    let content = sources.get(directory)
+    if (!content) sources.set(directory, content = readBaseContent(directory))
+    return content
+}
+
+/** Headless tools and tests read the same authoring files as the pack builder: the definitions or the levels, a copy of its own. */
 export function readGameplaySource(name: 'definitions' | 'levels', directory = 'mods/pvz-base/gameplay'): any {
-    const { settings, levels, ...definitions } = readBaseContent(dirname(directory)).gameplay
-    return name === 'definitions' ? { ...settings, ...definitions } : { schemaVersion: settings.schemaVersion, levels }
+    const { settings, levels, ...definitions } = readSource(dirname(directory)).gameplay
+    return structuredClone(name === 'definitions' ? { ...settings, ...definitions } : { schemaVersion: settings.schemaVersion, levels })
 }
 
 export function readPresentationSource(directory = 'mods/pvz-base/presentation'): any {
-    return readBaseContent(dirname(directory)).presentation
+    return structuredClone(readSource(dirname(directory)).presentation)
 }

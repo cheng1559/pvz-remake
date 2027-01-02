@@ -207,7 +207,7 @@ test('a projectile that finishes a hostile plant reports it and the plant leaves
     assert.equal(last.data.targetTypeId, 'pvz:sunflower')
 })
 
-test('a hostile snow pea chills a plant, which then does everything at half speed', () => {
+test('a hostile snow pea chills a plant, which reports it once and then does everything at half speed', () => {
     const server = begin()
     // Unhurt, the plants trade shots for the whole count; invincible plants still chill.
     debug(server, '/plantinvincible')
@@ -221,8 +221,9 @@ test('a hostile snow pea chills a plant, which then does everything at half spee
     // Until the first snow pea lands.
     for (let tick = 0; tick < 2000 && !plants(server).find(plant => plant.entityId === chilled)!.chilledTicks; tick++) server.tick()
     assert.ok(plants(server).find(plant => plant.entityId === chilled)!.chilledTicks! > 0, 'the snow pea chills the plant')
-    server.drainEvents()
+    const landed = server.drainEvents()
     const events = run(server, 3000)
+    assert.equal([...landed, ...events].filter(event => event.type === 'plantChilled').length, 1, 'the frozen sound plays once while it stays chilled')
     const shots = (id: number) => events.filter(event => event.type === 'projectileFired' && event.data.plantId === id).length
     assert.ok(shots(chilled) > 0 && shots(chilled) * 1.5 < shots(control), `the chilled shooter fires about half as often (${shots(chilled)} vs ${shots(control)})`)
     assert.equal(plants(server).find(plant => plant.entityId === control)!.chilledTicks, undefined, 'a plain pea does not chill')
@@ -330,16 +331,6 @@ test('a chomper chewing a plant remembers it until it is ready again', () => {
     assert.equal(chomper().own?.prey, 'plant', 'it survives a save')
     for (let tick = 0; tick < 6000 && chomper().own?.phase !== 'ready'; tick++) server.tick()
     assert.deepEqual(chomper().own, { phase: 'ready' })
-})
-
-test('a plant chilled by a hostile snow pea reports the chill once', () => {
-    const server = begin()
-    debug(server, '/plantinvincible')
-    debug(server, '/plant wallnut 3 1')
-    debug(server, '/plant snowpea 3 8 zombies')
-    server.drainEvents()
-    const chills = run(server, 1500).filter(event => event.type === 'plantChilled')
-    assert.equal(chills.length, 1, 'the frozen sound plays once while it stays chilled')
 })
 
 test('the shovel cannot dig up a plant on the zombies’ side', () => {

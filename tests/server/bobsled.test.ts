@@ -252,30 +252,33 @@ test("Differs from the original (Zombie::FindZombieTarget): while its sled is wh
     assert.deepEqual(zombieTargets(world, biter, 600, whole), ids)
 })
 
-test('Zombie::ApplyBurn and BobsledBurn: a burning blast on the leader burns all of the team where it stands', () => {
-    const server = play(), { world } = session(server)
-    ice(server, 1, 0)
-    const { ids, members } = team(server, 1, 700)
-    const { x, y } = members()[0].position
-    explode(world, definitions, { x, y, row: 1 }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
-    server.tick()
-    assert.deepEqual(members().map(member => [member.state, member.droppedLoot]), Array(4).fill(['burned', true]))
-    assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.map(id => ['zombieBurned', id]))
-    run(server, () => ids.every(id => !world.zombies.has(id)), 1000)
-})
-
-test('Zombie::BobsledBurn: each of the team burns as it stands (ApplyBurn); one that has walked into water off its wreck is gone at once with its loot, alone', () => {
-    const server = play(), { world } = session(server)
-    ice(server, 1, 0)
-    const { ids, members } = team(server, 1, 700)
-    damageZombie(world, definitions, ids[0], 300, {})
-    const all = members()
-    all[3].sunk = 0
-    server.drainEvents()
-    explode(world, definitions, { ...all[0].position }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
-    assert.deepEqual([ids.map(id => world.zombies.has(id)), all.map(member => [member.state, member.droppedLoot])],
-        [[true, true, true, false], [['burned', true], ['burned', true], ['burned', true], ['walking', true]]])
-    assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.slice(0, 3).map(id => ['zombieBurned', id]))
+test('Zombie::ApplyBurn and BobsledBurn: a burning blast on the leader burns each of the team as it stands, its sled whole or broken; one that has walked into water off its wreck is gone at once with its loot, alone', () => {
+    // Its sled whole: all of it burns where it stands.
+    {
+        const server = play(), { world } = session(server)
+        ice(server, 1, 0)
+        const { ids, members } = team(server, 1, 700)
+        const { x, y } = members()[0].position
+        explode(world, definitions, { x, y, row: 1 }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
+        server.tick()
+        assert.deepEqual(members().map(member => [member.state, member.droppedLoot]), Array(4).fill(['burned', true]))
+        assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.map(id => ['zombieBurned', id]))
+        run(server, () => ids.every(id => !world.zombies.has(id)), 1000)
+    }
+    // Its sled broken, the last of it walked into water.
+    {
+        const server = play(), { world } = session(server)
+        ice(server, 1, 0)
+        const { ids, members } = team(server, 1, 700)
+        damageZombie(world, definitions, ids[0], 300, {})
+        const all = members()
+        all[3].sunk = 0
+        server.drainEvents()
+        explode(world, definitions, { ...all[0].position }, definitions.plants['pvz:cherrybomb'].fuse!.explosion!, world)
+        assert.deepEqual([ids.map(id => world.zombies.has(id)), all.map(member => [member.state, member.droppedLoot])],
+            [[true, true, true, false], [['burned', true], ['burned', true], ['burned', true], ['walking', true]]])
+        assert.deepEqual(events(server, 'zombieBurned', 'zombieCharred').map(({ type, data }) => [type, data.entityId]), ids.slice(0, 3).map(id => ['zombieBurned', id]))
+    }
 })
 
 test("Not in the original: the sled goes into water once its last rider would itself, which stays in it when the sled breaks then", () => {
