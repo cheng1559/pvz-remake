@@ -235,11 +235,7 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         }
         if (zombie.alpha !== this.shownAlpha) uiNode({ node: this.node, opacity: this.shownAlpha = zombie.alpha })
         this.placeShadow()
-        // Zombie::HasShadow hides it while falling, vaulting, coming up or in water. A mowed one keeps it where it stood
-        // as its body is drawn into the mower. A burned one (headless, standing black) has none, as charred remains have
-        // none; the original's HasShadow keeps it.
-        const shadowed = zombie.state !== 'dying' && zombie.state !== 'burned' &&
-            zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined
+        const shadowed = this.hasShadow(zombie)
         if (this.shadow) {
             this.shadow.row = zombie.row
             this.shadow.visible = shadowed
@@ -433,12 +429,21 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
         this.stand(zombie)
     }
 
+    /**
+     * Zombie::HasShadow, on the board and off it: it hides its shadow while falling, vaulting, coming up or in water, and as
+     * its view's kind has it (a bobsled team on its sled). A mowed one keeps it where it stood as its body is drawn into the
+     * mower. A burned one (headless, standing black) has none, as charred remains have none; the original's HasShadow keeps it.
+     */
+    protected hasShadow(zombie: ShownZombie): boolean {
+        return zombie.state !== 'dying' && zombie.state !== 'burned' && zombie.state !== 'airborne' && !zombie.riseTicks && zombie.sunk === undefined
+    }
+
     /** The zombie off the board: whole, on what its body is given to play. */
     private stand(zombie: ShownZombie): void {
         this.latestZombie = zombie
         this.syncFacing(zombie)
         this.placeShadow()
-        if (this.shadowNode) this.shadowNode.active = true
+        if (this.shadowNode) this.shadowNode.active = this.hasShadow(zombie)
         // The board draws a shield in its own colors, apart from the body's (applyHitFlash); a picture's shield takes the
         // picture's color with the rest, as a packet's gray.
         this.pose(zombie, false)

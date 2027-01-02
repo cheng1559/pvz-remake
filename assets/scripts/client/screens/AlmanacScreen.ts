@@ -37,6 +37,8 @@ const ALMANAC_PLANT = { x: 578, y: 140 }
  * clear outside `clip` (SetClipRect(475, 0, 397, 500)).
  */
 const ALMANAC_POOL = { board: 'pvz:pool', time: 'day', offsetY: -145, clip: { x: 475, y: 0, width: 397, height: 500 } }
+/** The window of the plants' page's card. */
+const ALMANAC_PLANT_WINDOW = { x: 522, y: 107, width: 189, height: 145 }
 /** How much lower than one put down in that cell the plants' page shows a zombie. */
 const ALMANAC_ZOMBIE_DROP = 10
 /** The plants' page's card grid (AlmanacDialog's 8 columns from 26, 92, 52 x 78 apart), as `uiNode` places it. */
@@ -94,21 +96,27 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
                 const ground = almanacGround(ui.assets.presentation, card.seed)
                 ui.image(node, sprites[`almanac_ground${ground}`], { x: 521, y: 107 })
                 poolWater(node, ground)
-                AlmanacEntityView.create(node, 'plants', card.seed, ALMANAC_PLANT.x, ALMANAC_PLANT.y)
+                AlmanacEntityView.create(node, 'plants', card.seed, ALMANAC_PLANT.x, ALMANAC_PLANT.y, { clip: ALMANAC_PLANT_WINDOW })
                 ui.image(node, sprites.almanac_plantcard, { x: 459, y: 86 })
                 ui.label(node, { text: ui.text(nameKey), font: 'yellow', x: 617, y: 288, baseline: true, align: 'center' })
                 describe(node, `${nameKey}_DESCRIPTION_HEADER`, `${nameKey}_DESCRIPTION`)
             } else {
-                // A group's card shows what it puts down where a plant stands, as it would stand in that cell: its
-                // plant, its zombie (put down 30 left of and above the cell, Challenge::IZombiePlaceZombie, here 10
-                // lower) or the thing of a cell (a grave, a crater, its corner its presentation's `cell` from the
-                // cell's, where it lies from a plant in the level). The card's frame hides what stands out.
+                // A group's card shows what it puts down where a plant stands, on the day ground (a plant on its own almanac
+                // ground), as it would stand in that cell: its plant, its zombie (put down 30 left of and above the cell,
+                // Challenge::IZombiePlaceZombie, here 10 lower; as its packet holds it where the packet gives a `time`, a
+                // bobsled team on its sled) or the thing of a cell (a grave, a crater, its corner its presentation's `cell`
+                // from the cell's, where it lies from a plant in the level). The card's window cuts off what stands out.
                 const seed = seeds![card.seed], subject = packetSubject(ui.assets.presentation, seed)
-                const { x, y } = ALMANAC_PLANT, ground = seed.kind === 'grave' || seed.kind === 'crater' ? 'day' : almanacGround(ui.assets.presentation, seed.id)
+                const { x, y } = ALMANAC_PLANT, ground = seed.kind === 'plant' ? almanacGround(ui.assets.presentation, seed.id) : 'day'
                 ui.image(node, sprites[`almanac_ground${ground}`], { x: 521, y: 107 })
                 poolWater(node, ground)
-                if (seed.kind === 'plant') AlmanacEntityView.create(node, 'plants', seed.id, x, y)
-                else if (seed.kind === 'zombie') AlmanacEntityView.create(node, 'zombies', seed.id, x - 30, y - 30 + ALMANAC_ZOMBIE_DROP)
+                if (seed.kind === 'plant') AlmanacEntityView.create(node, 'plants', seed.id, x, y, { clip: ALMANAC_PLANT_WINDOW })
+                else if (seed.kind === 'zombie') {
+                    const packet = ui.assets.presentation.zombies[seed.id]?.packet
+                    AlmanacEntityView.create(node, 'zombies', seed.id, x - 30, y - 30 + ALMANAC_ZOMBIE_DROP, {
+                        clip: ALMANAC_PLANT_WINDOW, pose: packet?.time === undefined ? undefined : { clip: packet.clip ?? 'idle', at: packet.time },
+                    })
+                }
                 else {
                     const [cellX, cellY] = gridItemCell(ui.assets.presentation, subject.gridItem!)
                     SeedPacketRenderer.drawGridItem(node, undefined, subject.gridItem!, x + cellX, y + cellY, 1)
@@ -131,7 +139,7 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
             const { nameKey } = zombieDefinition(ui.assets.presentation, zombie.zombie)
             const node = newDetails(zombie.zombie)
             ui.image(node, sprites[`almanac_ground${almanacGround(ui.assets.presentation, zombie.zombie)}`], { x: 518, y: 110 })
-            AlmanacEntityView.create(node, 'zombies', zombie.zombie, 559, 175, { x: 517, y: 124, width: 197, height: 187 })
+            AlmanacEntityView.create(node, 'zombies', zombie.zombie, 559, 175, { clip: { x: 517, y: 124, width: 197, height: 187 } })
             ui.image(node, sprites.almanac_zombiecard, { x: 455, y: 78 })
             ui.label(node, { text: ui.text(nameKey), font: 'button', color: new Color(190, 255, 235), x: 613, y: 362, baseline: true, align: 'center' })
             if (zombie.described) {

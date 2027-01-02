@@ -999,7 +999,7 @@ Coins follow `Board::DropLootPiece`.
   - It lists only the installed plants whose seeds the player owns (the profile's `seeds` plus `seedBank.startingSeeds`, as for the chooser), and leaves the others undrawn.
   - A zombie shows from its `gZombieDefs` `mStartingLevel` (`ZombieIsShown`; the Backup Dancer, the Zombie Bobsled Team and the Imp only after that level); otherwise its window is blank and cannot be clicked. It is described only after that level (`ZombieHasDescription`); before then the description box centres `NOT_ENCOUNTERED_YET`.
   - A finished adventure shows every zombie.
-  - With `/cheatseed` it shows and describes everything, and adds pages for the other seed groups: a card shows what its seed puts down where a plant stands, a zombie 30 px left of and above the cell (10 px lower here), a grave or crater at its presentation `cell`.
+  - With `/cheatseed` it shows and describes everything, and adds pages for the other seed groups: a card shows what its seed puts down where a plant stands, on the day ground (a plant on its own almanac ground), as the level draws it: a zombie 30 px left of and above the cell (10 px lower here), moved by its `almanacOffset` as in the zombie page's large window, standing on its idle or, where its packet gives a `time`, as the packet holds it (a Bobsled Team on its sled, with no shadow, as in the level); a grave or crater at its presentation `cell`.
 - **Not yet implemented.** The original also describes a zombie defeated since the player was selected (`gZombieDefeated`), and draws the Zombie Yeti as a silhouette before it can spawn; here the Yeti stays hidden until then.
 
 ## Differences from the original

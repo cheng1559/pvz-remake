@@ -1,4 +1,4 @@
-import { Color, Mask, type Node, Sprite, type SpriteFrame, Vec3 } from 'cc'
+import { Color, type Graphics, Mask, type Node, Sprite, type SpriteFrame, Vec3 } from 'cc'
 import type { StageEvent } from '@/client/level/LevelStage'
 import { modResources } from '@/client/content/ModResources'
 import { getAdditiveSpriteMaterial } from '@/client/reanim/ReanimPlayer'
@@ -24,9 +24,9 @@ type SledDraw = 'before' | 'after' | undefined
 
 /**
  * A picture of the sled in a member's node: its image, and its hit flash over it (drawn again, added, in gray), in a
- * mask that cuts them off at the water's line.
+ * mask that cuts them off at the water's line, drawn by its `graphics`.
  */
-interface SledPicture { node: Node, mask: Mask, sprite: Sprite, flash: Sprite }
+interface SledPicture { node: Node, mask: Mask, graphics: Graphics, sprite: Sprite, flash: Sprite }
 
 /** Zombie::DrawBobsledReanim: how far into its jump the sled goes from under the riders to round them. */
 const BOARDED = 0.5
@@ -72,9 +72,9 @@ export class BobsledView extends ZombieView {
      * line by its mask, its image trimmed, where it lies in it (show).
      */
     private picture(name: string, frame: SpriteFrame): SledPicture {
-        const { node, mask } = uiNode({ name, parent: this.context.node, anchor: { x: 0, y: 1 }, active: false, mask: Mask.Type.GRAPHICS_RECT })
+        const { node, mask, graphics } = uiNode({ name, parent: this.context.node, anchor: { x: 0, y: 1 }, active: false, mask: Mask.Type.GRAPHICS_RECT, graphics: true })
         const make = (name: string) => uiNode({ name, parent: node, anchor: { x: 0, y: 1 }, sprite: { frame, sizeMode: Sprite.SizeMode.TRIMMED, trim: true } }).sprite!
-        const picture = { node, mask: mask!, sprite: make('Image'), flash: make('Flash') }
+        const picture = { node, mask: mask!, graphics: graphics!, sprite: make('Image'), flash: make('Flash') }
         picture.flash.customMaterial = getAdditiveSpriteMaterial()
         picture.flash.node.active = false
         this.show(picture, frame, Infinity)
@@ -92,7 +92,9 @@ export class BobsledView extends ZombieView {
             if (sprite.spriteFrame !== frame) sprite.spriteFrame = frame
             sprite.node.setPosition(left, -top)
         }
-        picture.mask.enabled = line < originalSize.height
+        // Its graphics go off with it: a Mask off before its node first shows still turns them on as a mask's (Mask.onLoad),
+        // and, drawing nothing, they would end the clip of a window round it for all drawn after them (Batcher2D.walk).
+        picture.mask.enabled = picture.graphics.enabled = line < originalSize.height
         if (picture.mask.enabled) uiNode({ node: picture.node, size: { width: originalSize.width, height: Math.max(0, line) } })
     }
 
@@ -132,18 +134,17 @@ export class BobsledView extends ZombieView {
         if (this.root.position.y !== lift) this.root.setPosition(0, lift)
     }
 
-    /**
-     * With its team its shadow goes up and down with it, and is hidden as it jumps on and rides (Zombie::HasShadow,
-     * PHASE_BOBSLED_BOARDING; DrawShadow's mBodyY); the sled is drawn as the team has it.
-     */
+    /** With its team its shadow goes up and down with it (DrawShadow's mBodyY); the sled is drawn as the team has it. */
     protected onBoard(zombie: ZombieSnapshot, world: WorldSnapshot): void {
         super.onBoard(zombie, world)
         const team = this.team(zombie)
-        if (this.shadow && team) {
-            this.shadow.y += this.lift(zombie, team)
-            if (team.phase === 'board') this.shadow.visible = false
-        }
+        if (this.shadow && team) this.shadow.y += this.lift(zombie, team)
         this.syncSled(zombie, team, world)
+    }
+
+    /** Zombie::HasShadow: none as it jumps on and rides (PHASE_BOBSLED_BOARDING), on the board and off it. */
+    protected hasShadow(zombie: ShownZombie): boolean {
+        return super.hasShadow(zombie) && this.team(zombie)?.phase !== 'board'
     }
 
     /**

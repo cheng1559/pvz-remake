@@ -614,6 +614,7 @@ my-mod/
 - 图鉴的植物页面就是选卡界面的网格（原版 `AlmanacDialog::GetSeedPosition`），不需要条目。
 - 玩法 `almanac` 表按僵尸 ID 给出僵尸页面的小窗：`{ place, startingLevel, spawnedOnly?, afterAdventure? }`。`place` 是从 0 开始、每行 5 个的位置，不能重复，每个键都必须是已有的僵尸。
 - 植物或僵尸在图鉴中所站的地面写在表现 `almanac` 表中，按植物或僵尸 ID 索引。`ground` 为 `day`、`night`、`pool`、`nightpool`、`roof` 或 `ice`，植物还可以加 `upgrade: true`（升级植物的种子包背景）。没有条目时站在白天的地面上。
+- 植物或僵尸表现定义的 `almanacOffset: [x, y]` 让它离平常的位置挪这么多（原版 Y 向下的像素），用在原版图鉴挪它的地方：植物在植物页（`AlmanacDialog::DrawPlants`，墓碑吞噬者下移 55），僵尸在僵尸页的大窗口（`AlmanacDialog::DrawZombies`，雪橇车僵尸左移 30、下移 5）。`/cheatseed` 下种子分组页的卡片上，僵尸画在放进格子时的位置，和关卡里画得一样，再和僵尸页大窗一样加上这个偏移：站着播 idle；种子包写了 `time` 的，按种子包定住的样子画（雪橇车僵尸小队坐在雪橇上）。
 
 ### 工具
 

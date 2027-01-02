@@ -612,6 +612,7 @@ An item's look is in the presentation `store` table, by the same ID: `sprite`, `
 - The almanac's plant pages are the seed chooser grid (the original's `AlmanacDialog::GetSeedPosition`) and need no entries.
 - The gameplay `almanac` table gives the windows of the zombie pages by zombie ID: `{ place, startingLevel, spawnedOnly?, afterAdventure? }`. `place` is a position counted from 0 with 5 to a row and may not repeat, and every key must be an existing zombie.
 - The ground a plant or zombie stands on in the almanac is in the presentation `almanac` table, by plant or zombie ID. `ground` is `day`, `night`, `pool`, `nightpool`, `roof` or `ice`, and a plant can add `upgrade: true` (the upgrade plants' packet background). Without an entry, it stands on day ground.
+- A plant's or a zombie's presentation `almanacOffset: [x, y]` moves it that far from its usual place, in original Y-down pixels, where the original's almanac does: a plant on its plants' page (`AlmanacDialog::DrawPlants`, the Grave Buster's 55 down), a zombie in its zombie page's large window (`AlmanacDialog::DrawZombies`, the Zomboni's 30 left and 5 down). A seed group's card (with `/cheatseed`) shows a zombie where it is put down in a cell, as the level draws it, moved by it as in the zombie page's large window: standing on its idle, or as its packet holds it where the packet gives a `time` (a bobsled team on its sled).
 
 ### Tools
 

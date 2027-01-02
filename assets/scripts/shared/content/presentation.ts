@@ -429,7 +429,7 @@ export interface ZombiePresentationDefinition {
      * zombie frame, posed at (40, 40), drawn at this offset and scale. `clip` names the animation it shows, `idle`
      * unless the original's cache takes another (the pole vaulter's anim_walk, ReanimatorCache::MakeCachedZombieFrame),
      * `time` of the way through it (its first frame without; the bobsled team's riding at the end of its jump). In hand
-     * and over its cell it is posed the same.
+     * and over its cell it is posed the same, and with a `time` on a seed group's almanac card.
      */
     readonly packet?: { readonly x: number; readonly y: number; readonly scale: number; readonly clip?: string; readonly time?: number }
     /**
