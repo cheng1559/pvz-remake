@@ -234,6 +234,13 @@ export interface PlantSeedDefinition extends SeedCommon {
     needsSoil?: string
     /** A `water` seed's: the advice given for a cell that is not water (Board::MouseDownWithPlant's PLANTING_ONLY_IN_POOL); none without. */
     needsWater?: string
+    /**
+     * An upgrade plant's (Plant::IsUpgrade): it goes only onto a plant `of` its own side, which it replaces
+     * (Plant::IsUpgradableTo, Board::MouseDownWithPlant), and anywhere else is refused with `cellAdvice`
+     * (PLANTING_NEEDS_UPGRADE). Its packet is taken up only while such a plant stands on the lawn
+     * (Board::PlantingRequirementsMet), refused with `packetAdvice` and its tooltip warning `packetWarning`.
+     */
+    upgrade?: { of: string; cellAdvice: string; packetAdvice: string; packetWarning: string }
 }
 
 /**
@@ -398,6 +405,11 @@ export interface PlantDefinition {
         shotsPerBurst: number
         burstIntervalTicks: number
         /**
+         * Plant::UpdateShooting: what is left of its windup as each shot of one firing goes, counting down (the Gatling
+         * Pea's 68, 51, 35 and 18 of its 100); one shot as the windup ends (1) without.
+         */
+        firesAt?: number[]
+        /**
          * Exactly one of `projectile` and `area`. Written as the projectile's id, or as `{id, ...}` with what this
          * plant's are to have their own way (`overrides`).
          */
@@ -421,6 +433,8 @@ export interface PlantDefinition {
     }
     producer?: {
         item: string
+        /** How many of its item it throws at a time (the Twin Sunflower's two: Plant::UpdateProductionPlant); one without. */
+        count?: number
         cadenceTicks: number
         initialDelayTicks: { min: number; max: number }
         /** Sun-shroom: produces `smallItem` until it grows after `ticks`, pausing production while growing. */

@@ -307,6 +307,7 @@ my-mod/
 | `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸和海豚僵尸骑士的）；或写 `ice`：只能放在自己一方的冰上（雪橇车僵尸小队的）。 |
 | `needsWater` | 仅 `water` 的 `plant` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
+| `upgrade` | 仅 `ground` 的 `plant` 种子：升级植物，`{ of, cellAdvice, packetAdvice, packetWarning }`。只能种在自己一方的 `of` 植物上，并替换掉它；种在别处时提示 `cellAdvice` 的文本。草地上有这种植物时才能拿起卡片，否则卡片发灰，提示框用 `packetWarning` 警告，点它时用长提示显示 `packetAdvice`。它的卡片处处画成升级植物的背景（机枪射手和双子向日葵）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
 | `craterTicks` | 仅 `crater` 种子：其弹坑持续的时间。 |
 
@@ -354,6 +355,8 @@ my-mod/
 #### 射手
 
 - `shooter.initialDelayTicks` 和 `shooter.cadenceTicks` 都接受整数区间，例如初始等待 `{ "min": 0, "max": 150 }`、射击间隔 `{ "min": 136, "max": 150 }`。间隔的最小值必须大于零。固定间隔可将 `min` 与 `max` 设为相同值。
+- 一次连射是 `shotsPerBurst` 轮，每轮蓄力 `windupTicks`，射完后隔 `burstIntervalTicks` 再开始下一轮（双发射手的两轮）。`firesAt` 从小于 `windupTicks` 的数往下数，让一轮里射出这么多发，蓄力剩到各个数时各射一发（机枪射手 100 里的 `[68, 51, 35, 18]`：`Plant::UpdateShooting`）；没有它时一轮在蓄力结束时射一发。
+- 生产者的 `producer.count` 每次抛出这么多个物品，只响一声（双子向日葵的 2）；在僵尸一方时拿走它们全部的价值。
 - 服务端用关卡的随机数生成器抽取初始等待和每次间隔。即使没有目标，间隔也照常推进；当前计时和随机数状态都会保存在存档中。
 - 发射子弹写 `projectile`，范围攻击写 `area`，二者必写其一。`shooter.motion` 决定子弹怎么飞，也决定瞄准什么；`area` 不能写它。模组自己的运动方式写 ID，如 `example:spiral`。
 
@@ -613,7 +616,7 @@ my-mod/
 
 - 图鉴的植物页面就是选卡界面的网格（原版 `AlmanacDialog::GetSeedPosition`），不需要条目。
 - 玩法 `almanac` 表按僵尸 ID 给出僵尸页面的小窗：`{ place, startingLevel, spawnedOnly?, afterAdventure? }`。`place` 是从 0 开始、每行 5 个的位置，不能重复，每个键都必须是已有的僵尸。
-- 植物或僵尸在图鉴中所站的地面写在表现 `almanac` 表中，按植物或僵尸 ID 索引。`ground` 为 `day`、`night`、`pool`、`nightpool`、`roof` 或 `ice`，植物还可以加 `upgrade: true`（升级植物的种子包背景）。没有条目时站在白天的地面上。
+- 植物或僵尸在图鉴中所站的地面写在表现 `almanac` 表中，按植物或僵尸 ID 索引。`ground` 为 `day`、`night`、`pool`、`nightpool`、`roof` 或 `ice`。没有条目时站在白天的地面上。升级植物的卡片背景按其种子的 `upgrade` 画。
 - 植物或僵尸表现定义的 `almanacOffset: [x, y]` 让它离平常的位置挪这么多（原版 Y 向下的像素），用在原版图鉴挪它的地方：植物在植物页（`AlmanacDialog::DrawPlants`，墓碑吞噬者下移 55），僵尸在僵尸页的大窗口（`AlmanacDialog::DrawZombies`，雪橇车僵尸左移 30、下移 5）。`/cheatseed` 下种子分组页的卡片上，僵尸画在放进格子时的位置，和关卡里画得一样，再和僵尸页大窗一样加上这个偏移：站着播 idle；种子包写了 `time` 的，按种子包定住的样子画（雪橇车僵尸小队坐在雪橇上）。
 
 ### 工具

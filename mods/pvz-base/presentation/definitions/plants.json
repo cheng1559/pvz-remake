@@ -70,6 +70,31 @@
     "shadow": {"x": -3, "y": -51},
     "scale": 1
   },
+  "pvz:gatlingpea": {
+    "visual": {"nameKey": "GATLING_PEA"},
+    "view": "shooter",
+    "packet": {"placement": {"scale": 0.5, "offsetX": 2.0, "offsetY": 8.0}},
+    "clips": {
+      "body": {"reanimId": "pvz:gatlingpea", "x": 0, "y": 0},
+      "idleHead": {"reanimId": "pvz:gatlingpea_head_idle", "x": 0, "y": 0, "attachmentTrackId": "anim_idle"},
+      "shootHead": {"reanimId": "pvz:gatlingpea_shoot", "x": 0, "y": 0, "attachmentTrackId": "anim_idle"},
+      "blink": {"reanimId": "pvz:gatlingpea_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -51},
+    "scale": 1
+  },
+  "pvz:twinsunflower": {
+    "visual": {"nameKey": "TWIN_SUNFLOWER"},
+    "view": "producer",
+    "packet": {"placement": {"scale": 0.45, "offsetX": 7.0, "offsetY": 14.0}},
+    "clips": {
+      "body": {"reanimId": "pvz:twinsunflower", "x": 0, "y": 0},
+      "blink": {"reanimId": "pvz:twinsunflower_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true},
+      "blink2": {"reanimId": "pvz:twinsunflower_blink2", "x": 0, "y": 0, "attachmentTrackId": "anim_face2", "fullLastFrame": true}
+    },
+    "shadow": {"x": -3, "y": -51},
+    "scale": 1
+  },
   "pvz:cherrybomb": {
     "visual": {"nameKey": "CHERRY_BOMB"},
     "view": "fuse",

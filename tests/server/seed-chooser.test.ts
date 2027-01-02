@@ -164,14 +164,14 @@ test("chooser levels share the original seeds' grid without a per-level pool, an
 
 test('a seed\'s position is its place in its group: the original grid, a Mod\'s own seeds, or the hidden cards', () => {
     const position = (id: string) => definitions.seeds[id].position
-    // The original seed types (SeedType), up to the pool's.
-    assert.deepEqual(seeds.map(position), Array.from({ length: 24 }, (_, index) => index))
+    // The original seed types (SeedType), up to the pool's, and the Gatling Pea's and Twin Sunflower's.
+    assert.deepEqual(seeds.map(position), [...Array.from({ length: 24 }, (_, index) => index), 40, 41])
     const hidden = Object.keys(definitions.seeds).filter(id => definitions.seeds[id].hidden)
     assert.deepEqual(hidden.map(position).sort((left, right) => left - right), [0, 1, 2, ...Array.from({ length: 17 }, (_, index) => 8 + index)])
     const build = (data: Record<string, unknown>) => buildGameplayContent(readBaseContent().gameplay, [{ ownerId: 'test', data }]).definitions
     const pea = definitions.seeds['pvz:peashooter']
     // Changing a seed's position moves it; the chooser follows place order and skips the gap left behind.
-    const moved = build({ seeds: { 'pvz:sunflower': { position: 30 } } })
+    const moved = build({ seeds: { 'pvz:sunflower': { position: 45 } } })
     assert.deepEqual(chooserSeeds(moved), [...seeds.filter(id => id !== 'pvz:sunflower'), 'pvz:sunflower'])
     // The grid holds the original's 48 plant seed types; the Imitater's 48 and beyond are no place in it.
     assert.throws(() => build({ seeds: { 'pvz:sunflower': { position: 48 } } }), /must be below 48/)

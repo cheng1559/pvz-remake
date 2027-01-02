@@ -197,6 +197,11 @@ export function seedChooserSnapshot(world: World, definitions: GameplayDefinitio
         ...(!picked(seed => !!definitions.plants[seed.id].producer) ? [special?.sunWarning ?? 'SEED_CHOOSER_SUN_WARNING']
             : hasWater(world.resources.get(LevelStateResource).terrain) && !picked(seed => seed.placement === 'water')
                 ? [special?.poolWarning ?? 'SEED_CHOOSER_POOL_WARNING'] : []),
+        // SeedChooserScreen::CheckSeedUpgrade: each upgrade chosen without the plant it goes onto, in the grid's order.
+        ...bank.packets.flatMap(packet => {
+            const seed = packet && definitions.seeds[packet.seedId]
+            return seed?.kind === 'plant' && seed.upgrade && !picked(other => other.id === seed.upgrade!.of) ? [seed] : []
+        }).sort((a, b) => a.position - b.position).map(seed => ({ key: 'SEED_CHOOSER_UPGRADE_WARNING', plants: { UPGRADE_TO: seed.id, UPGRADE_FROM: seed.upgrade!.of } })),
     ]
     const { offer, slots } = worldOffer(world, definitions)
     return {

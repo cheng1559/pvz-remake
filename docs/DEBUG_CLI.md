@@ -273,7 +273,7 @@ In a level these commands change the level's rules and also keep the new state a
 #### `/plantanywhere`
 
 - While it is on, a seed put down from the seed bank or the conveyor goes into any cell of the board, whatever the level or what stands there. Sun cost and recharge still apply (`/suncost`, `/cooldown`).
-- A plant seed goes into a dirt row, onto a grave or a crater, and over another plant. The bowling red line, cells a level rule closes, and what the Grave Buster and aquatic plants need under them no longer hold either.
+- A plant seed goes into a dirt row, onto a grave or a crater, and over another plant. The bowling red line, cells a level rule closes, and what the Grave Buster and aquatic plants need under them no longer hold either. An upgrade plant goes onto any cell too (replacing the plant it upgrades when that is there), and its packet is taken up with none of it on the lawn, as under the original's easy planting cheat.
 - A zombie seed goes into a dirt row too.
 - A grave seed's grave replaces a grave already in the cell, and a crater seed's crater replaces a crater there, its time starting over. A grave and a crater can share a cell. Either still destroys the plants in its cell.
 - Of plants stacked on a cell, the cell's own plant lies over a Lily Pad, and of two alike the one in the higher slot of the plant list, usually the last planted, is on top: zombies eat it first, projectiles hit it first and the shovel digs it up first. Of two alike it is drawn over the other too.

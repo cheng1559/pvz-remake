@@ -163,6 +163,8 @@ export type PlantingRefusal =
     | 'cell-needs-lily-pad'
     /** A plant that needs soil goes neither onto water nor onto a lily pad (SeedDefinition.needsSoil). */
     | 'cell-needs-soil'
+    /** An upgrade plant goes only onto the plant it upgrades (PLANTING_NEEDS_UPGRADE: PlantSeedDefinition.upgrade). */
+    | 'cell-needs-upgrade'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
     /** A plant's cell has the ice a zomboni of the other side left (Board::IsIceAt, PLANTING_NOT_HERE). */
@@ -223,8 +225,12 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
     // Any other goes onto water only on a lily pad, and one that needs soil onto neither.
     if ((water || under) && seed.needsSoil) return 'cell-needs-soil'
     if (water && !under) return 'cell-needs-lily-pad'
-    // The cell's own plant holds it; one under it (a lily pad) takes one over it.
-    return lawn.plantAt(row, column, 'normal') ? 'cell-occupied' : undefined
+    // The cell's own plant holds it; one under it (a lily pad) takes one over it. An upgrade goes onto none but the
+    // plant it upgrades, which it replaces (Plant::IsUpgradableTo); not in the original, whose plants are of one side,
+    // onto that of its own side alone.
+    const normal = lawn.plantAt(row, column, 'normal')
+    if (seed.upgrade) return normal?.typeId === seed.upgrade.of && !isHostile(plantTeam(normal), team) ? undefined : 'cell-needs-upgrade'
+    return normal ? 'cell-occupied' : undefined
 }
 
 /** The client's lawn: a snapshot's plants and things of the cells, on the level's board, with its rule's view. */

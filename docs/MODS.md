@@ -305,6 +305,7 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 | `placement` | A `plant` seed's: `ground`, `grave` or `water`. A `zombie` seed may have `water`: its zombie goes into water cells alone (the Snorkel Zombie's and the Dolphin Rider Zombie's), or `ice`: onto its side's own ice alone (the Bobsled Team's). |
 | `needsWater` | `water` `plant` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
 | `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
+| `upgrade` | `ground` `plant` seeds only: an upgrade plant, `{ of, cellAdvice, packetAdvice, packetWarning }`. It goes only onto a plant `of` its own side and replaces it; anywhere else the text of `cellAdvice` is the advice given. Its packet is taken up only while such a plant is on the lawn: otherwise it is gray, its tooltip warns with `packetWarning`, and clicking it gives `packetAdvice` as a long hint. Its packet has the upgrades' background everywhere (the Gatling Pea's and the Twin Sunflower's). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
 | `craterTicks` | `crater` seeds only: how long its crater lasts. |
 
@@ -352,6 +353,8 @@ Every zombie definition must have `wave: { points, weight, firstWave? }`: the or
 #### Shooters
 
 - `shooter.initialDelayTicks` and `shooter.cadenceTicks` both take integer ranges, for example an initial wait of `{ "min": 0, "max": 150 }` and a cadence of `{ "min": 136, "max": 150 }`. The cadence's minimum must be above zero. A fixed interval uses the same `min` and `max`.
+- A burst is `shotsPerBurst` firings, each winding up for `windupTicks`, the next `burstIntervalTicks` after a shot (the Repeater's two). `firesAt`, counting down from below `windupTicks`, gives one firing that many shots, each as that much of its windup is left (the Gatling Pea's `[68, 51, 35, 18]` of 100: `Plant::UpdateShooting`); without it a firing has one shot as its windup ends.
+- A producer's `producer.count` throws that many of its item at a time, heard once (the Twin Sunflower's 2); on the zombies' side it takes what they are all worth.
 - The server draws the initial wait and every cadence from the level's RNG. The cadence advances even with no target, and the current clock and the RNG state are kept in the save.
 - It fires a `projectile` or makes an `area` attack, one of the two. `shooter.motion` says how a projectile flies and so what it aims at; an `area` attack has none. A Mod's own motion is named by its ID, such as `example:spiral`.
 
@@ -611,7 +614,7 @@ An item's look is in the presentation `store` table, by the same ID: `sprite`, `
 
 - The almanac's plant pages are the seed chooser grid (the original's `AlmanacDialog::GetSeedPosition`) and need no entries.
 - The gameplay `almanac` table gives the windows of the zombie pages by zombie ID: `{ place, startingLevel, spawnedOnly?, afterAdventure? }`. `place` is a position counted from 0 with 5 to a row and may not repeat, and every key must be an existing zombie.
-- The ground a plant or zombie stands on in the almanac is in the presentation `almanac` table, by plant or zombie ID. `ground` is `day`, `night`, `pool`, `nightpool`, `roof` or `ice`, and a plant can add `upgrade: true` (the upgrade plants' packet background). Without an entry, it stands on day ground.
+- The ground a plant or zombie stands on in the almanac is in the presentation `almanac` table, by plant or zombie ID. `ground` is `day`, `night`, `pool`, `nightpool`, `roof` or `ice`. Without an entry, it stands on day ground. An upgrade plant's card has the upgrades' packet background by its seed's `upgrade`.
 - A plant's or a zombie's presentation `almanacOffset: [x, y]` moves it that far from its usual place, in original Y-down pixels, where the original's almanac does: a plant on its plants' page (`AlmanacDialog::DrawPlants`, the Grave Buster's 55 down), a zombie in its zombie page's large window (`AlmanacDialog::DrawZombies`, the Zomboni's 30 left and 5 down). A seed group's card (with `/cheatseed`) shows a zombie where it is put down in a cell, as the level draws it, moved by it as in the zombie page's large window: standing on its idle, or as its packet holds it where the packet gives a `time` (a bobsled team on its sled).
 
 ### Tools

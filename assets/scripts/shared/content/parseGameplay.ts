@@ -109,6 +109,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
     }
     for (const [id, seed] of Object.entries(definitions.seeds)) {
         if (seed.kind === 'plant') reference(seed.id, definitions.plants, `seeds.${id}.id`)
+        if (seed.kind === 'plant' && seed.upgrade) reference(seed.upgrade.of, definitions.plants, `seeds.${id}.upgrade.of`)
         else if (seed.kind === 'zombie') reference(seed.id, definitions.zombies, `seeds.${id}.id`)
     }
     for (const [id, plant] of Object.entries(definitions.plants)) {
@@ -203,7 +204,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
  * given. A plant seed has a `placement`, a zombie seed may have that of water or of ice, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
-    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'initialCooldownTicks', 'hidden', 'craterTicks'])
+    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'upgrade', 'initialCooldownTicks', 'hidden', 'craterTicks'])
     const common = {
         position: nonNegativeInteger(source.position, `${name}.position`),
         ...(source.hidden === undefined ? {} : { hidden: trueFlag(source.hidden, `${name}.hidden`) }),
@@ -216,6 +217,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
     if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
     if (source.needsWater !== undefined && (source.kind !== 'plant' || source.placement !== 'water')) throw new Error(`${name}.needsWater is for water plant seeds`)
     if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
+    if (source.upgrade !== undefined && (source.kind !== 'plant' || source.placement !== 'ground')) throw new Error(`${name}.upgrade is for ground plant seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
     switch (source.kind) {
         case 'plant':
@@ -224,6 +226,14 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
                 ...common, kind: 'plant', id: id(), placement: source.placement,
                 ...(source.needsSoil === undefined ? {} : { needsSoil: nonEmptyString(source.needsSoil, `${name}.needsSoil`) }),
                 ...(source.needsWater === undefined ? {} : { needsWater: nonEmptyString(source.needsWater, `${name}.needsWater`) }),
+                ...(source.upgrade === undefined ? {} : { upgrade: (() => {
+                    const upgrade = exact(source.upgrade, ['of', 'cellAdvice', 'packetAdvice', 'packetWarning'], `${name}.upgrade`)
+                    return {
+                        of: qualifiedId(upgrade.of, `${name}.upgrade.of`), cellAdvice: nonEmptyString(upgrade.cellAdvice, `${name}.upgrade.cellAdvice`),
+                        packetAdvice: nonEmptyString(upgrade.packetAdvice, `${name}.upgrade.packetAdvice`),
+                        packetWarning: nonEmptyString(upgrade.packetWarning, `${name}.upgrade.packetWarning`),
+                    }
+                })() }),
             }
         case 'zombie':
             return {
@@ -290,18 +300,26 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
     if (source.animation !== undefined) result.animation = parsePlantAnimation(source.animation, `${name}.animation`)
     if (source.shooter !== undefined) {
         const block = `${name}.shooter`
-        const { cadenceTicks, initialDelayTicks, windupTicks, shotsPerBurst, burstIntervalTicks, projectile: shot, area, offset, motion, range, anchor } = exact(
-            source.shooter, ['cadenceTicks', 'initialDelayTicks', 'windupTicks', 'shotsPerBurst', 'burstIntervalTicks', 'offset'], block, ['motion', 'range', 'projectile', 'area', 'anchor'],
+        const { cadenceTicks, initialDelayTicks, windupTicks, shotsPerBurst, burstIntervalTicks, firesAt, projectile: shot, area, offset, motion, range, anchor } = exact(
+            source.shooter, ['cadenceTicks', 'initialDelayTicks', 'windupTicks', 'shotsPerBurst', 'burstIntervalTicks', 'offset'], block, ['firesAt', 'motion', 'range', 'projectile', 'area', 'anchor'],
         )
+        const windup = positiveInteger(windupTicks, `${block}.windupTicks`)
         const { id: projectile, ...overrides } = shot === undefined || typeof shot === 'string' ? { id: shot } : record(shot, `${block}.projectile`)
         exact(overrides, [], `${block}.projectile`, Object.keys(PROJECTILE_ATTRIBUTES))
         result.shooter = {
             ...(motion === undefined ? {} : { motion: registeredName(motion, `${block}.motion`) }),
             cadenceTicks: tickRange(cadenceTicks, `${block}.cadenceTicks`, 1),
             initialDelayTicks: tickRange(initialDelayTicks, `${block}.initialDelayTicks`, 0),
-            windupTicks: positiveInteger(windupTicks, `${block}.windupTicks`),
+            windupTicks: windup,
             shotsPerBurst: positiveInteger(shotsPerBurst, `${block}.shotsPerBurst`),
             burstIntervalTicks: nonNegativeInteger(burstIntervalTicks, `${block}.burstIntervalTicks`),
+            ...(firesAt === undefined ? {} : { firesAt: (() => {
+                const counts = array(firesAt, `${block}.firesAt`).map((count, index) => positiveInteger(count, `${block}.firesAt[${index}]`))
+                if (!counts.length || counts.some((count, index) => count >= windup || index > 0 && count >= counts[index - 1])) {
+                    throw new Error(`${block}.firesAt must count down from below windupTicks`)
+                }
+                return counts
+            })() }),
             ...(shot === undefined ? {} : { projectile: qualifiedId(projectile, `${block}.projectile`) }),
             ...(Object.keys(overrides).length ? { overrides: parseProjectileAttributes(overrides, `${block}.projectile`) } : {}),
             ...(area === undefined ? {} : { area: (() => {
@@ -323,13 +341,14 @@ function parsePlant(value: unknown, name: string): PlantDefinition {
         if (motion !== undefined && result.shooter.area) throw new Error(`${block}.motion needs a projectile`)
     }
     if (source.producer) {
-        const producer = exact(source.producer, ['item', 'cadenceTicks', 'initialDelayTicks'], `${name}.producer`, ['growth'])
+        const producer = exact(source.producer, ['item', 'cadenceTicks', 'initialDelayTicks'], `${name}.producer`, ['count', 'growth'])
         const delay = exact(producer.initialDelayTicks, ['min', 'max'], `${name}.producer.initialDelayTicks`)
         const min = positiveInteger(delay.min, `${name}.producer.initialDelayTicks.min`)
         const max = positiveInteger(delay.max, `${name}.producer.initialDelayTicks.max`)
         if (min > max) throw new Error(`${name}.producer.initialDelayTicks.min must not exceed max`)
         result.producer = {
             item: qualifiedId(producer.item, `${name}.producer.item`),
+            ...(producer.count === undefined ? {} : { count: positiveInteger(producer.count, `${name}.producer.count`) }),
             cadenceTicks: positiveInteger(producer.cadenceTicks, `${name}.producer.cadenceTicks`),
             initialDelayTicks: { min, max },
         }

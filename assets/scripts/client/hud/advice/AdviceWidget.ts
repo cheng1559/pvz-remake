@@ -237,6 +237,7 @@ export class AdviceWidget {
             case 'hint-tall-unlock':
                 return { y: ADVICE_TUTORIAL_LEVEL2_Y, height: ADVICE_TUTORIAL_LEVEL2_HEIGHT }
             case 'hint':
+            case 'hint-long':
             case 'hint-stay':
                 return { y: ADVICE_HINT_Y, height: ADVICE_HINT_HEIGHT }
             case 'huge-wave':

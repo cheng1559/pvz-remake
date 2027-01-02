@@ -192,8 +192,8 @@ export async function showAlmanacScreen(parent: Node, ui: UI, page: 'almanac' | 
                     button.hapticsEnabled = false
                     button.node.name = card.seed
                     const subject = card.grid ? undefined : packetSubject(ui.assets.presentation, seeds![card.seed])
-                    const look = card.grid ? { plant: plantPacket(ui.assets.presentation, card.seed).plant, upgrade: ui.assets.presentation.almanac[card.seed]?.upgrade }
-                        : { plant: subject!.plant, zombie: subject!.zombie, gridItem: subject!.gridItem }
+                    const look = card.grid ? { plant: plantPacket(ui.assets.presentation, card.seed).plant, upgrade: card.upgrade }
+                        : { plant: subject!.plant, zombie: subject!.zombie, gridItem: subject!.gridItem, upgrade: subject!.upgrade }
                     new SeedPacketView({ definitions: ui.assets.presentation, name: `Card-${button.node.name}`, parent: cards, layer: parent.layer,
                         x: button.node.position.x, y: button.node.position.y, ...look, cost: card.cost, costFont: ui.assets.fonts.packetCost,
                         iconLayer: cardIcons, shade: false })

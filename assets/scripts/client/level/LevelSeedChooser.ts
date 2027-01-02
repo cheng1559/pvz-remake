@@ -1,7 +1,7 @@
 import { modResources } from '@/client/content/ModResources'
 import { Color, EventMouse, Node, UITransform, Vec3, type EventTouch, SpriteFrame } from 'cc'
 import { SeedPacketView } from '@/client/hud/SeedPacketView'
-import { packetSubject } from '@/client/plants/definitions'
+import { packetSubject, plantPacket } from '@/client/plants/definitions'
 import { UIButton } from '@/client/ui/UIButton'
 import type { UITooltip } from '@/client/ui/UITooltip'
 import type { UI } from '@/client/ui/UI'
@@ -162,7 +162,7 @@ export class LevelSeedChooser {
             const views = [new SeedPacketView({ ...args, name: `ChosenShadow-${cardKey(card)}`, parent: shadows, iconLayer: this.cardIcons }),
                 new SeedPacketView({ ...args, iconLayer: this.cardIcons })]
             const subject = packetSubject(content.presentation, seed)
-            for (const view of views) view.setSeed(subject.plant, seed.sunCost, subject.zombie, subject.gridItem)
+            for (const view of views) view.setSeed(subject.plant, seed.sunCost, subject.zombie, subject.gridItem, subject.upgrade)
             const tooltipOptions: Parameters<UI['tooltip']>[1] = subject.tooltipKey === undefined ? { text: ui.text(subject.nameKey), gap: 0 }
                 : { title: ui.text(subject.nameKey), text: ui.text(subject.tooltipKey), gap: 0 }
             const [shadow, view] = views
@@ -558,7 +558,10 @@ export class LevelSeedChooser {
         // DisplayRepickWarningDialog: each warning in turn; any repick stops the start.
         void (async () => {
             for (const warning of warnings) {
-                const confirmed = await this.ui.dialog(this.edge.parent!, { title: this.ui.text('DIALOG_WARNING'), message: this.ui.text(warning),
+                // One naming plants has their names for its {TOKEN}s (SeedChooserScreen::CheckSeedUpgrade's Plant::GetNameString).
+                const message = typeof warning === 'string' ? this.ui.text(warning) : Object.entries(warning.plants).reduce((text, [token, plant]) =>
+                    text.replace(`{${token}}`, this.ui.text(plantPacket(this.ui.assets.presentation, plant).nameKey)), this.ui.text(warning.key))
+                const confirmed = await this.ui.dialog(this.edge.parent!, { title: this.ui.text('DIALOG_WARNING'), message,
                     confirmText: this.ui.text('DIALOG_BUTTON_YES'), cancelText: this.ui.text('REPICK_BUTTON') }).result
                 if (!confirmed || !this.panel.isValid) { this.warningOpen = false; return }
             }

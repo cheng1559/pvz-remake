@@ -27,7 +27,7 @@ The remake follows the 21 achievements of the original *Plants vs. Zombies* GOTY
 | 4 | SPUDOW! | A Potato Mine's blast kills at least one zombie. Zombies already dying do not count. | In the level | Yes |
 | 5 | Explodonator | A single Cherry Bomb blast takes out at least 10 zombies. Every kind counts, Imps and Bungee Zombies included, and zombies already dying when it goes off are counted too. The Doom-shroom and the Jalapeno do not grant it. | In the level | Yes |
 | 6 | Morticulturalist | Own all 9 plants sold in the store (Gatling Pea through Imitater). The 40 basic plants are not checked. Checked when a store plant is bought. | Next award page | Not yet |
-| 7 | Don't Pea in the Pool | Complete a level in the day pool without planting a Peashooter, Snow Pea, Repeater, Threepeater, Split Pea or Gatling Pea. | Award page | Yes (Split Pea and Gatling Pea not in yet) |
+| 7 | Don't Pea in the Pool | Complete a level in the day pool without planting a Peashooter, Snow Pea, Repeater, Threepeater, Split Pea or Gatling Pea. | Award page | Yes (Split Pea not in yet) |
 | 8 | Roll Some Heads | In Wall-nut Bowling, one plain Wall-nut makes its 5th impact on zombies (hitting armor counts; the Explode-o-nut and the Giant Wall-nut do not count). Impacts are not counted on the first play-through of Adventure up to level 10, that is, in 1-5. | In the level | Wired, not reachable yet (see below) |
 | 9 | Grounded | Complete a roof level, day or night, without planting a Cabbage-pult, Kernel-pult, Melon-pult or Winter Melon (the Cob Cannon is allowed). Conveyor-belt levels do not count. | Award page | Not yet |
 | 10 | Cryptozombologist | In Adventure 4-10, a wave spawns the Zombie Yeti. It need not be seen or killed. | In the level | Not yet |

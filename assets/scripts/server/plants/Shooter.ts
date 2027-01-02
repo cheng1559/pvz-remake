@@ -18,15 +18,22 @@ import { Plant, type PlantConfig } from './Plant'
 export interface Shooter {
     /** Plant::mLaunchCounter: the tick its next shot is due. */
     readyAtTick: number
-    /** A burst under way (Plant::mShootingCounter): the tick of its next shot and the shots left in it. */
+    /**
+     * A burst under way (Plant::mShootingCounter): the tick of its next shot and the shots left in it, of all its firings
+     * (each as many as its `firesAt`).
+     */
     burst?: { fireAtTick: number, shotsRemaining: number }
 }
+
+/** Plant::UpdateShooting: a firing's one shot, as its windup ends. */
+const ONE_SHOT = [1]
 
 /**
  * A plant that attacks on a rhythm (the definition's `shooter`): Plant::UpdateShooter. Every `cadenceTicks` it looks for
  * what to attack along its `rows`; with something, it winds up and fires its burst, a projectile along each of them
- * (Plant::Fire) or an area attack (the Fume-shroom's DoRowAreaDamage) each shot. It sleeps on a day board if it is a
- * mushroom.
+ * (Plant::Fire) or an area attack (the Fume-shroom's DoRowAreaDamage) each shot. A burst is `shotsPerBurst` firings, each
+ * winding up anew, and each firing its shots as its windup counts down to its `firesAt` (Plant::UpdateShooting: the
+ * Gatling Pea's four in one). It sleeps on a day board if it is a mushroom.
  */
 export class Shooter extends Plant {
     static readonly config: readonly PlantConfig[] = ['shooter']
@@ -105,7 +112,12 @@ export class Shooter extends Plant {
                 return
             }
             for (const row of this.rows(world)) this.fire(context, row)
-            if (--this.burst.shotsRemaining > 0) {
+            const counts = shooter.firesAt ?? ONE_SHOT
+            const inFiring = (shooter.shotsPerBurst * counts.length - --this.burst.shotsRemaining) % counts.length
+            if (this.burst.shotsRemaining > 0 && inFiring) {
+                // The firing's next shot, as its windup counts down to it.
+                this.burst.fireAtTick = tick + counts[inFiring - 1] - counts[inFiring]
+            } else if (this.burst.shotsRemaining > 0) {
                 this.burst.fireAtTick = tick + shooter.burstIntervalTicks
                 this.startShot(world)
             } else {
@@ -116,7 +128,8 @@ export class Shooter extends Plant {
         if (tick < this.readyAtTick) return
         this.readyAtTick = tick + random.integer(shooter.cadenceTicks.min, shooter.cadenceTicks.max)
         if (this.rows(world).every(row => targets(world, definitions, this, row).nearest === undefined)) return
-        this.burst = { fireAtTick: tick + shooter.windupTicks - 1, shotsRemaining: shooter.shotsPerBurst }
+        const counts = shooter.firesAt ?? ONE_SHOT
+        this.burst = { fireAtTick: tick + shooter.windupTicks - counts[0], shotsRemaining: shooter.shotsPerBurst * counts.length }
         this.startShot(world)
     }
 

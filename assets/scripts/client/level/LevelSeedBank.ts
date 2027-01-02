@@ -98,6 +98,7 @@ export class LevelSeedBank {
             plant: look?.plant,
             zombie: look?.zombie,
             gridItem: look?.gridItem,
+            upgrade: look?.upgrade,
             iconLayer: this.iconLayer,
             labelLayer: this.labelLayer,
             cost: seed?.sunCost,
@@ -183,7 +184,7 @@ export class LevelSeedBank {
                 // The new seed's drawing clears the packet's labels.
                 entry.hotkey = entry.cooldownTime = undefined
                 entry.tooltip.hide()
-                entry.view.setSeed(look.plant, seed.sunCost, look.zombie, look.gridItem)
+                entry.view.setSeed(look.plant, seed.sunCost, look.zombie, look.gridItem, look.upgrade)
                 entry.tooltip.text = this.options.ui.text(look.nameKey)
                 // The picture loads after this frame is drawn: a belt packet would come in empty for a frame first.
                 const seedId = packet.seedId
@@ -205,7 +206,8 @@ export class LevelSeedBank {
             // A packet of the other side from its seed's own draws what it puts down facing the other way.
             entry.view.setMirrored(packet.team !== undefined)
             const available = packet.ready && !packet.availability.reason
-            const canAfford = packet.availability.reason !== 'not-enough-sun'
+            // SeedPacket::Draw: gray short of sun, and an upgrade's with no plant it upgrades on the lawn (PlantingRequirementsMet).
+            const canAfford = packet.availability.reason !== 'not-enough-sun' && packet.availability.reason !== 'needs-upgrade'
             entry.tooltip.warning = packet.availability.warningKey
                 ? this.options.ui.text(packet.availability.warningKey)
                 : ''

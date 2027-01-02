@@ -61,6 +61,10 @@ export type CommandRejectionCode =
     | 'cell-needs-lily-pad'
     /** A water cell takes no plant that needs soil, a lily pad or not (the potato mine). */
     | 'cell-needs-soil'
+    /** An upgrade plant's cell has no plant it upgrades (PLANTING_NEEDS_UPGRADE). */
+    | 'cell-needs-upgrade'
+    /** An upgrade plant's packet, with no plant it upgrades on the lawn (Board::PlantingRequirementsMet). */
+    | 'needs-upgrade'
     /** A grave buster's cell has a grave of its own side, which it does not eat. */
     | 'cell-has-own-grave'
     | 'item-not-found'

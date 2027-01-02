@@ -82,7 +82,7 @@ export interface ChallengeView {
  * which have no description. On the first page, the chooser's grid, the seed is the plant's own ID, which names its
  * presentation (`nameKey`, the almanac's ground).
  */
-export interface AlmanacCard { seed: string, place: number, cost: number, refreshTime: number, hidden?: true }
+export interface AlmanacCard { seed: string, place: number, cost: number, refreshTime: number, hidden?: true, upgrade?: true }
 /**
  * `place`: its window on the zombies' page; `zombie`: the zombie it shows, named by its presentation's `nameKey`.
  * `shown` is AlmanacDialog::ZombieIsShown and `described` ZombieHasDescription for the current player.

@@ -19,9 +19,14 @@ export function createAlmanacCatalog(definitions: Pick<GameplayDefinitions, 'alm
      */
     function view(profile: PlayerProfile | null, owned: readonly string[], seeds: Readonly<Record<string, SeedDefinition>>, cheatSeeds = false): AlmanacView {
         const level = profile?.adventureLevel ?? 1, finishedTimes = profile?.finishedAdventure ?? 0, finished = finishedTimes > 0
-        const card = (seed: string, place: number): AlmanacCard => ({
-            seed, place, cost: seeds[seed].sunCost, refreshTime: seeds[seed].cooldownTicks, ...(seeds[seed].hidden ? { hidden: true as const } : {}),
-        })
+        // An upgrade plant's card has the upgrades' packet (SeedPacket::DrawSeedPacket).
+        const card = (seed: string, place: number): AlmanacCard => {
+            const definition = seeds[seed]
+            return {
+                seed, place, cost: definition.sunCost, refreshTime: definition.cooldownTicks, ...(definition.hidden ? { hidden: true as const } : {}),
+                ...(definition.kind === 'plant' && definition.upgrade ? { upgrade: true as const } : {}),
+            }
+        }
         return {
             plants: chooserSeeds({ seeds }).flatMap(seed => cheatSeeds || owned.includes(seed) ? [card(seed, seeds[seed].position)] : []),
             zombies: zombies.map(([zombie, { place, startingLevel, spawnedOnly, afterAdventure }]) => {

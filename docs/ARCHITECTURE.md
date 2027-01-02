@@ -581,7 +581,7 @@ A Mod's kind extends one of these classes and is registered by the name its defi
 - A sound's `pitchRange` controls pitch randomization; negative ranges lower the pitch, as the newspaper rip's -2 does.
 - An armor's `dropSounds` play with its `clips.drop` when it breaks, unless the hit bypasses the shield.
 - `seedPackets` holds the packet flash effect (`flash`), the selection color and the default placement of a picture in its packet. A plant's own presentation `packet` may give its picture's `placement` and `phase`.
-- `almanac` holds, by plant or zombie ID, the ground the almanac shows it on and whether its packet is an upgrade's.
+- `almanac` holds, by plant or zombie ID, the ground the almanac shows it on. Whether a packet is an upgrade's is its seed's gameplay `upgrade`.
 - Presentation `boards` define the game-over geometry, and for each time of day (`times`) the background, the whole lawn, the music and the house door; gameplay `boards.*.bounds` define the horizontal limits.
 - A zombie whose animation has a `flag` layer carries a flag, dropped as in `Zombie::DropFlag`.
 - Particle snapshots retain optional remaining lifetimes. Packet flashes use `seedPackets.flash`, with no effect-ID branches on restore.

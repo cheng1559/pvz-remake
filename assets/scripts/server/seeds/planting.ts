@@ -1,5 +1,5 @@
 import type { SeedAvailability } from '@/shared/protocol/index'
-import { seedTeam, type Team } from '@/shared/content/teams'
+import { isHostile, plantTeam, seedTeam, type Team } from '@/shared/content/teams'
 import { cellPosition, isWaterCell, type SeedDefinition } from '@/shared/content/gameplay'
 import { addZombie } from '../level/waves'
 import { EconomyStateResource, LevelStateResource, RandomResource, SeedBankResource, type SeedBankState } from '../state/resources'
@@ -30,6 +30,7 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
     'not-on-grave': 'cell-has-grave', 'cell-needs-grave': 'cell-needs-grave', 'cell-has-own-grave': 'cell-has-own-grave',
     'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater',
     'cell-needs-water': 'cell-needs-water', 'cell-needs-lily-pad': 'cell-needs-lily-pad', 'cell-needs-soil': 'cell-needs-soil',
+    'cell-needs-upgrade': 'cell-needs-upgrade',
     'cell-has-ice': 'cell-has-ice', 'cell-needs-ice': 'cell-needs-ice',
 }
 
@@ -42,11 +43,13 @@ const PLANTING_ADVICE: Partial<Record<PlantingRefusal, string>> = {
 
 /**
  * Board::MouseDownWithPlant's advice for a refused plant seed: an aquatic seed's own only for a cell that is not water (its
- * branch says nothing of any other), a crater's on water ADVICE_CANT_PLANT_THERE, and off the soil its seed's own.
+ * branch says nothing of any other), a crater's on water ADVICE_CANT_PLANT_THERE, and off the soil, or off the plant an
+ * upgrade goes onto (PLANTING_NEEDS_UPGRADE), its seed's own.
  */
 function plantingAdvice(seed: SeedDefinition, refusal: PlantingRefusal, water: boolean): string | undefined {
     if (seed.kind === 'plant' && seed.placement === 'water') return refusal === 'cell-needs-water' ? seed.needsWater : undefined
     if (seed.kind === 'plant' && refusal === 'cell-needs-soil') return seed.needsSoil
+    if (seed.kind === 'plant' && refusal === 'cell-needs-upgrade') return seed.upgrade?.cellAdvice
     return refusal === 'not-on-crater' && water ? 'ADVICE_CANT_PLANT_THERE' : PLANTING_ADVICE[refusal]
 }
 
@@ -67,9 +70,14 @@ export const planting = {
     },
 
     /** Feedback for a refused selection; returns the rejection. */
-    rejectSeed(session: Session, _seedId: string, availability: SeedAvailability): CommandRejectionCode | undefined {
+    rejectSeed(session: Session, seedId: string, availability: SeedAvailability): CommandRejectionCode | undefined {
         if (availability.reason === 'seed-not-ready') getActiveTutorial(session.world)?.seedRejected?.(session.world, availability.reason)
         else if (availability.reason === 'not-enough-sun') notEnoughSun(session)
+        else if (availability.reason === 'needs-upgrade') {
+            // SeedPacket::MouseDown: an upgrade with no plant it upgrades on the lawn says so, once a game (MESSAGE_STYLE_HINT_LONG).
+            const seed = session.definitions.seeds[seedId]
+            if (seed.kind === 'plant' && seed.upgrade) displayAdviceOnce(session.world, seed.upgrade.packetAdvice, 'hint-long')
+        }
         return availability.reason
     },
 
@@ -160,6 +168,10 @@ export const planting = {
             session.plantingAdvice = undefined
         }
 
+        // Board::MouseDownWithPlant: an upgrade replaces the plant of its side it goes onto, which is gone at once (Plant::Die).
+        const upgrade = seed.upgrade, base = upgrade ? planting.findPlantAt(session, row, column, 'normal') : undefined
+        const replaced = base === undefined ? undefined : plantInPlay(world, base)
+        if (upgrade && replaced && replaced.typeId === upgrade.of && !isHostile(plantTeam(replaced), team)) world.destroyEntity(replaced.id)
         const entity = planting.createPlant(session, seedId, row, column, team)
         spendSeed(session, seed, packet, sunCost)
         getActiveTutorial(world)?.plantPlaced?.(world, definitions, gameplayTick, seed.id)

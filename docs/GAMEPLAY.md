@@ -460,7 +460,7 @@ These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); 
 - **Shovel.** The shovel's bank follows the seed bank's width (`Board::GetSeedBankExtraWidth`): x = 456 for up to six slots, 516 for seven, 532 for eight, 568 for nine and 609 for ten. It stays hidden while seeds are chosen and shows once the intro is over.
 - **Preview zombies.** A board with water has one Ducky Tube Zombie in the street besides those of its waves, in no share of the street's slots (`CutScene::PlaceStreetZombies`; the settings' `poolPreview`). On a board with water none stands in the street's first column, nor a Pole Vaulting Zombie in its second (its presentation's `previewBlockedCells` with `water`). First one of each zombie that stands there whatever its share takes its place (the Zomboni; its gameplay definition's `streetFirst`), then the others by their shares, each at least one, the first ones counted in them too. One with no cell left for it stands in the middle one (`CutScene::CanZombieGoInGridSpot`, `FindPlaceForStreetZombies`). Their tooltips reuse the shared button and tooltip controls and the presentation's localized `nameKey`, stay within the preview area, and hide once the choice is confirmed, the game is paused or a dialog is open. Once the player has the almanac (`unlocks.almanac`), a preview zombie listed in it (matched by `nameKey`) adds "click to view" to its tooltip; clicked, it plays the tap and opens the almanac's zombie page on its entry over the paused level, and Close returns to the chooser (`SeedChooserScreen::MouseDown`, `AlmanacDialog::ShowZombie`).
 - **Almanac and Shop buttons.** The original buttons appear at (560, 572) and (680, 572) once the almanac and the store are unlocked. The store opened from the chooser says "Go back".
-- **Warnings.** Before the level starts, the chooser warns as the level script's `chooserWarnings` lists, in order (`SeedChooserScreen::OnStartButton`); then, without a sun producer in the bank, it gives the sun warning (`SEED_CHOOSER_SUN_WARNING`, or the script's `sunWarning`); then, if it did not and the board has water, without an aquatic plant in the bank (a seed planted in water: `placement`), it gives the pool's (`SEED_CHOOSER_POOL_WARNING`, or the script's `poolWarning`), owned or not. Choosing to repick at any warning stops the start.
+- **Warnings.** Before the level starts, the chooser warns as the level script's `chooserWarnings` lists, in order (`SeedChooserScreen::OnStartButton`); then, without a sun producer in the bank, it gives the sun warning (`SEED_CHOOSER_SUN_WARNING`, or the script's `sunWarning`); then, if it did not and the board has water, without an aquatic plant in the bank (a seed planted in water: `placement`), it gives the pool's (`SEED_CHOOSER_POOL_WARNING`, or the script's `poolWarning`), owned or not; then, for each upgrade plant chosen without the plant it goes onto, `SEED_CHOOSER_UPGRADE_WARNING` naming both (`SeedChooserScreen::CheckSeedUpgrade`). Choosing to repick at any warning stops the start.
 - **Drawing order.** Chooser cards and their pictures are drawn in reading order, each over the one before, as `SeedChooserScreen::Draw` and `SeedBank::Draw` go left to right. `LevelSeedChooser` places each seed at its position, leaving the places of locked seeds empty, rather than by preview image indices, and runs its presentation on the shared clock.
 - **Mouse wheel.** The wheel over the level turns the chooser's pages while it is out (`/cheatseed`'s pages). The level root listens for it, because a node of its own listening for any mouse event would take every press over it (`NodeEventProcessor._handleMouseDown`), such as the Menu button's. Mods may restyle the page buttons (`LevelSeedChooser.pageTurners`) and wrap `LevelView.attachSeedChooser` to add to every chooser.
 - To test the chooser, start a level with `/cheatseed` on: every seed is offered, more than the slots, so the chooser opens on any level without a fixed bank or a conveyor.
@@ -517,6 +517,8 @@ Costs and recharges are the seed definitions' `sunCost` and `cooldownTicks`; the
 | Spikeweed | 100 | 750 | — | Ground only; 20 to every zombie on it, every 101 ticks |
 | Torchwood | 175 | 750 | — | Peas through it become fire peas of 40; a Snow Pea's becomes a pea |
 | Tall-nut | 125 | 3000 | 2000 | 8000 health; cannot be vaulted over |
+| Gatling Pea (store) | 250 | 5000 | 3500 | On a Repeater only; four peas a shot |
+| Twin Sunflower (store) | 150 | 5000 | 3500 | On a Sunflower only; two suns at a time |
 | Explode-o-nut (hidden) | 150 | 3000 | 2000 | Blows up as it dies: 1800 within 90 px, one row each way |
 | Bowling Wall-nut, Explode-o-nut (hidden) | 0 | 0 | — | Wall-nut Bowling's rolling nuts |
 
@@ -691,6 +693,27 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - A Pole Vaulting Zombie whose attack in the air meets it between 0.6 and 0.7 of its jump is stopped (`Zombie::UpdateZombiePolevaulter`, `Plant.blocksVault`): with a bonk and `PARTICLE_TALL_NUT_BLOCK`, it is at once on its walk at the nut, 30 px up, and comes down a pixel a tick. The first plant met counts, in slot order, and of plants stacked the top one.
 - **Not in the original**, whose Pole Vaulting Zombie never goes into water: stopped in water, only its body is 30 px up, as the original's Dolphin Rider Zombie has it (`Zombie::UpdateZombieDolphinRider`). It goes down again a pixel a tick, eating nothing meanwhile, without a splash.
 - It stops a Dolphin Rider Zombie's dolphin in its jump too (see [Dolphin Rider Zombie](#dolphin-rider-zombie)). The Pogo Zombie, which it stops as well, is not in yet.
+
+### Upgrade plants: Gatling Pea and Twin Sunflower
+
+The store sells both, for $5,000 each, once it opens (3-4's car keys); bought, each is the player's seed and the chooser offers it in its sixth row (places 40 and 41). The seed definition's `upgrade` says what each goes onto.
+
+- **Only onto the plant it upgrades** (`Plant::IsUpgradableTo`, `Board::CanPlantAt`): the Gatling Pea onto a Repeater, the Twin Sunflower onto a Sunflower, with a Lily Pad under it or not. Anywhere else it is refused (`PLANTING_NEEDS_UPGRADE`) with `ADVICE_ONLY_ON_REPEATERS` or `ADVICE_ONLY_ON_SUNFLOWER`, once a game. Planted, it replaces that plant, which is gone at once (`Board::MouseDownWithPlant`, `Plant::Die`); the new plant is whole, whatever the old one had left.
+- **Its packet waits for one on the lawn** (`Board::PlantingRequirementsMet`): with no Repeater (Sunflower) planted, the packet is gray, its tooltip says `REQUIRES_REPEATER` (`REQUIRES_SUNFLOWER`), and clicking it buzzes and says `ADVICE_PLANT_NEEDS_REPEATER` (`ADVICE_PLANT_NEEDS_SUNFLOWER`) in the long hint, 1500 ticks, once a game (`SeedPacket::MouseDown`, `MESSAGE_STYLE_HINT_LONG`). `/plantanywhere`, as the original's easy planting cheat, lifts both rules.
+- **Packets.** A 5000-tick recharge starting at 3500 (`SeedPacket::SetPacketType`), drawn on the upgrades' packet (`SeedPacket::DrawSeedPacket`) in the bank, the chooser, the almanac and the store.
+- **Not in the original**, whose plants are of one side: an upgrade goes only onto a plant of its own side, and its packet waits for one of its packet's side.
+
+#### Gatling Pea
+
+- `pvz:gatlingpea`: 250 sun, 300 health. On the Repeater's rhythm (every 136–150 ticks, the first 0–150 after it is planted), with a target ahead, it fires once: a 100-tick firing (`anim_shooting` at 38 fps) whose four peas of 20 leave as 68, 51, 35 and 18 of it are left, 32, 49, 65 and 82 ticks after it starts (`Plant::FindTargetAndFire`, `Plant::UpdateShooting`; the shooter's `firesAt`).
+- Its peas leave 10 px further forward than a Repeater's (`Plant::Fire`: 34 from its head, the Repeater's 24). It has no stem: its head rides its body's `anim_idle`, which gives its mouth too (`Plant::GetPeaHeadOffset`).
+- It counts as a pea shooter for Don't Pea in the Pool.
+
+#### Twin Sunflower
+
+- `pvz:twinsunflower`: 150 sun, 300 health. On the Sunflower's rhythm (the first 300–1250 ticks after it is planted, then every 2350–2500), it throws two suns of 25 at a time, heard once (`Plant::UpdateProductionPlant`; the producer's `count`).
+- It blinks with either of its faces (`Plant::DoBlink`: `anim_blink` or `anim_blink2`).
+- On the zombies' side it takes what both suns are worth (50) from the player's bank.
 
 ### Bowling nuts
 
@@ -993,7 +1016,7 @@ Coins follow `Board::DropLootPiece`.
 - **Plant page.** It is the chooser's grid (`AlmanacDialog::GetSeedPosition`): a plant's place is its seed's `position`, its name its presentation's `visual.nameKey`. A plant's cost and recharge are its seed definition's `sunCost` and `cooldownTicks`, as the original's almanac reads `gPlantDefs`.
 - **Zombie page.** Its windows are the gameplay `almanac` table, by zombie ID: `{place, startingLevel, spawnedOnly?, afterAdventure?}`; a zombie's name is its presentation's `nameKey`.
   - The Ducky Tube Zombie (`pvz:ducky_tube`, place 10, from 3-1) is a zombie for the almanac and the street's preview alone, as the original's `ZOMBIE_DUCKY_TUBE` is: the plain Zombie, which no wave picks and no seed puts down, its pictures the plain Zombie's with the tube in every clip (no `parts.pool` to hide it). The street of a board with water shows one as a level opens. On the lawn a zombie wears a tube or not (see [Zombies in water](#zombies-in-water)). `/zombie ducky_tube` still puts this one down: it has its tube on land too, cut off at the water's line as its body is, with the foam of a zombie without one.
-- **Grounds.** The presentation's `almanac` table gives the ground each plant or zombie stands on (`ground`: `day`, `night`, `pool`, `nightpool`, `roof` or `ice`; the day's without an entry) and an upgrade plant's packet (`upgrade`).
+- **Grounds.** The presentation's `almanac` table gives the ground each plant or zombie stands on (`ground`: `day`, `night`, `pool`, `nightpool`, `roof` or `ice`; the day's without an entry). An upgrade plant's card has the upgrades' packet (its seed's `upgrade`).
 - **Data.** Like the store's, the tables are read with the rest of the gameplay definitions, Mods' included, and the app builds the backend's catalogs from them; `server/menu/almanacCatalog` only applies the unlock rules.
 - **What the player sees.** The almanac follows the current profile:
   - It lists only the installed plants whose seeds the player owns (the profile's `seeds` plus `seedBank.startingSeeds`, as for the chooser), and leaves the others undrawn.

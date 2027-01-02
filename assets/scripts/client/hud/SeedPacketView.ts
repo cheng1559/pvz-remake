@@ -110,11 +110,12 @@ export class SeedPacketView {
             size: { width: SEED_PACKET_WIDTH, height: SEED_PACKET_HEIGHT } }).node
         if (args.iconLayer) this.top = this.followingNode(args.iconLayer, `${args.name}Icon`)
         this.labels = args.labelLayer ? this.followingNode(args.labelLayer, `${args.name}Labels`) : this.node
-        if (args.plant !== undefined || args.zombie !== undefined || args.gridItem !== undefined) this.setSeed(args.plant, args.cost ?? 0, args.zombie, args.gridItem)
+        if (args.plant !== undefined || args.zombie !== undefined || args.gridItem !== undefined) this.setSeed(args.plant, args.cost ?? 0, args.zombie, args.gridItem, args.upgrade)
     }
 
-    setSeed(plant: string | undefined, cost: number, zombie?: string, gridItem?: GridItemSnapshot['typeId']): void {
-        const args = { ...this.args, plant, cost, zombie, gridItem,
+    /** Another seed's packet; `upgrade` for an upgrade plant's background. */
+    setSeed(plant: string | undefined, cost: number, zombie?: string, gridItem?: GridItemSnapshot['typeId'], upgrade?: boolean): void {
+        const args = { ...this.args, plant, cost, zombie, gridItem, upgrade,
             parent: this.node.parent!, x: this.node.position.x, y: this.node.position.y }
         this.args = args
         this.plant = plant

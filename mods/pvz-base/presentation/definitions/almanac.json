@@ -7,6 +7,8 @@
   "pvz:snowpea": {"ground": "day"},
   "pvz:chomper": {"ground": "day"},
   "pvz:repeater": {"ground": "day"},
+  "pvz:gatlingpea": {"ground": "day"},
+  "pvz:twinsunflower": {"ground": "day"},
   "pvz:puffshroom": {"ground": "night"},
   "pvz:sunshroom": {"ground": "night"},
   "pvz:fumeshroom": {"ground": "night"},

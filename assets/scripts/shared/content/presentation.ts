@@ -796,8 +796,8 @@ export interface StoreDialoguePresentation {
 export const ALMANAC_GROUNDS = ['day', 'night', 'pool', 'nightpool', 'roof', 'ice'] as const
 export type AlmanacGround = typeof ALMANAC_GROUNDS[number]
 
-/** How the almanac shows a plant or a zombie, by its ID: its ground, and an upgrade plant's packet (SeedPacket::DrawSeedPacket). */
-export interface AlmanacPresentation { readonly ground: AlmanacGround; readonly upgrade?: true }
+/** How the almanac shows a plant or a zombie, by its ID: its ground. */
+export interface AlmanacPresentation { readonly ground: AlmanacGround }
 
 /** The almanac's ground behind a plant or a zombie: its entry's, the day's without one. */
 export function almanacGround(presentation: Pick<PresentationDefinitions, 'almanac'>, id: string): AlmanacGround {
@@ -899,7 +899,7 @@ export function parsePresentationDefinitions(value: unknown): PresentationDefini
         store: table(parseStoreItem),
         storeDialogue: parseStoreDialogue,
         almanac: table((value, name) => fields<AlmanacPresentation>(value, name, ['ground'], {
-            ground: (value, name) => oneOf(value, ALMANAC_GROUNDS, name), upgrade: trueFlag,
+            ground: (value, name) => oneOf(value, ALMANAC_GROUNDS, name),
         })),
         iceTrap: (value, name) => {
             const kind = (value: unknown, name: string) => ({

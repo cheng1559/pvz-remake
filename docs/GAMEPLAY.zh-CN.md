@@ -461,7 +461,7 @@
 - **铁铲。**铁铲槽跟随种子栏的宽度（`Board::GetSeedBankExtraWidth`）：六个及以下卡槽时 x = 456，七个时 516，八个时 532，九个时 568，十个时 609。选卡期间隐藏，开场结束后显示。
 - **预览僵尸。**有水的场地除了各波的僵尸，街上还固定站一只鸭子救生圈僵尸，不占预览名额（`CutScene::PlaceStreetZombies`；玩法设置的 `poolPreview`）。有水的场地上，街上第一列不站僵尸，撑杆僵尸也不站第二列（其表现定义中带 `water` 的 `previewBlockedCells`）；不管名额多少都要站一只的僵尸先各站一只（雪橇车僵尸；玩法定义的 `streetFirst`），其余僵尸再按名额站，每种至少一只，名额照样算上先站的；实在没有空位的僵尸站在正中一格（`CutScene::CanZombieGoInGridSpot`、`FindPlaceForStreetZombies`）。它们的提示框复用共享的按钮与提示框控件，以及表现定义中已本地化的 `nameKey`，限制在预览区域内，在确认选择、游戏暂停或有对话框打开时隐藏。玩家拥有图鉴（`unlocks.almanac`）后，图鉴中收录的预览僵尸（按 `nameKey` 匹配）会在提示框中加上"点击查看"；点击后播放点击音效，在暂停的关卡上打开图鉴的僵尸页并定位到该条目，关闭后回到选卡界面（`SeedChooserScreen::MouseDown`、`AlmanacDialog::ShowZombie`）。
 - **图鉴与商店按钮。**图鉴和商店解锁后，原版按钮出现在 (560, 572) 和 (680, 572)。从这里打开的商店，返回按钮显示为"返回"（GO BACK）。
-- **警告。**关卡开始前，选卡界面依次给出关卡脚本 `chooserWarnings` 所列的警告（`SeedChooserScreen::OnStartButton`）；之后若种子栏中没有产阳光的植物，再给出阳光警告（`SEED_CHOOSER_SUN_WARNING`，或脚本的 `sunWarning`）；没有给出阳光警告，且场地有水、种子栏中没有水生植物（`placement` 为 `water` 的种子）时，给出泳池警告（`SEED_CHOOSER_POOL_WARNING`，或脚本的 `poolWarning`），不管玩家有没有水生植物。在任何一条警告中选择重新选卡，都会中止开始。
+- **警告。**关卡开始前，选卡界面依次给出关卡脚本 `chooserWarnings` 所列的警告（`SeedChooserScreen::OnStartButton`）；之后若种子栏中没有产阳光的植物，再给出阳光警告（`SEED_CHOOSER_SUN_WARNING`，或脚本的 `sunWarning`）；没有给出阳光警告，且场地有水、种子栏中没有水生植物（`placement` 为 `water` 的种子）时，给出泳池警告（`SEED_CHOOSER_POOL_WARNING`，或脚本的 `poolWarning`），不管玩家有没有水生植物；之后每选了一种升级植物却没选它要种在上面的植物，就给出一次 `SEED_CHOOSER_UPGRADE_WARNING`，写出两者的名字（`SeedChooserScreen::CheckSeedUpgrade`）。在任何一条警告中选择重新选卡，都会中止开始。
 - **绘制顺序。**选卡卡片及其图片按阅读顺序绘制，后一张盖在前一张之上，与 `SeedChooserScreen::Draw` 和 `SeedBank::Draw` 从左到右的顺序一致。`LevelSeedChooser` 按种子的位置摆放每张卡片，未解锁种子的位置留空，而不是按预览图序号排列，其表现使用共享时钟。
 - **鼠标滚轮。**选卡界面打开时，在关卡上滚动滚轮会翻页（`/cheatseed` 的各页）。滚轮由关卡根节点监听，因为任何监听鼠标事件的节点都会接收其上方的所有按下操作（`NodeEventProcessor._handleMouseDown`），例如菜单按钮的点击。模组可以重新设计翻页按钮的外观（`LevelSeedChooser.pageTurners`），并通过包装 `LevelView.attachSeedChooser` 为每个选卡界面添加内容。
 - 测试选卡界面时，开着 `/cheatseed` 开始关卡：此时提供全部种子，多于卡槽数，因此任何没有固定种子栏、也不用传送带的关卡都会打开选卡界面。
@@ -518,6 +518,8 @@
 | 地刺 | 100 | 750 | — | 只能种在地面上；每 101 逻辑步扎踩在上面的所有僵尸，各 20 |
 | 火炬树桩 | 175 | 750 | — | 穿过它的豌豆变成火焰豌豆，伤害 40；寒冰豌豆变成豌豆 |
 | 高坚果 | 125 | 3000 | 2000 | 8000 生命值；不能被跳过 |
+| 机枪射手（商店） | 250 | 5000 | 3500 | 只能种在双发射手上；一次四颗豌豆 |
+| 双子向日葵（商店） | 150 | 5000 | 3500 | 只能种在向日葵上；一次两个阳光 |
 | 爆炸坚果（隐藏） | 150 | 3000 | 2000 | 死亡时爆炸：半径 90 像素、上下各一行内造成 1800 伤害 |
 | 保龄球坚果、保龄球爆炸坚果（隐藏） | 0 | 0 | — | 坚果保龄球中滚动的坚果 |
 
@@ -692,6 +694,27 @@
 - 撑杆僵尸跳到 0.6 与 0.7 之间时，空中的攻击框碰到它就被挡下（`Zombie::UpdateZombiePolevaulter`、`Plant.blocksVault`）：响一声，播放 `PARTICLE_TALL_NUT_BLOCK`，立即在高坚果处改为走路，抬高 30 像素，之后每逻辑步落 1 像素。按槽位先后看碰到的第一株植物，叠放时看最上面那株。
 - **原版没有**：原版的撑杆僵尸不下水；在水里被挡下时照海豚僵尸骑士来（`Zombie::UpdateZombieDolphinRider`），只有身体抬高 30 像素，每逻辑步沉 1 像素，沉下去之前不啃，没有水花。
 - 它还会挡住跳跃中的海豚僵尸骑士（见[海豚僵尸骑士](#海豚僵尸骑士)）。它同样会挡住的跳跳僵尸尚未实现。
+
+### 升级植物：机枪射手和双子向日葵
+
+商店开张后（3-4 的车钥匙）两种都有卖，各 $5,000；买下后就是玩家的种子，选卡界面在第六行（位置 40 和 41）提供。种子定义的 `upgrade` 写明各自种在什么上面。
+
+- **只能种在它升级的植物上**（`Plant::IsUpgradableTo`、`Board::CanPlantAt`）：机枪射手种在双发射手上，双子向日葵种在向日葵上，下面有没有莲叶都行。种在别处会被拒绝（`PLANTING_NEEDS_UPGRADE`），每局提示一次 `ADVICE_ONLY_ON_REPEATERS` 或 `ADVICE_ONLY_ON_SUNFLOWER`。种下后替换掉原来的植物，原来的立即消失（`Board::MouseDownWithPlant`、`Plant::Die`）；新植物是满血的，不管原来的还剩多少。
+- **草地上有一棵才能拿起卡片**（`Board::PlantingRequirementsMet`）：一棵双发射手（向日葵）都没种时，卡片发灰，提示框写 `REQUIRES_REPEATER`（`REQUIRES_SUNFLOWER`）；点它会响蜂鸣，并用长提示显示 `ADVICE_PLANT_NEEDS_REPEATER`（`ADVICE_PLANT_NEEDS_SUNFLOWER`）1500 逻辑步，每局一次（`SeedPacket::MouseDown`、`MESSAGE_STYLE_HINT_LONG`）。`/plantanywhere` 和原版的随意种植作弊一样，两条规则都取消。
+- **卡片。**冷却 5000 逻辑步，开局 3500（`SeedPacket::SetPacketType`）；在种子栏、选卡界面、图鉴和商店里都画成升级植物的卡片（`SeedPacket::DrawSeedPacket`）。
+- **原版没有**（原版的植物只有一方）：升级植物只能种在自己一方的植物上，卡片也只看卡片那一方有没有。
+
+#### 机枪射手
+
+- `pvz:gatlingpea`：250 阳光，300 生命值。节奏和双发射手一样（每 136–150 逻辑步，种下后第一次 0–150），前方有目标时射一轮：一轮 100 逻辑步（`anim_shooting`，38 帧/秒），剩 68、51、35、18 时各射出一颗 20 伤害的豌豆，也就是开始后第 32、49、65、82 逻辑步（`Plant::FindTargetAndFire`、`Plant::UpdateShooting`；射手的 `firesAt`）。
+- 豌豆比双发射手的往前 10 像素射出（`Plant::Fire`：离头 34，双发射手是 24）。它没有茎：头跟着身体的 `anim_idle` 动，嘴的位置也按它算（`Plant::GetPeaHeadOffset`）。
+- 豌豆先生的假期把它算作豌豆类射手。
+
+#### 双子向日葵
+
+- `pvz:twinsunflower`：150 阳光，300 生命值。节奏和向日葵一样（种下后第一次 300–1250 逻辑步，之后每 2350–2500），每次抛出两个 25 的阳光，只响一声（`Plant::UpdateProductionPlant`；生产者的 `count`）。
+- 两张脸随机一张眨眼（`Plant::DoBlink`：`anim_blink` 或 `anim_blink2`）。
+- 在僵尸一方时，从玩家的阳光里拿走两个阳光的量（50）。
 
 ### 保龄球坚果
 
@@ -994,7 +1017,7 @@
 - **植物页**即选卡界面的网格（`AlmanacDialog::GetSeedPosition`）：植物的位置是其种子的 `position`，名称是其表现定义中的 `visual.nameKey`。植物的价格和冷却取自种子定义的 `sunCost` 和 `cooldownTicks`，正如原版图鉴读取 `gPlantDefs`。
 - **僵尸页**的各个窗口来自玩法定义中的 `almanac` 表，按僵尸 ID 索引：`{place, startingLevel, spawnedOnly?, afterAdventure?}`；僵尸的名称是其表现定义中的 `nameKey`。
   - 鸭子救生圈僵尸（`pvz:ducky_tube`，第 10 格，3-1 起显示）是只给图鉴和关卡预览用的僵尸，和原版的 `ZOMBIE_DUCKY_TUBE` 一样：数值照普通僵尸，出怪抽不到它，也没有僵尸卡；画面是普通僵尸的，游泳圈在所有动画里都画着（没有用来隐藏它的 `parts.pool`）。有水场地的关卡预览里也站着一只。场上的游泳圈是僵尸戴或不戴的东西（见[水里的僵尸](#水里的僵尸)）。`/zombie ducky_tube` 仍然能把它放出来：它在陆地上也带着圈，进水后圈和身体一样被水面截断，周围是不戴圈僵尸的水沫。
-- **背景。**表现定义中的 `almanac` 表给出每种植物或僵尸所站的地面（`ground`：`day`、`night`、`pool`、`nightpool`、`roof` 或 `ice`，未列出时为白天）以及升级植物的卡片（`upgrade`）。
+- **背景。**表现定义中的 `almanac` 表给出每种植物或僵尸所站的地面（`ground`：`day`、`night`、`pool`、`nightpool`、`roof` 或 `ice`，未列出时为白天）。升级植物的卡片画成升级植物的样子（按其种子的 `upgrade`）。
 - **数据。**与商店一样，这些表格与其他玩法定义（包括模组的）一起读取，由应用据此构建后端目录；`server/menu/almanacCatalog` 只负责解锁规则。
 - **玩家看到的内容。**图鉴随当前玩家档案变化：
   - 只列出玩家已拥有其种子（档案中的 `seeds` 加上 `seedBank.startingSeeds`，与选卡界面相同）且已实现的植物，其他植物不绘制。

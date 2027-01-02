@@ -25,6 +25,8 @@ export interface PacketSubject {
     readonly nameKey: string
     /** A plant's chooser text; the zombies and the grave show their names only. */
     readonly tooltipKey?: string
+    /** An upgrade plant's packet has the upgrades' background (Plant::IsUpgrade, SeedPacket::DrawSeedPacket). */
+    readonly upgrade?: true
 }
 
 export function packetSubject(presentation: PresentationDefinitions, seed: SeedDefinition): PacketSubject {
@@ -32,7 +34,7 @@ export function packetSubject(presentation: PresentationDefinitions, seed: SeedD
     if (seed.kind === 'zombie') return { zombie: seed.id, nameKey: zombieDefinition(presentation, seed.id).nameKey }
     if (seed.kind === 'grave') return { gridItem: GRAVE, nameKey: 'GRAVE_SEED' }
     if (seed.kind === 'crater') return { gridItem: CRATER, nameKey: 'CRATER_SEED' }
-    return plantPacket(presentation, seed.id)
+    return seed.upgrade ? { ...plantPacket(presentation, seed.id), upgrade: true } : plantPacket(presentation, seed.id)
 }
 
 /** A plant's seed packet: the plant it shows (`visual.packetPlant`, else the plant itself), its name and its text. */

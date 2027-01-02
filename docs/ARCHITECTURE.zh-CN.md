@@ -583,7 +583,7 @@ flowchart LR
 - 音效的 `pitchRange` 控制音高随机化；负值会降低音高，例如读报僵尸撕报纸声的 -2。
 - 护具的 `dropSounds` 在护具破碎时与其 `clips.drop` 一起播放，攻击绕过护盾时除外。
 - `seedPackets` 保存种子包的闪光特效（`flash`）、选中颜色，以及图片在种子包中的默认位置。植物自己的表现定义 `packet` 可以指定其图片的 `placement` 和 `phase`。
-- `almanac` 按植物或僵尸 ID 保存图鉴中展示它所用的背景，以及它的种子包是否为升级植物的样式。
+- `almanac` 按植物或僵尸 ID 保存图鉴中展示它所用的背景。种子包是不是升级植物的样式，看它的种子在玩法定义里的 `upgrade`。
 - 表现定义的 `boards` 定义失败演出的几何参数，以及每个时段（`times`）的背景、整片草坪、音乐和房门；玩法定义的 `boards.*.bounds` 定义水平边界。
 - 动画中带有 `flag` 层的僵尸会举着旗子，旗子按 `Zombie::DropFlag` 的方式掉落。
 - 粒子快照保留可选的剩余寿命。种子包闪光使用 `seedPackets.flash`，读档时不按特效 ID 分支。

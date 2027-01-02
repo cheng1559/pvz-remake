@@ -886,7 +886,10 @@
       ],
       "animations": [
         "anim_idle"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:gatlingpea"
+      }
     },
     "head": {
       "slots": [
@@ -895,12 +898,19 @@
       "animations": [
         "anim_head_idle",
         "anim_shooting"
-      ]
+      ],
+      "exports": {
+        "anim_head_idle": "pvz:gatlingpea_head_idle",
+        "anim_shooting": "pvz:gatlingpea_shoot"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:gatlingpea_blink"
+      }
     }
   },
   "twinsunflower": {
@@ -911,17 +921,26 @@
       ],
       "animations": [
         "anim_idle"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:twinsunflower"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:twinsunflower_blink"
+      }
     },
     "face2": {
       "animations": [
         "anim_blink2"
-      ]
+      ],
+      "exports": {
+        "anim_blink2": "pvz:twinsunflower_blink2"
+      }
     }
   },
   "gloomshroom": {

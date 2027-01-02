@@ -98,7 +98,7 @@ export function levelStandsStill(snapshot: Pick<WorldSnapshot, 'paused' | 'seedC
 
 /** MessageWidget's styles (MESSAGE_STYLE_*): where a hint shows and how it looks. */
 export const ADVICE_STYLES = [
-    'hint', 'hint-stay', 'hint-tall-unlock', 'tutorial-level1', 'tutorial-level1-stay', 'tutorial-level2', 'tutorial-later', 'tutorial-later-stay',
+    'hint', 'hint-long', 'hint-stay', 'hint-tall-unlock', 'tutorial-level1', 'tutorial-level1-stay', 'tutorial-level2', 'tutorial-later', 'tutorial-later-stay',
     'achievement', 'huge-wave',
 ] as const
 
@@ -112,6 +112,7 @@ export function adviceTicks(style: AdviceStyle): number | undefined {
     switch (style) {
     case 'hint-stay': case 'tutorial-level1-stay': case 'tutorial-later-stay': return undefined
     case 'achievement': return 250
+    case 'hint-long': return 1500
     case 'huge-wave': return 750
     default: return 500
     }
@@ -161,7 +162,7 @@ export interface WorldSnapshot {
      * (`/repick`), the level standing still, for the bank's own size.
      */
     /** `cheatSeeds`: `/cheatseed` stands on, so the chooser turns its pages and Let's Rock takes any number of cards chosen, none included. */
-    seedChooser?: { availableSeeds: string[], entries?: ChooserEntry[], slots: number, choosing: boolean, warnings?: string[], repick?: true, cheatSeeds?: true }
+    seedChooser?: { availableSeeds: string[], entries?: ChooserEntry[], slots: number, choosing: boolean, warnings?: ChooserWarning[], repick?: true, cheatSeeds?: true }
     /** `team`: the side it puts down on, when not its seed's own (`/seed`). */
     conveyorPackets: Array<{ id: number; seedId: string; x: number; team?: Team; selected: boolean; availability: SeedAvailability }>
     gridItems?: GridItemSnapshot[]
@@ -239,9 +240,16 @@ export type CursorSnapshot =
     | { mode: 'seed', seedId: string, team?: Team }
 
 export interface SeedAvailability {
-    reason?: 'seed-not-available' | 'seed-not-ready' | 'not-enough-sun'
+    /** `needs-upgrade`: an upgrade's, with no plant it upgrades on the lawn (Board::PlantingRequirementsMet). */
+    reason?: 'seed-not-available' | 'seed-not-ready' | 'not-enough-sun' | 'needs-upgrade'
     warningKey?: string
 }
+
+/**
+ * A warning the chooser gives before the level starts: its string's key, or one whose {TOKEN}s take the names of plants
+ * (SEED_CHOOSER_UPGRADE_WARNING's {UPGRADE_TO} and {UPGRADE_FROM}).
+ */
+export type ChooserWarning = string | { key: string, plants: Record<string, string> }
 
 /** A card a chooser offers: a seed, on `team` when not its seed's own (it then faces the other way). */
 export interface ChooserEntry {
@@ -562,7 +570,12 @@ export const validateWorldSnapshot = (value: unknown): Record<string, JsonValue>
         if (chooser.repick !== undefined && chooser.repick !== true) throw new TypeError('snapshot.seedChooser.repick must be true')
         if (slots < 1 || slots > 10 || new Set(available).size !== available.length ||
             seedPackets.length > slots) throw new TypeError('Invalid seed chooser bank')
-        if (chooser.warnings !== undefined) array(chooser.warnings, 'snapshot.seedChooser.warnings').forEach(value => nonEmptyString(value, 'snapshot.seedChooser.warnings[]'))
+        if (chooser.warnings !== undefined) array(chooser.warnings, 'snapshot.seedChooser.warnings').forEach(value => {
+            if (typeof value === 'string') { nonEmptyString(value, 'snapshot.seedChooser.warnings[]'); return }
+            const warning = exact(value, ['key', 'plants'], 'snapshot.seedChooser.warnings[]')
+            nonEmptyString(warning.key, 'snapshot.seedChooser.warnings[].key')
+            Object.values(record(warning.plants, 'snapshot.seedChooser.warnings[].plants')).forEach(plant => nonEmptyString(plant, 'snapshot.seedChooser.warnings[].plants'))
+        })
     }
     if (snapshot.gridItems !== undefined) array(snapshot.gridItems, 'snapshot.gridItems').forEach((value, index) => {
         const name = `snapshot.gridItems[${index}]`, { entityId, ...fields } = record(value, name)
@@ -715,6 +728,6 @@ function validateLayers(value: unknown, name: string): void {
 
 function validateSeedAvailability(value: unknown, name: string): void {
     const state = record(value, name + '.availability')
-    if (state.reason !== undefined && !['seed-not-available', 'seed-not-ready', 'not-enough-sun'].includes(String(state.reason))) throw new TypeError(name + '.availability.reason is invalid')
+    if (state.reason !== undefined && !['seed-not-available', 'seed-not-ready', 'not-enough-sun', 'needs-upgrade'].includes(String(state.reason))) throw new TypeError(name + '.availability.reason is invalid')
     if (state.warningKey !== undefined) nonEmptyString(state.warningKey, name + '.availability.warningKey')
 }

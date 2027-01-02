@@ -89,6 +89,48 @@
       "blink": {"clip": "blink"}
     }
   },
+  "pvz:gatlingpea": {
+    "kind": "shooter",
+    "maxHealth": 300,
+    "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "shooter": {
+      "cadenceTicks": {"min": 136, "max": 150},
+      "initialDelayTicks": {"min": 0, "max": 150},
+      "windupTicks": 100,
+      "firesAt": [68, 51, 35, 18],
+      "shotsPerBurst": 1,
+      "burstIntervalTicks": 0,
+      "projectile": "pvz:pea",
+      "offset": {"x": 46.5, "y": -13},
+      "anchor": {"layer": "body", "track": "anim_idle"}
+    },
+    "animation": {
+      "clips": {
+        "body": {"frames": 25, "fps": [15, 20], "tracks": {"anim_idle": [[37.6, 48.7], [38.0, 47.0], [38.3, 45.5], [38.6, 43.8], [39.1, 43.5], [39.6, 43.1], [40.0, 42.8], [41.1, 43.1], [42.1, 43.5], [43.2, 43.8], [44.6, 44.6], [46.0, 45.5], [47.4, 46.3], [46.0, 45.5], [44.6, 44.6], [43.2, 43.8], [42.1, 43.5], [41.1, 43.1], [40.0, 42.8], [39.6, 43.1], [39.1, 43.5], [38.6, 43.8], [38.3, 45.5], [38.0, 47.0], [37.6, 48.7]]}},
+        "idleHead": {"frames": 25, "sync": "body"},
+        "shootHead": {"frames": 39, "fps": 38, "next": "idleHead"},
+        "blink": {"frames": 3, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body", "head": "idleHead"},
+      "fire": {"head": "shootHead"},
+      "blink": {"clip": "blink"}
+    }
+  },
+  "pvz:twinsunflower": {
+    "kind": "producer",
+    "maxHealth": 300,
+    "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "producer": {"item": "pvz:sun", "count": 2, "cadenceTicks": 2500, "initialDelayTicks": {"min": 300, "max": 1250}},
+    "animation": {
+      "clips": {
+        "body": {"frames": 25, "fps": [10, 15]},
+        "blink": {"frames": 5, "fps": 15, "once": true},
+        "blink2": {"frames": 4, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body"},
+      "blink": {"clip": {"blink": 1, "blink2": 1}}
+    }
+  },
   "pvz:cherrybomb": {
     "kind": "fuse",
     "unfreezable": true,
