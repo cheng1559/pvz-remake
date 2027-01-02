@@ -179,6 +179,8 @@ test('/raisezombies raises those of the pool too', () => {
     assert.equal(raise(), 'Raised 4 zombie(s)')
     session(server).world.resources.get(LevelStateResource).iceTrap = { zombies: 10 }
     assert.equal(raise(), 'Raised 1 zombie(s)')
+    const two = play([['normal']], { poolZombies: 2 }).server
+    assert.deepEqual(command(two, 'raisezombies'), { ok: true, message: 'Raised 2 zombie(s)' }, "as many as the level's poolZombies")
 })
 
 test("spawn.poolRows is true, 'only' or left out", () => {

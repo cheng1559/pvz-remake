@@ -460,7 +460,7 @@ A zombie of the kind `bobsled` comes on as a team: `bobsled: { speed, spacing, p
 - `ice: { keepTicks, inset, damage, waveX }`: with its sled the team keeps its row's ice of its side `keepTicks` at least, and its leader, past the ice's end by more than `inset`, takes `damage` a tick. Waves send a team only down a row with the zombies' ice, and only while some row's reaches nearer the house than `waveX`; otherwise `withoutIce: { zombie, count }` come in its place.
 - Its sled broken, the team walks off the wreck for `crashTicks`, then each goes its own way.
 
-`offStreet: true` keeps a zombie out of the street before a level, whatever its waves bring (the Bobsled Team's).
+`offStreet: true` keeps a zombie out of the street before a level, whatever its waves bring (the Bobsled Team's). `streetFirst: true` puts one of it there whatever its share of the slots, placed before the others (the Zomboni's; `CutScene::PlaceStreetZombies`).
 
 A plant's class says what such a zombie does with it: `drivenOver()` is false for one it does not crush the cell of (a Spikeweed, a Squash, an awake plant with a fuse), and one whose `spiky()` is true (a Spikeweed, `Plant::IsSpiky`) is neither driven over nor crushed with its cell. A hit with `spike: true` (`ZombieHit`) is one of spikes.
 
@@ -529,6 +529,7 @@ The bowling nut is of the plant kind `bowlingnut`. The values of its `bowling` c
   - `music` is played when a leader first snaps its fingers (with no more than 15 zombies on the board), and stopped when no leading dancer is left on the board.
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` is the leader's spotlight after its first snap: `floor` is drawn under it and `beam` over it, its color cycling through `colors` by age.
   - `rise` is how backup dancers are drawn rising from the ground: a `clip` as a grave zombie's, plus a `particle` and `sounds` for when the rise starts.
+- `previewBlockedCells: [{ column, row, water? }]` are the cells of the 5×5 street before a level it never stands in; one with `water: true` only on a board with water (the Pole Vaulting Zombie's second column).
 - `steps: { effect, marks: [{ at, x, y }] }`: each time the walk animation reaches `at` (a fraction of the clip's length), it plays `effect` once at the zombie's position plus (`x`, `y`), one layer below the zombie, mirrored when it walks right (the Football Zombie's dust).
 
 #### Plant presentation
@@ -552,6 +553,8 @@ A projectile presentation can configure a `shadow`: `sprite`, `columns`/`cell` o
 - The click area of a dropped item is gameplay: the item definition's `clickPadding` and `clickOffsetY` (clicks taken that much lower, a present's -20) and the level's `itemClickPadding`. The server decides which item was clicked.
 - An item of `kind: "unlock"` (a present) has `unlocks` (`minigames`, `puzzle` or `survival`) and `advice`, and is worth nothing (`value` 0). It never fades; picked up, it unlocks its mode at once (the `modeUnlocked` event, which the client saves to the profile with the menu's `unlockMode`), flies to (35, 487), shows its `advice` there in the `hint-tall-unlock` style, once a game, and lies there opened until another hint takes its place or that one runs out. A tutorial script drops one with `loot: { present: { afterWave, item } }`; a level drops it only while the start's `unlockedModes` lack its mode.
 - An item's presentation has an animation (`clips.idle`) or a picture (`image: { sprite, offset }`), and may have `collected` (its picture while collected, a present's opened one) and `collectEffect: { particle, offset }` (played where it was picked up).
+- An award's presentation may have `collectSounds`, heard in place of `SEEDLIFT` and `TAP2` as it is picked up (the car keys' `TAP2`).
+- A level's `poolZombies` is how many come up out of the pool after its final wave (3 when left out). An `unlock` award's `opens: { page, buttonKey, dialog? }` has its award page's button open the `almanac` or the `store` before the next level; the store with `dialog` opens with Crazy Dave's lines from that one on, the presentation's `storeDialogue.hatchLines` opening its hatchback.
 
 ### Achievements
 

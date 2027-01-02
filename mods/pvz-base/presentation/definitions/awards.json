@@ -13,6 +13,14 @@
     "y": 0,
     "pageY": 160
   },
+  "pvz:car-keys": {
+    "sprite": "pvz:carkeys",
+    "scale": 1,
+    "x": 0,
+    "y": 0,
+    "pageY": 160,
+    "collectSounds": [{"audio": "pvz:tap2", "foley": false}]
+  },
   "pvz:zombie-note-1": {
     "sprite": "pvz:zombienotesmall",
     "scale": 1,

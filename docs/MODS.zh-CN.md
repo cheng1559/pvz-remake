@@ -462,7 +462,7 @@ my-mod/
 - `ice: { keepTicks, inset, damage, waveX }`：带着雪橇时，小队让这一行自己一方的冰至少还剩 `keepTicks`；领头的超出冰的端头 `inset` 以上时，每逻辑步受到 `damage` 点伤害。出怪只把小队派到有僵尸方冰道的行，并且要有某一行的冰伸到 `waveX` 以内；否则用 `withoutIce: { zombie, count }` 代替它。
 - 雪橇坏了之后，小队从残骸上走开 `crashTicks`，然后各走各的。
 
-`offStreet: true` 让僵尸不站在关卡开始前的街道上，不管出怪里有没有它（雪橇车僵尸小队的）。
+`offStreet: true` 让僵尸不站在关卡开始前的街道上，不管出怪里有没有它（雪橇车僵尸小队的）。`streetFirst: true` 让它不管名额多少都在街上站一只，先于其他僵尸站位（雪橇车僵尸的；`CutScene::PlaceStreetZombies`）。
 
 植物的类决定这种僵尸怎么对待它：`drivenOver()` 返回 false 的植物不会引来碾压（地刺、窝瓜、醒着的带引信植物），`spiky()` 返回 true 的植物（地刺，`Plant::IsSpiky`）既不会引来碾压，同一格被碾时也会留下。带 `spike: true` 的攻击（`ZombieHit`）是尖刺的攻击。
 
@@ -531,6 +531,7 @@ my-mod/
   - `music` 在领舞者第一次打响指时播放（场上僵尸不超过 15 个时），场上没有领舞者时停止。
   - `spotlight: { floor, floorOffset, beam, beamOffset, scale, colors, colorsFrom, colorTicks, colorStep }` 是领舞者第一次打响指后的聚光灯：`floor` 画在它下方，`beam` 画在它上方，颜色随时间在 `colors` 中循环。
   - `rise` 是伴舞从地下升起时的绘制方式：与墓碑僵尸相同的 `clip`，另有升起开始时的 `particle` 和 `sounds`。
+- `previewBlockedCells: [{ column, row, water? }]` 是关卡开始前街上 5×5 格中它不站的格子；带 `water: true` 的只在有水的场地生效（撑杆僵尸的第二列）。
 - `steps: { effect, marks: [{ at, x, y }] }`：行走动画每次到达 `at`（片段长度的比例）时，在僵尸位置加 (`x`, `y`) 处播放一次 `effect`，位于僵尸下面一层，向右走时镜像（橄榄球僵尸的扬尘）。
 
 #### 植物表现
@@ -554,6 +555,8 @@ my-mod/
 - 掉落物的点击范围属于玩法：物品定义的 `clickPadding`、`clickOffsetY`（点击范围下移这么多，礼物为 -20）和关卡的 `itemClickPadding`。点中了哪个物品由服务端判定。
 - `kind: "unlock"` 的物品（礼物）带 `unlocks`（`minigames`、`puzzle` 或 `survival`）和 `advice`，不值钱（`value` 为 0）。它不会消失；捡起时立刻解锁对应模式（`modeUnlocked` 事件，客户端用菜单的 `unlockMode` 写入档案），飞向 (35, 487)，到了那里以 `hint-tall-unlock` 样式显示 `advice`（每局一次），打开的礼物留在那里，直到别的提示替换它或它到时。教程脚本用 `loot: { present: { afterWave, item } }` 掉落它；只有开局的 `unlockedModes` 里没有它的模式时才掉。
 - 物品的表现定义要么有动画（`clips.idle`），要么有图片（`image: { sprite, offset }`），还可以有 `collected`（被收集时的图片，礼物打开后的样子）和 `collectEffect: { particle, offset }`（在捡起的位置播放）。
+- 奖励的表现定义可以有 `collectSounds`，捡起时代替 `SEEDLIFT` 和 `TAP2` 播放（车钥匙只有 `TAP2`）。
+- 关卡的 `poolZombies` 是最后一波之后从泳池冒出的只数（不写为 3）。`unlock` 奖励的 `opens: { page, buttonKey, dialog? }` 让奖励页按钮在下一关之前先打开 `almanac` 或 `store`；带 `dialog` 的商店打开时戴夫从这一句开始说开场白，表现层 `storeDialogue.hatchLines` 里的句子会打开后车厢。
 
 ### 成就
 

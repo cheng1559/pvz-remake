@@ -1,6 +1,6 @@
 import { easeInOutCurve } from '@/shared/content/animation'
 import { modResources } from '@/client/content/ModResources'
-import { _decorator, Color, Component, Node, type Sprite, SpriteFrame } from 'cc'
+import { _decorator, Color, Component, input, Input, KeyCode, Node, type EventKeyboard, type Sprite, SpriteFrame } from 'cc'
 import { menuApi } from '@/client/api/MenuApi'
 import type { StoreView, StoreItemView } from '@/shared/menu'
 import type { StoreDialoguePresentation, StoreItemPresentation } from '@/shared/content/presentation'
@@ -53,8 +53,20 @@ export class StoreScreen extends Component {
     private previousAmbient?: number
     private hoveredItem: StoreItemView | null = null
     private navigate: (action: MenuAction) => void = () => {}
+    /** StoreScreen::mHatchOpen: an opening keeps it shut, the car drawn closed and its items away, until Dave opens it. */
+    private hatchOpen = true
+    /** The page turn's hatchback opens with its sound as its timer runs out; the opening's is heard as it starts. */
+    private hatchEndSound = true
+    /** StoreScreen::mStartDialog: the opening's first line, said once Dave is in. */
+    private startDialog?: number
+    /** The line Dave says, and whether it waits for a click, Space or Enter, the buttons off (mBubbleClickToContinue). */
+    private line = 0
+    private clickToContinue = false
+    /** What takes a click anywhere on the store while a line waits for one. */
+    private dialogClick?: Node
 
-    async initialize(ui: UI, navigate: (action: MenuAction) => void, backText = ui.text('STORE_MAIN_MENU_BUTTON')): Promise<void> {
+    /** `introDialog`: it opens with Crazy Dave's lines from that one on (StoreScreen::SetupForIntro). */
+    async initialize(ui: UI, navigate: (action: MenuAction) => void, backText = ui.text('STORE_MAIN_MENU_BUTTON'), introDialog?: number): Promise<void> {
         this.ui = ui
         this.navigate = navigate
         this.data = await menuApi.getStore()
@@ -71,9 +83,10 @@ export class StoreScreen extends Component {
         this.car = ui.image(this.node, this.sprites.store_car, { x: 196, y: 138 })
         this.hatch = ui.image(this.node, this.sprites.store_hatchbackopen, { x: 299 }).node
         this.sign = ui.image(this.node, this.sprites.store_sign, { x: 285, y: -150 }).node
-        // Original StoreScreen draws Dave at (-42, +68), including the bubble at (105, -58).
+        // Original StoreScreen draws Dave at (-42, +68), including the bubble at (105, -58). LawnApp::DrawCrazyDave asks for a
+        // click under every line without {NO_CLICK}: those of an opening alone, here.
         this.dave = await CrazyDaveView.create(this.node, ui.assets, ui, {
-            position: { x: -42, y: -68 }, bubble: { sprite: 'pvz:store_speechbubble', x: 105, y: -58 }, clickToContinue: false,
+            position: { x: -42, y: -68 }, bubble: { sprite: 'pvz:store_speechbubble', x: 105, y: -58 },
         })
         this.dave.enter()
         // The money counter keeps its margin from the UI area's right edge.
@@ -106,6 +119,7 @@ export class StoreScreen extends Component {
             label.renderer.fontColor = state === 'hover' || state === 'pressed' ? new Color(167, 192, 235) : new Color(98, 153, 235)
             label.node.setPosition(origin.x + (state === 'pressed' ? 2 : 0), origin.y - (state === 'pressed' ? 1 : 0))
         }
+        if (introDialog !== undefined) this.setupForIntro(introDialog)
         this.renderItems()
         // `/money` can change the purse while the store is open; prices and affordability follow it.
         const unsubscribe = menuApi.onPurseChanged(() => { void this.reloadStore() })
@@ -131,9 +145,10 @@ export class StoreScreen extends Component {
         this.page = Math.min(this.page, this.data.pages.length - 1)
         if (this.items) { this.items.active = false; this.items.destroy() }
         this.items = uiNode({ name: 'StoreItemViews', parent: this.node, anchor: { x: 0, y: 1 } }).node
+        this.items.active = this.hatchOpen && this.hatchTimer <= 0
         this.money.text = formatMoney(this.data.coins)
         this.pageLabel.text = this.ui.text('STORE_PAGE').replace('{PAGE}', String(this.page + 1)).replace('{NUM_PAGES}', String(this.data.pages.length))
-        this.pageLabel.node.active = this.data.pages.length > 1 && this.hatchTimer <= 0
+        this.pageLabel.node.active = this.data.pages.length > 1 && this.hatchOpen && this.hatchTimer <= 0
         const drawOrder = [...this.data.pages[this.page].items]
             .sort((a, b) => Math.floor(a.place / 4) - Math.floor(b.place / 4) || b.place - a.place)
         for (const item of drawOrder) this.renderItem(item)
@@ -202,6 +217,61 @@ export class StoreScreen extends Component {
         this.bubbleTimer = duration
     }
 
+    /**
+     * StoreScreen::SetupForIntro (AwardScreen::StartButtonPressed's): the hatchback shut and the buttons off until Dave,
+     * once in, has said his lines from `dialog` on.
+     */
+    private setupForIntro(dialog: number): void {
+        this.startDialog = dialog
+        this.hatchOpen = false
+        this.car.spriteFrame = this.sprites.store_carclosed
+        this.hatch.active = false
+        const click = this.dialogClick = uiNode({ name: 'DialogClick', parent: this.node, size: { width: 800, height: 600 }, anchor: { x: 0, y: 1 }, active: false }).node
+        // StoreScreen::MouseDown.
+        click.on(Node.EventType.MOUSE_DOWN, () => { if (!GameDebugSettings.isMobileMode()) this.advanceDialog() })
+        click.on(Node.EventType.TOUCH_START, () => { if (GameDebugSettings.isMobileMode()) this.advanceDialog() })
+    }
+
+    /** StoreScreen::SetBubbleText(line, 0, true): a line of the opening, which waits for a click. */
+    private sayLine(line: number): void {
+        this.line = line
+        this.showSpeech(line, 0)
+        this.clickToContinue = true
+        this.dialogClick!.active = true
+        this.dialogClick!.setSiblingIndex(this.node.children.length - 1)
+        this.refreshEnabled()
+    }
+
+    /**
+     * StoreScreen::AdvanceCrazyDaveDialog: Dave's next line while there is one (LawnApp::AdvanceCrazyDaveText), then the
+     * buttons back once the hatchback is open, and his chatter some 700 ticks on: his bubble's 500, then what is left of
+     * the chatter's first wait (`ambient.initialDelay`, 200). The line it comes to may open the hatchback.
+     */
+    private advanceDialog(): void {
+        if (!this.clickToContinue || !this.acceptsInput()) return
+        if (this.ui.hasText(`CRAZY_DAVE_${this.line + 1}`)) this.sayLine(this.line + 1)
+        else {
+            this.dave?.stopTalking()
+            this.clickToContinue = false
+            this.dialogClick!.active = false
+            this.bubbleTimer = 5
+            this.refreshEnabled()
+        }
+        if (!this.hatchOpen && this.dialogue.hatchLines?.includes(this.line)) {
+            this.hatchOpen = true
+            this.hatchTimer = 1.5
+            this.hatchEndSound = false
+            void SoundSystem.play(SoundEffect.HatchbackOpen)
+        }
+    }
+
+    /** StoreScreen::KeyDown: Space and Enter take a waiting line on. */
+    private keyDown(event: EventKeyboard): void {
+        if (event.keyCode === KeyCode.SPACE || event.keyCode === KeyCode.ENTER) this.advanceDialog()
+    }
+
+    protected onEnable(): void { input.on(Input.EventType.KEY_DOWN, this.keyDown, this) }
+
     private async buy(item: StoreItemView): Promise<void> {
         if (this.waiting || this.hatchTimer > 0 || this.age < this.dialogue.readyDelay) return
         this.waiting = true
@@ -261,14 +331,17 @@ export class StoreScreen extends Component {
     }
 
     private refreshEnabled(): void {
-        const enabled = this.hatchTimer <= 0 && !this.waiting
+        const enabled = this.hatchTimer <= 0 && !this.waiting && !this.clickToContinue && this.startDialog === undefined
         for (const arrow of this.arrows) { arrow.enabled = enabled; arrow.interactable = this.data.pages.length > 1 }
         this.back.enabled = enabled
         for (const button of this.items.getComponentsInChildren(UIButton)) button.enabled = enabled && this.age >= this.dialogue.readyDelay
         UIHoverManager.refreshHoverStates()
     }
 
-    protected onDisable(): void { this.dave?.stopTalking() }
+    protected onDisable(): void {
+        input.off(Input.EventType.KEY_DOWN, this.keyDown, this)
+        this.dave?.stopTalking()
+    }
 
     private acceptsInput(): boolean {
         const modal = UIHoverManager.activeModalRoot
@@ -311,7 +384,16 @@ export class StoreScreen extends Component {
         const t = easeInOutCurve(Math.max(0, Math.min(1, (this.age - 0.5) / 0.6)))
         this.sign.setPosition(285, 150 * (1 - t))
         if (!wasReady && this.age >= this.dialogue.readyDelay) this.refreshEnabled()
-        if (this.hatchTimer <= 0) { this.updateSpeech(dt); return }
+        if (this.hatchTimer <= 0) {
+            // StoreScreen::Update: an opening's first line once Dave is in; no chatter while a line waits for a click.
+            if (this.startDialog !== undefined) {
+                if (!this.dave?.ready) return
+                const line = this.startDialog
+                this.startDialog = undefined
+                this.sayLine(line)
+            } else if (!this.clickToContinue) this.updateSpeech(dt)
+            return
+        }
         this.hatchTimer -= dt
         const shake = this.hatchTimer > 0.35 ? 1 + Math.floor(Math.random() * 3) : 0
         this.car.node.setPosition(196, -138 - shake)
@@ -321,6 +403,7 @@ export class StoreScreen extends Component {
         this.car.spriteFrame = this.sprites.store_car
         this.hatch.active = true
         this.renderItems()
-        void SoundSystem.play(SoundEffect.HatchbackOpen)
+        if (this.hatchEndSound) void SoundSystem.play(SoundEffect.HatchbackOpen)
+        this.hatchEndSound = true
     }
 }

@@ -195,7 +195,8 @@ export function seedChooserSnapshot(world: World, definitions: GameplayDefinitio
     const warnings = bank.repick ? [] : [
         ...(special?.seed && !bank.packets.some(packet => packet?.seedId === special.seed!.id) ? [special.seed.warning] : []),
         ...(!picked(seed => !!definitions.plants[seed.id].producer) ? [special?.sunWarning ?? 'SEED_CHOOSER_SUN_WARNING']
-            : hasWater(world.resources.get(LevelStateResource).terrain) && !picked(seed => seed.placement === 'water') ? ['SEED_CHOOSER_POOL_WARNING'] : []),
+            : hasWater(world.resources.get(LevelStateResource).terrain) && !picked(seed => seed.placement === 'water')
+                ? [special?.poolWarning ?? 'SEED_CHOOSER_POOL_WARNING'] : []),
     ]
     const { offer, slots } = worldOffer(world, definitions)
     return {

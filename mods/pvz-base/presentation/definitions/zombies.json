@@ -185,7 +185,8 @@
     "nameKey": "POLE_VAULTING_ZOMBIE",
     "previewBlockedCells": [
       {"column": 0, "row": 0}, {"column": 0, "row": 1}, {"column": 0, "row": 2},
-      {"column": 0, "row": 3}, {"column": 0, "row": 4}, {"column": 1, "row": 0}
+      {"column": 0, "row": 3}, {"column": 0, "row": 4}, {"column": 1, "row": 0},
+      {"column": 1, "row": 1, "water": true}, {"column": 1, "row": 2, "water": true}, {"column": 1, "row": 3, "water": true}, {"column": 1, "row": 4, "water": true}
     ],
     "shadow": {"x": 30, "y": -92, "backwardsX": -11},
     "water": {"foamX": 6, "vaultTrack": "Zombie_polevaulter_innerleg_upper"},

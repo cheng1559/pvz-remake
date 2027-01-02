@@ -6,7 +6,7 @@ Every level and unit follows the original *Plants vs. Zombies* (Steam Game of th
 
 ## Scope
 
-- Adventure mode is playable and connected from 1-1 through 2-10: every Day and Night level. The levels after 2-10 are not implemented.
+- Adventure mode is playable and connected from 1-1 through 3-7: every Day and Night level and the first seven Pool levels. 3-8 to 3-10, which wait for the Dolphin Rider Zombie and the Sea-shroom, and the levels after them are not implemented.
 - The main menu uses the original's image buttons and its Reanim entrance animation. Options has working settings and in-game actions.
 - The Almanac and the Store have their own content and interactions. The other game modes (mini-games, puzzles, survival) are not implemented.
 - The debug console is available in Debug and Release builds: press `/`, or double-tap the bottom-right corner in mobile mode. See [Debug Console](DEBUG_CLI.md).
@@ -48,6 +48,13 @@ Every level has lawn mowers. Waves are numbered from 1; a flag wave also brings 
 | 2-8 | Night | 1–5 | 50 | No | 1800 | 10 | 10 | Zombie, Conehead, Dancing | Dancing (6, 10) | Doom-shroom |
 | 2-9 | Night | 1–5 | 50 | No | 1800 | 20 | 10, 20 | Zombie, Conehead, Screen Door, Dancing | — | Zombie note |
 | 2-10 | Night | 1–5 | 50 | No | 100 | 20 | 10, 20 | Zombie, Conehead, Screen Door, Football, Dancing | — | Lily Pad |
+| 3-1 | Pool | 1–6 | 50 | Yes | 1800 | 10 | 10 | Zombie, Conehead | — | Squash |
+| 3-2 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Buckethead, Newspaper, Football | — | Threepeater |
+| 3-3 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Snorkel | Snorkel (11, 20) | Tangle Kelp |
+| 3-4 | Pool | 1–6 | 50 | Yes | 1800 | 30 | 10, 20, 30 | Zombie, Conehead, Pole Vaulting, Buckethead, Newspaper, Snorkel | — | Car keys |
+| 3-5 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Football, Snorkel | — | Jalapeno |
+| 3-6 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Zomboni, Bobsled Team | Zomboni (11, 20) | Spikeweed |
+| 3-7 | Pool | 1–6 | 50 | Yes | 1800 | 30 | 10, 20, 30 | Zombie, Conehead, Buckethead, Snorkel, Zomboni, Bobsled Team | — | Torchwood |
 
 The night levels' graves, by column (counted from 1):
 
@@ -196,7 +203,7 @@ The night levels reuse the shared level and chooser flow on the night lawn. No s
 - The seed-slot pitch reuses 2-3's `packetUpgradeOffer`. The original pitches it on levels 13–24 except 15, 20 and 21.
 - **Award: the Suburban Almanac** (`COIN_ALMANAC`), an `unlock` award.
   - It drops, gets the pickup arrow and shows the award page like a tool award, but adds no level tool.
-  - Its `unlocks: "almanac"` records the almanac in the profile's `unlocks` when the level is won; from then on the main menu and the in-game options show the almanac (the original's level 15, `LawnApp::CanShowAlmanac`). The store and the Zen Garden work the same way with `"store"` and `"garden"` (the 3-4 car keys and the 5-4 watering can, not implemented yet), and a finished adventure opens all three.
+  - Its `unlocks: "almanac"` records the almanac in the profile's `unlocks` when the level is won; from then on the main menu and the in-game options show the almanac (the original's level 15, `LawnApp::CanShowAlmanac`). The store and the Zen Garden work the same way with `"store"` and `"garden"` (the [3-4](#3-4) car keys, and the 5-4 watering can, not implemented yet), and a finished adventure opens all three.
   - Its `opens` labels the award page's button `VIEW_ALMANAC_BUTTON` and opens the almanac; closing an almanac opened from the award page goes on to the next level, 2-5 (`AwardScreen::StartButtonPressed`).
 
 #### 2-5: Whack a Zombie
@@ -298,7 +305,66 @@ These presentation settings are `whack-a-zombie` in `presentation/definitions/ru
 - Thirteen graves across columns 4 to 9.
 - The belt supplies Grave Buster 20, Ice-shroom 15, Doom-shroom 15, Hypno-shroom 10, Scaredy-shroom 15, Fume-shroom 15 and Puff-shroom 10. Before each draw it counts the Grave Busters in play and on the belt; when they cover the graves left, the draw leaves Grave Busters out.
 - No seed-slot pitch: the original makes none on level 20.
-- **Award: the Lily Pad** (25 sun, 750-tick recharge). Its almanac entry uses the pool background. A land cell refuses the aquatic packet with the original's water-only advice.
+- **Award: the Lily Pad** (25 sun, 750-tick recharge). Its almanac entry uses the pool background. A land cell refuses the aquatic packet with the original's water-only advice. It leads on to 3-1.
+
+### Pool: 3-1 to 3-7
+
+The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): six rows, the middle two water, a lawn mower in each (the Pool Cleaner in a pool row once bought), 50 starting sun, sun from the sky and the pool's music. They reuse the shared level, wave and chooser flow. 3-8 to 3-10 wait for the Dolphin Rider Zombie and the Sea-shroom.
+
+- **Zombies from the pool.** After the final wave two come up out of the pool on 3-1 and 3-2, three on the others (the level's `poolZombies`; see [Zombies in water](#zombies-in-water)).
+- **Seed-slot offers.** 3-2, 3-3 and 3-4 make 2-6's offers (`packetUpgradeOffers(2)`); 3-1 and 3-5 to 3-7 make none (`CutScene::StartLevelIntro`: levels 13–24 but 15, 20 and 21).
+- **No rake yet.** From 3-4 on the store sells the rake, but no level lays it down yet (the original's lies in column 8 of a random land row).
+
+#### 3-1
+
+- Ten waves (the last a flag wave) of Zombies and Coneheads.
+- On a first adventure, Dave says lines 501–505 before the chooser opens (`CutScene::StartLevelIntro`).
+- On a first adventure the chooser's pool warning is `SEED_CHOOSER_LILY_WARNING` (the script's `chooserWarnings.poolWarning`), on a replay the usual `SEED_CHOOSER_POOL_WARNING` (`SeedChooserScreen::OnStartButton` on level 21). As everywhere, it comes only when the sun warning did not.
+- Award: the [Squash](#squash).
+
+#### 3-2
+
+- Twenty waves (flags on 10 and 20) of Zombies, Coneheads, Bucketheads, Newspaper and Football Zombies.
+- **The mini-games' present.** On a first adventure, once wave 6 has come, while the player has not unlocked the mini-games and none lies on the lawn, the next loot a zombie drops is the present (`pvz:present-minigames`) instead of its roll, 40 px left of where the loot would be (`Board::DropLootPiece`; the script's `loot.present`).
+  - It is thrown as the level's award is and chimes (`FOLEY_SPAWN_SUN`, `FOLEY_CHIME`), gets the award's pickup arrow, drawn behind it (`Coin::Draw` draws what is attached to it before its picture), never fades, and takes clicks 20 px above where it lies, where it is drawn (`Coin::MouseHitTest`).
+  - Picked up (`FOLEY_PRIZE`, with `PARTICLE_PRESENT_PICKUP`), it unlocks the mini-games at once (`Coin::Collect`): the level reports `modeUnlocked`, and the profile records `hasUnlockedMinigames`, which opens the main menu's Mini-games. Collecting the level's award picks it up too, as it does coins.
+  - Opened, it flies to (35, 487) as a coin flies, a twenty-first of the way a tick. Within 15 px of there it shows `UNLOCKED_MINIGAMES` in the tall band for 500 ticks, once a game (`MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE`), and lies there opened while that is the board's hint and shows; it is gone the tick another hint takes its place or that one runs out (`Coin::UpdateCollected`).
+- Award: the [Threepeater](#threepeater).
+
+#### 3-3
+
+- Twenty waves (flags on 10 and 20) of Zombies, Coneheads and Snorkel Zombies. Introduces the [Snorkel Zombie](#snorkel-zombie) on waves 11 and 20.
+- Award: the [Tangle Kelp](#tangle-kelp).
+
+#### 3-4
+
+- Thirty waves (flags on 10, 20 and 30) of Zombies, Coneheads, Pole Vaulting, Buckethead, Newspaper and Snorkel Zombies.
+- **Award: Crazy Dave's car keys** (`pvz:car-keys`), an `unlock` award as the almanac is, with `FOUND_KEYS`, `KEYS` and `KEYS_DESCRIPTION`.
+  - Its `unlocks: "store"` opens the store from the main menu and the chooser's Shop from 3-5 on.
+  - Picked up, it is heard as `TAP2` alone (its presentation's `collectSounds`; `Coin::Collect`, where the keys drop on a first adventure alone); other awards are heard as `SEEDLIFT` and `TAP2`.
+  - The award page's button is `CONTINUE_BUTTON` and opens the store (`opens: {page: "store", dialog: 301}`; `AwardScreen::StartButtonPressed`).
+- **The store's opening** (`StoreScreen::SetupForIntro`):
+  1. The store opens with the hatchback shut, its items away and its buttons off; the back button reads `STORE_NEXT_LEVEL_BUTTON`.
+  2. Once Dave is in, he says line 301. Each line waits for a click anywhere, Space or Enter, and goes on to the next while there is one (`LawnApp::AdvanceCrazyDaveText`): 301 to 304.
+  3. As he comes to 303 the hatchback opens with its sound; the car shakes over the first 115 of its 150 ticks and is then open, with its items (the store dialogue's `hatchLines`).
+  4. Once the lines are over and the hatchback is open, the buttons work; his chatter comes about 700 ticks on: his last bubble stays 500, then the rest of his chatter's first wait (the store dialogue's `ambient.initialDelay`, 200) runs out. NEXT LEVEL, or Escape, leaves the store for 3-5.
+
+#### 3-5
+
+**Differs from the original (placeholder).** The original's 3-5 is the mini-game Big Trouble Little Zombie: a conveyor belt (Lily Pad 25, Wall-nut 15, Peashooter 25, Cherry Bomb 35), four times the points, zombies at half their size and Dave's 701–703 every game. Until it is in, 3-5 is an ordinary pool level:
+
+- Twenty waves (flags on 10 and 20) of Zombies, Coneheads, Football and Snorkel Zombies, the original's waves and zombies; seeds chosen; sun from the sky; the pool's music; no Dave.
+- Award: the [Jalapeno](#jalapeno).
+
+#### 3-6
+
+- Twenty waves (flags on 10 and 20) of Zombies, Coneheads, Zombonis and Bobsled Teams. Introduces the [Zomboni](#zomboni) on waves 11 and 20. The [Bobsled Team](#bobsled-team) comes down only a row a Zomboni has iced; otherwise four Zombies come in its place.
+- Award: the [Spikeweed](#spikeweed).
+
+#### 3-7
+
+- Thirty waves (flags on 10, 20 and 30) of Zombies, Coneheads, Bucketheads, Snorkel Zombies, Zombonis and Bobsled Teams.
+- Award: the [Torchwood](#torchwood).
 - **End of the installed adventure.** On the last installed adventure level, both award-page buttons return to the main menu and show the completion dialog there. The level selector shows and opens the installed main-line level the profile's progress has reached; at the end of the chain it offers the last level for replay and keeps the next index in the profile for future levels.
 
 ### Conveyor belt
@@ -316,7 +382,7 @@ These presentation settings are `whack-a-zombie` in `presentation/definitions/ru
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. So far only the pool sandbox plays it, with the mower of its kind in every row (see [Lawn mowers in water](#lawn-mowers-in-water)). Zombies go into the water (see [Zombies in water](#zombies-in-water)).
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. The pool levels (see [Pool](#pool-3-1-to-3-7)) and the pool sandbox play it, with the mower of its kind in every row (see [Lawn mowers in water](#lawn-mowers-in-water)). Zombies go into the water (see [Zombies in water](#zombies-in-water)).
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
@@ -392,9 +458,9 @@ These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); 
 ### The chooser
 
 - **Shovel.** The shovel's bank follows the seed bank's width (`Board::GetSeedBankExtraWidth`): x = 456 for up to six slots, 516 for seven, 532 for eight, 568 for nine and 609 for ten. It stays hidden while seeds are chosen and shows once the intro is over.
-- **Preview zombies.** A board with water has one Ducky Tube Zombie in the street besides those of its waves, in no share of the street's slots (`CutScene::PlaceStreetZombies`; the settings' `poolPreview`). Their tooltips reuse the shared button and tooltip controls and the presentation's localized `nameKey`, stay within the preview area, and hide once the choice is confirmed, the game is paused or a dialog is open. Once the player has the almanac (`unlocks.almanac`), a preview zombie listed in it (matched by `nameKey`) adds "click to view" to its tooltip; clicked, it plays the tap and opens the almanac's zombie page on its entry over the paused level, and Close returns to the chooser (`SeedChooserScreen::MouseDown`, `AlmanacDialog::ShowZombie`).
+- **Preview zombies.** A board with water has one Ducky Tube Zombie in the street besides those of its waves, in no share of the street's slots (`CutScene::PlaceStreetZombies`; the settings' `poolPreview`). On a board with water none stands in the street's first column, nor a Pole Vaulting Zombie in its second (its presentation's `previewBlockedCells` with `water`). First one of each zombie that stands there whatever its share takes its place (the Zomboni; its gameplay definition's `streetFirst`), then the others by their shares, each at least one, the first ones counted in them too. One with no cell left for it stands in the middle one (`CutScene::CanZombieGoInGridSpot`, `FindPlaceForStreetZombies`). Their tooltips reuse the shared button and tooltip controls and the presentation's localized `nameKey`, stay within the preview area, and hide once the choice is confirmed, the game is paused or a dialog is open. Once the player has the almanac (`unlocks.almanac`), a preview zombie listed in it (matched by `nameKey`) adds "click to view" to its tooltip; clicked, it plays the tap and opens the almanac's zombie page on its entry over the paused level, and Close returns to the chooser (`SeedChooserScreen::MouseDown`, `AlmanacDialog::ShowZombie`).
 - **Almanac and Shop buttons.** The original buttons appear at (560, 572) and (680, 572) once the almanac and the store are unlocked. The store opened from the chooser says "Go back".
-- **Warnings.** Before the level starts, the chooser warns as the level script's `chooserWarnings` lists, in order (`SeedChooserScreen::OnStartButton`); then, without a sun producer in the bank, it gives the sun warning (`SEED_CHOOSER_SUN_WARNING`, or the script's `sunWarning`); then, if it did not and the board has water, without an aquatic plant in the bank (a seed planted in water: `placement`), it gives the pool's (`SEED_CHOOSER_POOL_WARNING`), owned or not. Choosing to repick at any warning stops the start.
+- **Warnings.** Before the level starts, the chooser warns as the level script's `chooserWarnings` lists, in order (`SeedChooserScreen::OnStartButton`); then, without a sun producer in the bank, it gives the sun warning (`SEED_CHOOSER_SUN_WARNING`, or the script's `sunWarning`); then, if it did not and the board has water, without an aquatic plant in the bank (a seed planted in water: `placement`), it gives the pool's (`SEED_CHOOSER_POOL_WARNING`, or the script's `poolWarning`), owned or not. Choosing to repick at any warning stops the start.
 - **Drawing order.** Chooser cards and their pictures are drawn in reading order, each over the one before, as `SeedChooserScreen::Draw` and `SeedBank::Draw` go left to right. `LevelSeedChooser` places each seed at its position, leaving the places of locked seeds empty, rather than by preview image indices, and runs its presentation on the shared clock.
 - **Mouse wheel.** The wheel over the level turns the chooser's pages while it is out (`/cheatseed`'s pages). The level root listens for it, because a node of its own listening for any mouse event would take every press over it (`NodeEventProcessor._handleMouseDown`), such as the Menu button's. Mods may restyle the page buttons (`LevelSeedChooser.pageTurners`) and wrap `LevelView.attachSeedChooser` to add to every chooser.
 - To test the chooser, start a level with `/cheatseed` on: every seed is offered, more than the slots, so the chooser opens on any level without a fixed bank or a conveyor.
@@ -554,7 +620,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Squash
 
-- 50 sun, 3000-tick recharge starting at 2000, 300 health. No level awards it yet.
+- 50 sun, 3000-tick recharge starting at 2000, 300 health. Awarded by 3-1.
 - Each tick it looks for something to leap on (`Plant::FindSquashTarget`, `squash`): the nearest zombie with its head, on its row, no more than 70 px from its attack rect (20 to 65 from its corner), 110 for one eating. Behind the rect it takes only one that still touches it, or a Football Zombie, a Pole Vaulting Zombie or a swimming Dolphin Rider Zombie within 60 (`squash.behind` of the zombie's definition, `Zombie.squashBehind`). One that holds its pole it takes only once it is within 20 of the Squash's back; none in the air.
 - Finding one, it looks its way for 80 ticks (`squash_hmm`, `squashLooked`) and crouches for 45. It then looks again, for the same one first, and leaps on where that will be 30 ticks on (`Zombie::ZombieTargetLeadX`): one that eats, is frozen or stands, where it is; a chilled one, at four tenths of its speed. With nothing in reach it leaps where it looked.
 - It rises for 50 ticks, up over where it comes down for the last 20, and falls for 10. 5 ticks into the fall it crushes every zombie its attack rect is over (`Plant::DoSquashDamage`): 1800 off a shield and what is behind it both, leaving no body. A Football Zombie is crushed from 20 px further (`squash.margin`). It then lies there for 100 ticks, with a shake, a thump (`gargantuar_thump`) and dust (`dust_squash`), and is gone.
@@ -566,7 +632,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Threepeater
 
-- 325 sun, 750-tick recharge, 300 health. No level awards it yet.
+- 325 sun, 750-tick recharge, 300 health. Awarded by 3-2.
 - It is a shooter of its own kind (`Threepeater`), on the Peashooter's rhythm (`Plant::LaunchThreepeater`). With a target ahead in its row or in a row next to it, all three heads shoot: the bottom head the row below, the middle one its own and the top one the row above, whether that row has a target or not. A head whose row is off the lawn or not one of the level's `activeRows` holds still (`Board::RowCanHaveZombies`), and a target there does not set the others off. The pool's rows count as any other.
 - The peas leave together, 34 ticks after the heads start, all from one place (45 and 10 from the plant's corner), each doing 20.
 - A pea for a row next to its own is on that row from the start and hits nothing in another. It slants there as it flies along (`MOTION_THREEPEATER`): 3 px in its first tick and 0.97 of that each tick after, 100 px in all, on the pool too, whose rows are 85 apart.
@@ -575,7 +641,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Tangle Kelp
 
-- 25 sun, 3000-tick recharge starting at 2000, 300 health, water only. No level awards it yet. A land cell refuses it in its own words (`ADVICE_TANGLEKELP_ON_WATER`, the seed's `needsWater`).
+- 25 sun, 3000-tick recharge starting at 2000, 300 health, water only. Awarded by 3-3. A land cell refuses it in its own words (`ADVICE_TANGLEKELP_ON_WATER`, the seed's `needsWater`).
 - Each tick it looks for a zombie on its row, in water (going in or coming out of it too), with its head, that touches its cell (80 px wide, `kelp`), and grabs the leftmost (`Plant::UpdateTanglekelp`): with `floop`, its vines on the zombie (`anim_grab`) and a splash there. 50 ticks on it drags the zombie under, 1 px a tick, with another splash. 80 ticks on it splashes itself, at 1.3 times the size, and at 100 both are gone, the zombie with its loot (`DieWithLoot`).
 - A zombie it holds swims on meanwhile, and is hit and killed as any other. It bites nothing new: one that was eating goes on chewing till it is dragged under, hurting nothing. Mowers neither are set off by it nor take it, and Potato Mines, Chompers, Squashes and other kelps leave it alone (`Zombie::IsTangleKelpTarget`, `Plant.holding`). Frozen, it does not sink, and goes all the same. Killed meanwhile, it falls, and the kelp goes on to its end.
 - However the kelp goes while it holds a zombie (dug up, blown up, shot), the zombie goes with it, with its loot (`Plant::Die`, `removed`).
@@ -588,7 +654,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Jalapeno
 
-- 125 sun, 5000-tick recharge starting at 3500, 300 health. No level awards it yet.
+- 125 sun, 5000-tick recharge starting at 3500, 300 health. Awarded by 3-5.
 - It goes down with its fuse lit, as the Cherry Bomb does: 100 ticks, shaking by a pixel, chewed without harm; `unfreezable`.
 - Its whole row then burns (`Plant::BurnRow`, `fire`), but for what lies wholly off the board's right. A zombie is first rid of its chill and its ice, which does not break off (`Zombie::RemoveColdEffects`), then burned with 1800 as by a [burning blast](#animation-chill-and-burning): dying, in the air or rising too, whatever it wears. Graves and craters stay, and it counts towards no achievement.
 - 12 flames stand along the row from x 10 to 760, over what is in it, each at 0.9–1.1 of its width and 0.7–1.3 of its pace, turned round or not (`Board::DoFwoosh`, `client/level/BoardFires.ts`). They burn 50 ticks and go out from the left over the next 50. One countdown goes for the whole board: another jalapeno starts it over, and lights its own row anew. The board shakes by (3, -4).
@@ -597,7 +663,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Spikeweed
 
-- 100 sun, 750-tick recharge, 300 health. No level awards it yet.
+- 100 sun, 750-tick recharge, 300 health. Awarded by 3-6.
 - It goes only on the ground, neither on water nor on a Lily Pad (`PLANTING_NEEDS_GROUND`, `ADVICE_PLANTING_NEEDS_GROUND`). The cell it goes into is picked 15 px above the pointer (`Board::OffsetYForPlanting`).
 - A zombie whose body comes onto its attack rect (20 to 50 from its corner, in its row) sets off an attack (`Plant::UpdateSpikeweed`, `spikes`). 25 ticks in, every zombie on it then takes 20, and 100 ticks in it is over. The tick after, it looks again, so a zombie that stays on it is struck every 101 ticks. The attack rect touching a body sets it off; only one on it by a pixel is struck.
 - Its damage goes past a shield to the helm, then the body (`DAMAGE_BYPASSES_SHIELD`). It strikes a zombie that has lost its head and walks on, but none dying, rising or in the air.
@@ -608,7 +674,7 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Torchwood
 
-- 175 sun, 750-tick recharge, 300 health. No level awards it yet. No cold reaches it (`unchillable`).
+- 175 sun, 750-tick recharge, 300 health. Awarded by 3-7. No cold reaches it (`unchillable`).
 - Before the projectiles move each tick, one of its row at least 10 px into its flame (50 to 80 from its corner, `torch`) becomes what its definition's `lit` names (`Plant::UpdateTorchwood`): a pea a fire pea (`firepea`), a Snow Pea's a pea (`throw`). It stays the same entity in its slot and flies on as it did, one of the Threepeater's slanting to the row too. A torchwood lights one once, by its column (`litColumn`): the pea a Snow Pea's became, only the next does. A fire pea stays one.
 - A pea flying along its row hits nothing once it would be more than 10 px into the flame 40 px further on, of a torchwood that has not lit it (`Projectile::PeaAboutToHitTorchwood`). One slanting does.
 - A fire pea (`pvz:fire_pea`, `FirePea`) deals 40 and reaches 30 px. What it hits is rid of its chill and its ice, which does not break off, and takes the 40 on its shield and behind it both. It is heard as `ignite` alone, whatever it wears, with a flame where it hit (`REANIM_JALAPENO_FIRE` from a quarter in, at 0.7 by 0.4).
@@ -719,9 +785,9 @@ This is why the original's `mVelX = 0.17` for a mind-controlled zombie never sho
 - An Ice-shroom freezes a zombie in water for 300 ticks (`waterTicks`), cold already or not, without a draw (`Zombie::HitIceTrap`). It is drawn without its block of ice (`Zombie::DrawIceTrap`), which breaks off as on land all the same. **Not in the original**: the foam of one without a tube stands still with it, as a swim's does.
 - A lawn mower does not flatten a zombie in water: it goes in a puff, gone at once with its loot (`Zombie::MowDown`). In a pool row a zombie that goes so, on the deck too, drops neither its head and arm nor what it wears.
 - A lobbed projectile comes down 40 px lower in a pool row before it hits a zombie, on the deck too (`Projectile::CheckForCollision`). **Not in the original**, which has no other water: it does over a water cell of any other row as well. A plant there is hit as on land.
-- 200 ticks after the final wave, three zombies come up out of the pool rows (`Board::SpawnZombiesFromPool`), in cells of columns 6–9, each in its own, planted or not. Each is picked by the level's `graveZombies` weights and comes up as one out of a grave in water does, with seaweed on it, over 50 ticks (`Zombie::RiseFromGrave`), with the splash of one coming out of the pool.
+- 200 ticks after the final wave, zombies come up out of the pool rows (`Board::SpawnZombiesFromPool`): as many as the level's `poolZombies`, three unless it gives them, in cells of columns 6–9, each in its own, planted or not. Each is picked by the level's `graveZombies` weights and comes up as one out of a grave in water does, with seaweed on it, over 50 ticks (`Zombie::RiseFromGrave`), with the splash of one coming out of the pool.
   - None comes up once the award has dropped, nor if the board keeps the zombies' side frozen then, and none later.
-  - The original has two in its levels 3-1, 3-2, 4-1 and 4-2, not in yet.
+  - 3-1 and 3-2 have two, as the original's levels 21, 22, 31 and 32; the others three. `/raisezombies` raises as many.
   - **Not in the original**, whose pool has no graves and opens none: the graves open as well.
 - A zombie a Tangle Kelp drags under sinks 1 px a tick wherever it has got to (`Zombie::DragUnder`, the `poolHeight` `under`; see [Tangle Kelp](#tangle-kelp)).
 - A Squash leaps on a zombie in water as on one on land, and goes with a splash (see [Squash](#squash)).
@@ -820,7 +886,7 @@ The dancers are the zombies with a `dance`, of the `dancer` kind (`Dancer`, `ser
 
 The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/zombies/Snorkel.ts`; `Zombie::UpdateZombieSnorkel`).
 
-- Introduced in 3-3, not in yet; costs 3 points at weight 2000 from wave 10; 270 health; reaches the house at x = −130. Waves send it down pool rows alone (see [Waves](#waves)).
+- Introduced in 3-3, on waves 11 and 20; costs 3 points at weight 2000 from wave 10; 270 health; reaches the house at x = −130. Waves send it down pool rows alone (see [Waves](#waves)).
 - On land it walks at 0.66–0.68. Going left, it jumps into the water once x is at most 720 (`anim_jumpinpool` at 16 fps, 119 ticks), going 0.2 px a tick. In its jump it is in the air (`airborne`): only a burning blast reaches it, it is not frozen (an Ice-shroom still chills it), and it drops no arm. At 0.83 of the jump it splashes (`pvz:splash` at 1.2 by 0.8, 47 px left of it; `pvz:plantingpool` 10 px left of it; `zombie_entering_water`). Its body goes up to 10 px higher over the jump, and the water's line cuts it from 0.8 of the way.
 - Under the water it swims 0.3 px a tick on `anim_swim` at 12 fps, 0.12 chilled (`CHILLED_SPEED_FACTOR`), 10 px higher than it stands. Only what reaches under water hits it there (`Zombie::EffectedByDamage`'s `submerged`): burning blasts (the Jalapeno's fire among them), the Potato Mine, the Squash, the Tangle Kelp, lawn mowers and lobbed projectiles (`pvz:cabbage` and `pvz:melon`, whose plants are not in yet). Anything else passes it, and no other plant aims at it.
   - A lobbed projectile hits it only once it has come down more than 45 px from where it was thrown (`Projectile::FindCollisionTarget`), and is aimed 40 px short of it (`Plant::Fire`). Its splash reaches it at any height (`Projectile::IsZombieHitBySplash`). Its splat on it lies 60 px lower (`Projectile::DoImpact`, the presentation's `swimSplatDrop`).
@@ -840,7 +906,7 @@ The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/
 
 The Zomboni (`pvz:zomboni`) is of the `zomboni` kind (`Zomboni`, `server/zombies/Zomboni.ts`; `Zombie::UpdateZamboni`). Its values are its definition's `zomboni`.
 
-- Introduced in 3-6, not in yet; costs 7 points at weight 2000 from wave 10; 1350 health; comes on at x 800–809 and reaches the house at x = −175. Waves send it down no pool row. It has no shadow, and is heard as it comes on (`zamboni`).
+- Introduced in 3-6, on waves 11 and 20; costs 7 points at weight 2000 from wave 10; 1350 health; comes on at x 800–809 and reaches the house at x = −175. Waves send it down no pool row. It has no shadow, and is heard as it comes on (`zamboni`).
 - It drives at a speed that goes by where it is: 0.25 px a tick at x 700 and beyond, down to 0.05 at 300, set each tick only while x is above 400, so from there on it keeps about 0.10. One put down nearer the house keeps the speed it came on with (0.23–0.37, `PickRandomSpeed`). Nothing chills or freezes it (`unchillable`), and it is fireproof.
 - It bites no plant. Each tick it crushes the cell of the first plant its attack rect (10, −13, 133, 140) is over by 20 (`Zombie::CheckSquish`), every plant of that cell at once (`SquishAllInSquare`), as a Squash crushes those under it (`squishPlant`). It does not drive over a Spikeweed, a Squash or an awake plant with a fuse (the Cherry Bomb, the Jalapeno, an Ice-shroom or a Doom-shroom awake), and leaves a Spikeweed that shares a crushed cell (`Plant.drivenOver`; `Plant.spiky`, `Plant::IsSpiky`). A risen Potato Mine it crushes goes off under it.
 - A plant crushed on land lies there flat for 500 ticks, a quarter as tall, and keeps no plant off its cell (`Plant::Squish`; `BoardSquished`, which a save keeps). So does one a Squash crushes.
@@ -851,14 +917,14 @@ The Zomboni (`pvz:zomboni`) is of the `zomboni` kind (`Zomboni`, `server/zombies
 - **Not in the original**, which has the zombies' Zomboni alone: one of the plants' side is its mirror image. It is drawn turned round across its width (`turnedOffsetX`), drives right, crushes the zombies' side's plants and leaves its own side's ice, which runs from the board's left side. A row has a trail of each side. Ice keeps only the other side's plants off, and only a Jalapeno of the other side melts it.
 - **Not in the original**, whose Zomboni meets no zombie of another side: it runs a hostile zombie down as a zombie bites another (`Zombie::EatZombie`): on every 4th tick of its age 5 damage (its `bite`, 1.25 times a zombie's), through a shield and with no flash, to every one that `FindZombieTarget` would take, all at once (`zombieTargets`). It does not stop, but goes at 0.5 of its speed from the tick it first bites one to the first bite tick that finds none, slowing and speeding up at once; a save keeps it (`zomboni.runDown.speedScale`, `Zomboni.runningDown`). It is heard chewing as a zombie chews another as it first bites one, then at its first bite 150 ticks on, so every 152 ticks while it has any; with none, the next it meets is heard as it first bites it (`zomboni.runDown.chewTicks`, `Zomboni.chewCountdown`, `zombieChewedZombie`). There is no gulp as one is gone. Two hostile Zombonis run each other down, both slowed.
 - **Not in the original**, whose Zomboni never goes into water: it goes into water and comes out of it about its middle, by two points of its own in place of x + 45 and x + 75 (`poolProbe`). It is in water while the pixels 1 and 140 right of where it stands are both over water, so that it goes in at x 619 and comes out at x 38; one of the plants' side has them mirrored, and goes in at x 61 and comes out at x 642. Its splash is 20 px nearer its back than a zombie's, about the vehicle's middle at the water's line, and 2.5 times as wide, as tall (`water.splashWidth`). In water it sinks as any zombie, with the plain swimmer's foam round its middle 3.5 times as wide, as tall, a little wider than the vehicle at the water's line (`water.foamX`, `foamWidth`), crushes what is in water, which goes as a plant a Tangle Kelp drags under does, with a splash about its middle (`plant_water`), and is not left flat, and lays no ice; a cell of water never has ice. Its seed and `/zombie` put it down there by the same two points: one put down in the last column of a pool row (the plants' side's in the first) is not in at once, and goes in as it drives on.
-- In the almanac it stands on ice, its small window 3 px lower and its large one 30 px left and 5 px lower (`AlmanacDialog::DrawZombies`). On the street before a level it stands 30 px left and 10 px higher, and only in the last column (`CutScene::PlaceAZombie`, `CanZombieGoInGridSpot`; `previewOffset`, `previewBlockedCells`).
+- In the almanac it stands on ice, its small window 3 px lower and its large one 30 px left and 5 px lower (`AlmanacDialog::DrawZombies`). On the street before a level it stands 30 px left and 10 px higher, and only in the last column, one of it placed before the others whatever its share (`CutScene::PlaceAZombie`, `CanZombieGoInGridSpot`, `PlaceStreetZombies`; `previewOffset`, `previewBlockedCells`, `streetFirst`).
 - No level of the original gives its seed, whose cached picture (`ReanimatorCache::MakeCachedZombieFrame`) cuts off the vehicle's front. Its packet and the zombie in hand show it whole: the packet at 0.23 at (14, 3), 2 px right of the original's so that its front stays inside the frame, and in hand (68, −23) further off (`held`), its body's offset on the board (`Zombie::GetDrawPos`), so that the pointer is on the vehicle and not on the driver's legs.
 
 ### Bobsled Team
 
 The Zombie Bobsled Team (`pvz:bobsled`) is of the `bobsled` kind (`Bobsled`, `server/zombies/Bobsled.ts`; `Zombie::UpdateZombieBobsled`). Its values are its definition's `bobsled`.
 
-- Introduced in 3-6, not in yet; costs 3 points at weight 2000 from wave 10. Each of the four has 270 health; the leader wears the sled as its helm, of 300. It comes on at x 880 and reaches the house at x = −100. Waves send it only down a row with the zombies' ice (`mIceTimer`), and only while some row's ice of theirs reaches nearer the house than x 700 (`Board::CanAddBobSled`, `bobsled.ice.waveX`); otherwise four plain Zombies come in its place (`Board::SpawnZombieWave`, `withoutIce`). The wave counts the leader alone, with its sled (`Board::TotalZombiesHealthInWave` leaves out those with a leader). None of it stands in the street before a level (`offStreet`).
+- Comes on from 3-6; costs 3 points at weight 2000 from wave 10. Each of the four has 270 health; the leader wears the sled as its helm, of 300. It comes on at x 880 and reaches the house at x = −100. Waves send it only down a row with the zombies' ice (`mIceTimer`), and only while some row's ice of theirs reaches nearer the house than x 700 (`Board::CanAddBobSled`, `bobsled.ice.waveX`); otherwise four plain Zombies come in its place (`Board::SpawnZombieWave`, `withoutIce`). The wave counts the leader alone, with its sled (`Board::TotalZombiesHealthInWave` leaves out those with a leader). None of it stands in the street before a level (`offStreet`).
 - **The team.** The leader brings three riders on behind it, 50 px apart (`Board::AddZombieInRow`; its `followers`, each with it as its `leader`). All four push the sled at 0.6 px a tick on `anim_push` for 500 ticks, then jump on (`anim_jump`, held) and ride it at 0.6, whatever their clip. Pushing, each sits at its own height: the leader 10 px lower, the second and the fourth 9 px higher, the third 7 px lower (`mAltitude`); over the jump each goes up from its own start to 18 px, by fiftieths of the jump (`places`, `rideAltitude`). Their rects go up and down with them.
 - With its sled the team keeps its row's ice at 500 ticks at least (`mIceTimer`). Past the ice's end by more than 10 px the leader takes 6 a tick without a flash, wearing its sled down (`bobsled.ice`).
 - **Hits.** Weapons reach only the leader, its body the sled's (−50, 0, 275, 115) until it crashes, never the riders (`Zombie::EffectedByDamage`); once it has crashed, a hostile zombie's bite and a hostile Zomboni reach those too (`Zombie::FindZombieTarget`). A hit goes to the sled first, and what the sled does not take to the leader's body. None of the team loses a part (`Zombie::CanLoseBodyParts`), is chilled or frozen (`Zombie::CanBeChilled`), or bites anything: it rides on over plants (`Zombie::CheckIfPreyCaught`). A Squash passes it over (`Plant::FindSquashTarget`), and a lawn mower takes it in a puff (`Zombie::MowDown`).
@@ -915,6 +981,7 @@ Coins follow `Board::DropLootPiece`.
 
 - **When coins drop.** Nothing drops once the award has. During the first adventure, coins drop from level 11 (2-1) on; after the adventure is finished, on every level (`Board::CanDropLoot`). A level outside the Adventure, such as a test level, drops them on a first adventure too. Wall-nut Bowling drops none. No level setting is involved.
 - **2-1's first-adventure rules.** Its script adds `loot.firstCoinAfterWave`, which guarantees a first coin with a pickup arrow after wave 5, and `loot.savingsCap` (75 coins, the first slot's price), which stops any drop that would bring the coins, counting the ones in flight and a gold coin for each lawn mower still on the lawn, to the upgrade price.
+- **Presents.** A script's `loot.present` drops an item of the `unlock` kind in place of the loot: 3-2's mini-games present (see [3-2](#3-2)). It drops only while its mode is not the player's (the start's `unlockedModes`, from the profile).
 - **Collecting.** Coins are `kind: "money"` items that spin once landed and fly to the bottom-left coin bank. The bank shows for 1000 ticks and fades over its last 15; it also shows when the game is paused (not by the debug console's pause) and stands beside Crazy Dave while he is out. It keeps its margin from the UI area's left edge, and coins fly to it there (`LevelStage.coinBankOffset`); beside Dave it stays at its place in the 800 layout he stands in.
 - **Lawn mowers.** From 200 ticks after the award, each unused lawn mower turns into a gold coin every 40 ticks, from the bottom row up, with a rising note.
 - **The purse.** The profile owns it: starting and restoring a level take the coins and seed-slot upgrades from it, and every change in the level (including `/money`) is written back at once.
@@ -946,3 +1013,4 @@ Each is described in its section above. The README's [Bug Fixes](../README.md#bu
 - A dancer that reaches the house switches to its walk; on the plants' side its spotlight turns round with it.
 - The dancers' almanac windows are drawn at their lawn size.
 - Once 1-4 has rolled its sod, the day's lawn is drawn whole as one picture.
+- 3-5 is an ordinary pool level in place of the mini-game Big Trouble Little Zombie (a placeholder).

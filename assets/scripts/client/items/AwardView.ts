@@ -127,12 +127,19 @@ export class AwardView implements EntityView<ItemSnapshot> {
         for (const particle of this.context.node.getComponentsInChildren(ParticlePlayer)) particle.overrideScale(scale)
     }
 
-    /** Coin::Collect of the level's award: SOUND_SEEDLIFT and SOUND_TAP2, and what the award's view shows of it (collect). */
+    /**
+     * Coin::Collect of the level's award: its presentation's `collectSounds`, or SOUND_SEEDLIFT and SOUND_TAP2, and what
+     * the award's view shows of it (collect).
+     */
     static readonly collected: StageEvent = (stage, event) => {
-        void SoundSystem.play(SoundEffect.SeedLift)
-        void SoundSystem.play(SoundEffect.Drop)
+        const { entityId, x, y, awardId } = event.data
+        const sounds = typeof awardId === 'string' ? stage.content.presentation.awards?.[awardId]?.collectSounds : undefined
+        if (sounds) void SoundSystem.playSounds(sounds)
+        else {
+            void SoundSystem.play(SoundEffect.SeedLift)
+            void SoundSystem.play(SoundEffect.Drop)
+        }
         Haptics.play('medium')
-        const { entityId, x, y } = event.data
         if (typeof entityId === 'number' && typeof x === 'number' && typeof y === 'number') stage.view(entityId, AwardView)?.collect(x, y)
     }
 

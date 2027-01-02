@@ -1,6 +1,7 @@
 {
   "readyDelay": 1.2,
   "descriptionDuration": 1,
+  "hatchLines": [303, 606, 2601],
   "ambient": {
     "initialDelay": 2,
     "interval": [5, 10],

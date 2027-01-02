@@ -132,8 +132,8 @@ export function spawnZombiesFromGraves(world: World, definitions: GameplayDefini
 }
 
 /**
- * Board::SpawnZombiesFromPool: how many come up out of the pool, and the column, from 0, they come up in or right of. The
- * original has 2 in its levels 21, 22, 31 and 32, not in yet.
+ * Board::SpawnZombiesFromPool: how many come up out of the pool where the level gives none (its `poolZombies`: the
+ * original's 2 in its levels 21, 22, 31 and 32), and the column, from 0, they come up in or right of.
  */
 const POOL_ZOMBIES = { count: 3, fromColumn: 5 }
 
@@ -148,7 +148,7 @@ function spawnZombiesFromPool(world: World, definitions: GameplayDefinitions, ch
     for (let column = POOL_ZOMBIES.fromColumn; column < board.columns; column++) {
         for (const row of definition.activeRows) if (isPoolRow(terrain, row)) cells.push([row, column])
     }
-    const count = Math.min(POOL_ZOMBIES.count, cells.length)
+    const count = Math.min(definition.poolZombies ?? POOL_ZOMBIES.count, cells.length)
     for (let raised = 0; raised < count; raised++) {
         const [[row, column]] = cells.splice(random.integer(0, cells.length - 1), 1), { id } = pickWeighted(choices, random)
         const zombie = spawnZombieInCell(world, definitions, id, row, column)

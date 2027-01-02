@@ -293,7 +293,7 @@ flowchart LR
 
 ### 关卡
 
-普通关卡在 `mods/pvz-base/gameplay/levels.json` 中配置行、初始阳光、种子、波次和奖励，不需要编号的服务端文件。目前已包含冒险模式 1-1 至 2-10。
+普通关卡在 `mods/pvz-base/gameplay/levels.json` 中配置行、初始阳光、种子、波次和奖励，不需要编号的服务端文件。目前已包含冒险模式 1-1 至 3-7。
 
 波次要么直接列出，要么由关卡规则生成，一个关卡只能二选一：
 
@@ -316,7 +316,7 @@ flowchart LR
 - `plantingTutorial.ts` 和 `sunflowerTutorial.ts` 只包含各自的特殊引导。
 - 特殊教程只需注册脚本，不会在主服务端中增加关卡分支。
 
-只属于某一关的流程放在该关位于 `server/tutorials` 下的脚本中，关卡的 `tutorial` 只负责指定脚本。这包括戴夫的对话、铁铲教学的初始植物、2-1 关的首枚金币与存款上限、选卡警告，以及戴夫出售卡片槽的提议。
+只属于某一关的流程放在该关位于 `server/tutorials` 下的脚本中，关卡的 `tutorial` 只负责指定脚本。这包括戴夫的对话、铁铲教学的初始植物、2-1 关的首枚金币与存款上限、3-2 关的礼物、选卡警告，以及戴夫出售卡片槽的提议。
 
 影响关卡的脚本字段：
 
@@ -327,6 +327,7 @@ flowchart LR
 | `blocksIntro` | 阻止开场结束。 |
 | `blocksStart` | 阻止僵尸到来。与 `blocksIntro` 相互独立。 |
 | `loot` | 首次冒险的掉落：首枚金币（`firstCoinAfterWave`）、存款上限（`savingsCap`），以及代替战利品的礼物（`present`）。 |
+| `chooserWarnings` | 首次冒险的选卡警告：针对某张卡片的额外警告（`seed`），以及阳光和泳池警告的专用文字（`sunWarning`、`poolWarning`）。 |
 | `skips` | 条件成立时，首次冒险不运行该脚本，例如卡槽里没有豌豆射手时的种植教程。开局时检查，成立则按重玩开局；关卡进行中也会检查，成立时由 `skipped` 放开脚本压住的内容。 |
 
 ### 工具

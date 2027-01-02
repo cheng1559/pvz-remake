@@ -301,8 +301,8 @@ export class GameApp extends Component {
     private async navigate(action: MenuAction, levelId?: string, { keepMusic = false }: { keepMusic?: boolean } = {}): Promise<void> {
         const { controller, menu, gameLayer, transitions } = this
         if (modFaults.current || this.loading || !controller || !menu || !gameLayer || !transitions) return
-        // AwardScreen::StartButtonPressed: closing an almanac opened from the award page continues to the next level.
-        if (action === 'back' && this.currentPage && ALMANAC_PAGES.has(this.currentPage) && this.history.at(-1) === 'award') action = 'nextLevel'
+        // AwardScreen::StartButtonPressed: closing an almanac or the store opened from the award page continues to the next level.
+        if (action === 'back' && this.currentPage && (ALMANAC_PAGES.has(this.currentPage) || this.currentPage === 'store') && this.history.at(-1) === 'award') action = 'nextLevel'
         const adventureComplete = this.nextLevelId === null && (action === 'nextLevel' || action === 'main' && this.currentPage === 'award')
         if (adventureComplete) action = 'main'
         else if (action === 'nextLevel') levelId = this.nextLevelId!

@@ -660,6 +660,11 @@ export interface ZombieDefinition {
      */
     offStreet?: true
     /**
+     * CutScene::PlaceStreetZombies: one of it stands in the street before a level whatever its share of the slots, placed
+     * before the others (the Zomboni; the gargantuars too in the original).
+     */
+    streetFirst?: true
+    /**
      * What it plays, which the server keeps (server/zombies/animation.ts): its `body` on the clips the server has a
      * zombie play (ZOMBIE_CLIPS), and over it what it carries (ZOMBIE_FLAG_LAYER). With `from`, a zombie plays
      * another's (a cone zombie the plain zombie's), adding what it writes of its own (withFrom).
@@ -1023,6 +1028,8 @@ export interface LevelDefinition {
      *  time's that the level's waves or pool bring (mZombieAllowed), all of them where it names no zombies; a lawn
      *  with graves must end up with some. */
     graveZombies?: Array<{ id: string; weight: number }>
+    /** Board::SpawnZombiesFromPool: how many come up out of the pool rows after the final wave, 3 unless given (2 on the original's levels 21, 22, 31 and 32). */
+    poolZombies?: number
     /**
      * The waves as listed; a level has these or `rules`, or neither: a level without waves (the sandboxes) has no
      * zombies but those put down, and never ends, its award never dropping.
@@ -1089,6 +1096,10 @@ export interface Point { x: number; y: number }
 
 export interface Rect extends Point { width: number; height: number }
 
-export interface AwardOpens { page: 'almanac'; buttonKey: string }
+/**
+ * The page the award page's button opens before the next level: the almanac (level 15), or the store (level 25), which
+ * with `dialog` opens with Crazy Dave's lines from that one on (StoreScreen::SetupForIntro).
+ */
+export interface AwardOpens { page: 'almanac' | 'store'; buttonKey: string; dialog?: number }
 
 export type UnlockedEntry = 'almanac' | 'store' | 'garden'

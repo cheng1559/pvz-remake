@@ -291,7 +291,7 @@ In the server save, each list entry is the object's fields with its `id`, its `p
 
 ### Levels
 
-Ordinary levels configure rows, starting sun, seeds, waves and awards in `mods/pvz-base/gameplay/levels.json`; they need no numbered server files. Adventure 1-1 through 2-10 is installed.
+Ordinary levels configure rows, starting sun, seeds, waves and awards in `mods/pvz-base/gameplay/levels.json`; they need no numbered server files. Adventure 1-1 through 3-7 is installed.
 
 Waves are either listed or built by a level rule; a level has one or the other:
 
@@ -314,7 +314,7 @@ A level's `tutorial` names one, checked when the content is validated. The runni
 - `plantingTutorial.ts` and `sunflowerTutorial.ts` contain only their special guides.
 - Special tutorials register a script without adding level branches to the main server.
 
-Flow that belongs to one level lives in that level's script under `server/tutorials`, and the level's `tutorial` only names the script. This covers Dave's dialogue, the shovel lesson's starting plants, 2-1's first coin and savings cap, chooser warnings and the seed-slot offer.
+Flow that belongs to one level lives in that level's script under `server/tutorials`, and the level's `tutorial` only names the script. This covers Dave's dialogue, the shovel lesson's starting plants, 2-1's first coin and savings cap, 3-2's present, chooser warnings and the seed-slot offer.
 
 Script fields that shape the level:
 
@@ -325,6 +325,7 @@ Script fields that shape the level:
 | `blocksIntro` | Keeps the intro from ending. |
 | `blocksStart` | Keeps the zombies from coming. Independent of `blocksIntro`. |
 | `loot` | A first adventure's drops: the first coin (`firstCoinAfterWave`), the savings cap (`savingsCap`) and a present in place of the loot (`present`). |
+| `chooserWarnings` | A first adventure's chooser warnings: one more for a seed (`seed`), and the sun's and the pool's own wording (`sunWarning`, `poolWarning`). |
 | `skips` | Plays a first adventure without the script while it holds, as the planting tutorial without a Peashooter in the bank. Checked as the level starts, which then starts as a replay does, and as the level goes on, where `skipped` lets go of what the script holds back. |
 
 ### Tools

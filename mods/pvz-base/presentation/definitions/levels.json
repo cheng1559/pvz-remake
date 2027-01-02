@@ -173,5 +173,40 @@
     "music": {"choosing": "choose_seeds", "gameplay": "conveyer"},
     "seedGuideSteps": [],
     "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-1": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-2": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-3": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-4": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-5": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-6": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-7": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
   }
 }

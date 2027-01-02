@@ -303,7 +303,7 @@ test('winning advances the current profile once and exposes the next installed l
     for (const [index, kind, seed, next] of [[1, 'seed', 'pvz:sunshroom', 'pvz:adventure-2-2'], [2, 'seed', 'pvz:fumeshroom', 'pvz:adventure-2-3'],
         [3, 'seed', 'pvz:gravebuster', 'pvz:adventure-2-4'], [4, 'unlock', undefined, 'pvz:adventure-2-5'], [5, 'seed', 'pvz:hypnoshroom', 'pvz:adventure-2-6'],
         [6, 'seed', 'pvz:scaredyshroom', 'pvz:adventure-2-7'], [7, 'seed', 'pvz:iceshroom', 'pvz:adventure-2-8'], [8, 'seed', 'pvz:doomshroom', 'pvz:adventure-2-9'],
-        [9, 'note', undefined, 'pvz:adventure-2-10'], [10, 'seed', 'pvz:lilypad', null]] as const) {
+        [9, 'note', undefined, 'pvz:adventure-2-10'], [10, 'seed', 'pvz:lilypad', 'pvz:adventure-3-1']] as const) {
         level = levels.levels[`pvz:adventure-2-${index}`]
         const award = await api.completeLevel()
         assert.deepEqual([award.kind, award.seed, award.nextLevelId], [kind, seed, next])
@@ -321,13 +321,37 @@ test('winning advances the current profile once and exposes the next installed l
     assert.equal((await api.getAlmanac()).plants.find(card => card.seed === 'pvz:lilypad')?.cost, 25)
     await api.completeLevel()
     assert.deepEqual((await api.getPurse()).ownedSeeds, owned, 'winning a level again adds nothing')
-    // The same profile at 21 reaches 3-1 only once that level is connected to the mainline.
-    const next = 'pvz:adventure-3-1'
-    levels.levels[next] = { ...level, adventureIndex: 21 }
-    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-2-10', adventureIndex: 20 })
-    levels.levels['pvz:adventure-2-10'] = { ...level, nextLevel: next }
-    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: next, adventureIndex: 21 })
-    assert.equal((await api.getCurrentUser())!.adventureLevel, 21)
+    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-3-1', adventureIndex: 21 })
+    for (const [index, kind, seed, next] of [[1, 'seed', 'pvz:squash', 'pvz:adventure-3-2'], [2, 'seed', 'pvz:threepeater', 'pvz:adventure-3-3'],
+        [3, 'seed', 'pvz:tanglekelp', 'pvz:adventure-3-4'], [4, 'unlock', undefined, 'pvz:adventure-3-5'], [5, 'seed', 'pvz:jalapeno', 'pvz:adventure-3-6'],
+        [6, 'seed', 'pvz:spikeweed', 'pvz:adventure-3-7'], [7, 'seed', 'pvz:torchwood', null]] as const) {
+        level = levels.levels[`pvz:adventure-3-${index}`]
+        const award = await api.completeLevel()
+        assert.deepEqual([award.kind, award.seed, award.nextLevelId], [kind, seed, next])
+        if (award.kind === 'unlock') {
+            assert.deepEqual([award.id, award.titleKey, award.nameKey, award.descriptionKey, award.opens], ['pvz:car-keys', 'FOUND_KEYS', 'KEYS', 'KEYS_DESCRIPTION',
+                { page: 'store', buttonKey: 'CONTINUE_BUTTON', dialog: 301 }], "the car keys open the store with Dave's opening (AwardScreen::StartButtonPressed)")
+        }
+        assert.equal((await api.getCurrentUser())!.adventureLevel, 21 + index)
+    }
+    assert.deepEqual([...profiles.getCurrentProfile()!.unlocks], ['almanac', 'store'], '3-4 drops the car keys')
+    assert.equal((await api.getCurrentUser())!.unlocks.store, true)
+    // At the end of the chain the last installed level is offered again, the profile keeping the next index for levels to come.
+    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-3-7', adventureIndex: 27 })
+    const next = 'pvz:adventure-3-8'
+    levels.levels[next] = { ...level, adventureIndex: 28 }
+    levels.levels['pvz:adventure-3-7'] = { ...level, nextLevel: next }
+    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: next, adventureIndex: 28 })
+    assert.equal((await api.getCurrentUser())!.adventureLevel, 28)
+})
+
+test('a present picked up in a level unlocks its mode at once (Coin::Collect)', async () => {
+    const { api, profiles } = fixture()
+    await api.createUser('Alice')
+    assert.equal((await api.getCurrentUser())!.unlocks.minigames, false)
+    assert.equal((await api.unlockMode('minigames'))!.unlocks.minigames, true)
+    assert.equal(profiles.getCurrentProfile()!.hasUnlockedMinigames, true, 'and saves it')
+    await assert.rejects(api.unlockMode('toString' as never), /Unknown mode/)
 })
 
 test("Crazy Dave's seed-slot offer saves the upgrade or a refusal together with the level's coins", async () => {

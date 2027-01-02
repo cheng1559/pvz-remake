@@ -431,6 +431,16 @@ test('menu navigation preserves caller, pauses gameplay, and resumes without res
     assert.equal(running, false)
     await app.navigate('back')
     assert.deepEqual([app.currentPage, running, startedLevels.at(-1)], [null, true, 'pvz:adventure-1-2'])
+    // And the store the car keys open (level 25), once its back button, NEXT LEVEL, is pressed.
+    await app.navigate('main')
+    awardOpens = { opens: { page: 'store', buttonKey: 'CONTINUE_BUTTON', dialog: 301 } }
+    await app.finish('award')
+    app.onKeyDown({ keyCode: 13 })
+    await setImmediate()
+    assert.equal(app.currentPage, 'store', 'Enter presses the award button, which opens the store first')
+    awardOpens = {}
+    await app.navigate('back')
+    assert.deepEqual([app.currentPage, running, startedLevels.at(-1)], [null, true, 'pvz:adventure-1-2'])
     for (const action of ['continue', 'restart', 'cancel'] as const) {
         await app.navigate('main')
         restoreOnPlay = true

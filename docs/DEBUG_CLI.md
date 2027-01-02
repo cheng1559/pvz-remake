@@ -160,7 +160,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - `/griditem` replaces any grave or crater in the cell and clears the plants occupying it.
 - A new grave starts rising. A new crater starts with its seed's full lifetime and needs the crater seed to be installed.
 - Graves default to the zombies' side and craters to the plants' side; a plants' side grave raises plants' side zombies. Both persist in the level save.
-- `/raisezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted list and raises the zombie on its own side. On a board with pool rows, three come up out of the pool besides, unless the zombies are frozen (see [Zombies in water](GAMEPLAY.md#zombies-in-water)). With neither, or an empty list, none is raised.
+- `/raisezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted list and raises the zombie on its own side. On a board with pool rows, as many as the level's `poolZombies` (three unless it gives them) come up out of the pool besides, unless the zombies are frozen (see [Zombies in water](GAMEPLAY.md#zombies-in-water)). With neither, or an empty list, none is raised.
 - The rise takes 150 gameplay ticks, out of water 50; if the game is paused, it advances on resume.
 - Independently of the command, the level's final wave opens the fully risen graves and brings the pool's zombies 200 ticks after it starts, if the award has yet to drop.
 
@@ -457,7 +457,7 @@ The base package of this version installs:
 
 | Kind | Names |
 | --- | --- |
-| Levels | Adventure `1-1` to `1-10` and `2-1` to `2-10`; `pvz:teams-demo`, `pvz:stress-test`, `pvz:sandbox-day`, `pvz:sandbox-night`, `pvz:sandbox-pool` |
+| Levels | Adventure `1-1` to `1-10`, `2-1` to `2-10` and `3-1` to `3-7`; `pvz:teams-demo`, `pvz:stress-test`, `pvz:sandbox-day`, `pvz:sandbox-night`, `pvz:sandbox-pool` |
 | Plants | `peashooter`, `sunflower`, `cherrybomb`, `wallnut`, `potatomine`, `snowpea`, `chomper`, `repeater`, `puffshroom`, `sunshroom`, `fumeshroom`, `gravebuster`, `hypnoshroom`, `scaredyshroom`, `iceshroom`, `doomshroom`, `lilypad`, `squash`, `threepeater`, `tanglekelp`, `jalapeno`, `spikeweed`, `torchwood`, `tallnut` |
 | Hidden plant seeds | `explodenut` (Explode-o-nut), `bowling-wallnut` and `bowling-explodenut` (the bowling nuts) |
 | Zombies and zombie seeds | `normal`, `flag`, `conehead`, `pole_vaulter`, `buckethead`, `newspaper`, `screendoor`, `football`, `dancer`, `backup_dancer` |

@@ -516,7 +516,7 @@ function freeze(value: unknown, name: string): FreezeDefinition {
 
 function parseZombie(value: unknown, name: string): ZombieDefinition {
     const [fields, mods] = modFields(value, name)
-    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe', 'bobsled', 'dolphin', 'offStreet'])
+    const source = exact(fields, ['maxHealth', 'boardEdgeX', 'spawn', 'speedPerTick', 'body', 'attack', 'bite', 'animation', 'tongueChance', 'walk2Chance', 'wave'], name, ['kind', 'helm', 'shield', 'enrage', 'vault', 'zomboni', 'facingRightOffsetX', 'unchillable', 'unfreezable', 'fireproof', 'squash', 'scale', 'dance', 'tube', 'waterLine', 'poolProbe', 'bobsled', 'dolphin', 'offStreet', 'streetFirst'])
     const spawn = exact(source.spawn, ['minX', 'maxX', 'flagWaveOffset'], `${name}.spawn`, ['poolRows'])
     const minX = finite(spawn.minX, `${name}.spawn.minX`)
     const maxX = finite(spawn.maxX, `${name}.spawn.maxX`)
@@ -560,6 +560,7 @@ function parseZombie(value: unknown, name: string): ZombieDefinition {
     }
     if (source.fireproof !== undefined) result.fireproof = trueFlag(source.fireproof, `${name}.fireproof`)
     if (source.offStreet !== undefined) result.offStreet = trueFlag(source.offStreet, `${name}.offStreet`)
+    if (source.streetFirst !== undefined) result.streetFirst = trueFlag(source.streetFirst, `${name}.streetFirst`)
     if (source.waterLine !== undefined) {
         const line = exact(source.waterLine, ['below', 'perScale', 'eating'], `${name}.waterLine`)
         result.waterLine = { below: finite(line.below, `${name}.waterLine.below`), perScale: finite(line.perScale, `${name}.waterLine.perScale`),
@@ -1205,9 +1206,11 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
         else {
             let opens: AwardOpens | undefined
             if (award.opens !== undefined) {
-                const source = exact(award.opens, ['page', 'buttonKey'], `${name}.award.opens`)
-                if (source.page !== 'almanac') throw new Error(`${name}.award.opens.page must be almanac`)
-                opens = { page: source.page, buttonKey: nonEmptyString(source.buttonKey, `${name}.award.opens.buttonKey`) }
+                const source = exact(award.opens, ['page', 'buttonKey'], `${name}.award.opens`, ['dialog'])
+                if (source.page !== 'almanac' && source.page !== 'store') throw new Error(`${name}.award.opens.page must be almanac or store`)
+                if (source.dialog !== undefined && source.page !== 'store') throw new Error(`${name}.award.opens.dialog needs the store`)
+                opens = { page: source.page, buttonKey: nonEmptyString(source.buttonKey, `${name}.award.opens.buttonKey`),
+                    ...(source.dialog === undefined ? {} : { dialog: positiveInteger(source.dialog, `${name}.award.opens.dialog`) }) }
             }
             if (award.unlocks !== undefined && !UNLOCKED_ENTRIES.includes(award.unlocks as string)) {
                 throw new Error(`${name}.award.unlocks must be almanac, store or garden`)
@@ -1244,6 +1247,7 @@ function parseLevel(value: unknown, name: string, definitions: GameplayDefinitio
         ...(skySun === undefined ? {} : { skySun }),
         ...(graves === undefined ? {} : { graves }),
         ...(graveZombies === undefined ? {} : { graveZombies }),
+        ...(source.poolZombies === undefined ? {} : { poolZombies: nonNegativeInteger(source.poolZombies, `${name}.poolZombies`) }),
         ...(waves === undefined ? {} : { waves }),
         ...(rules === undefined ? {} : { rules }),
         ...(zombiePool === undefined ? {} : { zombiePool }),

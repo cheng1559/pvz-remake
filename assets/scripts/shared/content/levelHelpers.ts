@@ -30,20 +30,24 @@ export function levelHasWaves(level: LevelDefinition): boolean {
 export const STREET_CAPACITY = 10
 
 /**
- * CutScene::PlaceStreetZombies: the zombies standing in the street as the level opens, the level's slots apportioned
- * from the counts of its waves' zombies, leaving out the zombie that leads the flag waves (the settings' `flagWave`'s,
- * the flag zombie), and any kept off it (ZombieDefinition.offStreet: the bobsled team). A board with water
- * (StageHasPool) has one of the settings' `poolPreview` besides, whatever its waves
- * bring and counted in no share (the Ducky Tube Zombie). The original makes each a zombie of its list
- * (ZOMBIE_WAVE_CUTSCENE), whose slots the level's first zombies take once the intro is over
- * (Board::RemoveCutsceneZombies): the server holds as many (EntityList.reserve), and the client draws them.
+ * CutScene::PlaceStreetZombies: the zombies standing in the street as the level opens, in the order they take their
+ * places there. First one of each that stands there whatever its share (ZombieDefinition.streetFirst: the Zomboni);
+ * then the others, the level's slots apportioned from the counts of its waves' zombies, those first counted too, each
+ * at least one. Left out are the zombie that leads the flag waves (the settings' `flagWave`'s, the flag zombie) and any
+ * kept off the street (ZombieDefinition.offStreet: the bobsled team). A board with water (StageHasPool) has one of the
+ * settings' `poolPreview` besides, whatever its waves bring and counted in no share (the Ducky Tube Zombie). The
+ * original makes each a zombie of its list (ZOMBIE_WAVE_CUTSCENE), whose slots the level's first zombies take once the
+ * intro is over (Board::RemoveCutsceneZombies): the server holds as many (EntityList.reserve), and the client draws them.
  */
 export function streetZombies(level: LevelDefinition, counts: Readonly<Record<string, number>>,
     { flagWave, poolPreview, boards, zombies }: Pick<GameplayDefinitions, 'flagWave' | 'poolPreview' | 'boards' | 'zombies'>): string[] {
     const capacity = level.previewCapacity ?? STREET_CAPACITY
     const entries = Object.entries(counts).filter(([id, count]) => count > 0 && id !== flagWave.zombie && id !== poolPreview && !zombies[id]?.offStreet)
     const total = entries.reduce((sum, [, count]) => sum + count, 0)
-    const street = entries.flatMap(([id, count]) => Array.from({ length: Math.max(1, Math.min(count, Math.floor(count * capacity / total))) }, () => id))
+    const first = entries.filter(([id]) => zombies[id]?.streetFirst).map(([id]) => id)
+    const shared = entries.filter(([id]) => !zombies[id]?.streetFirst)
+        .flatMap(([id, count]) => Array.from({ length: Math.max(1, Math.min(count, Math.floor(count * capacity / total))) }, () => id))
+    const street = [...first, ...shared]
     return poolPreview !== undefined && hasWater(boards[level.board].terrain) ? [...street, poolPreview] : street
 }
 

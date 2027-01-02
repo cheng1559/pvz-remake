@@ -109,8 +109,11 @@ interface AwardDetails {
     achievements: AchievementEntry[]
     showMainMenu: boolean
     titleKey: string
-    /** The award page button opens this page first, and closing it continues to the next level. */
-    opens?: { page: 'almanac', buttonKey: string }
+    /**
+     * The award page button opens this page first, and closing it continues to the next level; the store with `dialog`
+     * opens with Crazy Dave's lines from that one on (StoreScreen::SetupForIntro).
+     */
+    opens?: { page: 'almanac' | 'store', buttonKey: string, dialog?: number }
 }
 export type AwardView = AwardDetails & (
     /** `seed`: the awarded seed's ID; the client names it and draws its packet from its plant's presentation. */

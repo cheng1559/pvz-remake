@@ -475,8 +475,11 @@ export interface ZombiePresentationDefinition {
     readonly enragedHead?: { readonly track: string; readonly sprite: string }
     /** Zombie::UpdateZombieNewspaper: the roar on losing the paper, when the server allows it. */
     readonly enrageSounds?: readonly PresentationSound[]
-    /** Unavailable cells in the 5x5 street-preview grid. */
-    readonly previewBlockedCells?: readonly { readonly column: number; readonly row: number }[]
+    /**
+     * Unavailable cells in the 5x5 street-preview grid (CutScene::CanZombieGoInGridSpot); one with `water` only on a board
+     * with water (StageHasPool).
+     */
+    readonly previewBlockedCells?: readonly { readonly column: number; readonly row: number; readonly water?: true }[]
     /** CutScene::PlaceAZombie: how far right and down of its place in the street it stands there (a zomboni's -30 and -10). */
     readonly previewOffset?: readonly [number, number]
     readonly drops: Readonly<Partial<Record<'head' | 'arm' | 'flag', ZombieDrop>>>
@@ -683,6 +686,8 @@ export interface AwardPresentationDefinition {
     readonly y: number
     readonly pageY: number
     readonly pageImages?: readonly { readonly sprite: string; readonly x: number; readonly y: number; readonly width?: number; readonly height?: number }[]
+    /** Coin::Collect: what it is heard as when picked up, SOUND_SEEDLIFT and SOUND_TAP2 unless it has its own (the car keys' TAP2). */
+    readonly collectSounds?: readonly PresentationSound[]
 }
 export interface MainMenuButtonDefinition {
     readonly name: string
@@ -778,6 +783,8 @@ export interface StoreItemPresentation {
 export interface StoreDialoguePresentation {
     readonly readyDelay: number
     readonly descriptionDuration: number
+    /** StoreScreen::AdvanceCrazyDaveDialog: the opening's lines that open the hatchback as Dave comes to them (303 of the car keys'). */
+    readonly hatchLines?: readonly number[]
     readonly ambient: {
         readonly initialDelay: number; readonly interval: readonly [number, number]; readonly duration: number
         readonly messages: readonly { readonly message: number; readonly weight: number; readonly completed?: true }[]
@@ -1117,8 +1124,9 @@ function parseStoreItem(value: unknown, name: string): StoreItemPresentation {
 
 function parseStoreDialogue(value: unknown, name: string): StoreDialoguePresentation {
     type Ambient = StoreDialoguePresentation['ambient']
-    return allFields<StoreDialoguePresentation>(value, name, {
+    return fields<StoreDialoguePresentation>(value, name, ['readyDelay', 'descriptionDuration', 'ambient'], {
         readyDelay: positiveFinite, descriptionDuration: positiveFinite,
+        hatchLines: (value, name) => array(value, name).map((line, index) => positiveInteger(line, `${name}[${index}]`)),
         ambient: (value, name) => {
             const ambient = allFields<Ambient>(value, name, {
                 initialDelay: positiveFinite, duration: positiveFinite,
@@ -1224,7 +1232,7 @@ function parseIntro(value: unknown, name: string): AdventureIntroLayout {
 function parseAward(value: unknown, name: string): AwardPresentationDefinition {
     type Image = NonNullable<AwardPresentationDefinition['pageImages']>[number]
     return fields<AwardPresentationDefinition>(value, name, ['sprite', 'scale', 'x', 'y', 'pageY'], {
-        sprite: nonEmptyString, scale: positiveFinite, x: finite, y: finite, pageY: finite,
+        sprite: nonEmptyString, scale: positiveFinite, x: finite, y: finite, pageY: finite, collectSounds: sounds,
         pageImages(value, name) {
             const images = array(value, name).map((image, index) => fields<Image>(image, `${name}[${index}]`, ['sprite', 'x', 'y'], {
                 sprite: nonEmptyString, x: finite, y: finite, width: positiveFinite, height: positiveFinite,
@@ -1377,7 +1385,7 @@ function parseZombie(value: unknown, name: string): ZombiePresentationDefinition
         enrageSounds: sounds,
         previewOffset: pair,
         previewBlockedCells: (value, name) => array(value, name).map((entry, index) =>
-            allFields<NonNullable<Zombie['previewBlockedCells']>[number]>(entry, `${name}[${index}]`, { column: cell, row: cell })),
+            fields<NonNullable<Zombie['previewBlockedCells']>[number]>(entry, `${name}[${index}]`, ['column', 'row'], { column: cell, row: cell, water: trueFlag })),
         drops: (value, name) => fields<Zombie['drops']>(value, name, [], { head: drop, arm: drop, flag: drop }),
         steps: (value, name) => allFields<NonNullable<Zombie['steps']>>(value, name, {
             effect: nonEmptyString,

@@ -322,6 +322,7 @@
     "facingRightOffsetX": 31.48,
     "unchillable": true,
     "fireproof": true,
+    "streetFirst": true,
     "wave": {"points": 7, "weight": 2000, "firstWave": 10},
     "maxHealth": 1350,
     "boardEdgeX": -175,

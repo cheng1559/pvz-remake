@@ -22,7 +22,7 @@ import type { ZombieView } from '@/client/zombies/ZombieView'
 import { UIButton } from '@/client/ui/UIButton'
 import type { UITooltip } from '@/client/ui/UITooltip'
 import type { UI } from '@/client/ui/UI'
-import { streetZombies, type GameplayDefinitions } from '@/shared/content/gameplay'
+import { hasWater, streetZombies, type GameplayDefinitions } from '@/shared/content/gameplay'
 import { SoundEffect, SoundSystem } from '@/client/sound/SoundSystem'
 import { Haptics } from '@/platform/Haptics'
 
@@ -119,18 +119,21 @@ export class AdventureIntro implements LevelIntro {
             ready.pause()
         }
         const previewTypes = new Map<Node, string>()
+        // CutScene::PlaceStreetZombies: the street's zombies, in the order they take their places.
         const types = layout.pan === false ? [] : streetZombies(level, previewZombies, content.definitions)
+        // CutScene::CanZombieGoInGridSpot: on a board with water (StageHasPool) none stands in the first column.
+        const water = hasWater(content.definitions.boards[level.board].terrain)
         const introPositions: Array<{ x: number, y: number, order: number }> = []
         const introSpots = Array.from({ length: 5 }, (_, gridX) =>
             Array.from({ length: 5 }, (_, gridY) => ({ gridX, gridY })),
-        ).flat().filter(({ gridX, gridY }) => gridX !== 4 || gridY !== 0)
+        ).flat().filter(({ gridX, gridY }) => (gridX !== 4 || gridY !== 0) && !(water && gridX === 0))
         while (introPositions.length < types.length) {
             const { previewBlockedCells: blocked = [], previewOffset: [offsetX, offsetY] = [0, 0] } = content.presentation.zombies[types[introPositions.length]]
-            const spots = introSpots.filter(({ gridX, gridY }) => !blocked.some(cell => cell.column === gridX && cell.row === gridY))
-            const spot = spots[Math.floor(Math.random() * spots.length)]
-            if (!spot) throw new Error('No available preview slot')
+            const spots = introSpots.filter(({ gridX, gridY }) => !blocked.some(cell => cell.column === gridX && cell.row === gridY && (water || !cell.water)))
+            // CutScene::FindPlaceForStreetZombies: with no cell left for it, it stands in the middle one.
+            const spot = spots[Math.floor(Math.random() * spots.length)] ?? { gridX: 2, gridY: 2 }
             const { gridX, gridY } = spot
-            introSpots.splice(introSpots.indexOf(spot), 1)
+            if (introSpots.includes(spot)) introSpots.splice(introSpots.indexOf(spot), 1)
             // CutScene::PlaceAZombie: with the chooser's Almanac or Store button showing, the last row only shifts sideways.
             const fixedY = gridY === 4 && context.chooserPages === true
             introPositions.push({

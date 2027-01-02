@@ -301,4 +301,8 @@ test("the street before an adventure level leaves out the zombie that leads the 
     assert.deepEqual(streetZombies(pool, {}, settings('pvz:flag', 'pvz:ducky_tube')), ['pvz:ducky_tube'])
     assert.deepEqual(streetZombies(level, counts, settings('pvz:flag', 'pvz:ducky_tube')).includes('pvz:ducky_tube'), false, 'none without water')
     assert.deepEqual(streetZombies(pool, counts, settings('pvz:flag')).includes('pvz:ducky_tube'), false, 'none unless the settings name one')
+    // One of each that stands there whatever its share comes first (the Zomboni), counted in the others' shares.
+    const first = { ...settings('pvz:flag'), zombies: { 'pvz:zomboni': { streetFirst: true } } } as unknown as Parameters<typeof streetZombies>[2]
+    assert.deepEqual(streetZombies(level, { 'pvz:normal': 2, 'pvz:zomboni': 6 }, first), ['pvz:zomboni', 'pvz:normal'])
+    assert.deepEqual(streetZombies(level, { 'pvz:normal': 2, 'pvz:zomboni': 6 }, settings('pvz:flag')), ['pvz:normal', 'pvz:zomboni', 'pvz:zomboni', 'pvz:zomboni'], 'by its share otherwise')
 })

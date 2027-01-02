@@ -2582,7 +2582,10 @@ test("the level's award is collected by its own view: its sounds and feel, the s
         cc: { Sprite: { SizeMode: { RAW: 0 } } },
         '@/client/view/uiNode': { uiNode: (options: any) => ({ node: options.node ?? new FakeNode(options.name, options.parent) }) },
         '@/client/particle/ParticlePlayer': { ParticlePlayer },
-        '@/client/sound/SoundSystem': { SoundEffect: { SeedLift: 'seedlift', Drop: 'tap2' }, SoundSystem: { play(effect: string) { played.push(effect) } } },
+        '@/client/sound/SoundSystem': { SoundEffect: { SeedLift: 'seedlift', Drop: 'tap2' }, SoundSystem: {
+            play(effect: string) { played.push(effect) },
+            playSounds(sounds: { audio: string }[]) { for (const sound of sounds) played.push(sound.audio) },
+        } },
         '@/client/content/ModResources': { modResources: { font: async () => ({}) } },
         '@/client/hud/SeedPacketRenderer': { SEED_PACKET_WIDTH: 50, SEED_PACKET_HEIGHT: 70, SeedPacketRenderer: { drawSeedPacket: ({ parent, name }: any) => new FakeNode(name, parent) } },
         '@/client/level/LevelGeometry': { levelAwardSize: () => ({ width: 50, height: 70 }) },
@@ -2590,7 +2593,8 @@ test("the level's award is collected by its own view: its sounds and feel, the s
         '@/platform/Haptics': { Haptics: { play(style = 'light') { felt.push(style) } } },
     })
     const layer = new FakeNode('AwardLayer'), node = new FakeNode('Entity-5', layer)
-    const stage: any = { level: { award: { id: 'test:seed', kind: 'seed' } }, levelEndTicks: () => -1 }
+    const stage: any = { level: { award: { id: 'test:seed', kind: 'seed' } }, levelEndTicks: () => -1,
+        content: { presentation: { awards: { 'test:keys': { collectSounds: [{ audio: 'keys', foley: false }] } } } } }
     const view = new AwardView({ node, stage, content: { presentation: {}, definitions: { seeds: { 'test:seed': { sunCost: 50 } } } } })
     await view.initialize()
     stage.view = (entityId: number, type: any) => entityId === 5 && view instanceof type ? view : undefined
@@ -2613,6 +2617,8 @@ test("the level's award is collected by its own view: its sounds and feel, the s
     assert.ok(large.active && Math.abs(0.8 * node.scale.x * large.scale.x * 2 - 2) < 1e-9, 'twice its size on the screen')
     AwardView.collected(stage, { eventId: 2, type: 'levelAwardCollected', data: { entityId: 6, x: 0, y: 0 } }, {})
     assert.deepEqual(played, ['seedlift', 'tap2', 'seedlift', 'tap2'], 'heard even before its view is made')
+    AwardView.collected(stage, { eventId: 3, type: 'levelAwardCollected', data: { entityId: 7, awardId: 'test:keys', x: 0, y: 0 } }, {})
+    assert.deepEqual(played.slice(4), ['keys'], "an award with sounds of its own (the car keys' TAP2) is heard as those alone")
 })
 
 test('each flash event is heard once by its flash handler, before the frame is drawn', () => {

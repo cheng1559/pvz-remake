@@ -36,9 +36,10 @@ export interface TutorialScript {
     readonly loot?: { firstCoinAfterWave?: number; savingsCap?: number; present?: { afterWave: number; item: string } }
     /**
      * SeedChooserScreen::OnStartButton on a first adventure: warn first when `seed` is not picked, and use
-     * `sunWarning` instead of SEED_CHOOSER_SUN_WARNING when no sun producer is.
+     * `sunWarning` instead of SEED_CHOOSER_SUN_WARNING when no sun producer is, `poolWarning` instead of
+     * SEED_CHOOSER_POOL_WARNING when no aquatic plant is.
      */
-    readonly chooserWarnings?: { seed?: { id: string; warning: string }; sunWarning?: string }
+    readonly chooserWarnings?: { seed?: { id: string; warning: string }; sunWarning?: string; poolWarning?: string }
     advanceDialog?(world: World): void
     /** The Yes/No question the current line asks, with what the client's dialog shows (the snapshot's `dialog.question`). */
     dialogQuestion?(world: World, definitions: GameplayDefinitions): DialogQuestion | undefined
@@ -124,6 +125,12 @@ export function installBuiltinTutorials(registry: TutorialRegistry): void {
         'adventure-2-7': packetUpgradeOffers(2),
         'adventure-2-8': packetUpgradeOffers(2),
         'adventure-2-9': packetUpgradeOffers(2),
+        // CutScene::StartLevelIntro: 501 on level 21, where SeedChooserScreen::OnStartButton asks about lily pads.
+        'adventure-3-1': { ...introDialog(501, 505), chooserWarnings: { poolWarning: 'SEED_CHOOSER_LILY_WARNING' } },
+        // Board::DropLootPiece on level 22: the mini-games' present after wave 5.
+        'adventure-3-2': { ...packetUpgradeOffers(2), loot: { present: { afterWave: 5, item: 'pvz:present-minigames' } } },
+        'adventure-3-3': packetUpgradeOffers(2),
+        'adventure-3-4': packetUpgradeOffers(2),
     }
     for (const [id, script] of Object.entries(scripts)) if (!registry.has(id)) registry.register(BASE_MOD_ID, id, script)
 }

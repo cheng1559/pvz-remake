@@ -162,7 +162,7 @@
 - `/griditem` 会替换格内已有的墓碑或弹坑，并清除占据该格的植物。
 - 新放置的墓碑从升起开始。新放置的弹坑带有其种子的完整持续时间，需要已安装弹坑卡。
 - 墓碑默认属于僵尸方，弹坑默认属于植物方；植物方的墓碑召唤植物方的僵尸。两者都会随关卡存档保存。
-- `/raisezombies` 让每座墓碑立即召唤一只僵尸，包括刚放置的墓碑，以及关卡奖励已掉落的草坪上的墓碑。每座墓碑从关卡的加权僵尸列表中抽取，召唤出的僵尸属于墓碑所在的阵营。场地有泳池行时，还有三只从泳池冒出，僵尸被冻住时除外（见[水里的僵尸](GAMEPLAY.zh-CN.md#水里的僵尸)）。两者都没有，或列表为空时，不召唤任何僵尸。
+- `/raisezombies` 让每座墓碑立即召唤一只僵尸，包括刚放置的墓碑，以及关卡奖励已掉落的草坪上的墓碑。每座墓碑从关卡的加权僵尸列表中抽取，召唤出的僵尸属于墓碑所在的阵营。场地有泳池行时，还有关卡 `poolZombies` 那么多只（不写为三只）从泳池冒出，僵尸被冻住时除外（见[水里的僵尸](GAMEPLAY.zh-CN.md#水里的僵尸)）。两者都没有，或列表为空时，不召唤任何僵尸。
 - 僵尸升起需要 150 个逻辑步，从水里冒出需要 50 个；游戏暂停时，在恢复后继续。
 - 与该指令无关，关卡的最后一波开始 200 个逻辑步后，若关卡奖励尚未掉落，已完全升起的墓碑会各召唤一只僵尸，泳池里的僵尸也会冒出。
 
@@ -459,7 +459,7 @@
 
 | 类别 | 名称 |
 | --- | --- |
-| 关卡 | 冒险模式 `1-1` 至 `1-10`、`2-1` 至 `2-10`；`pvz:teams-demo`、`pvz:stress-test`、`pvz:sandbox-day`、`pvz:sandbox-night`、`pvz:sandbox-pool` |
+| 关卡 | 冒险模式 `1-1` 至 `1-10`、`2-1` 至 `2-10`、`3-1` 至 `3-7`；`pvz:teams-demo`、`pvz:stress-test`、`pvz:sandbox-day`、`pvz:sandbox-night`、`pvz:sandbox-pool` |
 | 植物 | `peashooter`、`sunflower`、`cherrybomb`、`wallnut`、`potatomine`、`snowpea`、`chomper`、`repeater`、`puffshroom`、`sunshroom`、`fumeshroom`、`gravebuster`、`hypnoshroom`、`scaredyshroom`、`iceshroom`、`doomshroom`、`lilypad`、`squash`、`threepeater`、`tanglekelp`、`jalapeno`、`spikeweed`、`torchwood`、`tallnut` |
 | 隐藏的植物种子 | `explodenut`（爆炸坚果），`bowling-wallnut` 与 `bowling-explodenut`（保龄球用的坚果） |
 | 僵尸与僵尸卡 | `normal`、`flag`、`conehead`、`pole_vaulter`、`buckethead`、`newspaper`、`screendoor`、`football`、`dancer`、`backup_dancer` |

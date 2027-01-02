@@ -44,6 +44,8 @@ export class MenuScreen extends Component {
     private almanacSelection: AlmanacSelection = { plant: 0, zombie: 0 }
     /** The entry the next almanac page opens on, instead of the first (AlmanacDialog::ShowZombie). */
     private almanacPreset: AlmanacSelection | null = null
+    /** The line the store the award page opens starts Dave's opening with (AwardView.opens.dialog). */
+    private awardStoreDialog?: number
 
     /** The player list changed the current player; the main menu's sign and buttons follow. */
     async refreshProfile(): Promise<void> { await this.mainMenu?.refreshProfile() }
@@ -134,13 +136,17 @@ export class MenuScreen extends Component {
                 await showAlmanacScreen(controls, ui, id, navigate, this.almanacSelection)
                 return false
             case 'store': {
-                // Opened from a garden, or over the level (SeedChooserScreen's Store), it goes back to the game.
+                // Opened from a garden, or over the level (SeedChooserScreen's Store), it goes back to the game; from the
+                // award page, on to the next level, with Dave's opening (AwardScreen::StartButtonPressed, StoreScreen::SetupForIntro).
+                const fromAward = this.page?.id === 'award'
                 const backToGame = !this.page || ['garden', 'mushroom', 'aquarium', 'tree'].includes(this.page.id)
-                await controls.addComponent(StoreScreen).initialize(ui, navigate, ui.text(backToGame ? 'STORE_BACK_TO_GAME' : 'STORE_MAIN_MENU_BUTTON'))
+                await controls.addComponent(StoreScreen).initialize(ui, navigate,
+                    ui.text(fromAward ? 'STORE_NEXT_LEVEL_BUTTON' : backToGame ? 'STORE_BACK_TO_GAME' : 'STORE_MAIN_MENU_BUTTON'), fromAward ? this.awardStoreDialog : undefined)
                 return false
             }
             case 'award': {
                 const award = await showAwardScreen(controls, ui)
+                this.awardStoreDialog = award.opens?.page === 'store' ? award.opens.dialog : undefined
                 const paper = award.kind === 'note'
                 navigateButton(award.opens?.page ?? 'nextLevel', {
                     skin: 'seed', text: ui.text(award.opens?.buttonKey ?? 'NEXT_LEVEL_BUTTON'), x: 324, y: paper ? 520 : 500,

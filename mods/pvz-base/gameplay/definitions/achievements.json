@@ -75,6 +75,24 @@
     "icon": {
       "sprite": "pvz:acheesements_icons",
       "index": 7
+    },
+    "trigger": {
+      "kind": "win-planting",
+      "boards": [
+        "pvz:pool"
+      ],
+      "skipRules": [
+        "bowling",
+        "whack-a-zombie"
+      ],
+      "never": {
+        "plants": [
+          "pvz:peashooter",
+          "pvz:snowpea",
+          "pvz:repeater",
+          "pvz:threepeater"
+        ]
+      }
     }
   },
   "pvz:roll-some-heads": {
