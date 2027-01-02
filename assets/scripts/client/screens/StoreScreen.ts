@@ -55,8 +55,6 @@ export class StoreScreen extends Component {
     private navigate: (action: MenuAction) => void = () => {}
     /** StoreScreen::mHatchOpen: an opening keeps it shut, the car drawn closed and its items away, until Dave opens it. */
     private hatchOpen = true
-    /** The page turn's hatchback opens with its sound as its timer runs out; the opening's is heard as it starts. */
-    private hatchEndSound = true
     /** StoreScreen::mStartDialog: the opening's first line, said once Dave is in. */
     private startDialog?: number
     /** The line Dave says, and whether it waits for a click, Space or Enter, the buttons off (mBubbleClickToContinue). */
@@ -260,7 +258,6 @@ export class StoreScreen extends Component {
         if (!this.hatchOpen && this.dialogue.hatchLines?.includes(this.line)) {
             this.hatchOpen = true
             this.hatchTimer = 1.5
-            this.hatchEndSound = false
             void SoundSystem.play(SoundEffect.HatchbackOpen)
         }
     }
@@ -395,7 +392,8 @@ export class StoreScreen extends Component {
             return
         }
         this.hatchTimer -= dt
-        const shake = this.hatchTimer > 0.35 ? 1 + Math.floor(Math.random() * 3) : 0
+        // StoreScreen::Update: down by Rand(3) - 1, a pixel up, none or a pixel down, while more than 35 ticks are left.
+        const shake = this.hatchTimer > 0.35 ? Math.floor(Math.random() * 3) - 1 : 0
         this.car.node.setPosition(196, -138 - shake)
         this.arrows.forEach((button, index) => button.node.setPosition(index ? 596 : 252, -402 - shake))
         this.back.node.setPosition(366, -512 - shake)
@@ -403,7 +401,5 @@ export class StoreScreen extends Component {
         this.car.spriteFrame = this.sprites.store_car
         this.hatch.active = true
         this.renderItems()
-        if (this.hatchEndSound) void SoundSystem.play(SoundEffect.HatchbackOpen)
-        this.hatchEndSound = true
     }
 }

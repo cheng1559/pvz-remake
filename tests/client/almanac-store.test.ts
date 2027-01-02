@@ -6,6 +6,7 @@ import { loadScript } from '../loadScript'
 import { readGameplaySource } from '../../tools/mod/content'
 import { parseGameplayDefinitions } from '@/shared/content/gameplay'
 import { presentationFixture } from './presentationFixture'
+import * as animationModule from '@/shared/content/animation'
 
 
 function load(path: string, modules: Record<string, unknown> = {}) {
@@ -74,4 +75,32 @@ test('store confirmation cancels without changes, persists a confirmed purchase,
     assert.equal(dialogs.at(-1), 'NOT_ENOUGH_MONEY')
     assert.deepEqual([...ProfileStore.getCurrentProfile().seeds], ['pvz:gatlingpea'])
     assert.equal(screen.waiting, false)
+})
+
+test('StoreScreen (1096 0x49B06A, 0x49AAD0): a page turn is heard only as the hatchback shuts, and the car shakes a pixel up or down for its first 14 ticks', () => {
+    const played: string[] = []
+    const { StoreScreen } = load('client/screens/StoreScreen', {
+        cc: { Component: class {}, _decorator: { ccclass: () => (value: unknown) => value } },
+        '@/client/sound/SoundSystem': { SoundEffect: { HatchbackOpen: 'pvz:hatchback_open', HatchbackClose: 'pvz:hatchback_close' },
+            SoundSystem: { play: (id: string) => { played.push(id) } } },
+        '@/core/GameClock': { gameClock: { delta: (dt: number) => dt } },
+        '@/shared/content/animation': animationModule,
+    })
+    const node = () => ({ active: true, position: { x: 0, y: 0 }, setPosition(x: number, y: number) { this.position = { x, y } } })
+    const car = { node: node(), spriteFrame: 'car' }, hatch = node()
+    const screen = Object.assign(new StoreScreen(), {
+        node: { isValid: true }, car, hatch, items: node(), sign: node(), pageLabel: { node: node() }, arrows: [{ node: node() }, { node: node() }],
+        back: { node: node() }, data: { pages: [{}, {}] }, age: 2, ui: { assets: { presentation: { storeDialogue: { readyDelay: 0 } } } }, sprites: { store_car: 'car', store_carclosed: 'closed' },
+        clickToContinue: true, dave: { update() {}, stopTalking() {} }, refreshEnabled() {}, renderItems() {},
+    })
+    screen.turnPage(1)
+    const shakes: number[] = []
+    for (let tick = 0; tick < 60; tick++) {
+        screen.update(0.01)
+        shakes.push(-138 - car.node.position.y)
+    }
+    assert.deepEqual(played, [], "it opens again silently; its shutting is the taillight button's click sound")
+    assert.ok(shakes.slice(0, 14).every(by => by >= -1 && by <= 1), shakes.join())
+    assert.ok(shakes.slice(15).every(by => by === 0), shakes.join())
+    assert.deepEqual([screen.page, car.spriteFrame, hatch.active], [1, 'car', true])
 })

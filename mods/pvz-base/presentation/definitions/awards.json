@@ -4,7 +4,8 @@
     "scale": 0.5,
     "x": -20,
     "y": -20,
-    "pageY": 137
+    "pageY": 137,
+    "collectSounds": [{"audio": "pvz:shovel", "foley": false}]
   },
   "pvz:almanac": {
     "sprite": "pvz:almanac",
