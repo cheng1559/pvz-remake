@@ -915,6 +915,38 @@ test('options use direct exit during seed selection and confirmed exit during ga
     }
 })
 
+test('the options click as KillNewOptionsDialog closes them (Space, Enter, their back button); Escape does not and applies nothing', async () => {
+    const played: string[] = []
+    let applied = 0
+    const modules: Record<string, unknown> = {
+        cc: { Color: class {} },
+        '@/client/api/MenuApi': { menuApi: { getSettings: async () => ({ musicVolume: 1, sfxVolume: 0.65, fullScreen: false }) } },
+        '@/platform/OptionsSettings': { OptionsSettings: { fullScreenForced: false, setFullScreen: async () => { applied++ } } },
+        '@/client/sound/SoundSystem': { SoundEffect: { ButtonClick: 'click' }, SoundSystem: { play: async (effect: string) => { played.push(effect) } } },
+        '@/shared/menu': { SFX_VOLUME_SCALE: 0.65 },
+    }
+    const exports = loadScript('assets/scripts/client/dialogs/OptionsDialog.ts', (id: string) => modules[id] ?? {})
+    for (const way of ['confirm', 'back', 'cancel'] as const) {
+        played.length = 0
+        applied = 0
+        const buttons: Array<{ text: string; onClick: () => void }> = []
+        const ui = {
+            assets: { sprites: {} }, text: (key: string) => key,
+            dialog: () => ({ content: {}, node: { isValid: true }, close() { this.node.isValid = false } }),
+            label() {}, slider() {}, checkbox: () => ({ value: false }),
+            button(_parent: unknown, options: { text: string; onClick: () => void }) { buttons.push(options) },
+        }
+        const dialog = await exports.showOptionsDialog({}, ui, { inGame: true, onClose() {}, onRestart() {}, onMainMenu() {}, onAlmanac() {} })
+        if (way === 'confirm') dialog.onConfirm()
+        else if (way === 'cancel') dialog.onCancel()
+        else buttons.find(button => button.text === 'BACK_TO_GAME')!.onClick()
+        await setImmediate()
+        assert.equal(dialog.node.isValid, false, way)
+        assert.deepEqual(played, way === 'confirm' || way === 'back' ? ['click'] : [], way)
+        assert.equal(applied, way === 'cancel' ? 0 : 1, way)
+    }
+})
+
 test('menu opened answer with the action their buttons stand for', async () => {
     let options: any, dialogOptions: any
     const node = () => ({ isValid: true, once() {}, destroy() { this.isValid = false } })

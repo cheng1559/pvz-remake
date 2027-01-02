@@ -74,15 +74,28 @@ export async function showOptionsDialog(parent: Node, ui: UI, options: {
             showMessage({ title: ui.text('OPTIONS_FULLSCREEN_UNAVAILABLE_HEADER'), message: String(error) })
         }).finally(() => { closing = false })
     }
+    // LawnApp::KillNewOptionsDialog applies the checkboxes through SwitchScreenMode, which sets the full-screen checkbox
+    // again with its listener told (SetChecked's default), and NewOptionsDialog::CheckboxChecked clicks first of all
+    // (SOUND_BUTTONCLICK): the original's side effect, heard as its options close.
+    const kill = (action: () => void) => {
+        if (closing) return
+        void SoundSystem.play(SoundEffect.ButtonClick)
+        close(action)
+    }
     const confirmAction = (message: UIDialogOptions, action: () => void) => {
         const confirm = showMessage(message)
         void confirm.result.then(accepted => {
-            if (!accepted || !dialog.node.isValid) return
-            void SoundSystem.play(SoundEffect.ButtonClick)
-            close(action)
+            if (accepted && dialog.node.isValid) kill(action)
         })
     }
-    dialog.onConfirm = dialog.onCancel = () => close(options.onClose)
+    dialog.onConfirm = () => kill(options.onClose)
+    // Escape kills the dialog alone (KillDialog, 3002): nothing clicks and the checkboxes go unapplied, so a full screen
+    // ticked is not entered (and the browser, which leaves full screen on Escape, does not flash it).
+    dialog.onCancel = () => {
+        if (closing) return
+        dialog.close(false)
+        options.onClose()
+    }
     if (options.inGame) {
         const almanac = options.onAlmanac
         if (almanac && !options.levelIntro) ui.button(content, {
@@ -118,7 +131,7 @@ export async function showOptionsDialog(parent: Node, ui: UI, options: {
     }
     ui.button(content, {
         text: ui.text(options.inGame ? 'BACK_TO_GAME' : 'DIALOG_BUTTON_OK'), skin: 'back', x: 30, y: 381,
-        onClick: () => close(options.onClose),
+        onClick: () => kill(options.onClose),
     })
     return dialog
 }
