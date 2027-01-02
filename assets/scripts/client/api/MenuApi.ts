@@ -44,6 +44,7 @@ export class MenuApi {
     setCoins(coins: number) { return this.changePurse(this.request('setCoins', { coins })) }
     recordPacketUpgradeOffer(accepted: boolean, coins: number) { return this.changePurse(this.request('recordPacketUpgradeOffer', { accepted, coins })) }
     unlockMode(mode: MenuEndpoints['unlockMode']['args']['mode']) { return this.request('unlockMode', { mode }) }
+    usePurchase(item: string) { return this.changePurse(this.request('usePurchase', { item })) }
 }
 
 let transport: MenuTransport | undefined

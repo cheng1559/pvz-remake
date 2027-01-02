@@ -64,6 +64,11 @@ export interface GameplayDefinitions {
      */
     poolMower?: { id: string; item: string }
     /**
+     * Board::PlaceRake: the store's item (STORE_ITEM_RAKE) of which a player with one left has a rake laid on each level
+     * zombies walk into, using one up. None is laid when left out.
+     */
+    rakeItem?: string
+    /**
      * CutScene::PlaceStreetZombies: the zombie the street of a board with water always shows one of, whatever its
      * waves bring (ZOMBIE_DUCKY_TUBE, `pvz:ducky_tube`). None when left out.
      */
@@ -264,26 +269,22 @@ export interface ZombieSeedDefinition extends SeedCommon {
 }
 
 /**
- * A seed that puts down a grave, which the original has no seed for: in any cell of an active row, as Grave Danger's
- * graves come (Challenge::GraveDangerSpawnGraveAt: the plants there die), but not in a cell with a grave already. Its
- * zombies rise on the grave's side, the zombies' unless its packet says otherwise.
+ * A seed that puts down a thing of a cell (GRID_ITEM_SEEDS: a grave, a crater or a rake), which the original has no
+ * seed for: in any cell of an active row that none of the things keeping it out is in, a rake on land alone. A grave
+ * or a crater kills the plants in its cell as Grave Danger's graves come (Challenge::GraveDangerSpawnGraveAt); a rake
+ * lies beside them. It is of its thing's side unless its packet says otherwise: a grave's zombies rise on the grave's
+ * side, a crater's side only turns it round, and a rake hits the other side's zombies.
  */
-export interface GraveSeedDefinition extends SeedCommon {
-    kind: 'grave'
-}
-
-/**
- * A seed that puts down a crater, which the original has no seed for: in any cell of an active row without a crater or
- * a grave, the plants there gone (placeCrater), for `craterTicks`. It is the plants' side's unless its packet says
- * otherwise, as a doom-shroom's crater is; the side only turns it round.
- */
-export interface CraterSeedDefinition extends SeedCommon {
-    kind: 'crater'
-    craterTicks: number
+export interface GridItemSeedDefinition extends SeedCommon {
+    kind: 'gridItem'
+    /** The thing it puts down (GridItemSnapshot's type): the seed's own ID unless its definition names another. */
+    id: string
+    /** How long what it puts down lasts, in ticks: a crater's, which needs it, and no other's. */
+    ticks?: number
 }
 
 /** A seed, told apart by `kind`: a new kind is one more definition here, none of the others change. */
-export type SeedDefinition = PlantSeedDefinition | ZombieSeedDefinition | GraveSeedDefinition | CraterSeedDefinition
+export type SeedDefinition = PlantSeedDefinition | ZombieSeedDefinition | GridItemSeedDefinition
 
 export type SeedKind = SeedDefinition['kind']
 

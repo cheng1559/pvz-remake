@@ -283,6 +283,11 @@ export class Bobsled extends Zombie {
         return this.inTeam
     }
 
+    /** GridItem::RakeFindZombie: none of a team (Zombie::IsBobsledTeamWithSled). */
+    keptFromRakes(): boolean {
+        return this.inTeam
+    }
+
     /** Zombie::MowDown: a team goes in a puff. */
     flattens(): boolean {
         return !this.inTeam

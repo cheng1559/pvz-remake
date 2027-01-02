@@ -58,7 +58,7 @@ const builtins: CommandSpec[] = [
     { name: 'seed', parameters: ['{slot}', '{seed_name}', '[team]'], minimum: 2, values: { 2: ['plants', 'zombies'] } },
     { name: 'repick', parameters: [], minimum: 0 },
     { name: 'removeplant', parameters: ['{row}', '{col}'], minimum: 2 },
-    { name: 'griditem', parameters: ['{grave|crater}', '{row}', '{col}', '[team]'], minimum: 3, values: { 0: ['grave', 'crater'], 3: ['plants', 'zombies'] } },
+    { name: 'griditem', parameters: ['{grave|crater|rake}', '{row}', '{col}', '[team]'], minimum: 3, values: { 0: ['grave', 'crater', 'rake'], 3: ['plants', 'zombies'] } },
     { name: 'terrain', parameters: ['{water|land}', '{row}', '[col]'], minimum: 2, values: { 0: TERRAINS } },
     { name: 'zombie', parameters: ['{zombie_name}', '[row]', '[col]', '[team]'], minimum: 1, values: { 3: ['zombies', 'plants'] } },
     { name: 'item', parameters: ['{item_name}', '[row]', '[col]'], minimum: 1 },

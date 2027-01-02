@@ -11,6 +11,7 @@ import { updateGraveSpawns } from '../gridItems/graves'
 import { levelRule } from '../rules/registry'
 import { isEnemyZombie, type Team } from '@/shared/content/teams'
 import { iceReaches, iceTrail } from './iceTrails'
+import { attractingRake } from '../gridItems/rakes'
 
 const NEXT_WAVE_DELAY_TICKS = 2500
 const NEXT_WAVE_DELAY_RANGE_TICKS = 600
@@ -163,7 +164,7 @@ export function addZombie(world: World, definitions: GameplayDefinitions, typeId
     { row, column, wave, team = 'zombies' }: { row?: number, column?: number, wave?: number, team?: Team } = {}): number[] {
     const { board, terrain, definition: { activeRows } } = world.resources.get(LevelStateResource), waves = world.resources.get(WaveResource)
     const zombie = definitions.zombies[typeId], random = world.resources.get(RandomResource)
-    const at = row ?? (activeRows.length === 1 ? activeRows[0] : pickWaveRow(world, waves, zombie))
+    const at = row ?? (activeRows.length === 1 ? activeRows[0] : pickWaveRow(world, waves, zombie, team))
     const x = column === undefined ? pickZombieSpawnX(zombie, random, wave !== undefined && waves.plan[wave].flagWave)
         : cellPosition(board, at, column).x - 30 + (team === 'plants' ? zombie.facingRightOffsetX ?? 0 : 0)
     const entityId = spawnZombie(world, definitions, typeId, at, x, zombieRowY(board, at), { team })
@@ -179,9 +180,12 @@ export function addZombie(world: World, definitions: GameplayDefinitions, typeId
 /**
  * Board::PickRowForNewZombie: a row for a wave's zombie, of those that take it (rowTakes), smoothing out the last two
  * picks of each (TodPickFromSmoothArray) and sparing one whose mower has just gone off. A row that does not take it keeps
- * its picks as they are. With none that does, the last row, as the original's pick runs on to its end.
+ * its picks as they are. With none that does, the last row, as the original's pick runs on to its end. A rake waiting
+ * for its first zombie draws one of `team` into its row if that row takes it (attractingRake), which then waits for it
+ * to come (GRIDITEM_STATE_RAKE_WAITING); the row counts as picked (TodUpdateSmoothArrayPick), among the rows that take
+ * this zombie, where the original counts among those that took the last one it picked.
  */
-function pickWaveRow(world: World, waves: WaveState, zombie: ZombieDefinition): number {
+function pickWaveRow(world: World, waves: WaveState, zombie: ZombieDefinition, team: Team): number {
     const states = waves.rowPicks!
     const weights = states.map((state): number => {
         if (!rowTakes(world, waves, zombie, state.row)) return 0
@@ -197,13 +201,18 @@ function pickWaveRow(world: World, waves: WaveState, zombie: ZombieDefinition): 
             + (1 + (state.secondLastPicked + 1 - expected * 2) / (expected * 2) * 2) * 0.25
         return weight * Math.max(0.01, Math.min(100, factor))
     })
-    let roll = world.resources.get(RandomResource).nextFloat() * adjusted.reduce((sum, weight) => sum + weight, 0)
-    let picked = states[states.length - 1]
-    for (let index = 0; index < states.length; index++) {
-        if (!weights[index]) continue
-        picked = states[index]
-        roll -= adjusted[index]
-        if (roll <= 0) break
+    const rake = attractingRake(world, team)
+    const drawn = rake ? states.find((state, index) => state.row === rake.row && weights[index]) : undefined
+    let picked = drawn ?? states[states.length - 1]
+    if (rake && drawn) rake.state = 'waiting'
+    else {
+        let roll = world.resources.get(RandomResource).nextFloat() * adjusted.reduce((sum, weight) => sum + weight, 0)
+        for (let index = 0; index < states.length; index++) {
+            if (!weights[index]) continue
+            picked = states[index]
+            roll -= adjusted[index]
+            if (roll <= 0) break
+        }
     }
     for (const [index, state] of states.entries()) if (weights[index]) { state.lastPicked++; state.secondLastPicked++ }
     picked.secondLastPicked = picked.lastPicked

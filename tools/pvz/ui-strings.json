@@ -95,6 +95,7 @@
   "DEBUG_UNAVAILABLE": "/%s is unavailable in this version",
   "GRAVE_SEED": "Grave",
   "CRATER_SEED": "Crater",
+  "RAKE_SEED": "Rake",
   "SEED_CHOOSER_PREVIOUS_PAGE": "(Prev Page)",
   "SEED_CHOOSER_NEXT_PAGE": "(Next Page)",
   "ALMANAC_PREVIOUS_PAGE": "PREVIOUS PAGE",

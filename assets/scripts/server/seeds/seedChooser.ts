@@ -8,6 +8,7 @@ import type { CommandRejectionCode } from '../session/session'
 import { getDebugRules } from '../debug/debugRules'
 import { getActiveTutorial } from '../tutorials'
 import { openingCooldown } from './seedBank'
+import { placeLawnItems } from '../level/lawnItems'
 
 /**
  * LawnApp::HasSeedType: the seeds in the chooser's grid the player owns, in place order. `owned` is the profile's list
@@ -116,6 +117,8 @@ export function applySeedChoice(world: World, definitions: GameplayDefinitions, 
         const chosen = bank.packets.flatMap(packet => packet ? [packet] : [])
         if (!seedChoiceComplete({ chosen, ...offer, slots, cheatSeeds: getDebugRules(world).cheatSeeds })) return 'seed-choice-incomplete'
         finishSeedChoice(world, definitions)
+        // CutScene::PlaceLawnItems, as the intro pans back to the lawn; not again on a repick (IsSurvivalRepick).
+        if (!bank.repick) placeLawnItems(world, definitions)
         return
     }
     const seed = definitions.seeds[command.seedId]

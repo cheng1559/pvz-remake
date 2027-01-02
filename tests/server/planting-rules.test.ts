@@ -65,7 +65,7 @@ test('graveAt finds the grave of a cell among the things of the cells, as they a
 
 test('Board::CanPlantAt: where each kind of seed may go and why it may not', () => {
     const peashooter = seeds['pvz:peashooter'], buster = seeds['pvz:gravebuster'], zombie = seeds['pvz:normal'], grave = seeds['pvz:grave']
-    assert.ok(peashooter.kind === 'plant' && buster.kind === 'plant' && zombie.kind === 'zombie' && grave?.kind === 'grave')
+    assert.ok(peashooter.kind === 'plant' && buster.kind === 'plant' && zombie.kind === 'zombie' && grave?.kind === 'gridItem')
     const empty = lawn()
     assert.equal(plantingRefusal(empty, seeds['pvz:lilypad'], 'plants', 1, 4), 'cell-needs-water')
     assert.equal(plantingRefusal(empty, peashooter, 'plants', 0, 1), 'row-not-active', 'a row the level does not play')

@@ -104,6 +104,8 @@ export class LevelView {
     onAchievementEarned?: (id: string, shown: boolean) => void
     /** A present picked up unlocked a mode of the main menu; the app saves it to the profile. */
     onModeUnlocked?: (mode: ChallengePageId) => void
+    /** The level used one of a store item the player had left (a rake laid); the app takes it off the profile. */
+    onPurchaseUsed?: (item: string) => void
     /** The seed chooser opens the almanac, on a preview zombie's entry when it has its `nameKey`, or the store. */
     onOpenAlmanac?: (zombieId?: string) => void
     onOpenStore?: () => void
@@ -776,6 +778,7 @@ export class LevelView {
             if (event.type === 'achievementEarned' && typeof event.data.id === 'string') this.onAchievementEarned?.(event.data.id, event.data.announce === true)
             const mode = event.data.mode
             if (event.type === 'modeUnlocked' && isChallengePage(mode)) this.onModeUnlocked?.(mode)
+            if (event.type === 'purchaseUsed' && typeof event.data.item === 'string') this.onPurchaseUsed?.(event.data.item)
             if (event.type !== 'packetUpgradePurchased' && event.type !== 'packetUpgradeDeclined') continue
             // CRAZY_DAVE_1510 quotes the next upgrade's price.
             if (event.type === 'packetUpgradePurchased') this.player.upgradeCost = this.player.nextUpgradeCost

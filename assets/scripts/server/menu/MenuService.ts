@@ -189,6 +189,15 @@ export class MenuService {
                 this.profiles.saveProfile(profile)
                 return userView(profile)
             }
+            case 'usePurchase': {
+                const profile = this.profiles.getCurrentProfile()
+                if (!profile) throw new Error('Using a purchase requires a player profile')
+                const left = profile.purchases[request.args.item] ?? 0
+                if (left < 1) throw new Error(`No ${request.args.item} left to use`)
+                profile.purchases[request.args.item] = left - 1
+                this.profiles.saveProfile(profile)
+                return this.purse()
+            }
             default: throw new Error('Unknown menu API method')
         }
     }

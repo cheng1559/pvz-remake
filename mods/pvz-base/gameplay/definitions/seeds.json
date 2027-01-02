@@ -46,6 +46,7 @@
   "pvz:bobsled": {"kind": "zombie", "position": 20, "hidden": true, "sunCost": 100, "cooldownTicks": 0, "placement": "ice"},
   "pvz:bobsledder": {"kind": "zombie", "position": 21, "hidden": true, "sunCost": 50, "cooldownTicks": 0},
   "pvz:dolphin_rider": {"kind": "zombie", "position": 22, "hidden": true, "sunCost": 75, "cooldownTicks": 0, "placement": "water"},
-  "pvz:grave": {"kind": "grave", "position": 23, "hidden": true, "sunCost": 0, "cooldownTicks": 0},
-  "pvz:crater": {"kind": "crater", "position": 24, "hidden": true, "sunCost": 0, "cooldownTicks": 0, "craterTicks": 18000}
+  "pvz:grave": {"kind": "gridItem", "position": 23, "hidden": true, "sunCost": 0, "cooldownTicks": 0},
+  "pvz:crater": {"kind": "gridItem", "position": 24, "hidden": true, "sunCost": 0, "cooldownTicks": 0, "ticks": 18000},
+  "pvz:rake": {"kind": "gridItem", "position": 25, "hidden": true, "sunCost": 0, "cooldownTicks": 0}
 }

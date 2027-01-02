@@ -120,6 +120,7 @@ The shovel can dig up only plants of the `plants` team (`canShovel` in `shared/c
 - A grave raises its zombies on its own team (`raiseZombieFromGrave`). A grave-placed plant (the Grave Buster) needs a grave of a hostile team to eat; a grave of its own team refuses it (`cell-has-own-grave`). Only a Grave Buster of the `plants` team drops the grave's loot.
 - A grave of the `plants` team is drawn turned round within its stone's width (`GraveView`). The dirt its zombies come up through turns with it about the stone's middle, by the grave's own offset in its cell (`riseDirt`), so it lies under the stone as under a `zombies` grave's.
 - A crater's team only decides which way it is drawn (`CraterView`). No side's plants can be planted on a crater (`Board::CanPlantAt`). The crater card belongs to the plants by default, and a crater a Doom-shroom leaves belongs to that Doom-shroom's side.
+- A rake's team decides whose zombies set it off and which it draws into its row: the other side's. The player's and the rake card's belong to the plants; one of the `zombies` team (a rake card of that side, not in the original) is drawn turned round within its cell (`RakeView`).
 - The backup dancers a Dancing Zombie calls up take on its team and its mind-control flag (the original copies only the mind-control flag), and their places flip left and right with its facing. A mind-controlled Dancing Zombie lets its old backup dancers go and from then on calls up its own side's, and a mind-controlled backup dancer leaves its old Dancing Zombie (`Zombie.changedSides`, `server/zombies/Dancer.ts`).
 
 ## The Hypno-shroom
@@ -186,8 +187,8 @@ The other branches concern only special zombies or plants (the Gargantuar, the Y
 
 Seed packets carry a team too, meaning "which side what it puts down belongs to".
 
-- The project adds zombie, grave and crater seeds, which go in seed slots like plants. They are hidden: they appear in the chooser with `/cheatseed`, or can be put in a slot with `/seed`, such as `/seed 1 normal`. A zombie seed puts its zombie into any cell of an active row; a grave or crater seed goes into any cell of an active row without a grave or crater, and the plants there die.
-- Plant and crater seeds default to `plants`, zombie and grave seeds to `zombies` (`seedTeam`). Only a team that differs from the default is written (`packetTeam`): into `seedBank.packets[].team` (saved), the snapshot's `seedPackets[].team` and `conveyorPackets[].team`, and the held `cursor.team`.
+- The project adds zombie, grave, crater and rake seeds, which go in seed slots like plants. They are hidden: they appear in the chooser with `/cheatseed`, or can be put in a slot with `/seed`, such as `/seed 1 normal`. A zombie seed puts its zombie into any cell of an active row; a grave or crater seed goes into any cell of an active row without a grave or crater, and the plants there die; a rake seed goes onto any land cell without a rake, beside what is there.
+- Plant, crater and rake seeds default to `plants`, zombie and grave seeds to `zombies` (`seedTeam`). Only a team that differs from the default is written (`packetTeam`): into `seedBank.packets[].team` (saved), the snapshot's `seedPackets[].team` and `conveyorPackets[].team`, and the held `cursor.team`.
 - A `zombies` packet of a plant seed plants a plant of the zombies' team, and a `plants` packet of a zombie seed puts down a zombie of the plants' team. The client draws what is in the packet, in hand and in the placement preview the other way round (`PlantPreview` / `ZombiePreview`'s `setMirrored`).
 - A plant from a zombies' side packet costs sun, recharges and follows the planting rules as usual, but cannot be shoveled.
 - In water, a plant goes only onto a Lily Pad of its own side, on either side.
@@ -199,7 +200,7 @@ Besides seed packets, these also set a side:
 - **Debug commands** with a side argument:
   - `/plant {plant} {row} {col} zombies` plants a plant of the zombies' side, such as `/plant peashooter 3 9 zombies`;
   - `/zombie {zombie} [row] [col] plants` places a zombie of the plants' side, such as `/zombie normal 3 1 plants`;
-  - `/griditem grave {row} {col} plants` places a grave whose zombies rise on the plants' side, and `/griditem crater {row} {col} zombies` a crater drawn turned round.
+  - `/griditem grave {row} {col} plants` places a grave whose zombies rise on the plants' side, `/griditem crater {row} {col} zombies` a crater drawn turned round, and `/griditem rake {row} {col} zombies` a rake the plants' side's zombies set off.
 - **Level data**: a level's `initialPlants` can give `"team": "zombies"` to preset plants of the zombies' side.
 
 See [Debug Console](DEBUG_CLI.md) for the full commands.
@@ -235,7 +236,7 @@ The other debug commands for teams:
 - `/zombie {zombie} [row] [col] plants` spawns a zombie of the `plants` team.
 - `/plant {plant} {row} {col} zombies` spawns a plant of the `zombies` team.
 - `/seed {slot} {seed} zombies` swaps in a seed packet of the `zombies` team (`plants` for a zombie seed of the plants' side).
-- `/griditem {grave|crater} {row} {col} [team]` places a grave or crater of a team.
+- `/griditem {grave|crater|rake} {row} {col} [team]` places a grave, crater or rake of a team.
 
 See [Debug Console](DEBUG_CLI.md).
 

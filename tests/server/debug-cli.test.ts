@@ -45,7 +45,7 @@ test('CLI accepts old syntax, completes installed content and rejects malformed 
     assert.deepEqual(catalog.plants, plantSeeds.map(id => id.replace(/^pvz:/, '')))
     assert.deepEqual(catalog.zombies, ['flag', 'normal', 'conehead', 'buckethead', 'pole_vaulter', 'newspaper', 'screendoor', 'football', 'dancer', 'backup_dancer', 'ducky_tube', 'snorkel', 'zomboni', 'bobsled', 'bobsledder', 'dolphin_rider'])
     assert.deepEqual(getDebugCliCompletions('/plant re', catalog), ['/plant repeater'])
-    assert.deepEqual(getDebugCliCompletions('/griditem ', catalog, true), ['/griditem grave', '/griditem crater'])
+    assert.deepEqual(getDebugCliCompletions('/griditem ', catalog, true), ['/griditem grave', '/griditem crater', '/griditem rake'])
     assert.deepEqual(getDebugCliCompletions('/raise'), ['/raisezombies'])
     assert.deepEqual(getDebugCliCompletions('/seed 1 sn', catalog), ['/seed 1 snowpea', '/seed 1 snorkel'])
     assert.deepEqual(getDebugCliCompletions('/collect ', catalog, true), ['/collect auto', '/collect click', '/collect move'])
@@ -133,8 +133,8 @@ test('CLI grid items replace the terrain in their cell and craters use the crate
     assert.equal(game.debugCommand('/griditem crater 3 3 zombies').ok, true)
     const [crater] = game.render().gridItems!
     const seed = definitions.seeds['pvz:crater']
-    assert.ok(crater?.typeId === 'pvz:crater' && seed.kind === 'crater')
-    assert.deepEqual([crater.row, crater.column, crater.team, crater.ticks], [2, 2, 'zombies', seed.craterTicks])
+    assert.ok(crater?.typeId === 'pvz:crater' && seed.kind === 'gridItem')
+    assert.deepEqual([crater.row, crater.column, crater.team, crater.ticks], [2, 2, 'zombies', seed.ticks])
     assert.equal(game.render().plants.length, 0)
     assert.equal(game.debugCommand('/griditem crater 3 3').ok, true)
     assert.deepEqual(game.render().gridItems!.map(item => [item.typeId, item.team]), [['pvz:crater', undefined]])
@@ -193,7 +193,7 @@ test("a grave seed puts down a grave in any active cell, on the zombies' side or
     }
     place(0, 2, 2)
     assert.equal(game.lastRejection, undefined)
-    assert.ok(game.drainEvents().some(event => event.type === 'gravePlaced'), 'it goes down with the planting sound (gravePlaced)')
+    assert.ok(game.drainEvents().some(event => event.type === 'gridItemPlaced'), 'it goes down with the planting sound (gridItemPlaced)')
     assert.ok(!game.render().plants.some(plant => plant.row === 2 && plant.column === 2), 'the plants in the cell die, as a Grave Danger grave comes')
     place(1, 2, 5)
     place(0, 2, 5)

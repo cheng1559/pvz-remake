@@ -156,6 +156,8 @@ export interface MenuEndpoints {
     recordPacketUpgradeOffer: { args: { accepted: boolean; coins: number }, result: PurseView }
     /** Coin::Collect of a present in a level: the mode it unlocks is the player's from then on (mHasUnlockedMinigames and the rest). */
     unlockMode: { args: { mode: ChallengePageId }, result: UserView | null }
+    /** Board::PlaceRake: a level used one of a store item the player has some of left (PlayerInfo::mPurchases, one less). */
+    usePurchase: { args: { item: string }, result: PurseView }
 }
 export interface PurseView {
     coins: number, packetUpgrades: number, packetUpgradeCost: number

@@ -225,10 +225,18 @@ export interface GridItemPresentationDefinition {
      */
     readonly cell?: readonly [number, number]
     /**
-     * A seed that puts it down (a grave or crater seed): its picture's place in the packet, the default's without (a
+     * A seed that puts it down (a grid item seed): its picture's place in the packet, the default's without (a
      * crater's as the Beghouled crater button has it, SEED_BEGHOULED_BUTTON_CRATER's IMAGE_SEEDS cel).
      */
     readonly packet?: SeedPacketPlacement
+    /** A strings key: the name of a seed that puts it down (GRAVE_SEED); required for one that a seed does. */
+    readonly nameKey?: string
+    /**
+     * Where one turned round (of the other side than its own) has its corner from its cell's in place of `cell`'s x: a
+     * rake's 60, turned round within its cell. 82 without, where a grave's and a crater's right edges come, turned
+     * round within their own widths.
+     */
+    readonly mirrorX?: number
 }
 
 /** How far from its place on land a grave in a cell of water is drawn (`graves.water`), and a grave buster there; none on land. */
@@ -923,7 +931,7 @@ export function parsePresentationDefinitions(value: unknown): PresentationDefini
         zombies: (value, name) => named(withFrom(record(value, name), 'clips', 'zombies'), name, parseZombie),
         projectiles: table(parseProjectile),
         gridItems: table((value, name) => fields<GridItemPresentationDefinition>(value, name, ['view', 'layer'], {
-            view: nonEmptyString, viewConfig, layer, offset: finite, cell: pair, packet: placement,
+            view: nonEmptyString, viewConfig, layer, offset: finite, cell: pair, packet: placement, nameKey: nonEmptyString, mirrorX: finite,
         })),
         seedPackets: (value, name) => allFields<PresentationDefinitions['seedPackets']>(value, name, {
             flash: (value, name) => allFields<PresentationDefinitions['seedPackets']['flash']>(value, name, { id: nonEmptyString }),

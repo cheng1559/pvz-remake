@@ -1,7 +1,5 @@
 import type { PlantPresentationDefinition, PlantVisual, PresentationDefinitions } from '@/shared/content/presentation'
-import { GRAVE } from '@/shared/content/graves'
 import type { GridItemSnapshot } from '@/shared/protocol/index'
-import { CRATER } from '@/shared/content/craters'
 import type { SeedDefinition } from '@/shared/content/gameplay'
 import { zombieDefinition } from '@/client/zombies/definitions'
 
@@ -20,7 +18,7 @@ export interface PacketSubject {
     /** The plant a plant seed's packet shows; a zombie or grave seed's packet has none. */
     readonly plant?: string
     readonly zombie?: string
-    /** The thing of a cell a grave or crater seed's packet shows (its grid item type). */
+    /** The thing of a cell a grid item seed's packet shows (its grid item type). */
     readonly gridItem?: GridItemSnapshot['typeId']
     readonly nameKey: string
     /** A plant's chooser text; the zombies and the grave show their names only. */
@@ -32,8 +30,13 @@ export interface PacketSubject {
 export function packetSubject(presentation: PresentationDefinitions, seed: SeedDefinition): PacketSubject {
     // A zombie seed's packet draws its zombie (SEED_ZOMBIE_*), named as the almanac names it.
     if (seed.kind === 'zombie') return { zombie: seed.id, nameKey: zombieDefinition(presentation, seed.id).nameKey }
-    if (seed.kind === 'grave') return { gridItem: GRAVE, nameKey: 'GRAVE_SEED' }
-    if (seed.kind === 'crater') return { gridItem: CRATER, nameKey: 'CRATER_SEED' }
+    // A grid item seed's packet draws what it puts down (one of GRID_ITEM_SEEDS, as its seed was checked), named by its
+    // presentation's `nameKey`.
+    if (seed.kind === 'gridItem') {
+        const nameKey = presentation.gridItems[seed.id]?.nameKey
+        if (!nameKey) throw new Error(`Grid item presentation has no nameKey for its seed: ${seed.id}`)
+        return { gridItem: seed.id as GridItemSnapshot['typeId'], nameKey }
+    }
     return seed.upgrade ? { ...plantPacket(presentation, seed.id), upgrade: true } : plantPacket(presentation, seed.id)
 }
 

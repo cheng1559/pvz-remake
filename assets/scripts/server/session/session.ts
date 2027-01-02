@@ -21,6 +21,8 @@ import { createPlantChillSystem } from '../plants/chill'
 import { createBoardIceSystem } from '../combat/freeze'
 import { createIceTrailSystem } from '../level/iceTrails'
 import { createCraterSystem } from '../gridItems/craters'
+import { createRakeSystem } from '../gridItems/rakes'
+import { placeLawnItems } from '../level/lawnItems'
 import { createPlantAnimationSystem } from '../plants/animation'
 import { createProductionSystem } from '../plants/production'
 import { createPlantAttackSystem } from '../plants/attacks'
@@ -144,6 +146,7 @@ export function createSession(content: ServerContent, world: World, clock: { tic
         { phase: 'spawn', system: createBoardIceSystem() },
         { phase: 'spawn', system: createIceTrailSystem() },
         { phase: 'spawn', system: createCraterSystem() },
+        { phase: 'spawn', system: createRakeSystem(definitions) },
         ...rule?.systems?.(definitions) ?? [],
         { phase: 'plant', system: createPlantChillSystem() },
         { phase: 'plant', system: createPlantAttackSystem(definitions) },
@@ -219,6 +222,8 @@ export function startSession(content: ServerContent, packet: StartSessionPacket)
     // CutScene::PlaceLawnItems: a mower for every row in play (Board::InitLawnMowers), which the intro rolls in.
     if (packet.ownedItems) world.resources.set(OwnedItemsResource, [...packet.ownedItems])
     for (const row of level.activeRows) createMower(world, definitions, row)
+    // CutScene::PlaceLawnItems at once on a level without a seed chooser; one with one places them as it is confirmed.
+    if (!('chooser' in bank)) placeLawnItems(world, definitions)
     // CutScene::PlaceStreetZombies: the street's zombies, which only the client draws, hold slots of the zombies' list
     // until the intro is over (completeIntro), as the original's do.
     world.zombies.reserve(streetZombies(level, waveZombieCounts(world), definitions).length)

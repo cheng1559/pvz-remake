@@ -1,5 +1,5 @@
 import { Schedule } from '@/server/state/World'
-import { packetTeam } from '@/shared/content/teams'
+import { packetTeam, seedTeam } from '@/shared/content/teams'
 import type { Session } from '../session/session'
 import { planting } from '../seeds/planting'
 import { debugAmount, debugCondition, debugSwitched, debugInteger, debugSuccess, debugSyntax, normalizeDebugName, repickRefusal, type DebugCliCommand, type DebugCliResult } from '@/shared/debug/DebugCli'
@@ -11,12 +11,11 @@ import {
     WaveResource,
 } from '../state/resources'
 import { addZombie, announceHugeWave, createWaveSystem } from '../level/waves'
-import { placeGrave, spawnZombiesFromGraves } from '../gridItems/graves'
-import { placeCrater } from '../gridItems/craters'
+import { spawnZombiesFromGraves } from '../gridItems/graves'
+import { placeGridItem } from '../gridItems/place'
 import { startRepick } from '../seeds/seedChooser'
 import { createMower } from '../mowers/mowers'
 import { readyMowers } from '../level/lawn'
-import { CRATER } from '@/shared/content/craters'
 import { spawnLoot } from '../level/loot'
 import { emitServerEvent, EventQueueResource } from '../state/events'
 import { DebugRulesResource, getDebugRules } from './debugRules'
@@ -137,15 +136,11 @@ function executeCommand(session: Session, command: DebugCliCommand): DebugCliRes
             const [kind, row, col, side] = args
             const grid = position(row, col)
             if (!grid) return invalidPosition()
-            const team = side?.toLowerCase()
-            let placed: number
-            if (kind.toLowerCase() === 'grave') {
-                placed = placeGrave(world, definitions, grid.row, grid.column!, tick, team === 'plants' ? 'plants' : undefined)
-            } else {
-                const seed = definitions.seeds[CRATER]
-                if (seed?.kind !== 'crater') return debugCondition('DEBUG_SEED_NOT_INSTALLED', CRATER)
-                placed = placeCrater(world, definitions, grid.row, grid.column!, seed.craterTicks, team === 'zombies' ? 'zombies' : 'plants')
-            }
+            // What its seed puts down, on its seed's side unless `side` names the other; a crater for its seed's ticks.
+            const typeId = `pvz:${kind.toLowerCase()}`, seed = definitions.seeds[typeId], named = side?.toLowerCase()
+            if (seed?.kind !== 'gridItem') return debugCondition('DEBUG_SEED_NOT_INSTALLED', typeId)
+            const team = named === 'plants' || named === 'zombies' ? named : seedTeam(seed)
+            const placed = placeGridItem(world, definitions, typeId, grid.row, grid.column!, { team, tick, ticks: seed.ticks })
             for (const item of world.gridItems) {
                 if (item.row === grid.row && item.column === grid.column && item.id !== placed) world.destroyEntity(item.id)
             }

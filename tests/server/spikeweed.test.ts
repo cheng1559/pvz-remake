@@ -184,7 +184,7 @@ test('a chomper of the other side does not bite it; a fume-shroom reaches it, an
 test('Board::CanPlantAt: it goes neither onto water nor onto a lily pad, and says so in its own words, as the potato mine does in its', () => {
     const terrain = definitions.boards['pvz:pool'].terrain
     const lawn = (under: boolean): PlantingLawn => ({ level: levels.levels['pvz:sandbox-pool'], board: definitions.boards['pvz:pool'], terrain,
-        plantAt: (_row, _column, layer) => under && layer !== 'normal' ? { typeId: 'pvz:lilypad' } : undefined, graveAt: () => undefined, craterAt: () => undefined })
+        plantAt: (_row, _column, layer) => under && layer !== 'normal' ? { typeId: 'pvz:lilypad' } : undefined, graveAt: () => undefined, craterAt: () => undefined, gridItemAt: () => undefined })
     const refused = (seedId: string, row: number, under = false) => plantingRefusal(lawn(under), definitions.seeds[seedId], 'plants', row, 4)
     for (const seed of ['pvz:spikeweed', 'pvz:potatomine']) {
         assert.deepEqual([refused(seed, 0), refused(seed, 2), refused(seed, 2, true), refused(seed, 0, true)], [undefined, ...Array(3).fill('cell-needs-soil')], seed)

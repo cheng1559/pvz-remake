@@ -120,6 +120,7 @@
 - 墓碑召唤的僵尸属于墓碑自己的阵营（`raiseZombieFromGrave`）。种在墓碑上的植物（咬咬碑）需要敌对阵营的墓碑；己方阵营的墓碑会拒绝种植（`cell-has-own-grave`）。只有 `plants` 阵营的咬咬碑会掉落墓碑的物品。
 - `plants` 阵营的墓碑在石碑自身的宽度内翻转绘制（`GraveView`）。从中爬出的僵尸带起的泥土随墓碑一起绕石碑中线翻转，并计入墓碑在格内的偏移（`riseDirt`），因此和 `zombies` 阵营的墓碑一样落在石碑下方。
 - 弹坑的阵营只决定它的绘制方向（`CraterView`）。任何阵营的植物都不能种在弹坑上（`Board::CanPlantAt`）。弹坑卡默认属于植物方，末日菇留下的弹坑属于该末日菇的阵营。
+- 钉耙的阵营决定由谁触发、把谁引到本行：另一方的僵尸。玩家的钉耙和钉耙卡默认属于植物方；`zombies` 阵营的钉耙（该阵营的钉耙卡放下的，原版没有）在格内反向绘制（`RakeView`）。
 - 舞者僵尸召唤的伴舞继承它的阵营和被控制标记（原版只复制被控制标记），站位随它的朝向左右翻转。被控制的舞者僵尸放弃原来的伴舞，之后召唤己方阵营的伴舞；被控制的伴舞僵尸离开原来的舞者僵尸（`Zombie.changedSides`、`server/zombies/Dancer.ts`）。
 
 ## 迷糊菇
@@ -186,8 +187,8 @@
 
 种子包也带阵营，表示“它放下的东西属于哪一方”。
 
-- 本项目新增了僵尸卡、墓碑卡和弹坑卡，可以像植物一样放入卡槽。它们是隐藏卡片：开启 `/cheatseed` 后出现在选卡界面中，也可以用 `/seed` 放入卡槽，如 `/seed 1 normal`。僵尸卡可以把僵尸放进有效行的任意格子；墓碑卡和弹坑卡可以放进有效行中没有墓碑或弹坑的任意格子，格内的植物随之死亡。
-- 植物卡和弹坑卡默认属于 `plants`，僵尸卡和墓碑卡默认属于 `zombies`（`seedTeam`）。只有与默认值不同的阵营才会写入（`packetTeam`）：`seedBank.packets[].team`（随存档保存）、快照的 `seedPackets[].team` 和 `conveyorPackets[].team`，以及手持的 `cursor.team`。
+- 本项目新增了僵尸卡、墓碑卡、弹坑卡和钉耙卡，可以像植物一样放入卡槽。它们是隐藏卡片：开启 `/cheatseed` 后出现在选卡界面中，也可以用 `/seed` 放入卡槽，如 `/seed 1 normal`。僵尸卡可以把僵尸放进有效行的任意格子；墓碑卡和弹坑卡可以放进有效行中没有墓碑或弹坑的任意格子，格内的植物随之死亡；钉耙卡可以放进没有钉耙的陆地格子，和格内已有的东西并存。
+- 植物卡、弹坑卡和钉耙卡默认属于 `plants`，僵尸卡和墓碑卡默认属于 `zombies`（`seedTeam`）。只有与默认值不同的阵营才会写入（`packetTeam`）：`seedBank.packets[].team`（随存档保存）、快照的 `seedPackets[].team` 和 `conveyorPackets[].team`，以及手持的 `cursor.team`。
 - 植物卡的 `zombies` 种子包种下僵尸方的植物，僵尸卡的 `plants` 种子包放下植物方的僵尸。客户端在种子包中、手持时和种植预览中都把内容反向绘制（`PlantPreview` / `ZombiePreview` 的 `setMirrored`）。
 - 僵尸方种子包种下的植物照常消耗阳光、进入冷却并遵守种植规则，但不能被铁铲铲除。
 - 在水里，植物只能种在己方的莲叶上，双方都是如此。
@@ -199,7 +200,7 @@
 - **带阵营参数的调试指令**：
   - `/plant {植物} {行} {列} zombies` 种下僵尸方的植物，如 `/plant peashooter 3 9 zombies`；
   - `/zombie {僵尸} [行] [列] plants` 放置植物方的僵尸，如 `/zombie normal 3 1 plants`；
-  - `/griditem grave {行} {列} plants` 放置召唤植物方僵尸的墓碑，`/griditem crater {行} {列} zombies` 放置反向绘制的弹坑。
+  - `/griditem grave {行} {列} plants` 放置召唤植物方僵尸的墓碑，`/griditem crater {行} {列} zombies` 放置反向绘制的弹坑，`/griditem rake {行} {列} zombies` 放置由植物方僵尸触发的钉耙。
 - **关卡数据**：关卡的 `initialPlants` 可以写 `"team": "zombies"`，预置僵尸方的植物。
 
 完整指令见[调试指令](DEBUG_CLI.zh-CN.md)。
@@ -235,7 +236,7 @@
 - `/zombie {僵尸} [行] [列] plants` 生成 `plants` 阵营的僵尸。
 - `/plant {植物} {行} {列} zombies` 生成 `zombies` 阵营的植物。
 - `/seed {卡槽} {种子} zombies` 换入 `zombies` 阵营的种子包（僵尸卡用 `plants` 表示植物方）。
-- `/griditem {grave|crater} {行} {列} [阵营]` 放置指定阵营的墓碑或弹坑。
+- `/griditem {grave|crater|rake} {行} {列} [阵营]` 放置指定阵营的墓碑、弹坑或钉耙。
 
 详见[调试指令](DEBUG_CLI.zh-CN.md)。
 

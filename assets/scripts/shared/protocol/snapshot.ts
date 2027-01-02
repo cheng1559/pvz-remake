@@ -3,6 +3,7 @@ import { POOL_HEIGHTS, type PoolHeight, ZOMBIE_STATES, type ZombieState } from '
 import { PLANT_STATES, type PlantState } from '@/shared/content/plantKinds'
 import { GRAVE, checkGraveRanges } from '@/shared/content/graves'
 import { CRATER } from '@/shared/content/craters'
+import { RAKE, RAKE_STATES, RAKE_TICKS, type RakeState } from '@/shared/content/rakes'
 import type { TerrainTable } from '@/shared/content/gameplayTypes'
 import { type IceTrail, parseIceTrails, parseTerrain } from '@/shared/content/levelHelpers'
 import type { JsonObject, JsonValue } from '@/shared/protocol/json'
@@ -48,17 +49,40 @@ export interface CraterSnapshot {
     team?: 'zombies'
 }
 
+export interface RakeSnapshot {
+    entityId: EntityId
+    typeId: typeof RAKE
+    column: number
+    row: number
+    /** Waiting for a zombie (RAKE_STATES), the first of which it draws into its row, or set off by one. */
+    state: RakeState
+    /** Set off: the ticks since, up to RAKE_TICKS, when it goes (GridItem::UpdateRake). */
+    ticks?: number
+    /** One of the zombies' side (a rake seed's packet of that side) is turned round and hits the plants' side's zombies. */
+    team?: 'zombies'
+}
+
 /**
  * What stands in a cell without being a plant or a zombie (the original's GridItem): an entity of its type in its cell,
- * with what else its type has. A grave or a crater.
+ * with what else its type has. A grave, a crater or a rake.
  */
-export type GridItemSnapshot = GraveSnapshot | CraterSnapshot
+export type GridItemSnapshot = GraveSnapshot | CraterSnapshot | RakeSnapshot
 
 /** A grid item's fields beside its entity: what a snapshot shows next to its `entityId` and a save keeps next to its `id`. */
-export type GridItemFields = Omit<GraveSnapshot, 'entityId'> | Omit<CraterSnapshot, 'entityId'>
+export type GridItemFields = Omit<GraveSnapshot, 'entityId'> | Omit<CraterSnapshot, 'entityId'> | Omit<RakeSnapshot, 'entityId'>
 
 /** A grid item's fields (GridItemFields), checked the same way for a snapshot and a save. */
 export function parseGridItem(value: unknown, name: string): GridItemFields {
+    if (record(value, name).typeId === RAKE) {
+        const rake = exact(value, ['typeId', 'column', 'row', 'state'], name, ['ticks', 'team'])
+        const state = oneOf(rake.state, RAKE_STATES, `${name}.state`)
+        // Set off, it counts its ticks until it goes at RAKE_TICKS, so never shown or saved there; waiting, none.
+        if ((state === 'triggered') !== (rake.ticks !== undefined)) throw new TypeError(`${name}.ticks is for a rake set off, and only for one`)
+        const ticks = rake.ticks === undefined ? undefined : nonNegativeInteger(rake.ticks, `${name}.ticks`)
+        if (ticks !== undefined && ticks >= RAKE_TICKS) throw new TypeError(`${name}.ticks is past its end`)
+        return { typeId: RAKE, column: nonNegativeInteger(rake.column, `${name}.column`), row: nonNegativeInteger(rake.row, `${name}.row`), state,
+            ...(ticks === undefined ? {} : { ticks }), ...(rake.team === undefined ? {} : { team: oneOf(rake.team, ['zombies'] as const, `${name}.team`) }) }
+    }
     if (record(value, name).typeId === CRATER) {
         const crater = exact(value, ['typeId', 'column', 'row', 'ticks'], name, ['team'])
         return { typeId: CRATER, column: nonNegativeInteger(crater.column, `${name}.column`), row: nonNegativeInteger(crater.row, `${name}.row`),

@@ -50620,7 +50620,8 @@
       "pvz:seashroom": "assets/reanim/seashroom.json",
       "pvz:seashroom_sleep": "assets/reanim/seashroom_sleep.json",
       "pvz:seashroom_shoot": "assets/reanim/seashroom_shoot.json",
-      "pvz:seashroom_blink": "assets/reanim/seashroom_blink.json"
+      "pvz:seashroom_blink": "assets/reanim/seashroom_blink.json",
+      "pvz:rake": "assets/reanim/rake.json"
     },
     "particles": {
       "pvz:artchallengeplant": "assets/particles/artchallengeplant.json",

@@ -13,13 +13,13 @@ import type { CommandRejectionCode, Session } from '../session/session'
 import { getActiveTutorial } from '../tutorials'
 import { levelRule } from '../rules/registry'
 import { clearCursor } from './cursor'
-import { placeGrave } from '../gridItems/graves'
 import { graveAt } from '@/shared/content/graves'
 import { cellPlant, type PlantingLawn, type PlantingRefusal, plantingRefusal, type PlantLayer } from '@/shared/content/planting'
 import { lawnPlants, plantInPlay } from '../level/lawn'
 import { gridItems } from '../gridItems/gridItems'
-import { placeCrater } from '../gridItems/craters'
+import { placeGridItem } from '../gridItems/place'
 import { craterAt } from '@/shared/content/craters'
+import { gridItemAt } from '@/shared/content/gridItems'
 
 const CANT_AFFORD_ADVICE = 'ADVICE_CANT_AFFORD_PLANT'
 
@@ -28,7 +28,7 @@ const REJECTIONS: Record<PlantingRefusal, CommandRejectionCode> = {
     'row-not-active': 'row-not-active', 'column-out-of-range': 'column-out-of-range', 'rule-closed': 'column-out-of-range',
     'past-line': 'column-out-of-range', 'cell-occupied': 'cell-occupied', 'cell-has-grave': 'cell-has-grave',
     'not-on-grave': 'cell-has-grave', 'cell-needs-grave': 'cell-needs-grave', 'cell-has-own-grave': 'cell-has-own-grave',
-    'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater',
+    'cell-has-crater': 'cell-has-crater', 'not-on-crater': 'cell-has-crater', 'cell-has-rake': 'cell-occupied',
     'cell-needs-water': 'cell-needs-water', 'cell-needs-lily-pad': 'cell-needs-lily-pad', 'cell-needs-soil': 'cell-needs-soil',
     'cell-needs-upgrade': 'cell-needs-upgrade',
     'cell-has-ice': 'cell-has-ice', 'cell-needs-ice': 'cell-needs-ice',
@@ -148,18 +148,11 @@ export const planting = {
             placed()
             return
         }
-        if (seed.kind === 'grave') {
-            // On the plants' side when its packet is, so its zombies rise there too.
-            placeGrave(world, definitions, row, column, gameplayTick, team === 'plants' ? 'plants' : undefined)
+        if (seed.kind === 'gridItem') {
+            // On its packet's side: a grave's zombies rise there, a crater is turned round, a rake hits the other side's.
+            placeGridItem(world, definitions, seed.id, row, column, { team, tick: gameplayTick, ticks: seed.ticks })
             spendSeed(session, seed, packet, sunCost)
-            emitServerEvent(world.resources.get(EventQueueResource), 'gravePlaced', { seedId, row, column })
-            placed()
-            return
-        }
-        if (seed.kind === 'crater') {
-            placeCrater(world, definitions, row, column, seed.craterTicks, team)
-            spendSeed(session, seed, packet, sunCost)
-            emitServerEvent(world.resources.get(EventQueueResource), 'craterPlaced', { seedId, row, column })
+            emitServerEvent(world.resources.get(EventQueueResource), 'gridItemPlaced', { seedId, typeId: seed.id, row, column })
             placed()
             return
         }
@@ -229,6 +222,7 @@ function sessionLawn(session: Session): PlantingLawn {
         },
         graveAt: (row, column) => graveAt(gridItems(world), row, column),
         craterAt: (row, column) => craterAt(gridItems(world), row, column),
+        gridItemAt: (typeId, row, column) => gridItemAt(gridItems(world), typeId, row, column),
     }
 }
 

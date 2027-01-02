@@ -135,6 +135,8 @@ export const SoundEffect = {
     PlasticHit2: 'pvz:plastichit2',
     SnowPeaSparkles: 'pvz:snow_pea_sparkles',
     SquashHmm: 'pvz:squash_hmm',
+    /** FOLEY_SWING. */
+    Swing: 'pvz:swing',
     Tap: 'pvz:tap',
     Throw: 'pvz:throw',
     Throw2: 'pvz:throw2',

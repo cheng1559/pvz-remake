@@ -132,7 +132,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 | `/zombie {zombie_name} [row] [col] [team]` | Creates a zombie. `team` is `zombies` (the default) or `plants`. Without a row, the row is picked as for a wave's zombie: only rows it can enter (a snorkel zombie only pool rows), seldom a row whose mower has just gone off, and preferably not the rows picked last. |
 | `/damage {damage}` | Deals the damage, a positive integer, to every zombie on the lawn, on either side |
 | `/kill` | Removes every zombie from the lawn at once, on either side |
-| `/griditem {grave\|crater} {row} {col} [team]` | Places a grave or a crater in a cell |
+| `/griditem {grave\|crater\|rake} {row} {col} [team]` | Places a grave, a crater or a rake in a cell |
 | `/terrain {water\|land} {row} [col]` | Makes a cell, or a whole row, water or land |
 | `/raisezombies` | Raises a zombie from every grave at once, and the pool's |
 | `/mower {trigger\|reset} [row] [mower_name]` | Sets off or resets the lawn mower of one row, or of every active row; `reset` can name its type |
@@ -155,11 +155,11 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
 - A `team` of `plants` creates a plants' side zombie, which walks right and bites the zombies' side as they bite it. It is not mind-controlled, so it is not purple. See [Teams and the Hypno-shroom](TEAMS.md).
 - In a pool row, or put down on water, a zombie that can wear a ducky tube wears one. See [Zombies in water](GAMEPLAY.md#zombies-in-water).
 
-#### Graves and craters
+#### Graves, craters and rakes
 
-- `/griditem` replaces any grave or crater in the cell and clears the plants occupying it.
-- A new grave starts rising. A new crater starts with its seed's full lifetime and needs the crater seed to be installed.
-- Graves default to the zombies' side and craters to the plants' side; a plants' side grave raises plants' side zombies. Both persist in the level save.
+- `/griditem` replaces any grave, crater or rake in the cell; a grave or a crater also clears the plants occupying it.
+- A new grave starts rising, a new crater starts with its seed's full lifetime, and a new rake lies waiting for a zombie. Each needs its seed to be installed.
+- Graves default to the zombies' side, craters and rakes to the plants' side; a plants' side grave raises plants' side zombies, and a zombies' side rake is set off by plants' side zombies. All persist in the level save.
 - `/raisezombies` immediately raises one zombie from each grave, including newly placed graves and graves on a lawn where the award has dropped. Each grave picks from the level's weighted list and raises the zombie on its own side. On a board with pool rows, as many as the level's `poolZombies` (three unless it gives them) come up out of the pool besides, unless the zombies are frozen (see [Zombies in water](GAMEPLAY.md#zombies-in-water)). With neither, or an empty list, none is raised.
 - The rise takes 150 gameplay ticks, out of water 50; if the game is paused, it advances on resume.
 - Independently of the command, the level's final wave opens the fully risen graves and brings the pool's zombies 200 ticks after it starts, if the award has yet to drop.
@@ -216,6 +216,7 @@ The test levels are outside the Adventure (they have no `adventureIndex`): each 
   - a zombie seed with `plants` puts down a zombie on the plants' side, which is not mind-controlled and so not purple;
   - the grave seed with `plants` puts down a grave on the plants' side;
   - the crater seed (`/seed 1 crater`) is the plants' own: it makes a crater in any cell but one with a crater or a grave, and the plants there die; with `zombies` it makes a crater drawn turned round;
+  - the rake seed (`/seed 1 rake`) is the plants' own: it lays a rake in any land cell without one, beside what is there, using none of the player's rakes; with `zombies` it lays one turned round, which plants' side zombies set off;
   - leaving `team` out, or giving the seed's own side, restores the default.
 
   See [Teams and the Hypno-shroom](TEAMS.md).
@@ -275,7 +276,7 @@ In a level these commands change the level's rules and also keep the new state a
 - While it is on, a seed put down from the seed bank or the conveyor goes into any cell of the board, whatever the level or what stands there. Sun cost and recharge still apply (`/suncost`, `/cooldown`).
 - A plant seed goes into a dirt row, onto a grave or a crater, and over another plant. The bowling red line, cells a level rule closes, and what the Grave Buster and aquatic plants need under them no longer hold either. An upgrade plant goes onto any cell too (replacing the plant it upgrades when that is there), and its packet is taken up with none of it on the lawn, as under the original's easy planting cheat.
 - A zombie seed goes into a dirt row too.
-- A grave seed's grave replaces a grave already in the cell, and a crater seed's crater replaces a crater there, its time starting over. A grave and a crater can share a cell. Either still destroys the plants in its cell.
+- A grave seed's grave replaces a grave already in the cell, and a crater seed's crater replaces a crater there, its time starting over. A grave and a crater can share a cell. Either still destroys the plants in its cell. A rake seed's rake goes into water too and replaces a rake there.
 - Of plants stacked on a cell, the cell's own plant lies over a Lily Pad, and of two alike the one in the higher slot of the plant list, usually the last planted, is on top: zombies eat it first, projectiles hit it first and the shovel digs it up first. Of two alike it is drawn over the other too.
 - The planting preview follows the switch too.
 - It is off by default and persists locally across levels and restarts.
@@ -287,7 +288,7 @@ In the seed chooser:
 - The chooser gets more pages:
   1. Page 1 is the original grid with every seed in it, owned or not.
   2. Next come each Mod's seeds, every Mod from a page of its own, in the order the Mods load.
-  3. Then the hidden cards (Explode-o-nut, the bowling nuts, every zombie seed, the grave seed and the crater seed) go on a page of their own, each card at its `position`, on the plants' side (the crater seed is the plants' own).
+  3. Then the hidden cards (Explode-o-nut, the bowling nuts, every zombie seed, the grave seed, the crater seed and the rake seed) go on a page of their own, each card at its `position`, on the plants' side (the crater and rake seeds are the plants' own).
   4. The same pages follow on the zombies' side. A group longer than a page goes on to more pages.
 - Cards on the side that is not their seed's own are drawn mirrored, and both sides of one seed can be chosen.
 - Two yellow `(Prev Page)` and `(Next Page)` buttons turn the pages. They are drawn as the original's cheat-key `(Debug Play)` button (FONT_BRIANNETOD12 in 255,240,0, lit 200,200,255), where the DLC puts its arrows beside Let's Rock. The mouse wheel over the chooser turns them too, a notch a page, wrapping round at either end. Mods may restyle the two buttons (`LevelSeedChooser.pageTurners`).

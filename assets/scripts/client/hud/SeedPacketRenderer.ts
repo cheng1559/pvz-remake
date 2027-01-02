@@ -14,6 +14,7 @@ import { ZombiePreview } from './ZombiePreview'
 import { PacketGridItem } from './PacketGridItem'
 import { SEED_PACKET_WIDTH } from './packetPicture'
 import { supersampleSprites } from '@/client/render/KernelBatch'
+import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 /** Mods take the atlas cells from here as they always have. */
 export { getAtlasFrame } from '@/client/render/atlasFrame'
 
@@ -183,9 +184,9 @@ export class SeedPacketRenderer {
     }
 
     /**
-     * A grave or crater seed's packet: what it puts down in the picture's place (its grid item presentation's `packet`),
-     * drawn by its view in a holder the packet's width, which a packet of the other side turns round. Much smaller than
-     * its art, it is supersampled as a plant's picture is.
+     * A grid item seed's packet: what it puts down in the picture's place (its grid item presentation's `packet`), drawn
+     * by its view in a holder the packet's width, which a packet of the other side turns round. Much smaller than its
+     * art, it is supersampled as a plant's picture is, its pictures and its animation (a rake's) alike.
      */
     private static _drawGridItemIcon(root: Node, args: SeedPacketRenderArgs, typeId: GridItemSnapshot['typeId'], scale: number) {
         const size = scale > 1 ? scale : 1
@@ -193,7 +194,11 @@ export class SeedPacketRenderer {
             size: { width: SEED_PACKET_WIDTH * size, height: SEED_PACKET_HEIGHT * size } }).node
         const { offsetX, offsetY, scale: pictureScale } = args.definitions.gridItems[typeId]?.packet ?? args.definitions.seedPackets.defaultPlacement
         holder.addComponent(PacketGridItem).initialize(size, drawn =>
-            this.drawGridItem(holder, args.layer, typeId, offsetX * size, offsetY * size, pictureScale * size, () => { supersampleSprites(holder); drawn() }))
+            this.drawGridItem(holder, args.layer, typeId, offsetX * size, offsetY * size, pictureScale * size, () => {
+                supersampleSprites(holder)
+                for (const player of holder.getComponentsInChildren(ReanimPlayer)) player.setSupersampled()
+                drawn()
+            }))
     }
 
     private static _drawCost(

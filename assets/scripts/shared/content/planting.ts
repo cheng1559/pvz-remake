@@ -1,8 +1,10 @@
 import type { WorldSnapshot } from '@/shared/protocol'
 import type { BoardDefinition, GameplayDefinitions, LevelDefinition, PlantDefinition, PlantSeedDefinition, SeedDefinition, TerrainTable } from './gameplay'
 import { icedCell, type IceTrail, isWaterCell, worldTerrain } from './levelHelpers'
-import { graveAt } from './graves'
-import { craterAt } from './craters'
+import { GRAVE, graveAt } from './graves'
+import { CRATER, craterAt } from './craters'
+import { GRID_ITEM_SEEDS, gridItemAt } from './gridItems'
+import { RAKE } from './rakes'
 import { graveTeam, isHostile, plantTeam, type Team } from './teams'
 import type { PlantState } from './plantKinds'
 
@@ -118,6 +120,8 @@ export interface PlantingLawn {
     graveAt(row: number, column: number): { readonly team?: Team } | undefined
     /** The crater in a cell (craterAt), if any. */
     craterAt(row: number, column: number): object | undefined
+    /** The thing of `typeId` in a cell (gridItemAt), if any. */
+    gridItemAt(typeId: string, row: number, column: number): object | undefined
 }
 
 /**
@@ -151,6 +155,8 @@ export type PlantingRefusal =
     | 'cell-has-grave'
     /** A grave seed's or a crater seed's cell has a crater already. */
     | 'cell-has-crater'
+    /** A rake seed's cell has a rake already. */
+    | 'cell-has-rake'
     /** A plant's cell has a crater (PLANTING_NOT_ON_CRATER). */
     | 'not-on-crater'
     /** A plant's cell has a grave (PLANTING_NOT_ON_GRAVE). */
@@ -161,7 +167,7 @@ export type PlantingRefusal =
     | 'cell-needs-water'
     /** A land plant goes onto water only on a lily pad (PLANTING_NOT_ON_WATER). */
     | 'cell-needs-lily-pad'
-    /** A plant that needs soil goes neither onto water nor onto a lily pad (SeedDefinition.needsSoil). */
+    /** A plant that needs soil goes neither onto water nor onto a lily pad (SeedDefinition.needsSoil); a rake seed's rake onto no water. */
     | 'cell-needs-soil'
     /** An upgrade plant goes only onto the plant it upgrades (PLANTING_NEEDS_UPGRADE: PlantSeedDefinition.upgrade). */
     | 'cell-needs-upgrade'
@@ -171,6 +177,9 @@ export type PlantingRefusal =
     | 'cell-has-ice'
     /** Not in the original: a zombie seed of ice (the bobsled team's) goes only onto its side's own ice (Board::IsIceAt). */
     | 'cell-needs-ice'
+
+/** What a grid item seed's thing answers for a cell with a thing that keeps it out (GRID_ITEM_SEEDS). */
+const GRID_ITEM_REFUSALS: Readonly<Record<string, PlantingRefusal>> = { [GRAVE]: 'cell-has-grave', [CRATER]: 'cell-has-crater', [RAKE]: 'cell-has-rake' }
 
 /** Why a cell is out of play: off the board, or in a row the level does not play, which `/plantanywhere` plays too. */
 export function cellOutOfPlay(lawn: PlantingLawn, row: number, column: number): 'row-not-active' | 'column-out-of-range' | undefined {
@@ -193,10 +202,14 @@ export function plantingRefusal(lawn: PlantingLawn, seed: SeedDefinition, team: 
         return seed.placement === 'water' && !isWaterCell(lawn.terrain, row, column) ? 'cell-needs-water'
             : seed.placement === 'ice' && !icedCell(lawn.iceTrails, lawn.board, lawn.terrain, row, column, team) ? 'cell-needs-ice' : undefined
     }
-    // Like Grave Danger's graves (placeGrave): any cell of an active row without a grave or a crater (the plants there
-    // die); a crater seed's crater likewise (placeCrater).
-    if (seed.kind === 'grave' || seed.kind === 'crater') {
-        return lawn.graveAt(row, column) ? 'cell-has-grave' : lawn.craterAt(row, column) ? 'cell-has-crater' : undefined
+    // A grid item seed's thing (GRID_ITEM_SEEDS): any cell of an active row that none of what keeps it out is in, a grave
+    // or a crater killing the plants there as Grave Danger's graves come (placeGrave, placeCrater), a rake lying beside
+    // them; a rake on land alone, as Board::PlaceRake lays one.
+    if (seed.kind === 'gridItem') {
+        const { keptOffBy, land } = GRID_ITEM_SEEDS[seed.id]
+        if (land && isWaterCell(lawn.terrain, row, column)) return 'cell-needs-soil'
+        const kept = keptOffBy.find(typeId => lawn.gridItemAt(typeId, row, column))
+        return kept === undefined ? undefined : GRID_ITEM_REFUSALS[kept]
     }
     if (lawn.rule?.canPlantAt?.(lawn, seed, row, column) === false) return 'rule-closed'
     // The level's red line (Wall-nut Bowling's): nothing right of its column.
@@ -242,5 +255,6 @@ export function snapshotLawn(definitions: Pick<GameplayDefinitions, 'plants' | '
         plantAt: (row, column, layer) => cellPlant(definitions.plants, snapshot.plants, row, column, layer),
         graveAt: (row, column) => graveAt(snapshot.gridItems, row, column),
         craterAt: (row, column) => craterAt(snapshot.gridItems, row, column),
+        gridItemAt: (typeId, row, column) => gridItemAt(snapshot.gridItems, typeId, row, column),
     }
 }

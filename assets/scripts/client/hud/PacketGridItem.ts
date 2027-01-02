@@ -1,11 +1,12 @@
 import { _decorator, Color, Component, type Node, Sprite } from 'cc'
+import { ReanimPlayer } from '@/client/reanim/ReanimPlayer'
 import { mirrorInPacket } from './packetPicture'
 
 const { ccclass } = _decorator
 
 /**
- * A grave or crater seed's packet picture (the thing of a cell it puts down): a holder the packet's size, which a packet
- * of the other side turns round within it.
+ * A grid item seed's packet picture (the thing of a cell it puts down): a holder the packet's size, which a packet of
+ * the other side turns round within it.
  */
 @ccclass('PacketGridItem')
 export class PacketGridItem extends Component {
@@ -32,5 +33,6 @@ export class PacketGridItem extends Component {
     setColor(color = this.color): void {
         this.color = color
         for (const sprite of this.picture?.getComponentsInChildren(Sprite) ?? []) sprite.color = color
+        for (const player of this.picture?.getComponentsInChildren(ReanimPlayer) ?? []) player.setColorOverride(color)
     }
 }

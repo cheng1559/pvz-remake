@@ -514,6 +514,11 @@ export class Zombie {
         return false
     }
 
+    /** GridItem::RakeFindZombie: its kind keeps it from a rake now (a bobsled team, Zombie::IsBobsledTeamWithSled). */
+    keptFromRakes(): boolean {
+        return false
+    }
+
     /** Zombie::MowDown: a mower flattens it as it stands (isFlattenableZombie); otherwise it goes in a puff. */
     flattens(): boolean {
         return true

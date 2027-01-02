@@ -19,6 +19,7 @@
     "item": "pvz:pool-cleaner"
   },
   "poolPreview": "pvz:ducky_tube",
+  "rakeItem": "pvz:rake",
   "zenGarden": {
     "columns": 8,
     "capacity": 32,

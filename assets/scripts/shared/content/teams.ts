@@ -1,5 +1,6 @@
 import type { Team } from '@/shared/protocol'
-import type { SeedKind } from './gameplay'
+import type { SeedDefinition } from './gameplay'
+import { GRID_ITEM_SEEDS } from './gridItems'
 
 export type { Team }
 
@@ -11,17 +12,17 @@ export const zombieTeam = (zombie: { readonly team?: Team }): Team => zombie.tea
 export const projectileTeam = (projectile: { readonly team?: Team }): Team => projectile.team ?? 'plants'
 
 /**
- * A seed's own side: a plant seed's plants are the plants', a zombie seed's zombies the zombies' (SEED_ZOMBIE_*), a
- * grave seed's grave the zombies', as every grave of the original is, and a crater seed's crater the plants', as a
- * doom-shroom's is.
+ * A seed's own side: a plant seed's plants are the plants', a zombie seed's zombies the zombies' (SEED_ZOMBIE_*), and a
+ * grid item seed's thing its own (GRID_ITEM_SEEDS): a grave the zombies', as every grave of the original is, a crater
+ * the plants', as a doom-shroom's is, and a rake the player's.
  */
-export const seedTeam = (seed: { readonly kind: SeedKind }): Team => seed.kind === 'plant' || seed.kind === 'crater' ? 'plants' : 'zombies'
+export const seedTeam = (seed: SeedDefinition): Team => seed.kind === 'gridItem' ? GRID_ITEM_SEEDS[seed.id].team : seed.kind === 'plant' ? 'plants' : 'zombies'
 
 /**
  * The side a packet keeps for its seed: `team` only when it is not the seed's own, so a packet on its seed's own side
  * has none. `/seed` and the chooser store their packets this way.
  */
-export const packetTeam = (seed: { readonly kind: SeedKind }, team: Team | undefined): Team | undefined =>
+export const packetTeam = (seed: SeedDefinition, team: Team | undefined): Team | undefined =>
     team !== undefined && team !== seedTeam(seed) ? team : undefined
 
 /** The one rule: different sides attack each other (Zombie::EffectedByDamage, FindZombieTarget). */

@@ -141,14 +141,14 @@ flowchart LR
 | `session/` | 游戏生命周期：`IntegratedGameServer`、`IntegratedGameHost`、`session`、`commands`、`snapshot`、`persistence`、`save`、`savedLists`、`createModHost`，以及生成的 `hostModules`。 |
 | `state/` | 世界（`World`，以及 `Entity`、`Position` 和 `EntityRemover`）、关卡资源（`resources`）、事件队列与随机数。 |
 | `registry/` | 模组注册表：`GameplayRegistry`、`EntityExtensions`，以及 `kindFields`（检查类型的定义字段）。 |
-| `level/` | 关卡流程：`level`、`levelAward`、`waves`、`conveyor`、`loot`、`sun`，以及用于查询草坪上内容的 `lawn`。 |
+| `level/` | 关卡流程：`level`、`levelAward`、`waves`、`conveyor`、`loot`、`sun`，开场回到草坪时放上草坪的东西 `lawnItems`，以及用于查询草坪上内容的 `lawn`。 |
 | `rules/` | 关卡规则：`registry`，以及内置的 `adventure`、`bowling` 和 `whackAZombie`。 |
 | `seeds/` | 种子栏、选卡界面、种植、光标与工具。 |
 | `combat/` | 目标选择、爆炸、碰撞、减速与冻结（`cold`、`freeze`、`ice`）。 |
 | `projectiles/` | `Projectile`、`MowingProjectile`、`PoolCleaner`、`ProjectileRegistry`、`motions`、`projectiles`。 |
 | `mowers/` | 各行的小推车：`Mower`、`mowers`。 |
 | `items/` | 物品：`items`、`itemSpawn`。 |
-| `gridItems/` | 格子物品：`gridItems`、`graves`、`craters`。 |
+| `gridItems/` | 格子物品：`gridItems`、`graves`、`craters`、`rakes`，以及放下格子物品卡所放东西的 `place`。 |
 | `achievements/` | 成就及其触发条件。 |
 | `plants/`、`zombies/`、`tutorials/`、`debug/`、`menu/` | 各自的领域。 |
 
@@ -160,7 +160,7 @@ flowchart LR
 
 - `level/level.ts` 初始化共享的关卡状态，并推进关卡进度。
 - `state/resources.ts` 定义关卡、经济、种子栏、波次、教程和天降阳光的状态及其资源。
-- 每种实体的类型位于各自的模块：`items/items.ts`、`gridItems/graves.ts`、`gridItems/craters.ts`，以及 `Plant`、`Zombie`、`Projectile`、`Mower` 这几个类。
+- 每种实体的类型位于各自的模块：`items/items.ts`、`gridItems/graves.ts`、`gridItems/craters.ts`、`gridItems/rakes.ts`，以及 `Plant`、`Zombie`、`Projectile`、`Mower` 这几个类。
 - `level/sun.ts`、`items/items.ts`、`level/waves.ts` 和 `zombies/groans.ts` 提供共享的天降阳光、物品、波次/奖励和僵尸呻吟逻辑。进度、波次和呻吟系统的 ID 分别为 `pvz:level-progress`、`pvz:waves` 和 `pvz:zombie-groans`。
 
 ### 世界与实体

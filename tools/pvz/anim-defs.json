@@ -1837,6 +1837,13 @@
       }
     }
   },
+  "rake": {
+    "default": {
+      "exports": {
+        "default": "pvz:rake"
+      }
+    }
+  },
   "crazydave": {
     "body": {
       "slots": [

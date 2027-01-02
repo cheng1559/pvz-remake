@@ -2024,7 +2024,7 @@ test("a seed over the pool is previewed as far off its edges as its grave or gra
         '@/platform/debug/GameDebugSettings': { GameDebugSettings: { isMobileMode: () => false } },
     })
     const seeds = { buster: { kind: 'plant', id: 'pvz:gravebuster', placement: 'grave' }, shroom: { kind: 'plant', id: 'pvz:puffshroom' },
-        grave: { kind: 'grave', gridItem: 'pvz:grave' }, crater: { kind: 'crater', gridItem: 'pvz:crater' } }
+        grave: { kind: 'gridItem', gridItem: 'pvz:grave' }, crater: { kind: 'gridItem', gridItem: 'pvz:crater' } }
     const content = { definitions: { boards: { pool: { columns: 9, terrain: waterRows(2) } }, seeds },
         presentation: { gridItems: { 'pvz:grave': { cell: [0, 0] }, 'pvz:crater': { cell: [0, 0] } }, graves: { water: { y: 35, firstColumnX: 5, lastColumnX: -5 } } } }
     const node = () => ({ active: false, position: { x: 0, y: 0 }, setScale() {}, setPosition(x: number, y: number) { this.position = { x, y } } })
@@ -2447,7 +2447,7 @@ test('a Mod hears of an event after the base, at the time it asks, and a Mod tha
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'], ['zombies/DolphinRiderView', 'DolphinRiderView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
-        ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
+        ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView'], ['gridItems/RakeView', 'RakeView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
     const registry = new StageEventRegistry()
     const base = registry.of('plantExploded', 'after').length
@@ -2643,7 +2643,7 @@ test('each flash event is heard once by its flash handler, before the frame is d
         ['zombies/ZombieView', 'ZombieView'], ['zombies/DancerView', 'DancerView'], ['zombies/NewspaperView', 'NewspaperView'], ['zombies/PoleVaulterView', 'PoleVaulterView'],
         ['zombies/ZomboniView', 'ZomboniView'], ['zombies/BobsledView', 'BobsledView'], ['zombies/DolphinRiderView', 'DolphinRiderView'],
         ['projectiles/ProjectileView', 'ProjectileView'], ['projectiles/FirePeaView', 'FirePeaView'], ['mowers/MowerView', 'MowerView'],
-        ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
+        ['items/ItemView', 'ItemView'], ['items/AwardView', 'AwardView'], ['gridItems/RakeView', 'RakeView']].map(([path, name]) => [`@/client/${path}`, { [name]: statics }]))
     const { StageEventRegistry } = loadClientModule('level/StageEventRegistry', views)
     const { EntityFlashes } = clientStubs['./EntityFlashes'] as any
     const registry = new StageEventRegistry()

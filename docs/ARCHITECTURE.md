@@ -139,14 +139,14 @@ The client draws between the last two gameplay ticks (`ClientWorld.render`, by t
 | `session/` | The game lifecycle: `IntegratedGameServer`, `IntegratedGameHost`, `session`, `commands`, `snapshot`, `persistence`, `save`, `savedLists`, `createModHost`, and the generated `hostModules`. |
 | `state/` | The world (`World`, with `Entity`, `Position` and `EntityRemover`), the level's resources (`resources`), the event queue and the RNG. |
 | `registry/` | The Mod registries: `GameplayRegistry`, `EntityExtensions`, and `kindFields` (the check of a kind's definition fields). |
-| `level/` | Level flow: `level`, `levelAward`, `waves`, `conveyor`, `loot`, `sun`, and `lawn` for looking up what is on the lawn. |
+| `level/` | Level flow: `level`, `levelAward`, `waves`, `conveyor`, `loot`, `sun`, `lawnItems` for what goes onto the lawn as the intro turns back to it, and `lawn` for looking up what is on the lawn. |
 | `rules/` | The level rules: `registry`, and the built-in `adventure`, `bowling` and `whackAZombie`. |
 | `seeds/` | The seed bank, chooser, planting, cursor and tools. |
 | `combat/` | Targets, explosions, collision, chill and freezing (`cold`, `freeze`, `ice`). |
 | `projectiles/` | `Projectile`, `MowingProjectile`, `PoolCleaner`, `ProjectileRegistry`, `motions`, `projectiles`. |
 | `mowers/` | The rows' lawn mowers: `Mower`, `mowers`. |
 | `items/` | The items: `items`, `itemSpawn`. |
-| `gridItems/` | The grid items: `gridItems`, `graves`, `craters`. |
+| `gridItems/` | The grid items: `gridItems`, `graves`, `craters`, `rakes`, and `place` for what a grid item seed puts down. |
 | `achievements/` | The achievements and their triggers. |
 | `plants/`, `zombies/`, `tutorials/`, `debug/`, `menu/` | Their own areas. |
 
@@ -158,7 +158,7 @@ Where the level's shared logic lives:
 
 - `level/level.ts` initializes the shared level state and advances level progress.
 - `state/resources.ts` defines the level, economy, seed bank, wave, tutorial and sky-sun state and their resources.
-- Each kind of entity's type is in its own module: `items/items.ts`, `gridItems/graves.ts`, `gridItems/craters.ts`, and the classes `Plant`, `Zombie`, `Projectile` and `Mower`.
+- Each kind of entity's type is in its own module: `items/items.ts`, `gridItems/graves.ts`, `gridItems/craters.ts`, `gridItems/rakes.ts`, and the classes `Plant`, `Zombie`, `Projectile` and `Mower`.
 - `level/sun.ts`, `items/items.ts`, `level/waves.ts` and `zombies/groans.ts` provide the shared sky-sun, item, wave/award and zombie-groan logic. The progress, wave and groan systems' IDs are `pvz:level-progress`, `pvz:waves` and `pvz:zombie-groans`.
 
 ### World and entities

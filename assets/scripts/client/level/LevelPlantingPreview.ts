@@ -79,16 +79,17 @@ export class LevelPlantingPreview {
         const board = this.content.definitions.boards[this.level.board], terrain = worldTerrain(this.content.definitions, this.level, snapshot)
         // A held packet of the other side from its seed's own puts down what faces the other way.
         const mirrored = snapshot.cursor.mode === 'seed' && snapshot.cursor.team !== undefined
-        // A grave or crater seed puts down that thing of a cell.
+        // A grid item seed puts down that thing of a cell.
         const gridItem = seedDefinition ? packetSubject(this.content.presentation, seedDefinition).gridItem : undefined
         for (const [typeId, previews] of this.gridItemPreviews) previews.cursor.active = previews.grid.active = typeId === gridItem
         if (gridItem !== undefined) {
             const [cornerX] = gridItemCell(this.content.presentation, gridItem)
             // A packet of the other side turns it round, as its packet does: a grave's and a crater's right edges both
-            // come to 82 (86 wide from 4 left of the cell, 90 from 8 left).
+            // come to 82 (86 wide from 4 left of the cell, 90 from 8 left); a rake's corner to its `mirrorX`.
+            const mirrorX = this.content.presentation.gridItems[gridItem]?.mirrorX ?? 82
             for (const node of Object.values(this.gridItemPreview(gridItem))) {
                 node.setScale(mirrored ? -1 : 1, 1, 1)
-                node.setPosition(mirrored ? 82 : cornerX, node.position.y)
+                node.setPosition(mirrored ? mirrorX : cornerX, node.position.y)
             }
         }
         // Board::PlantingPixelToGridX and PlantingPixelToGridY, where LevelInputPresenter puts the seed down; a tool's cell is the pointer's.
@@ -152,9 +153,9 @@ export class LevelPlantingPreview {
     }
 
     /**
-     * A grave or crater seed's grave or crater in hand and translucent over its cell, as it will stand (a grave once
-     * risen): its corner its presentation's `cell` from the cell's (GridItem::DrawGraveStone, DrawCrater), from the cell
-     * the pointer is over.
+     * A grid item seed's thing in hand and translucent over its cell, as it will stand (a grave once risen, a rake as
+     * laid): its corner its presentation's `cell` from the cell's (GridItem::DrawGraveStone, DrawCrater,
+     * Board::CreateRakeReanim), from the cell the pointer is over.
      */
     private gridItemPreview(typeId: GridItemSnapshot['typeId']): { cursor: Node, grid: Node } {
         let previews = this.gridItemPreviews.get(typeId)

@@ -168,6 +168,9 @@ export function createLevelController(
             if (profile) view.onModeUnlocked = mode => {
                 void menuApi.unlockMode(mode).catch(error => console.error('[LevelController] Saving an unlocked mode failed', error))
             }
+            if (profile) view.onPurchaseUsed = item => {
+                void menuApi.usePurchase(item).catch(error => console.error('[LevelController] Saving a used purchase failed', error))
+            }
             if (profile) view.onPacketUpgradeAnswered = (accepted, coins) => {
                 void menuApi.recordPacketUpgradeOffer(accepted, coins).catch(error => console.error('[LevelController] Saving the seed-slot upgrade failed', error))
             }

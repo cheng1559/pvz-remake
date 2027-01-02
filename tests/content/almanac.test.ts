@@ -149,5 +149,5 @@ test('/cheatseed opens the whole almanac, with each Mod\'s seeds and then the hi
     ])
     assert.deepEqual(hidden.map(card => [card.seed, card.place, card.hidden]).slice(0, 4),
         [['pvz:explodenut', 0, true], ['pvz:bowling-wallnut', 1, true], ['pvz:bowling-explodenut', 2, true], ['pvz:normal', 8, true]])
-    assert.deepEqual(hidden.slice(-2).map(card => card.seed), ['pvz:grave', 'pvz:crater'], 'the grave and crater seeds last')
+    assert.deepEqual(hidden.slice(-3).map(card => card.seed), ['pvz:grave', 'pvz:crater', 'pvz:rake'], 'the grave, crater and rake seeds last')
 })

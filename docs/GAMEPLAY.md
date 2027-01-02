@@ -316,7 +316,7 @@ The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): 
 
 - **Zombies from the pool.** After the final wave two come up out of the pool on 3-1 and 3-2, three on the others (the level's `poolZombies`; see [Zombies in water](#zombies-in-water)).
 - **Seed-slot offers.** 3-2, 3-3 and 3-4 make 2-6's offers (`packetUpgradeOffers(2)`); 3-1 and 3-5 to 3-10 make none (`CutScene::StartLevelIntro`: levels 13–24 but 15, 20 and 21). After 3-1 only the placeholder 3-5 would have Dave in the original; 3-8 to 3-10 have no lines.
-- **No rake yet.** From 3-4 on the store sells the rake, but no level lays it down yet (the original's lies in column 8 of a random land row).
+- **Rake.** From 3-4 on the store sells the rake, three to a purchase; a player with one left has one laid in column 8 of a random land row as the intro turns back to the lawn (see [Rake](#rake)).
 
 #### 3-1
 
@@ -446,12 +446,12 @@ A level is played on a board (`board`) at one of the board's times of day (`time
 - **Places.** Every seed has a `position`, its place in its group (`shared/content/seedGroups.ts`): 8 columns in reading order from 0, 48 places a page, unique in the group.
 - **Groups**, in this order: the original seeds, each Mod's, then the hidden cards.
   - The base game's seeds are the original group, the chooser's grid (`SeedChooserScreen::GetSeedPositionInChooser`). Their places are the original's plant seed types, plants only, 0–47. The grid has five rows (places 0–39) until a seed at 40–47 (the upgrade plants) is offered, then six rows 70 px apart from y = 123 (`SeedChooserScreen::Has7Rows`). Place 48 is the Imitater's. A place no seed takes stays an empty silhouette.
-  - Base seeds marked `"hidden": true` are the hidden cards: the Explode-o-nut, the two bowling nuts, every zombie seed, the grave seed and the crater seed.
+  - Base seeds marked `"hidden": true` are the hidden cards: the Explode-o-nut, the two bowling nuts, every zombie seed, the grave seed, the crater seed and the rake seed.
   - A Mod's seeds are its own group, numbered from 0, never in the grid nor among the hidden cards. A Mod moves anyone's seed by writing its new `position` under its ID in its own `seeds`.
-- **Kinds.** A seed's `kind` says what it puts down: `plant` (with its `placement`), `zombie` (the original's `SEED_ZOMBIE_*`), `grave` or `crater`. A plant or zombie seed puts down the plant or zombie of its own ID unless its `id` names another. A new kind of seed is one more definition with its own `kind`, leaving the others as they are.
+- **Kinds.** A seed's `kind` says what it puts down: `plant` (with its `placement`), `zombie` (the original's `SEED_ZOMBIE_*`) or `gridItem` (a thing of a cell: a grave, a crater or a rake). A seed puts down the plant, zombie or thing of its own ID unless its `id` names another. A new kind of seed is one more definition with its own `kind`, leaving the others as they are.
 - **The grid holds plant seeds only.** With `/cheatseed`, the chooser and the almanac turn past the grid to pages for each Mod's seeds and for the hidden cards, then the same again on the zombies' side (`shared/content/chooserPages.ts`). Mods may also offer cards beyond the grid by wrapping `seedChooser.entries` (`server/seeds/seedChooser.ts`).
 
-### Zombie, grave and crater seeds
+### Zombie and grid item seeds
 
 These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); they work on any level, through `/seed` or a level's `seedPackets`, and have no recharge.
 
@@ -463,8 +463,9 @@ These seeds are project additions (see [Teams and the Hypno-shroom](TEAMS.md)); 
   - **Not in the original**, which has none in water: over water (the test of going into it, `overWater`, at where it stands) it goes straight into it (`putInWater`), as deep as it swims and setting off there, with the splash of a zombie coming out of the pool (`plant_water`) instead of the planting sound, with its side frozen too. So does one put down by `/zombie` with a column.
   - Its packet draws the zombie at its presentation `packet` offset, scale and pose `clip` (the Pole Vaulting Zombie on `walk`, as the original's cache does).
   - A Pole Vaulting Zombie facing right vaults right, the jump mirrored across both widths; one put down on a plant's cell does not vault back.
-- **Grave seed** `pvz:grave` (`"kind": "grave"`, 0 sun). It puts a grave in any cell of an active row the way Grave Danger's come (`Challenge::GraveDangerSpawnGraveAt`): the plants there die and the grave rises from that tick. A cell that already has a grave refuses it (`/griditem grave` still replaces one), and so does a crater, as for a level's graves (`Board::CanAddGraveStoneAt`). It is the zombies' own; a packet of the plants' side gives the grave `team: "plants"`, and the zombies that rise from it after the last wave are on that side too.
-- **Crater seed** `pvz:crater` (`"kind": "crater"`, its crater's `craterTicks` 18000). It puts a crater in any cell of an active row except one with a crater or a grave, the plants there dying. It is the plants' own (`seedTeam`); a packet of the zombies' side turns the crater's picture round. See [Craters](#craters).
+- **Grave seed** `pvz:grave` (`"kind": "gridItem"`, 0 sun). It puts a grave in any cell of an active row the way Grave Danger's come (`Challenge::GraveDangerSpawnGraveAt`): the plants there die and the grave rises from that tick. A cell that already has a grave refuses it (`/griditem grave` still replaces one), and so does a crater, as for a level's graves (`Board::CanAddGraveStoneAt`). It is the zombies' own; a packet of the plants' side gives the grave `team: "plants"`, and the zombies that rise from it after the last wave are on that side too.
+- **Crater seed** `pvz:crater` (`"kind": "gridItem"`, its crater's `ticks` 18000). It puts a crater in any cell of an active row except one with a crater or a grave, the plants there dying. It is the plants' own (`seedTeam`); a packet of the zombies' side turns the crater's picture round. See [Craters](#craters).
+- **Rake seed** `pvz:rake` (`"kind": "gridItem"`, 0 sun). **Not in the original**, whose rakes come from the store alone. It puts a rake in any land cell of an active row without one, beside any plant, grave or crater there; water refuses it (`cell-needs-soil`) and so does a rake (`cell-occupied`), both without advice. The rake is a level's rake in every way (see [Rake](#rake)) and uses none of the player's. It is the plants' own; a packet of the zombies' side gives it `team: "zombies"`: turned round within its cell, it is set off by the plants' side's zombies and draws only those into its row.
 
 ### Bank size and when the chooser opens
 
@@ -627,6 +628,23 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 - In a pool's water it is the water crater, the day's or the night's picture, fresh or worn (`IMAGE_CRATER_WATER_DAY`, `_NIGHT`), floating as the plants there do. A plant refused there gets `ADVICE_CANT_PLANT_THERE`.
 - Its `team` only turns its picture round.
 - The crater seed's packet draws it as the Beghouled crater button does (0.46 at (4, 17), `SEED_BEGHOULED_BUTTON_CRATER`'s `IMAGE_SEEDS` cel). In the almanac (with `/cheatseed`) the crater card shows the crater on the day ground where it lies relative to a plant in the level (its presentation `cell`).
+
+### Rake
+
+- A rake (`pvz:rake`; `shared/content/rakes.ts`, `server/gridItems/rakes.ts`, `RakeView`) is a grid item. It lies in its cell beside any plant, grave or crater there, and plants still go into that cell.
+- **The store's rakes** (`Board::PlaceRake`, 0x40EE20). From 3-4 on the store sells it for 20 (`StoreScreen::GetItemCost`, 0x49B1A0), three to a purchase (`StoreScreen::PurchaseItem` sets 3, 0x49B84D), sold out while any is left. The gameplay settings' `rakeItem` names that item.
+  - A player with one left has one laid in column 8 (`mGridX` 7) of a land row of the first five, picked at random with equal weights (not a pool row, never the sixth row), on a level zombies walk into from the right (`Board::StageHasZombieWalkInFromRight`): not one whose rule raises its own zombies (Whack-a-Zombie), nor one without waves (the sandboxes).
+  - Laying it uses one up (`mPurchases--`): the level says so (`purchaseUsed`), and the app takes it off the profile (the menu API's `usePurchase`).
+  - It is laid with the lawn's things (`CutScene::PlaceLawnItems`, 0x43EC40; `placeLawnItems`): on a level with a seed chooser as its seeds are confirmed, one bought from the chooser's store too, so a level left in its chooser uses none; on one without, as the level starts, as in the original. It shows from then on, through the pan back to the lawn and Ready, Set, Plant. A level left during the pan has used it, as the original takes it off as it lays it.
+  - **Differs from the original**: with a seed chooser it is laid about 240 ms early, at Let's Rock (`confirmSeeds`), where the original lays it as the pan back starts (`TimePanLeftStart`, 240 ms after `CutScene::EndSeedChooser`).
+  - **Differs from the original**: only a profile that lists the rake gets one. Without a profile no list of the store's items comes, which elsewhere counts every item as bought, and no rake is laid.
+  - Vasebreaker's rake left of its vases, and Beghouled and Bobsled Bonanza having none, are for modes not installed.
+- **Drawing a zombie in** (`Board::PickRowForNewZombie`, 0x411130). Until a zombie comes into its row, a zombie coming on without a row of its own (a wave's) goes into the rake's row if that row takes it, and the row counts as picked; the rake then waits for it. A rake of the plants' side draws the zombies' side's. **Differs from the original**: the rows counted for that pick are those that take this zombie, where the original counts those that took the zombie picked before. **Not in the original**, which has a rake at most: with several, the first still waiting for its first zombie draws it.
+- **Set off** (`GridItem::UpdateRake`, 0x453380; `GridItem::RakeFindZombie`, 0x4532A0), each tick before the plants and the zombies (`Board::UpdateGridItems`), by the first zombie on its row whose body (`Zombie::GetZombieRect`) comes over the 63 px from its cell's left, or touches them: one of the other side, standing on the ground and not dying (`EffectedByDamage(1)`), and not a Bobsled Team with its sled. It swings up with `FOLEY_SWING`, once: set off, it is set off no more.
+- **The blow.** On the 33rd tick after it is set off (the swing's `ShouldTriggerTimedEvent(0.8)`: its 8 frames at 20 a second, added up in floats, reach 0.79999977 on the 32nd), the first zombie then over it, if any, takes 1800 (`TakeDamage(1800, 0)`, a helm or shield first) with `FOLEY_BONK`. The rake goes 200 ticks after it was set off.
+- **Drawn** as `REANIM_RAKE` 20 px right of its cell's corner, held on its first frame, lying in the grass, on the grave stones' layer at offset 9 (`Board::CreateRakeReanim`); set off, it plays once at 20 frames a second and holds its last frame (`REANIM_PLAY_ONCE_AND_HOLD`). No shadow.
+- A save keeps it as it is, waiting or swinging (`state`, `ticks`).
+- The rake seed's packet and its almanac card (with `/cheatseed`) draw it as laid, 0.4 at (22, 2) in the packet. A zombies' side one is turned round within its cell (its presentation's `mirrorX`, 60).
 
 ### Lily Pad
 
@@ -950,7 +968,7 @@ The Snorkel Zombie (`pvz:snorkel`) is of the `snorkel` kind (`Snorkel`, `server/
 - It drops its own head (`IMAGE_REANIM_ZOMBIE_SNORKLE_HEAD`). The water round it is its animation's own (`parts.pool.water`), drawn whole and untinted.
 - On land it eats nothing: it walks on past plants (`Zombie::CheckIfPreyCaught`).
 - **Not in the original**, which has water in its pool rows alone: over any water it jumps in 41 px before another zombie would go in, and leaps out 31 px before another would come out (39 px after, going right). On the pool these are the original's 720, 25 and 641.
-- **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower as its splashes under the water are. Its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)).
+- **Not in the original**, which has no zombie seeds in water: one put down over water (a zombie seed, `/zombie` with a column) swims under it at once, with the splash of any zombie put down there (`plant_water`), 37 px further left and 8 px lower as its splashes under the water are. Its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie and grid item seeds](#zombie-and-grid-item-seeds)).
 - A Wall-nut's crumbs as it eats are 7 px further left and 70 px lower than any zombie's (`Zombie::AnimateChewEffect`, its `chewOffset`).
 
 ### Zomboni
@@ -991,7 +1009,7 @@ The Zombie Bobsled Team (`pvz:bobsled`) is of the `bobsled` kind (`Bobsled`, `se
 - **The team's order.** It is drawn under the row's other zombies: the last rider lowest, then the first and the second, the leader over them (`sled.renderOffsets`; `ZombieInitialize`'s 0, 1, 2 and 3 against a zombie's 4). Each keeps its order once the team breaks up.
 - With its team no body flashes, and each one's shadow goes up and down with it, hidden while it jumps on and rides (`Zombie::HasShadow`). Off the team it drops its own head and hand.
 - **Not in the original**, which sends a team only down the zombies' ice: one of the plants' side is its mirror image, on its side's ice, its riders behind it on the left.
-- **Not in the original**, which has no seed for it: its hidden zombie seed costs 100 and goes onto its side's own ice alone (`placement: "ice"`; see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)). Put down, the team rides its sled from the start, on the end of its jump (`Zombie.putDown`), as the original's street shows one on Bobsled Bonanza (`ZOMBIE_WAVE_CUTSCENE`).
+- **Not in the original**, which has no seed for it: its hidden zombie seed costs 100 and goes onto its side's own ice alone (`placement: "ice"`; see [Zombie and grid item seeds](#zombie-and-grid-item-seeds)). Put down, the team rides its sled from the start, on the end of its jump (`Zombie.putDown`), as the original's street shows one on Bobsled Bonanza (`ZOMBIE_WAVE_CUTSCENE`).
 - **Not in the original**, whose bobsleds never meet water: with its sled the team goes into water and out of it as one, by two points of the sled, −48 and 230 px right of where the leader stands (`sled.poolProbe`).
   - The riders sit as deep as the leader, each as much higher as it rides on the ground, its rects with it. The water's line cuts the sled off.
   - The splash is 36 px nearer the sled's back (`sled.splashBack`) and 4.5 times as wide as a plain one. The sled has foam of its own under its middle, 6.3 times as wide as a swimmer's, and none of the team has any (`sled.water`).
@@ -1015,7 +1033,7 @@ The Dolphin Rider Zombie (`pvz:dolphin_rider`) is of the `dolphin` kind (`Dolphi
 - **Not in the original**, which has water in its pool rows alone: over any water it jumps in 41 px before another zombie would go in, and rides or swims out 16 px before another would come out (1 px after, going right). On the pool these are the original's 720, 10 and 680.
 - **Not in the original**: one of the plants' side is its mirror image. It jumps in, rides right, jumps the zombies' side's plants and rides out at the mirrored places; swimming right it comes out past x 680, as the original's mind-controlled one does.
 - **Not in the original**, whose rider never meets water again: out of the water with its dolphin, it jumps in again at water ahead of it by the same test. Without its dolphin, where it would no longer come out, it goes back in the way it came out, the other way round: with the splash of any zombie going in, 40 px down a pixel a tick, the water hiding as much, then swimming on at 0.23–0.37, eating.
-- **Not in the original**, which has no zombie seeds in water: its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie, grave and crater seeds](#zombie-grave-and-crater-seeds)). Put down over water, it rides its dolphin at once, with the splash of any zombie put down there (`plant_water`).
+- **Not in the original**, which has no zombie seeds in water: its hidden zombie seed costs 75 and goes into water cells alone (see [Zombie and grid item seeds](#zombie-and-grid-item-seeds)). Put down over water, it rides its dolphin at once, with the splash of any zombie put down there (`plant_water`).
 - In the almanac it is in place 14, from 3-8, on the day's ground, its small window 2 px left and 10 px higher (`AlmanacDialog::DrawZombies`). The original gives no seed for it: its packet shows its `anim_idle` at 0.35 at (−5.5, −12.3), the whole picture, its dolphin included, centered where the plain zombie's is in its packet.
 
 ## Coins

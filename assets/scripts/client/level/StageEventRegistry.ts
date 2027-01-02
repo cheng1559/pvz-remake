@@ -25,6 +25,7 @@ import { DancerView } from '@/client/zombies/DancerView'
 import { ZomboniView } from '@/client/zombies/ZomboniView'
 import { NewspaperView } from '@/client/zombies/NewspaperView'
 import { PoleVaulterView } from '@/client/zombies/PoleVaulterView'
+import { RakeView } from '@/client/gridItems/RakeView'
 import { renderOrder } from '@/shared/content/renderOrder'
 import { isWaterCell } from '@/shared/content/levelHelpers'
 import { mirrorX, PLANT_WIDTH, ZOMBIE_WIDTH } from '@/shared/content/teams'
@@ -50,7 +51,7 @@ export type StageEventTime = 'before' | 'after'
 /**
  * Board::DoPlantingEffects: the dirt of a plant put down, over everything, and the sound of putting it down, a splash
  * and FOLEY_PLANT_WATER in a pool's water (Board::IsPoolSquare), lower by the plant's `plantingEffectY` (the lily pad's);
- * Challenge::IZombieMouseDownWithZombie puts a zombie down with FOLEY_PLANT too, and a grave seed goes down alike; a zombie
+ * Challenge::IZombieMouseDownWithZombie puts a zombie down with FOLEY_PLANT too, and a grid item seed's thing goes down alike; a zombie
  * put down in water is heard by its splash into it (zombieSplashed). Each is felt as it is heard.
  */
 const planted: StageEvent = (stage, event, world) => {
@@ -96,7 +97,7 @@ export class StageEventRegistry {
         }
         const after: Record<string, StageEvent> = {
             zombieHelmDropped: ZombieView.armorDropped, zombieShieldDropped: ZombieView.armorDropped, zombiePartDropped: ZombieView.partDropped,
-            plantPlaced: planted, zombiePlaced: planted, gravePlaced: planted, craterPlaced: planted,
+            plantPlaced: planted, zombiePlaced: planted, gridItemPlaced: planted, rakeSwung: RakeView.swung, rakeHit: RakeView.hit,
             plantFiring: ShooterView.fired, plantAreaAttack: ShooterView.areaAttack, spikesRaised: SpikeweedView.raised, squashLooked: SquashView.looked, squashLanded: SquashView.landed,
             kelpGrabbed: TangleKelpView.grabbed, kelpSplashed: TangleKelpView.splashed, mineRising: PotatoMineView.rose, plantExploded: PlantView.exploded,
             plantFroze: FusePlantView.froze, plantBurned: JalapenoView.burned, iceReleased,

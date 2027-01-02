@@ -1,4 +1,5 @@
 {
-  "pvz:grave": {"view": "grave", "layer": "graveStone", "offset": 3, "cell": [-4, -9], "packet": {"scale": 0.38, "offsetX": 8, "offsetY": 13}},
-  "pvz:crater": {"view": "crater", "layer": "ground", "offset": 1, "cell": [-8, 40], "packet": {"scale": 0.46, "offsetX": 4, "offsetY": 17}}
+  "pvz:grave": {"view": "grave", "layer": "graveStone", "offset": 3, "cell": [-4, -9], "packet": {"scale": 0.38, "offsetX": 8, "offsetY": 13}, "nameKey": "GRAVE_SEED"},
+  "pvz:crater": {"view": "crater", "layer": "ground", "offset": 1, "cell": [-8, 40], "packet": {"scale": 0.46, "offsetX": 4, "offsetY": 17}, "nameKey": "CRATER_SEED"},
+  "pvz:rake": {"view": "rake", "layer": "graveStone", "offset": 9, "cell": [20, 0], "mirrorX": 60, "packet": {"scale": 0.4, "offsetX": 22, "offsetY": 2}, "nameKey": "RAKE_SEED"}
 }

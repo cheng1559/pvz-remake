@@ -298,24 +298,24 @@ Anything missing makes that Mod fail to load, rather than reporting an error onl
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `plant`, `zombie`, `grave` or `crater`. |
+| `kind` | `plant`, `zombie` or `gridItem`. |
 | `position` | The seed's cell within its group (below). |
 | `sunCost`, `cooldownTicks` | Cost and recharge. `initialCooldownTicks` is optional. |
-| `id` | The plant or zombie a `plant` or `zombie` seed puts down; the seed's own ID when omitted. |
+| `id` | What the seed puts down: a `plant` seed's plant, a `zombie` seed's zombie, a `gridItem` seed's thing of a cell (`pvz:grave`, `pvz:crater` or `pvz:rake`); the seed's own ID when omitted. |
 | `placement` | A `plant` seed's: `ground`, `grave` or `water`. A `zombie` seed may have `water`: its zombie goes into water cells alone (the Snorkel Zombie's and the Dolphin Rider Zombie's), or `ice`: onto its side's own ice alone (the Bobsled Team's). |
 | `needsWater` | `water` `plant` seeds only: the text of this key is the advice given for a cell that is not water (the Lily Pad's `ADVICE_LILYPAD_ON_WATER`, the Tangle Kelp's `ADVICE_TANGLEKELP_ON_WATER`); none without. |
 | `conveyorTaper` | `plant` seeds only: on a conveyor the seed weighs less the more of its plant are on the lawn and of it on the belt, from its weight with none down to 1 with this many (the Lily Pad's 18; `Challenge::UpdateConveyorBelt`). |
 | `needsSoil` | `ground` seeds only: keeps the plant off water and off a Lily Pad, where the text of this key is the advice given (the Potato Mine's `ADVICE_POTATO_MINE_ON_LILY`, the Spikeweed's `ADVICE_PLANTING_NEEDS_GROUND`). |
 | `upgrade` | `ground` `plant` seeds only: an upgrade plant, `{ of, cellAdvice, packetAdvice, packetWarning }`. It goes only onto a plant `of` its own side and replaces it; anywhere else the text of `cellAdvice` is the advice given. Its packet is taken up only while such a plant is on the lawn: otherwise it is gray, its tooltip warns with `packetWarning`, and clicking it gives `packetAdvice` as a long hint. Its packet has the upgrades' background everywhere (the Gatling Pea's and the Twin Sunflower's). |
 | `hidden` | Base seeds only: `true` puts the seed in the hidden group. |
-| `craterTicks` | `crater` seeds only: how long its crater lasts. |
+| `ticks` | A `gridItem` seed of a crater only, which needs it: how long its crater lasts. |
 
 Every seed must have a `position`, its cell number within its own group. Cells are counted across 8 columns from left to right and top to bottom, starting at 0, 48 cells to a page, and no number may be used twice within a group. A number with no seed is left as an empty cell.
 
 There are three kinds of group, in this order: the original, each Mod, and hidden seeds.
 
 - **The original group** is the seed chooser grid. The base game's seeds belong to it, and their number is the original's plant seed type. Only plant seeds at 0–47 may be there: normally 5 rows (0–39); when any seed at 40–47 (the original's upgrade plants) is owned, it becomes 6 rows as in the original's `Has7Rows`, 70 apart with the first row at y=123. 48 is the original's Imitater.
-- **Hidden seeds** are base seeds with `"hidden": true`: the Explode-o-nut, the two bowling nuts, the zombie seeds, the grave seed and the crater seed.
+- **Hidden seeds** are base seeds with `"hidden": true`: the Explode-o-nut, the two bowling nuts, the zombie seeds, the grave seed, the crater seed and the rake seed.
 - **A Mod's seeds** always belong to that Mod's own group, numbered by the Mod itself from 0, so they never clash with the base game or other Mods. They cannot be marked `hidden`.
 
 A Mod's seeds are not in the seed chooser grid. With `/cheatseed` on, the seed chooser and the almanac give each Mod pages of its own after the original pages, in Mod load order, and the hidden seeds' page comes last. Otherwise they are offered through `seedChooser.entries` (see [Changing server rules](#changing-server-rules)).
@@ -552,6 +552,7 @@ A projectile presentation can configure a `shadow`: `sprite`, `columns`/`cell` o
 
 ### Views, dropped items and level rules
 
+- A grid item's presentation (`gridItems`) gives its `view`, its render `layer` and `offset`, its corner from its cell's (`cell`), where one turned round has its corner (`mirrorX`, 82 without), and, for a seed that puts it down, its packet picture's place (`packet`) and that seed's name (`nameKey`).
 - The presentations of plants, zombies, projectiles, items and grid items can all have a `viewConfig`: an arbitrary JSON object, kept as is, for the view named by `view` (usually one the Mod registers itself) to read and validate. The base game only checks that it is an object.
 - In a level rule's presentation (`rules`), every field except `graveRise` is for that rule's own view to read and validate.
 - The click area of a dropped item is gameplay: the item definition's `clickPadding` and `clickOffsetY` (clicks taken that much lower, a present's -20) and the level's `itemClickPadding`. The server decides which item was clicked.
@@ -1097,7 +1098,7 @@ The base game's `assets/resources/base.zip` shares `manifest.json`, `content.jso
 
 - The base package always loads first and cannot be disabled or uninstalled.
 - Its source, `mods/pvz-base/content.json`, indexes categorized JSON as a Mod does, merged into `assets/gameplay.json` and `assets/presentation.json` when packed.
-- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave`, the pool rows' mower `poolMower`, the zombie a board with water always previews `poolPreview` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
+- The base gameplay also provides `settings` (schemaVersion, the sun and money caps `economy`, the seed bank `seedBank`, the flag waves' `flagWave`, the pool rows' mower `poolMower`, the zombie a board with water always previews `poolPreview`, the store item whose rakes a level lays `rakeItem` and the Zen Garden's `zenGarden`), which the server reads, and the presentation `settings` (the particle limits `particles`), which only the client reads; the full levels, the default text and the seed catalog. Mods loaded later add content in their own namespaces.
 - Every resource (particles included) is registered explicitly in the source `content.json`'s `resources`; packing does not scan for missing ones.
 
 Packing and publishing:

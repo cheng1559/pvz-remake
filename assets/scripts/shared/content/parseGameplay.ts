@@ -3,6 +3,7 @@ import { record, array, nonEmptyString, finite, fraction, nonNegativeFinite, pos
 import { BASE_MOD_ID, isOwnId, isQualifiedId, isRegisteredName } from '@/shared/mod/index'
 import { parseTerrain } from './levelHelpers'
 import { seedGroup } from './seedGroups'
+import { GRID_ITEM_SEEDS } from './gridItems'
 import { withFrom } from './from'
 import { jsonRoundTrip, type JsonObject } from '@/shared/protocol'
 import { plantKindPhases } from './plantKinds'
@@ -41,7 +42,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
     const source = exact(value, [
         'schemaVersion', 'economy', 'boards', 'seeds', 'plants', 'zombies',
         'projectiles', 'items', 'achievements', 'seedBank', 'flagWave', 'tools', 'store', 'storePages', 'almanac', 'zenGarden',
-    ], 'gameplay definitions', ['poolMower', 'poolPreview'])
+    ], 'gameplay definitions', ['poolMower', 'poolPreview', 'rakeItem'])
     const flagWave = exact(source.flagWave, ['zombie', 'plain', 'maxPlain'], 'gameplay definitions.flagWave')
     const poolMower = source.poolMower === undefined ? undefined : exact(source.poolMower, ['id', 'item'], 'gameplay definitions.poolMower')
     const economy = exact(source.economy, ['maxSun', 'maxMoney'], 'gameplay definitions.economy')
@@ -67,6 +68,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
             maxPlain: positiveInteger(flagWave.maxPlain, 'flagWave.maxPlain') },
         ...(poolMower ? { poolMower: { id: qualifiedId(poolMower.id, 'poolMower.id'), item: qualifiedId(poolMower.item, 'poolMower.item') } } : {}),
         ...(source.poolPreview === undefined ? {} : { poolPreview: qualifiedId(source.poolPreview, 'poolPreview') }),
+        ...(source.rakeItem === undefined ? {} : { rakeItem: qualifiedId(source.rakeItem, 'rakeItem') }),
         tools: mapped(source.tools, 'tools', parseTool),
         store: mapped(source.store, 'store', parseStoreItem),
         storePages: mapped(source.storePages, 'storePages', parseStorePage),
@@ -82,6 +84,7 @@ export function parseGameplayDefinitions(value: unknown): GameplayDefinitions {
         reference(definitions.poolMower.id, definitions.projectiles, 'poolMower.id')
         reference(definitions.poolMower.item, definitions.store, 'poolMower.item')
     }
+    if (definitions.rakeItem) reference(definitions.rakeItem, definitions.store, 'rakeItem')
     for (const id of definitions.seedBank.startingSeeds) reference(id, definitions.seeds, 'seedBank.startingSeeds')
     for (const [id, board] of Object.entries(definitions.boards)) for (const [time, { skySun }] of Object.entries(board.times)) {
         if (skySun) reference(skySun, definitions.items, `boards.${id}.times.${time}.skySun`)
@@ -200,11 +203,12 @@ function zombieRise(value: unknown, name: string): ZombieRise {
 }
 
 /**
- * `kind` says what a seed puts down; a plant or zombie seed's `id`, the plant or zombie, is the seed's own ID unless
- * given. A plant seed has a `placement`, a zombie seed may have that of water or of ice, and a grave seed has no `id`.
+ * `kind` says what a seed puts down; its `id`, the plant, zombie or thing of a cell, is the seed's own ID unless given.
+ * A plant seed has a `placement`, a zombie seed may have that of water or of ice, and a grid item seed's thing is one
+ * of GRID_ITEM_SEEDS, with the `ticks` it lasts where that thing's seed gives them (a crater's).
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
-    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'conveyorTaper', 'upgrade', 'initialCooldownTicks', 'hidden', 'craterTicks'])
+    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'conveyorTaper', 'upgrade', 'initialCooldownTicks', 'hidden', 'ticks'])
     const common = {
         position: nonNegativeInteger(source.position, `${name}.position`),
         ...(source.hidden === undefined ? {} : { hidden: trueFlag(source.hidden, `${name}.hidden`) }),
@@ -212,11 +216,11 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
         cooldownTicks: nonNegativeInteger(source.cooldownTicks, `${name}.cooldownTicks`),
         ...(source.initialCooldownTicks === undefined ? {} : { initialCooldownTicks: nonNegativeInteger(source.initialCooldownTicks, `${name}.initialCooldownTicks`) }),
     }
-    if (source.kind !== 'plant' && source.kind !== 'zombie' && source.kind !== 'grave' && source.kind !== 'crater') throw new Error(`${name}.kind must be plant, zombie, grave or crater`)
+    if (source.kind !== 'plant' && source.kind !== 'zombie' && source.kind !== 'gridItem') throw new Error(`${name}.kind must be plant, zombie or gridItem`)
     if (source.kind !== 'plant' && source.kind !== 'zombie' && source.placement !== undefined) throw new Error(`${name}.placement is for plant and zombie seeds`)
     if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
     if (source.needsWater !== undefined && (source.kind !== 'plant' || source.placement !== 'water')) throw new Error(`${name}.needsWater is for water plant seeds`)
-    if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
+    if (source.kind !== 'gridItem' && source.ticks !== undefined) throw new Error(`${name}.ticks is for grid item seeds`)
     if (source.kind !== 'plant' && source.conveyorTaper !== undefined) throw new Error(`${name}.conveyorTaper is for plant seeds`)
     if (source.upgrade !== undefined && (source.kind !== 'plant' || source.placement !== 'ground')) throw new Error(`${name}.upgrade is for ground plant seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
@@ -242,11 +246,13 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
                 ...common, kind: 'zombie', id: id(),
                 ...(source.placement === undefined ? {} : { placement: oneOf(source.placement, ['water', 'ice'] as const, `${name}.placement`) }),
             }
-        case 'grave':
-        case 'crater':
-            if (source.id !== undefined) throw new Error(`${name}.id is for plant and zombie seeds`)
-            return source.kind === 'grave' ? { ...common, kind: 'grave' }
-                : { ...common, kind: 'crater', craterTicks: positiveInteger(source.craterTicks, `${name}.craterTicks`) }
+        case 'gridItem': {
+            const item = id()
+            if (!Object.hasOwn(GRID_ITEM_SEEDS, item)) throw new Error(`${name}.id must be ${Object.keys(GRID_ITEM_SEEDS).join(', ')}`)
+            const lasts = GRID_ITEM_SEEDS[item].ticks
+            if (!lasts && source.ticks !== undefined) throw new Error(`${name}.ticks is not for ${item}`)
+            return { ...common, kind: 'gridItem', id: item, ...(lasts ? { ticks: positiveInteger(source.ticks, `${name}.ticks`) } : {}) }
+        }
     }
 }
 

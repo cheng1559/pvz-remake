@@ -355,6 +355,17 @@ test('a present picked up in a level unlocks its mode at once (Coin::Collect)', 
     await assert.rejects(api.unlockMode('toString' as never), /Unknown mode/)
 })
 
+test('a level laying one of the rakes bought takes it off the profile (Board::PlaceRake)', async () => {
+    const { api, profiles } = fixture()
+    await api.createUser('Alice')
+    const profile = profiles.getCurrentProfile()!
+    profile.purchases['pvz:rake'] = 1
+    profiles.saveProfile(profile)
+    assert.deepEqual((await api.usePurchase('pvz:rake')).ownedItems, [])
+    assert.equal(profiles.getCurrentProfile()!.purchases['pvz:rake'] ?? 0, 0, 'and saves it')
+    await assert.rejects(api.usePurchase('pvz:rake'), /No pvz:rake left/)
+})
+
 test("Crazy Dave's seed-slot offer saves the upgrade or a refusal together with the level's coins", async () => {
     const { api, profiles } = fixture()
     await api.createUser('Alice')

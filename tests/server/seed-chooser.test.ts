@@ -167,7 +167,7 @@ test('a seed\'s position is its place in its group: the original grid, a Mod\'s 
     // The original seed types (SeedType), up to the pool's, and the Gatling Pea's and Twin Sunflower's.
     assert.deepEqual(seeds.map(position), [...Array.from({ length: 25 }, (_, index) => index), 40, 41])
     const hidden = Object.keys(definitions.seeds).filter(id => definitions.seeds[id].hidden)
-    assert.deepEqual(hidden.map(position).sort((left, right) => left - right), [0, 1, 2, ...Array.from({ length: 17 }, (_, index) => 8 + index)])
+    assert.deepEqual(hidden.map(position).sort((left, right) => left - right), [0, 1, 2, ...Array.from({ length: 18 }, (_, index) => 8 + index)])
     const build = (data: Record<string, unknown>) => buildGameplayContent(readBaseContent().gameplay, [{ ownerId: 'test', data }]).definitions
     const pea = definitions.seeds['pvz:peashooter']
     // Changing a seed's position moves it; the chooser follows place order and skips the gap left behind.
@@ -340,12 +340,12 @@ test("/cheatseed's pages: the owned grid, the hidden cards at their places, then
         assert.deepEqual(names[0], available)
         assert.deepEqual(pages[0].cards.map(card => card.place), available.map(id => definitions.seeds[id].position), 'at their grid places')
         // The zombie and grave seeds are the zombies' own: page 4 has them as they are, page 2 on the plants' side. The
-        // crater seed is the plants' own, the other way round.
-        assert.deepEqual(names[1], [...plants, ...zombies.map(id => `${id}@plants`), 'pvz:grave@plants', 'pvz:crater'])
-        assert.deepEqual(pages[1].cards.map(card => card.place), [0, 1, 2, ...Array.from({ length: 17 }, (_, index) => 8 + index)], 'at their positions')
+        // crater and rake seeds are the plants' own, the other way round.
+        assert.deepEqual(names[1], [...plants, ...zombies.map(id => `${id}@plants`), 'pvz:grave@plants', 'pvz:crater', 'pvz:rake'])
+        assert.deepEqual(pages[1].cards.map(card => card.place), [0, 1, 2, ...Array.from({ length: 18 }, (_, index) => 8 + index)], 'at their positions')
         assert.deepEqual(names[2], names[0].map(id => `${id}@zombies`))
         assert.deepEqual(pages[2].cards.map(card => card.place), pages[0].cards.map(card => card.place), "page 3 keeps page 1's places")
-        assert.deepEqual(names[3], [...plants.map(id => `${id}@zombies`), ...zombies, 'pvz:grave', 'pvz:crater@zombies'])
+        assert.deepEqual(names[3], [...plants.map(id => `${id}@zombies`), ...zombies, 'pvz:grave', 'pvz:crater@zombies', 'pvz:rake@zombies'])
         assert.deepEqual(cheatSeedEntries(definitions, available),
             pages.slice(1).flatMap(page => page.cards).map(({ seedId, team }) => ({ seedId, ...(team ? { team } : {}) })))
     }

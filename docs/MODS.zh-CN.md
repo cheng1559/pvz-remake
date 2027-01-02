@@ -300,24 +300,24 @@ my-mod/
 
 | 字段 | 含义 |
 | --- | --- |
-| `kind` | `plant`、`zombie`、`grave` 或 `crater`。 |
+| `kind` | `plant`、`zombie` 或 `gridItem`。 |
 | `position` | 种子在其分组内的格位（见下文）。 |
 | `sunCost`、`cooldownTicks` | 阳光花费与冷却。`initialCooldownTicks` 可选。 |
-| `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
+| `id` | 种子放下的东西：`plant` 种子的植物、`zombie` 种子的僵尸、`gridItem` 种子的格子物件（`pvz:grave`、`pvz:crater` 或 `pvz:rake`）；省略时为种子自身的 ID。 |
 | `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸和海豚僵尸骑士的）；或写 `ice`：只能放在自己一方的冰上（雪橇车僵尸小队的）。 |
 | `needsWater` | 仅 `water` 的 `plant` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
 | `conveyorTaper` | 仅 `plant` 种子：在传送带上，草坪上这种植物和传送带上这张卡越多，权重越低，一张都没有时是原权重，有这么多时降到 1（莲叶为 18；`Challenge::UpdateConveyorBelt`）。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
 | `upgrade` | 仅 `ground` 的 `plant` 种子：升级植物，`{ of, cellAdvice, packetAdvice, packetWarning }`。只能种在自己一方的 `of` 植物上，并替换掉它；种在别处时提示 `cellAdvice` 的文本。草地上有这种植物时才能拿起卡片，否则卡片发灰，提示框用 `packetWarning` 警告，点它时用长提示显示 `packetAdvice`。它的卡片处处画成升级植物的背景（机枪射手和双子向日葵）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
-| `craterTicks` | 仅 `crater` 种子：其弹坑持续的时间。 |
+| `ticks` | 仅放弹坑的 `gridItem` 种子，且必须写：弹坑持续的时间。 |
 
 每个种子都必须有 `position`，即它在所属分组内的格位编号。格位按 8 列从左到右、从上到下计数，从 0 开始，每页 48 格，同一分组内编号不能重复。没有种子的编号留作空格。
 
 分组共有三种，依次为：原版、各个模组、隐藏种子。
 
 - **原版分组**就是选卡界面的网格。基础游戏的种子属于该分组，编号即原版的植物种子类型。只有编号 0–47 的植物种子可以放在这里：通常为 5 行（0–39）；拥有 40–47 中任一种子（原版的升级植物）时变为 6 行，与原版的 `Has7Rows` 一致，行距 70，第一行 y=123。48 是原版的变身茄子。
-- **隐藏种子**是带 `"hidden": true` 的基础种子：爆炸坚果、两种保龄球坚果、僵尸种子、墓碑种子和弹坑种子。
+- **隐藏种子**是带 `"hidden": true` 的基础种子：爆炸坚果、两种保龄球坚果、僵尸种子、墓碑种子、弹坑种子和钉耙种子。
 - **模组的种子**总是属于该模组自己的分组，由模组自行从 0 编号，因此不会与基础游戏或其他模组冲突，也不能标记为 `hidden`。
 
 模组的种子不在选卡界面的网格中。开启 `/cheatseed` 时，选卡界面和图鉴会在原版页面之后按模组加载顺序为每个模组单独分页，隐藏种子的页面排在最后；否则模组种子通过 `seedChooser.entries` 提供（见[修改服务端规则](#修改服务端规则)）。
@@ -554,6 +554,7 @@ my-mod/
 
 ### 视图、掉落物与关卡规则
 
+- 格子物品的表现（`gridItems`）写它的视图 `view`、渲染图层 `layer` 和偏移 `offset`、左上角相对格子的位置 `cell`、反向绘制时左上角的位置 `mirrorX`（不写为 82），以及放下它的种子的卡片画面位置 `packet` 和卡名 `nameKey`。
 - 植物、僵尸、子弹、掉落物和格子物品的表现都可以有 `viewConfig`：一个任意的 JSON 对象，原样保留，由 `view` 指定的视图（通常是模组自己注册的视图）读取并校验。基础游戏只检查它是否为对象。
 - 关卡规则的表现（`rules`）中，除 `graveRise` 外的字段都由该规则自己的视图读取并校验。
 - 掉落物的点击范围属于玩法：物品定义的 `clickPadding`、`clickOffsetY`（点击范围下移这么多，礼物为 -20）和关卡的 `itemClickPadding`。点中了哪个物品由服务端判定。
@@ -1099,7 +1100,7 @@ npm run mod:hosts                      # 重新生成宿主模块列表
 
 - 基础内容包总是最先加载，不能禁用或卸载。
 - 其源码 `mods/pvz-base/content.json` 像模组一样索引按类别拆分的 JSON，打包时合并为 `assets/gameplay.json` 和 `assets/presentation.json`。
-- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave`、泳池行的小推车 `poolMower`、有水场地预览里固定出现的僵尸 `poolPreview` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
+- 基础玩法还提供 `settings`（schemaVersion、阳光与金钱上限 `economy`、种子栏 `seedBank`、旗帜波的 `flagWave`、泳池行的小推车 `poolMower`、有水场地预览里固定出现的僵尸 `poolPreview`、关卡放下哪种商品的钉耙 `rakeItem` 和休闲花园的 `zenGarden`），由服务端读取；以及表现层的 `settings`（粒子上限 `particles`），只由客户端读取；还有全部关卡、默认文本和种子目录。之后加载的模组在各自的命名空间中添加内容。
 - 每个资源（包括粒子）都在源码 `content.json` 的 `resources` 中显式登记；打包时不会扫描遗漏的资源。
 
 打包与发布：
