@@ -217,7 +217,7 @@ Zombies rise from graves and the player knocks them down with a mallet (`LawnApp
 
 - No starting sun and no shovel (`tools: []`). The bank is fixed: Potato Mine, Grave Buster and Cherry Bomb, ready at the start (`openingRecharge: false`); planting still recharges a packet (`SeedPacket::WasPlanted`).
 - A seed put where it cannot go (on a plant, on a grave, or off a grave for the Grave Buster) is dropped with the drop sound instead of staying in hand (`Board::MouseDownWithPlant`, the `seedDropped` event).
-- On a first adventure Dave opens with lines 401–406, holding the mallet. In every game, 1500 ticks after the first sun appears, the packets flash for 400 ticks or until a seed is picked (`whackTutorial`, `Challenge::WhackAZombieUpdate`).
+- Every game of it opens with Dave's lines 401–406, holding the mallet, a first adventure or not (`CutScene::StartLevelIntro`, 0x43EE90). In every game, 1500 ticks after the first sun appears, the packets flash for 400 ticks or until a seed is picked (`whackTutorial`, `Challenge::WhackAZombieUpdate`).
 - Items take clicks 15 px further around them and 30 more below (`Coin::MouseHitTest`): the level's gameplay `itemClickPadding`, which the server's hit test (`itemAt`, shared) reads as the client does. Elsewhere only the sun takes clicks 15 px around (its item's `clickPadding`).
 - Award: the Hypno-shroom, whose ability works from 2-6.
 

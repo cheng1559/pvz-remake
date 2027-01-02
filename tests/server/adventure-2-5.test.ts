@@ -20,8 +20,14 @@ function start(packet: Partial<StartSessionPacket> = {}) {
     return server
 }
 
+/** CutScene::StartLevelIntro: Dave's lines, which open every game of it, said to the end. */
+function hearDave(server: IntegratedGameServer) {
+    while (server.snapshot().dialog) runCommand(server, { type: 'advanceDialog' })
+}
+
 function play(packet: Partial<StartSessionPacket> = {}) {
     const server = start(packet)
+    hearDave(server)
     assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
     return server
 }
@@ -64,13 +70,16 @@ test('2-5 opens on nine graves from column 4 with three ready packets, no sun an
     assert.equal(snapshot.tools, undefined, 'CutScene::ShowShovel: no shovel')
 })
 
-test('a first adventure hears Dave out first', () => {
-    const server = start({ firstAdventure: true })
-    for (let index = 401; index <= 406; index++) {
-        assert.deepEqual(server.snapshot().dialog, { index })
-        runCommand(server, { type: 'advanceDialog' })
+test('every game of it hears Dave out first, a first adventure or not (CutScene::StartLevelIntro)', () => {
+    for (const firstAdventure of [true, false]) {
+        const server = start({ firstAdventure })
+        assert.equal(runCommand(server, { type: 'completeIntro' }), 'intro-not-complete', 'not before his lines')
+        for (let index = 401; index <= 406; index++) {
+            assert.deepEqual(server.snapshot().dialog, { index })
+            runCommand(server, { type: 'advanceDialog' })
+        }
+        assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
     }
-    assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
 })
 
 test('zombies rise from graves at once and fast, and the mallet takes helms then kills', () => {
@@ -255,6 +264,7 @@ test("the rule keeps Challenge's numbers unless a level writes its own, and chec
     const server = variant({ graves: 4, firstGraveColumn: 6, hammerDamage: 1100,
         chances: { triple: [100, 100, 100, 100, 100, 100], double: [0, 0, 0, 0, 0, 0] } })
     server.start(options)
+    hearDave(server)
     assert.equal(runCommand(server, { type: 'completeIntro' }), undefined)
     const graves = server.snapshot().gridItems!
     assert.equal(graves.length, 4)

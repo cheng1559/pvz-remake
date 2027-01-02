@@ -217,7 +217,7 @@
 
 - 没有初始阳光，也没有铁铲（`tools: []`）。种子栏固定为土豆地雷、咬咬碑和樱桃炸弹，开局即可使用（`openingRecharge: false`）；种下后照常进入冷却（`SeedPacket::WasPlanted`）。
 - 种子放在不能种的位置（植物上、墓碑上，或咬咬碑放在没有墓碑的格子）时，会伴随放下的音效被丢回，而不是留在手上（`Board::MouseDownWithPlant`，`seedDropped` 事件）。
-- 首次冒险时，戴夫拿着锤子说第 401–406 句台词作为开场。每局游戏中，第一份阳光出现 1500 逻辑步后，种子包闪烁 400 逻辑步，或直到选中一张种子为止（`whackTutorial`，`Challenge::WhackAZombieUpdate`）。
+- 每局都以戴夫拿着锤子说第 401–406 句台词开场，首次冒险和重玩都一样（`CutScene::StartLevelIntro`，0x43EE90）。每局游戏中，第一份阳光出现 1500 逻辑步后，种子包闪烁 400 逻辑步，或直到选中一张种子为止（`whackTutorial`，`Challenge::WhackAZombieUpdate`）。
 - 掉落物的点击范围向四周扩大 15 像素，向下再多扩大 30 像素（`Coin::MouseHitTest`）：即关卡玩法中的 `itemClickPadding`，服务端的命中判定（共享的 `itemAt`）与客户端读取同一数值。其他关卡只有阳光的点击范围向四周扩大 15 像素（其物品定义的 `clickPadding`）。
 - 奖励：迷糊菇，其能力从 2-6 开始生效。
 

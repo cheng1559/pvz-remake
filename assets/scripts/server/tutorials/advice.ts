@@ -1,6 +1,7 @@
 import type { GameSystem, World } from '@/server/state/World'
 import { type AdviceStyle, adviceTicks } from '@/shared/protocol'
 import { type AdviceLabel, type AdviceState, LevelStateResource, TutorialResource } from '../state/resources'
+import { getActiveTutorial } from './index'
 
 /**
  * MessageWidget::ClearLabel of the huge wave's message: it leaves within 101 ticks and its slide-off (LayoutReanimText: the
@@ -79,7 +80,9 @@ export function createAdviceSystem(): GameSystem {
 /**
  * Board::SetTutorialState's advice, as the server steps: as the tutorial's step changes, its hint (the level's
  * `tutorialAdvice`) shows in its style, or without one the advice goes; in the intro only where the level says so. A lost
- * level has none (Board::ZombiesWon's ClearAdvice, at once).
+ * level has none (Board::ZombiesWon's ClearAdvice, at once). Only while the tutorial plays (getActiveTutorial): a level
+ * played again, or one whose tutorial was skipped, is TUTORIAL_OFF and shows none of them, not its last step's either
+ * (1-1's ADVICE_ZOMBIE_ONSLAUGHT, which only SetTutorialState(TUTORIAL_LEVEL_1_COMPLETED) gives).
  */
 export function syncTutorialAdvice(world: World): void {
     const level = world.resources.get(LevelStateResource), tutorial = world.resources.get(TutorialResource)
@@ -89,7 +92,7 @@ export function syncTutorialAdvice(world: World): void {
     }
     const hints = level.definition.tutorialAdvice
     if (!hints || level.phase !== 'gameplay' && !hints.duringIntro) return
-    const key = hints.steps[tutorial.step] ?? '', advice = state(world)
+    const key = getActiveTutorial(world) ? hints.steps[tutorial.step] ?? '' : '', advice = state(world)
     if (key === (advice.stepKey ?? '')) return
     if (!key) {
         delete advice.stepKey

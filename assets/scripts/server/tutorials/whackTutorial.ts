@@ -9,14 +9,14 @@ const PICK_SEED_TICKS = 400
 const dialog = introDialog(401, 406)
 
 /**
- * Whack-a-Zombie: a first adventure opens with Dave's lines 401-406 (CutScene::StartLevelIntro). Every game, the first
- * sun starts TUTORIAL_WHACK_A_ZOMBIE_BEFORE_PICK_SEED, then the packets flash (PICK_SEED) until picking one or 400
- * ticks pass (SeedPacket::MouseDown completes it).
+ * Whack-a-Zombie: every game of it opens with Dave's lines 401-406 (CutScene::StartLevelIntro, a first adventure or
+ * not). Every game, the first sun starts TUTORIAL_WHACK_A_ZOMBIE_BEFORE_PICK_SEED, then the packets flash (PICK_SEED)
+ * until picking one or 400 ticks pass (SeedPacket::MouseDown completes it).
  */
 export const whackTutorial: TutorialScript = {
     ...dialog,
     alwaysActive: true,
-    initialize(world, firstAdventure) { dialog.initialize!(world, firstAdventure) },
+    initialize(world) { dialog.initialize!(world, true) },
     update(world, _definitions, tick) {
         const tutorial = world.resources.get(TutorialResource)
         if (tutorial.step === 'complete' && world.resources.get(EconomyStateResource).sun > 0) {

@@ -72,8 +72,16 @@ test('1-1 and 1-2 without the Peashooter or the Sunflower start as replays do', 
         assert.deepEqual(skySun, replay.save().skySun, 'the sky sun falls as on a replay')
         // Board::InitZombieWaves: the first adventure's 1-2 waits for its first wave, tutorial or not.
         assert.equal(wave.nextWaveAtTick, index === 2 ? 5000 : replay.save().wave.nextWaveAtTick)
-        for (let tick = 0; tick < 600; tick++) first.tick()
-        assert.deepEqual(first.save().tutorial.displayedAdvice, [], 'and no tutorial advice comes')
+        // Board::SetTutorialState: TUTORIAL_OFF, on a replay or with the tutorial skipped, shows none of its hints.
+        for (const server of [first, replay]) {
+            const shown = new Set<string>()
+            for (let tick = 0; tick < 600; tick++) {
+                server.tick()
+                const advice = server.snapshot().advice
+                if (advice) shown.add(advice.key)
+            }
+            assert.deepEqual([...shown], [], 'and no tutorial advice shows')
+        }
     }
 })
 
