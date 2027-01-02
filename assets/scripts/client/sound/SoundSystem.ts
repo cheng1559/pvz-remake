@@ -64,6 +64,8 @@ export const SoundEffect = {
     Bowling: 'pvz:bowling',
     BowlingImpact: 'pvz:bowlingimpact',
     BowlingImpact2: 'pvz:bowlingimpact2',
+    /** FOLEY_BRAINS: a foley of the groans and three of Sukhbir's, with no sound of its own. */
+    Brains: 'pvz:brains',
     ButtonClick: 'pvz:buttonclick',
     CherryBomb: 'pvz:cherrybomb',
     Chomp: 'pvz:chomp',

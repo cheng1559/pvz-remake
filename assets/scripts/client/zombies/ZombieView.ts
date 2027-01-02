@@ -1130,8 +1130,11 @@ export class ZombieView implements EntityView<ZombieSnapshot> {
     /** Zombie::ApplyChill plays FOLEY_FROZEN on the first chill. */
     static readonly chilled: StageEvent = () => { void SoundSystem.play(SoundEffect.Frozen, { foley: true }) }
 
-    /** Zombie::UpdateZombieGroan. */
-    static readonly groaned: StageEvent = () => { void SoundSystem.play(SoundEffect.Groan, { foley: true }) }
+    /** Zombie::UpdateZombieGroan: FOLEY_BRAINS from one with its tongue out (mVariant), FOLEY_GROAN from the rest. */
+    static readonly groaned: StageEvent = (_stage, event, world) => {
+        const zombie = world.zombies.find(candidate => candidate.entityId === event.data.entityId)
+        void SoundSystem.play(zombie?.hasTongue ? SoundEffect.Brains : SoundEffect.Groan, { foley: true })
+    }
 
     /** Zombie::PlayDeathAnim: it falls. */
     static readonly fell: StageEvent = () => { void SoundSystem.play(SoundEffect.ZombieFalling1, { foley: true, pitchRange: 10 }) }

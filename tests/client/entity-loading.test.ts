@@ -2196,6 +2196,15 @@ test("Zombie::AnimateChewEffect: a wall-nut's crumbs lie 37 right of and 40 belo
     assert.deepEqual(chew({ typeId: 'test:snorkel', team: 'plants' }), ['test:crumbs', 190, 300, true])
 })
 
+test('Zombie::UpdateZombieGroan: one with its tongue out groans as FOLEY_BRAINS, the rest as FOLEY_GROAN', () => {
+    const played: string[] = []
+    const play = async (effect: string, { foley }: { foley?: boolean }) => { played.push(`${effect}${foley ? ' as foley' : ''}`) }
+    const sounds = { '@/client/sound/SoundSystem': { SoundSystem: { play }, SoundEffect: { Groan: 'groan', Brains: 'brains' } } }
+    const { ZombieView } = loadClientModule('zombies/ZombieView', { ...sounds, '@/shared/content/teams': teamsModule })
+    for (const hasTongue of [true, false]) ZombieView.groaned({}, { eventId: 1, type: 'zombieGroaned', data: { entityId: 1 } }, { zombies: [{ entityId: 1, hasTongue }] })
+    assert.deepEqual(played, ['brains as foley', 'groan as foley'])
+})
+
 test("a zomboni's view: its body shows its damage, the worst with popped tires; it smokes then on one of its two clips; its tire and its blowing up are where it stood", () => {
     const played: unknown[] = [], drawn: unknown[] = []
     const base = { ZombieView: class {

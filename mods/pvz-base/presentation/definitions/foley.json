@@ -31,6 +31,7 @@
   "pvz:chomp": {"variants": ["pvz:chomp", "pvz:chomp2"]},
   "pvz:plant": {"variants": ["pvz:plant", "pvz:plant2"]},
   "pvz:groan": {"variants": ["pvz:groan", "pvz:groan2", "pvz:groan3", "pvz:groan4", "pvz:groan5", "pvz:groan6"]},
+  "pvz:brains": {"variants": ["pvz:groan", "pvz:groan2", "pvz:groan3", "pvz:groan4", "pvz:groan5", "pvz:groan6", "pvz:sukhbir4", "pvz:sukhbir5", "pvz:sukhbir6"]},
   "pvz:crazydaveshort1": {"variants": ["pvz:crazydaveshort1", "pvz:crazydaveshort2", "pvz:crazydaveshort3"]},
   "pvz:crazydavelong1": {"variants": ["pvz:crazydavelong1", "pvz:crazydavelong2", "pvz:crazydavelong3"]},
   "pvz:crazydaveextralong1": {"variants": ["pvz:crazydaveextralong1", "pvz:crazydaveextralong2", "pvz:crazydaveextralong3"]}

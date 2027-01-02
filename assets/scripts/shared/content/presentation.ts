@@ -201,7 +201,8 @@ export interface PresentationSound {
 
 /**
  * How a sound plays as foley (LawnApp's FoleyParams): up to `pitchRange` semitones higher (lower when negative), and as
- * one of its `variants` picked at random, itself among them as often as it is listed.
+ * one of its `variants` picked at random, itself among them as often as it is listed. Keyed by the sound, or by a name of
+ * its own for a foley of sounds kept under other names (`pvz:brains`, FOLEY_BRAINS: the groans and three of Sukhbir's).
  */
 export interface FoleyDefinition {
     readonly pitchRange?: number
