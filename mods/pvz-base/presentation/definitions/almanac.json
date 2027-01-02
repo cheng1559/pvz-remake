@@ -25,6 +25,7 @@
   "pvz:spikeweed": {"ground": "day"},
   "pvz:torchwood": {"ground": "day"},
   "pvz:tallnut": {"ground": "day"},
+  "pvz:seashroom": {"ground": "nightpool"},
   "pvz:normal": {"ground": "day"},
   "pvz:flag": {"ground": "day"},
   "pvz:conehead": {"ground": "day"},

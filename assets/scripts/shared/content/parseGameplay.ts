@@ -204,7 +204,7 @@ function zombieRise(value: unknown, name: string): ZombieRise {
  * given. A plant seed has a `placement`, a zombie seed may have that of water or of ice, and a grave seed has no `id`.
  */
 function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition {
-    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'upgrade', 'initialCooldownTicks', 'hidden', 'craterTicks'])
+    const source = exact(value, ['kind', 'position', 'sunCost', 'cooldownTicks'], name, ['id', 'placement', 'needsSoil', 'needsWater', 'conveyorTaper', 'upgrade', 'initialCooldownTicks', 'hidden', 'craterTicks'])
     const common = {
         position: nonNegativeInteger(source.position, `${name}.position`),
         ...(source.hidden === undefined ? {} : { hidden: trueFlag(source.hidden, `${name}.hidden`) }),
@@ -217,6 +217,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
     if (source.needsSoil !== undefined && source.placement !== 'ground') throw new Error(`${name}.needsSoil is for ground plant seeds`)
     if (source.needsWater !== undefined && (source.kind !== 'plant' || source.placement !== 'water')) throw new Error(`${name}.needsWater is for water plant seeds`)
     if (source.kind !== 'crater' && source.craterTicks !== undefined) throw new Error(`${name}.craterTicks is for crater seeds`)
+    if (source.kind !== 'plant' && source.conveyorTaper !== undefined) throw new Error(`${name}.conveyorTaper is for plant seeds`)
     if (source.upgrade !== undefined && (source.kind !== 'plant' || source.placement !== 'ground')) throw new Error(`${name}.upgrade is for ground plant seeds`)
     const id = () => source.id === undefined ? seedId : qualifiedId(source.id, `${name}.id`)
     switch (source.kind) {
@@ -226,6 +227,7 @@ function parseSeed(value: unknown, name: string, seedId: string): SeedDefinition
                 ...common, kind: 'plant', id: id(), placement: source.placement,
                 ...(source.needsSoil === undefined ? {} : { needsSoil: nonEmptyString(source.needsSoil, `${name}.needsSoil`) }),
                 ...(source.needsWater === undefined ? {} : { needsWater: nonEmptyString(source.needsWater, `${name}.needsWater`) }),
+                ...(source.conveyorTaper === undefined ? {} : { conveyorTaper: positiveInteger(source.conveyorTaper, `${name}.conveyorTaper`) }),
                 ...(source.upgrade === undefined ? {} : { upgrade: (() => {
                     const upgrade = exact(source.upgrade, ['of', 'cellAdvice', 'packetAdvice', 'packetWarning'], `${name}.upgrade`)
                     return {

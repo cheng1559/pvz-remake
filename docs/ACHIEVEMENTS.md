@@ -16,7 +16,7 @@ The remake follows the 21 achievements of the original *Plants vs. Zombies* GOTY
 
 ## Achievement list
 
-"Shown" says where the achievement is announced. "Remake" says whether the remake can grant it yet: most conditions need content that is not implemented (the levels after Adventure 3-7, the mini-games, Puzzle, Survival, the store's plants and the Zen Garden).
+"Shown" says where the achievement is announced. "Remake" says whether the remake can grant it yet: most conditions need content that is not implemented (the levels after Adventure 3-10, the mini-games, Puzzle, Survival, the store's plants and the Zen Garden).
 
 | # | Achievement | Condition | Shown | Remake |
 | --- | --- | --- | --- | --- |

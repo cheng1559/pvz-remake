@@ -241,6 +241,11 @@ export interface PlantSeedDefinition extends SeedCommon {
      * (Board::PlantingRequirementsMet), refused with `packetAdvice` and its tooltip warning `packetWarning`.
      */
     upgrade?: { of: string; cellAdvice: string; packetAdvice: string; packetWarning: string }
+    /**
+     * Challenge::UpdateConveyorBelt: a conveyor weighs it less the more of its plant are on the lawn and of it on the belt,
+     * from its weight with none down to 1 with this many (the Lily Pad's 18); none without.
+     */
+    conveyorTaper?: number
 }
 
 /**

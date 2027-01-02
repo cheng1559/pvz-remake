@@ -208,5 +208,21 @@
     "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
     "seedGuideSteps": [],
     "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-8": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-9": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
+  },
+  "pvz:adventure-3-10": {
+    "intro": {"sod": "pvz:background3", "x": 12, "y": 0, "width": 773, "sourceX": 232, "rolls": [], "readySetPlant": true},
+    "music": {"choosing": "choose_seeds", "gameplay": "conveyer"},
+    "seedGuideSteps": [],
+    "lawnGuideSteps": []
   }
 }

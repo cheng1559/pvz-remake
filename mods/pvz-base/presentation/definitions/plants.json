@@ -388,6 +388,19 @@
     },
     "shadow": {"x": -3, "y": -54, "scale": 1.3}, "scale": 1
   },
+  "pvz:seashroom": {
+    "visual": {"nameKey": "SEA_SHROOM"},
+    "view": "shooter",
+    "clips": {
+      "body": {"reanimId": "pvz:seashroom", "x": 0, "y": -28},
+      "sleep": {"reanimId": "pvz:seashroom_sleep", "x": 0, "y": -28},
+      "sleeping": {"reanimId": "pvz:sleeping", "x": 50, "y": -40},
+      "shoot": {"reanimId": "pvz:seashroom_shoot", "x": 0, "y": -28},
+      "blink": {"reanimId": "pvz:seashroom_blink", "x": 0, "y": 0, "attachmentTrackId": "anim_face", "fullLastFrame": true}
+    },
+    "scale": 1,
+    "drawHeightOffset": 28
+  },
   "pvz:doomshroom": {
     "visual": {"nameKey": "DOOM_SHROOM"},
     "view": "fuse",

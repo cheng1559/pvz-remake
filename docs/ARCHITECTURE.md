@@ -291,7 +291,7 @@ In the server save, each list entry is the object's fields with its `id`, its `p
 
 ### Levels
 
-Ordinary levels configure rows, starting sun, seeds, waves and awards in `mods/pvz-base/gameplay/levels.json`; they need no numbered server files. Adventure 1-1 through 3-7 is installed.
+Ordinary levels configure rows, starting sun, seeds, waves and awards in `mods/pvz-base/gameplay/levels.json`; they need no numbered server files. Adventure 1-1 through 3-10 is installed.
 
 Waves are either listed or built by a level rule; a level has one or the other:
 

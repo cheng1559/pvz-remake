@@ -3,6 +3,7 @@ import type { GameplayDefinitions } from '@/shared/content/gameplay'
 import { graves } from '../gridItems/graves'
 import { plantsInPlay } from './lawn'
 import { pickWeighted } from '@/shared/random'
+import { animateCurve } from '@/shared/content/animation'
 import { LevelStateResource, RandomResource, SeedBankResource, WaveResource } from '../state/resources'
 import { levelAwardDropped } from './levelAward'
 
@@ -41,11 +42,12 @@ export function createConveyorSystem(definitions: GameplayDefinitions): GameSyst
             const waiting = conveyor.packets.filter(packet => isGraveBuster(packet.card.seedId)).length
             if (planted + waiting >= graves(world).length) supply = supply.filter(seed => !isGraveBuster(seed.id))
         }
-        // Challenge::UpdateConveyorBelt applies duplicate weights after the grave limit.
+        // Challenge::UpdateConveyorBelt applies duplicate weights after the grave limit and a seed's taper.
         const choices = supply.map(seed => {
             const count = conveyor.packets.filter(packet => packet.card.seedId === seed.id).length
-            const weight = rules.seeds.length <= 2 ? seed.weight : count >= 4 ? 1 : count >= 3 ? 5
-                : seed.id === conveyor.lastSeedId ? Math.trunc(seed.weight / 2) : seed.weight
+            const tapered = taperedWeight(world, definitions, seed.id, seed.weight, count)
+            const weight = rules.seeds.length <= 2 ? tapered : count >= 4 ? 1 : count >= 3 ? 5
+                : seed.id === conveyor.lastSeedId ? Math.trunc(tapered / 2) : tapered
             return { ...seed, weight }
         })
         if (!choices.some(seed => seed.weight > 0)) return
@@ -56,4 +58,16 @@ export function createConveyorSystem(definitions: GameplayDefinitions): GameSyst
         conveyor.packets.push({ id: conveyor.nextId++, x: count * rules.spacing + offset, card: { seedId: seed.id } })
         conveyor.lastSeedId = seed.id
     } }
+}
+
+/**
+ * Challenge::UpdateConveyorBelt: a seed with a `conveyorTaper` (the Lily Pad's 18) weighs less the more of its plant are
+ * on the lawn (Board::CountPlantByType) and of it on the belt, from its weight down to 1 at the taper (TodAnimateCurve,
+ * linear).
+ */
+export function taperedWeight(world: World, definitions: GameplayDefinitions, seedId: string, weight: number, onBelt: number): number {
+    const seed = definitions.seeds[seedId]
+    if (seed.kind !== 'plant' || seed.conveyorTaper === undefined) return weight
+    const onLawn = [...plantsInPlay(world)].filter(plant => plant.typeId === seed.id).length
+    return animateCurve(0, seed.conveyorTaper, onLawn + onBelt, weight, 1)
 }

@@ -512,6 +512,27 @@
       "blink": {"clip": {"blinkTwice": 7, "blinkThrice": 3}, "ticks": {"min": 1000, "max": 1999}}
     }
   },
+  "pvz:seashroom": {
+    "kind": "shooter",
+    "plantingOffset": {"min": {"x": -5, "y": -3}, "max": {"x": 4, "y": 2}},
+    "maxHealth": 300,
+    "body": {"x": 10, "y": 0, "width": 60, "height": 80},
+    "shooter": {"cadenceTicks": {"min": 136, "max": 150}, "initialDelayTicks": {"min": 0, "max": 150}, "windupTicks": 29, "shotsPerBurst": 1, "burstIntervalTicks": 0, "projectile": {"id": "pvz:spore", "lifetimeTicks": 75}, "offset": {"x": 65, "y": 83}, "range": 230},
+    "nocturnal": true,
+    "animation": {
+      "clips": {
+        "body": {"frames": 25, "fps": [10, 15]},
+        "shoot": {"frames": 14, "fps": 35, "next": "body"},
+        "sleep": {"frames": 25, "fps": [10, 15]},
+        "sleeping": {"frames": 17, "fps": [6, 8], "start": [0, 0.9]},
+        "blink": {"frames": 4, "fps": 15, "once": true}
+      },
+      "layers": {"body": "body", "sleeping": null},
+      "fire": {"body": "shoot"},
+      "asleep": {"body": "sleep", "sleeping": "sleeping"},
+      "blink": {"clip": "blink"}
+    }
+  },
   "pvz:doomshroom": {
     "kind": "fuse",
     "unfreezable": true,

@@ -10,7 +10,7 @@ const definitions = parseGameplayDefinitions(readGameplaySource('definitions'))
 const levels = parseGameplayLevels(readGameplaySource('levels'), definitions)
 // ZombieType order and ZombieDefinition::mStartingLevel of the zombies the adventure levels use.
 const STARTING_LEVEL: Record<string, number> = { 'pvz:normal': 1, 'pvz:conehead': 3, 'pvz:pole_vaulter': 6, 'pvz:buckethead': 8, 'pvz:newspaper': 11, 'pvz:screendoor': 13, 'pvz:football': 16, 'pvz:dancer': 18,
-    'pvz:snorkel': 23, 'pvz:zomboni': 26, 'pvz:bobsled': 26 }
+    'pvz:snorkel': 23, 'pvz:zomboni': 26, 'pvz:bobsled': 26, 'pvz:dolphin_rider': 28 }
 
 test('adventure fixed zombies are the introduced zombie; the final wave gets every pool type, adding only those it lacks after the fixed zombies (PutInMissingZombies)', () => {
     for (const [id, level] of Object.entries(levels.levels)) {

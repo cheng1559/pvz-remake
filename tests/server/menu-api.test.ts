@@ -324,7 +324,8 @@ test('winning advances the current profile once and exposes the next installed l
     assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-3-1', adventureIndex: 21 })
     for (const [index, kind, seed, next] of [[1, 'seed', 'pvz:squash', 'pvz:adventure-3-2'], [2, 'seed', 'pvz:threepeater', 'pvz:adventure-3-3'],
         [3, 'seed', 'pvz:tanglekelp', 'pvz:adventure-3-4'], [4, 'unlock', undefined, 'pvz:adventure-3-5'], [5, 'seed', 'pvz:jalapeno', 'pvz:adventure-3-6'],
-        [6, 'seed', 'pvz:spikeweed', 'pvz:adventure-3-7'], [7, 'seed', 'pvz:torchwood', null]] as const) {
+        [6, 'seed', 'pvz:spikeweed', 'pvz:adventure-3-7'], [7, 'seed', 'pvz:torchwood', 'pvz:adventure-3-8'], [8, 'seed', 'pvz:tallnut', 'pvz:adventure-3-9'],
+        [9, 'note', undefined, 'pvz:adventure-3-10'], [10, 'seed', 'pvz:seashroom', null]] as const) {
         level = levels.levels[`pvz:adventure-3-${index}`]
         const award = await api.completeLevel()
         assert.deepEqual([award.kind, award.seed, award.nextLevelId], [kind, seed, next])
@@ -337,12 +338,12 @@ test('winning advances the current profile once and exposes the next installed l
     assert.deepEqual([...profiles.getCurrentProfile()!.unlocks], ['almanac', 'store'], '3-4 drops the car keys')
     assert.equal((await api.getCurrentUser())!.unlocks.store, true)
     // At the end of the chain the last installed level is offered again, the profile keeping the next index for levels to come.
-    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-3-7', adventureIndex: 27 })
-    const next = 'pvz:adventure-3-8'
-    levels.levels[next] = { ...level, adventureIndex: 28 }
-    levels.levels['pvz:adventure-3-7'] = { ...level, nextLevel: next }
-    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: next, adventureIndex: 28 })
-    assert.equal((await api.getCurrentUser())!.adventureLevel, 28)
+    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: 'pvz:adventure-3-10', adventureIndex: 30 })
+    const next = 'pvz:adventure-4-1'
+    levels.levels[next] = { ...level, adventureIndex: 31 }
+    levels.levels['pvz:adventure-3-10'] = { ...level, nextLevel: next }
+    assert.deepEqual(await reconnect(levels).getAdventure(), { levelId: next, adventureIndex: 31 })
+    assert.equal((await api.getCurrentUser())!.adventureLevel, 31)
 })
 
 test('a present picked up in a level unlocks its mode at once (Coin::Collect)', async () => {

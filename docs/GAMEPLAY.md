@@ -6,7 +6,7 @@ Every level and unit follows the original *Plants vs. Zombies* (Steam Game of th
 
 ## Scope
 
-- Adventure mode is playable and connected from 1-1 through 3-7: every Day and Night level and the first seven Pool levels. 3-8 to 3-10, which wait for the Dolphin Rider Zombie and the Sea-shroom, and the levels after them are not implemented.
+- Adventure mode is playable and connected from 1-1 through 3-10: every Day, Night and Pool level. The levels after 3-10 are not implemented.
 - The main menu uses the original's image buttons and its Reanim entrance animation. Options has working settings and in-game actions.
 - The Almanac and the Store have their own content and interactions. The other game modes (mini-games, puzzles, survival) are not implemented.
 - The debug console is available in Debug and Release builds: press `/`, or double-tap the bottom-right corner in mobile mode. See [Debug Console](DEBUG_CLI.md).
@@ -55,6 +55,9 @@ Every level has lawn mowers. Waves are numbered from 1; a flag wave also brings 
 | 3-5 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Football, Snorkel | — | Jalapeno |
 | 3-6 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Zomboni, Bobsled Team | Zomboni (11, 20) | Spikeweed |
 | 3-7 | Pool | 1–6 | 50 | Yes | 1800 | 30 | 10, 20, 30 | Zombie, Conehead, Buckethead, Snorkel, Zomboni, Bobsled Team | — | Torchwood |
+| 3-8 | Pool | 1–6 | 50 | Yes | 1800 | 20 | 10, 20 | Zombie, Conehead, Dolphin Rider | Dolphin Rider (11, 20) | Tall-nut |
+| 3-9 | Pool | 1–6 | 50 | Yes | 1800 | 30 | 10, 20, 30 | Zombie, Conehead, Pole Vaulting, Buckethead, Zomboni, Bobsled Team, Dolphin Rider | — | Zombie note |
+| 3-10 | Pool | 1–6 | 50 | No | 100 | 30 | 10, 20, 30 | Zombie, Conehead, Buckethead, Snorkel, Zomboni, Bobsled Team, Dolphin Rider | — | Sea-shroom |
 
 The night levels' graves, by column (counted from 1):
 
@@ -74,7 +77,7 @@ The adventure rule (`server/rules/adventure.ts`) builds the waves as `Board::Pic
 
 1. **Points.** A wave's points are its index from 0 divided by 3, plus 1: waves 1–3 have 1, waves 4–6 have 2, and so on up to 7 for waves 19–20. (The original's `wave * 2 / 5 + 1` after a finished adventure is not used.)
 2. **Flag waves** are the last of every ten waves, or the last wave of a level with fewer than ten; 1-1 has none (`Board::IsFlagWave`, `GetNumWavesPerFlag`). A flag wave first gets min(points, 8) plain Zombies and the Flag Zombie, paid out of its points multiplied by 2.5 (the settings' `flagWave`, `maxPlain` 8).
-3. **Level multiplier** (`pointsScale`): ×4 on Wall-nut Bowling (1-5), ×3 on the conveyor levels 1-10 and 2-10.
+3. **Level multiplier** (`pointsScale`): ×4 on Wall-nut Bowling (1-5), ×3 on the conveyor levels 1-10, 2-10 and 3-10.
 4. **Introduced zombies** (`fixedZombies`) are put on their waves: the middle wave and the last.
 5. **The final wave** gets one of each weighted zombie in the level's pool that it does not have yet (`PutInMissingZombies`).
 6. **The rest** of the points is spent at random by the pool's weights, among the zombies that cost no more than what is left and are allowed on that wave (`firstWave`), until the wave holds 50 zombies (`MAX_ZOMBIES_IN_WAVE`; a level's `waveCapacity` gives its own).
@@ -307,12 +310,12 @@ These presentation settings are `whack-a-zombie` in `presentation/definitions/ru
 - No seed-slot pitch: the original makes none on level 20.
 - **Award: the Lily Pad** (25 sun, 750-tick recharge). Its almanac entry uses the pool background. A land cell refuses the aquatic packet with the original's water-only advice. It leads on to 3-1.
 
-### Pool: 3-1 to 3-7
+### Pool: 3-1 to 3-10
 
-The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): six rows, the middle two water, a lawn mower in each (the Pool Cleaner in a pool row once bought), 50 starting sun, sun from the sky and the pool's music. They reuse the shared level, wave and chooser flow. 3-8 to 3-10 wait for the Dolphin Rider Zombie and the Sea-shroom.
+The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): six rows, the middle two water, a lawn mower in each (the Pool Cleaner in a pool row once bought), 50 starting sun, sun from the sky and the pool's music. They reuse the shared level, wave and chooser flow. 3-10 deals its packets on a belt.
 
 - **Zombies from the pool.** After the final wave two come up out of the pool on 3-1 and 3-2, three on the others (the level's `poolZombies`; see [Zombies in water](#zombies-in-water)).
-- **Seed-slot offers.** 3-2, 3-3 and 3-4 make 2-6's offers (`packetUpgradeOffers(2)`); 3-1 and 3-5 to 3-7 make none (`CutScene::StartLevelIntro`: levels 13–24 but 15, 20 and 21).
+- **Seed-slot offers.** 3-2, 3-3 and 3-4 make 2-6's offers (`packetUpgradeOffers(2)`); 3-1 and 3-5 to 3-10 make none (`CutScene::StartLevelIntro`: levels 13–24 but 15, 20 and 21). After 3-1 only the placeholder 3-5 would have Dave in the original; 3-8 to 3-10 have no lines.
 - **No rake yet.** From 3-4 on the store sells the rake, but no level lays it down yet (the original's lies in column 8 of a random land row).
 
 #### 3-1
@@ -365,16 +368,34 @@ The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): 
 
 - Thirty waves (flags on 10, 20 and 30) of Zombies, Coneheads, Bucketheads, Snorkel Zombies, Zombonis and Bobsled Teams.
 - Award: the [Torchwood](#torchwood).
+
+#### 3-8
+
+- Twenty waves (flags on 10 and 20) of Zombies, Coneheads and Dolphin Rider Zombies. Introduces the [Dolphin Rider Zombie](#dolphin-rider-zombie) on waves 11 and 20.
+- Award: the [Tall-nut](#tall-nut).
+
+#### 3-9
+
+- Thirty waves (flags on 10, 20 and 30) of Zombies, Coneheads, Pole Vaulting Zombies, Bucketheads, Zombonis, Bobsled Teams and Dolphin Rider Zombies.
+- Award: the third zombie note, shown over the day lawn, the note at (120, 117) (`AwardScreen::AwardScreen`'s page for level 30).
+
+#### 3-10: pool conveyor belt
+
+- Thirty waves (flags on 10, 20 and 30) of Zombies, Coneheads, Bucketheads, Snorkel Zombies, Zombonis, Bobsled Teams and Dolphin Rider Zombies, at three times the points (`Board::PickZombieWaves` on level 30).
+- The first wave comes at tick 100 and the first packet at tick 200 (`Challenge::InitLevel`); 50 starting sun (`Board::InitLevel`); no sun from the sky, as on every conveyor level; 18 zombies in the street (`CutScene::PlaceStreetZombies`); the conveyor music (`Music::StartGameMusic`).
+- The belt supplies Lily Pad 25, Squash 5, Threepeater 25, Tangle Kelp 5, Jalapeno 10, Spikeweed 10, Torchwood 10 and Tall-nut 10, the Lily Pad weighing less the more of it there are (see [Conveyor belt](#conveyor-belt)).
+- Award: the [Sea-shroom](#sea-shroom).
 - **End of the installed adventure.** On the last installed adventure level, both award-page buttons return to the main menu and show the completion dialog there. The level selector shows and opens the installed main-line level the profile's progress has reached; at the end of the chain it offers the last level for replay and keeps the next index in the profile for future levels.
 
 ### Conveyor belt
 
-1-5, 1-10 and 2-10 deal their packets on a belt instead of a bank (`SeedBank::UpdateConveyorBelt`, `Challenge::UpdateConveyorBelt`; `server/level/conveyor.ts`):
+1-5, 1-10, 2-10 and 3-10 deal their packets on a belt instead of a bank (`SeedBank::UpdateConveyorBelt`, `Challenge::UpdateConveyorBelt`; `server/level/conveyor.ts`):
 
 - The belt holds up to 10 packets, 50 px apart, entering at x = 515 and moving 1 px every 4 ticks.
 - A new packet is due 400 ticks after the last, 425 with five or more on the belt, 500 with seven or more, 1000 with nine or more. Packets cost no sun.
 - The draw is weighted. With more than two seed types, a seed with four or more packets on the belt has weight 1, one with three has weight 5, and the seed supplied last has half its weight.
 - The Grave Buster limit (2-10) is applied before those weights.
+- So is a seed's taper (`conveyorTaper`, the Lily Pad's 18 on 3-10): it weighs its weight with none of it on the lawn or the belt, down to 1 with 18 of them, in a straight line (`TodAnimateCurve`). The seed supplied last has half of that tapered weight.
 - The belt stops once the level award has dropped.
 
 ### Boards
@@ -382,7 +403,7 @@ The pool levels are played on the day pool (`pvz:pool`, see [Boards](#boards)): 
 A level is played on a board (`board`) at one of the board's times of day (`time`). A board has the same layout at every time; its `times` give what differs: whether it is night, the zombies its graves raise (`graveZombies`) and the sun that falls from the sky (`skySun`).
 
 - The front yard (`pvz:frontyard`) has a day and a night. Sun falls from the sky by day (`pvz:sun`), not at night.
-- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. The pool levels (see [Pool](#pool-3-1-to-3-7)) and the pool sandbox play it, with the mower of its kind in every row (see [Lawn mowers in water](#lawn-mowers-in-water)). Zombies go into the water (see [Zombies in water](#zombies-in-water)).
+- The pool (`pvz:pool`) has six rows 85 px apart (`Board::GridToPixelY`) and only a day, with sun from the sky. Rows 3 and 4 are water (`terrain`), every column of them (`Board::IsPoolSquare`), which makes them pool rows (`PLANTROW_POOL`). The water is drawn as the original draws it with 3D acceleration (`PoolEffect::PoolEffectDraw`): its base and its shading sway on a 15 by 5 mesh, with caustics drifting over them. The waves stand still while the level is paused, while an ice-shroom's freeze is on and once the zombies have won. The pool levels (see [Pool](#pool-3-1-to-3-10)) and the pool sandbox play it, with the mower of its kind in every row (see [Lawn mowers in water](#lawn-mowers-in-water)). Zombies go into the water (see [Zombies in water](#zombies-in-water)).
 - 1-1 to 1-4 are played on the unsodded front yard (`pvz:frontyard-unsodded`), which has only a day. Each level lays its own sod over it: one row in 1-1, three in 1-2 and 1-3, the whole lawn in 1-4.
 - A level can name its own sky sun (`skySun`), or none with `null`. Wall-nut Bowling (1-5) and the conveyor belt level (1-10) have none.
 - The first sky sun falls 425 to 700 ticks into play (`Board::InitLevel`).
@@ -688,11 +709,18 @@ Awarded by 2-5; its ability works from 2-6. See [Teams and the Hypno-shroom](TEA
 
 ### Tall-nut
 
-- 125 sun, 3000-tick recharge starting at 2000, 8000 health. No level awards it yet.
+- 125 sun, 3000-tick recharge starting at 2000, 8000 health. Awarded by 3-8.
 - It is a Wall-nut of its own kind (`TallNut`): zombies chew it as they do a Wall-nut, and it cracks under two thirds of its health and under a third, crumbling 32 px higher (`Plant::AnimateNuts`). It blinks twice or thrice, 7:3. Under a third of its health it blinks no more (`Plant::DoBlink`).
 - A Pole Vaulting Zombie whose attack in the air meets it between 0.6 and 0.7 of its jump is stopped (`Zombie::UpdateZombiePolevaulter`, `Plant.blocksVault`): with a bonk and `PARTICLE_TALL_NUT_BLOCK`, it is at once on its walk at the nut, 30 px up, and comes down a pixel a tick. The first plant met counts, in slot order, and of plants stacked the top one.
 - **Not in the original**, whose Pole Vaulting Zombie never goes into water: stopped in water, only its body is 30 px up, as the original's Dolphin Rider Zombie has it (`Zombie::UpdateZombieDolphinRider`). It goes down again a pixel a tick, eating nothing meanwhile, without a splash.
 - It stops a Dolphin Rider Zombie's dolphin in its jump too (see [Dolphin Rider Zombie](#dolphin-rider-zombie)). The Pogo Zombie, which it stops as well, is not in yet.
+
+### Sea-shroom
+
+- `pvz:seashroom`: 0 sun, 3000-tick recharge starting at 2000, 300 health, water only (`ADVICE_SEASHROOM_ON_WATER` on land). Awarded by 3-10.
+- A Puff-shroom of the water: a night plant, so it sleeps on the day pool. Awake, it fires spores every 136–150 ticks after a 29-tick windup, at what is within 230 px beyond 60 px from its corner (`Plant::GetPlantAttackRect`); the spores leave 45 and 63 from its corner and go at age 75 (`Plant::Fire`'s `MOTION_PUFF`). It has no puff at its mouth.
+- It is put down at a random offset in its cell as the Puff-shroom is (x −5…4, y −3…2), drawn 28 px low (`PlantDrawHeightOffset`), floats as what stands in water does, and has no shadow (`Plant::DrawShadow`).
+- **Differs from the original**: its almanac entry shows the night pool's ground without the night pool's moving water over it, which the original draws with 3D acceleration (`AlmanacDialog::DrawPlants`).
 
 ### Upgrade plants: Gatling Pea and Twin Sunflower
 
@@ -974,7 +1002,7 @@ The Zombie Bobsled Team (`pvz:bobsled`) is of the `bobsled` kind (`Bobsled`, `se
 
 The Dolphin Rider Zombie (`pvz:dolphin_rider`) is of the `dolphin` kind (`DolphinRider`, `server/zombies/DolphinRider.ts`; `Zombie::UpdateZombieDolphinRider`). Its values are its definition's `dolphin`.
 
-- Introduced in 3-8, not in yet; costs 3 points at weight 1500 from wave 10; 500 health; reaches the house at x = −100. Waves send it down pool rows alone (see [Waves](#waves)). It is heard as it comes on (`dolphin_appears`).
+- Introduced in 3-8, on waves 11 and 20; costs 3 points at weight 1500 from wave 10; 500 health; reaches the house at x = −100. Waves send it down pool rows alone (see [Waves](#waves)). It is heard as it comes on (`dolphin_appears`).
 - **With its dolphin** it walks at 0.89–0.91 (`dolphin.rideSpeedPerTick`) on `anim_walkdolphin`, about 0.43 px a tick, and eats nothing. Going left, it jumps into the water once x is at most 720 (`anim_jumpinpool` at 16 fps, 282 ticks), where it stands, in the air (`airborne`). At 0.56 of the jump it splashes (`pvz:splash` at 1.2 by 0.8, 83 px left of it; `pvz:plantingpool` 46 px left of it; `zombie_entering_water`). Its jump through, it is in the water 70 px further left.
 - **Riding** (`anim_ride` at 12 fps) it goes at the speed it walked at, 0.4 of it chilled (`CHILLED_SPEED_FACTOR`), its attack rect (−29, 0, 70, 115) (`dolphin.rideAttack`). With its head, and no Tangle Kelp holding it, it jumps the first plant that rect reaches, found as a Pole Vaulting Zombie finds what it vaults (a lily pad alone too), with `dolphin_before_jumping` and `plant_water`. At x at most 10 it rides out of the water with its dolphin as any zombie comes out: with a splash (`plant_water`), up from 40 px down a pixel a tick, at a speed picked anew.
 - **Its dolphin's jump** (`anim_dolphinjump` at 10 fps, 230 ticks) goes 0.5 px a tick, up to 10 px higher over its first 120 ticks (`mAltitude`), in the air: as in its jump in, only a burning blast or a lawn mower reaches it, and nothing freezes it (an Ice-shroom still chills it). At 0.49 of the jump it comes down into the water (`pvz:splash` 63 px left of it, `pvz:plantingpool` 26 px left of it, `zombie_entering_water`) and goes no further, 56.5 px in all. Its jump through, it swims on 94 px further left without its dolphin. At 0.3 of the jump a Tall-nut its attack rect (−40, 0, 100, 115) reaches stops it (`zombieVaultBlocked`: `bonk` and `pvz:tallnutblock`): 25 px right of the Tall-nut's corner and 30 px up, it comes down a pixel a tick as it swims on, biting nothing meanwhile.
@@ -1037,3 +1065,4 @@ Each is described in its section above. The README's [Bug Fixes](../README.md#bu
 - The dancers' almanac windows are drawn at their lawn size.
 - Once 1-4 has rolled its sod, the day's lawn is drawn whole as one picture.
 - 3-5 is an ordinary pool level in place of the mini-game Big Trouble Little Zombie (a placeholder).
+- The Sea-shroom's almanac entry has no moving water over its night pool ground.

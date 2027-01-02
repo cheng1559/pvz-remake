@@ -31,19 +31,22 @@ const POOL_LEVELS = [
     { level: '3-5', index: 25, waves: 20, pool: ['normal', 'conehead', 'football', 'snorkel'], fromPool: 3, award: 'pvz:jalapeno' },
     { level: '3-6', index: 26, waves: 20, pool: ['normal', 'conehead', 'zomboni', 'bobsled'], introduced: 'zomboni', fromPool: 3, award: 'pvz:spikeweed' },
     { level: '3-7', index: 27, waves: 30, pool: ['normal', 'conehead', 'buckethead', 'snorkel', 'zomboni', 'bobsled'], fromPool: 3, award: 'pvz:torchwood' },
+    { level: '3-8', index: 28, waves: 20, pool: ['normal', 'conehead', 'dolphin_rider'], introduced: 'dolphin_rider', fromPool: 3, award: 'pvz:tallnut' },
+    { level: '3-9', index: 29, waves: 30, pool: ['normal', 'conehead', 'pole_vaulter', 'buckethead', 'zomboni', 'bobsled', 'dolphin_rider'], fromPool: 3, award: 'pvz:zombie-note-3' },
+    { level: '3-10', index: 30, waves: 30, pool: ['normal', 'conehead', 'buckethead', 'snorkel', 'zomboni', 'bobsled', 'dolphin_rider'], fromPool: 3, award: 'pvz:seashroom', firstWave: 100 },
 ]
 
-test('3-1 to 3-7 play the day pool with its waves, introduced zombies, zombies from the pool, awards and scripts; 2-10 leads on to them', () => {
+test('3-1 to 3-10 play the day pool with its waves, introduced zombies, zombies from the pool, awards and scripts; 2-10 leads on to them', () => {
     assert.equal(levels.levels['pvz:adventure-2-10'].nextLevel, 'pvz:adventure-3-1')
     for (const [place, expected] of POOL_LEVELS.entries()) {
         const id = `pvz:adventure-${expected.level}`, level = levels.levels[id]
         assert.deepEqual([level.adventureIndex, level.board, level.time, level.activeRows, level.startingSun, level.firstWaveTicks, level.lawnMower],
-            [expected.index, 'pvz:pool', 'day', [0, 1, 2, 3, 4, 5], 50, 1800, 'pvz:lawnmower'], id)
+            [expected.index, 'pvz:pool', 'day', [0, 1, 2, 3, 4, 5], 50, expected.firstWave ?? 1800, 'pvz:lawnmower'], id)
         assert.deepEqual(level.zombiePool!.map(entry => entry.id), expected.pool.map(zombie => `pvz:${zombie}`), id)
         assert.equal(level.poolZombies ?? 3, expected.fromPool, id)
         assert.equal(level.award.id, expected.award, id)
         assert.equal(level.tutorial, expected.tutorial, id)
-        assert.equal(level.nextLevel, POOL_LEVELS[place + 1] && `pvz:adventure-${POOL_LEVELS[place + 1].level}`, `${id}: 3-7 is the last installed level`)
+        assert.equal(level.nextLevel, POOL_LEVELS[place + 1] && `pvz:adventure-${POOL_LEVELS[place + 1].level}`, `${id}: 3-10 is the last installed level`)
         assert.equal(level.rules?.kind, 'adventure')
         for (const seed of [1, 2]) {
             const plan = start(id, { randomSeed: seed }).save().wave.plan.map(wave => wave.zombies)
@@ -77,7 +80,7 @@ test("3-1 opens with Dave's 501-505 on a first adventure and asks about lily pad
     assert.equal(replay.snapshot().dialog, undefined)
     assert.deepEqual(warnings(replay), ['SEED_CHOOSER_POOL_WARNING'])
     // CutScene::StartLevelIntro offers the first seed slot on levels 13-24 but 15, 20 and 21, to one who can afford it.
-    for (const level of ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7']) {
+    for (const level of ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9', '3-10']) {
         const dialog = start(`pvz:adventure-${level}`, { initialMoney: 100, packetUpgradeOffer: { cost: 75 } }).snapshot().dialog
         assert.deepEqual(dialog, level === '3-1' ? { index: 501 } : ['3-2', '3-3', '3-4'].includes(level) ? { index: 1501 } : undefined, level)
     }

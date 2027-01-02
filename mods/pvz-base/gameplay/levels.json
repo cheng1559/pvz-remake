@@ -565,6 +565,7 @@
   },
   "pvz:adventure-3-7": {
     "adventureIndex": 27,
+    "nextLevel": "pvz:adventure-3-8",
     "board": "pvz:pool",
     "time": "day",
     "lawnMower": "pvz:lawnmower",
@@ -574,5 +575,60 @@
     "zombiePool": ["pvz:normal", "pvz:conehead", "pvz:buckethead", "pvz:snorkel", "pvz:zomboni", "pvz:bobsled"],
     "rules": {"kind": "adventure", "count": 30},
     "award": {"kind": "seed", "id": "pvz:torchwood"}
+  },
+  "pvz:adventure-3-8": {
+    "adventureIndex": 28,
+    "nextLevel": "pvz:adventure-3-9",
+    "board": "pvz:pool",
+    "time": "day",
+    "lawnMower": "pvz:lawnmower",
+    "activeRows": [0, 1, 2, 3, 4, 5],
+    "startingSun": 50,
+    "firstWaveTicks": 1800,
+    "zombiePool": ["pvz:normal", "pvz:conehead", "pvz:dolphin_rider"],
+    "rules": {"kind": "adventure", "count": 20, "fixedZombies": [{"zombie": "pvz:dolphin_rider", "waves": [11, 20]}]},
+    "award": {"kind": "seed", "id": "pvz:tallnut"}
+  },
+  "pvz:adventure-3-9": {
+    "adventureIndex": 29,
+    "nextLevel": "pvz:adventure-3-10",
+    "board": "pvz:pool",
+    "time": "day",
+    "lawnMower": "pvz:lawnmower",
+    "activeRows": [0, 1, 2, 3, 4, 5],
+    "startingSun": 50,
+    "firstWaveTicks": 1800,
+    "zombiePool": ["pvz:normal", "pvz:conehead", "pvz:pole_vaulter", "pvz:buckethead", "pvz:zomboni", "pvz:bobsled", "pvz:dolphin_rider"],
+    "rules": {"kind": "adventure", "count": 30},
+    "award": {"kind": "note", "id": "pvz:zombie-note-3", "titleKey": "FOUND_NOTE", "width": 78, "height": 52}
+  },
+  "pvz:adventure-3-10": {
+    "adventureIndex": 30,
+    "previewCapacity": 18,
+    "board": "pvz:pool",
+    "time": "day",
+    "lawnMower": "pvz:lawnmower",
+    "activeRows": [0, 1, 2, 3, 4, 5],
+    "startingSun": 50,
+    "skySun": null,
+    "firstWaveTicks": 100,
+    "zombiePool": ["pvz:normal", "pvz:conehead", "pvz:buckethead", "pvz:snorkel", "pvz:zomboni", "pvz:bobsled", "pvz:dolphin_rider"],
+    "rules": {"kind": "adventure", "count": 30, "pointsScale": 3},
+    "conveyor": {
+      "capacity": 10, "spacing": 50, "entryX": 515, "moveTicks": 4, "insertionGap": 40, "removalGap": 1,
+      "initialDelayTicks": 200,
+      "spawnDelay": [{"minPackets": 0, "ticks": 400}, {"minPackets": 5, "ticks": 425}, {"minPackets": 7, "ticks": 500}, {"minPackets": 9, "ticks": 1000}],
+      "seeds": [
+        {"id": "pvz:lilypad", "weight": 25},
+        {"id": "pvz:squash", "weight": 5},
+        {"id": "pvz:threepeater", "weight": 25},
+        {"id": "pvz:tanglekelp", "weight": 5},
+        {"id": "pvz:jalapeno", "weight": 10},
+        {"id": "pvz:spikeweed", "weight": 10},
+        {"id": "pvz:torchwood", "weight": 10},
+        {"id": "pvz:tallnut", "weight": 10}
+      ]
+    },
+    "award": {"kind": "seed", "id": "pvz:seashroom"}
   }
 }

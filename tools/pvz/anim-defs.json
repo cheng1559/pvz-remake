@@ -651,12 +651,20 @@
         "anim_idle_aquarium",
         "anim_sleep",
         "anim_shooting"
-      ]
+      ],
+      "exports": {
+        "anim_idle": "pvz:seashroom",
+        "anim_sleep": "pvz:seashroom_sleep",
+        "anim_shooting": "pvz:seashroom_shoot"
+      }
     },
     "face": {
       "animations": [
         "anim_blink"
-      ]
+      ],
+      "exports": {
+        "anim_blink": "pvz:seashroom_blink"
+      }
     }
   },
   "plantern": {

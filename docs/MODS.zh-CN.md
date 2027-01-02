@@ -306,6 +306,7 @@ my-mod/
 | `id` | `plant` 或 `zombie` 种子放下的植物或僵尸；省略时为种子自身的 ID。 |
 | `placement` | `plant` 种子必写：`ground`、`grave` 或 `water`。`zombie` 种子可以写 `water`：它的僵尸只能放进水格（潜水僵尸和海豚僵尸骑士的）；或写 `ice`：只能放在自己一方的冰上（雪橇车僵尸小队的）。 |
 | `needsWater` | 仅 `water` 的 `plant` 种子：点到不是水的格子时，显示这个文本键的提示（莲叶为 `ADVICE_LILYPAD_ON_WATER`，缠绕水草为 `ADVICE_TANGLEKELP_ON_WATER`）；不写就没有提示。 |
+| `conveyorTaper` | 仅 `plant` 种子：在传送带上，草坪上这种植物和传送带上这张卡越多，权重越低，一张都没有时是原权重，有这么多时降到 1（莲叶为 18；`Challenge::UpdateConveyorBelt`）。 |
 | `needsSoil` | 仅 `ground` 种子：不能种在水格上，也不能种在莲叶上，此时显示这个文本键的提示（土豆地雷为 `ADVICE_POTATO_MINE_ON_LILY`，地刺为 `ADVICE_PLANTING_NEEDS_GROUND`）。 |
 | `upgrade` | 仅 `ground` 的 `plant` 种子：升级植物，`{ of, cellAdvice, packetAdvice, packetWarning }`。只能种在自己一方的 `of` 植物上，并替换掉它；种在别处时提示 `cellAdvice` 的文本。草地上有这种植物时才能拿起卡片，否则卡片发灰，提示框用 `packetWarning` 警告，点它时用长提示显示 `packetAdvice`。它的卡片处处画成升级植物的背景（机枪射手和双子向日葵）。 |
 | `hidden` | 仅基础种子：`true` 表示放入隐藏分组。 |
